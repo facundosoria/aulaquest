@@ -1,0 +1,244 @@
+:host {
+  --widget-title-line: 1.25rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  grid-column: span var(--widget-cols, 1);
+  grid-row: span var(--widget-rows, 1);
+}
+
+:host([data-layout='4x1']),
+:host([data-layout='4x2']),
+:host([data-size='large']) {
+  grid-column: 1 / -1;
+}
+
+/* In a narrow widget grid (single column) every widget takes the whole row. */
+@container (max-width: 34rem) {
+  :host([data-layout]),
+  :host([data-size]) {
+    grid-column: 1 / -1;
+    grid-row: span 1;
+  }
+}
+
+/* Top customization strip inside the card: fits cleanly even inside a 1x1 cell. */
+.widget-custom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 4px 6px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-subtle);
+  border: 1px dashed color-mix(in srgb, var(--accent-primary-fill) 36%, var(--border-subtle));
+}
+
+.widget-control-stop {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.widget-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.widget-head.is-reorderable {
+  cursor: grab;
+  user-select: none;
+}
+
+.widget-head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.widget-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -4px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-primary-text, var(--accent-primary));
+}
+
+/* Keyboard + drag grip button. Reset browser button chrome so it blends into the header or bar. */
+.widget-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  min-width: 24px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: grab;
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast, 150ms) ease,
+    background-color var(--duration-fast, 150ms) ease,
+    color var(--duration-fast, 150ms) ease;
+}
+
+.widget-grip.is-custom-bar,
+.widget-grip:focus-visible,
+.widget-head.is-reorderable:hover .widget-grip,
+.widget-head.is-reorderable:focus-within .widget-grip {
+  opacity: 1;
+}
+
+.widget-grip:hover {
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+}
+
+.widget-grip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: none) {
+  .widget-grip {
+    opacity: 1;
+  }
+}
+
+.widget-titles {
+  min-width: 0;
+}
+
+.widget-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: var(--widget-title-line);
+  color: var(--text-primary);
+}
+
+/* Keep the 32px quiet header controls aligned with the first title line and card edge. */
+.widget-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  margin-block: calc((var(--widget-title-line) - 32px) / 2);
+  margin-inline-end: -7px;
+}
+
+.widget-head.is-reorderable .widget-actions {
+  margin-inline-end: 0;
+}
+
+.widget-action-link {
+  text-decoration: none;
+}
+
+.widget-actions ::ng-deep .tpi-btn-quiet {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.widget-actions ::ng-deep .tpi-btn-quiet:hover {
+  color: var(--accent-primary-text, var(--accent-primary));
+}
+
+.widget-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Row title line clamping adapts per column span. */
+:host([data-size='mini']) {
+  --widget-body-max-height: 11rem;
+  --widget-row-title-lines: 2;
+}
+:host([data-size='medium']),
+:host([data-size='large']) {
+  --widget-body-max-height: 11rem;
+  --widget-row-title-lines: 2;
+}
+:host([data-size='large']) {
+  --widget-body-max-height: 14rem;
+}
+
+.widget-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.widget-body.is-scrollable {
+  max-height: var(--widget-body-max-height, none);
+  overflow-y: auto;
+  padding-inline-end: var(--space-1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
+}
+
+.widget-body:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Bottom-right corner snap resize grip (pointer-only; keyboard uses the proportion dropdown). */
+.widget-resize-handle {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+  transition:
+    color var(--duration-fast, 150ms) ease,
+    background-color var(--duration-fast, 150ms) ease;
+}
+
+.widget-resize-handle:hover,
+:host(.is-resizing) .widget-resize-handle {
+  color: var(--accent-primary-text, var(--accent-primary));
+  background: color-mix(in srgb, var(--accent-primary-fill) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-grip,
+  .widget-resize-handle {
+    transition: none;
+  }
+}

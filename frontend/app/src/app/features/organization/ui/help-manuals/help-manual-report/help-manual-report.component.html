@@ -1,0 +1,49 @@
+<section class="report" [attr.aria-label]="'organization.helpManuals.report.title' | t">
+  <p class="summary">
+    <span>
+      {{ 'organization.helpManuals.report.published' | t: { count: report().publishedFeatures } }}
+    </span>
+    <span>
+      {{ 'organization.helpManuals.report.skipped' | t: { count: report().skippedFeatures } }}
+    </span>
+    <span>
+      {{ 'organization.helpManuals.report.warnings' | t: { count: report().warningCount } }}
+    </span>
+    <span>{{ 'organization.helpManuals.report.images' | t: { count: report().imageCount } }}</span>
+  </p>
+
+  @if (entries().length) {
+    <ul class="entries">
+      @for (entry of entries(); track $index) {
+        <li class="entry">
+          <generic-badge [tone]="entry.severity === 'SKIPPED' ? 'danger' : 'gold'">
+            {{
+              entry.severity === 'SKIPPED'
+                ? ('organization.helpManuals.report.severity.skipped' | t)
+                : ('organization.helpManuals.report.severity.warning' | t)
+            }}
+          </generic-badge>
+          <div class="entry-text">
+            <strong class="entry-feature">
+              @if (entry.featureNumber) {
+                <span class="entry-number">{{ entry.featureNumber }}</span>
+              }
+              {{ entry.featureTitle ?? ('organization.helpManuals.report.noTitle' | t) }}
+            </strong>
+            <span class="entry-reason">{{ entry.message }}</span>
+            @if (entry.line !== null) {
+              <span class="entry-line">
+                {{ 'organization.helpManuals.report.line' | t: { line: entry.line } }}
+              </span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (truncated()) {
+      <p class="truncated">{{ 'organization.helpManuals.report.truncated' | t }}</p>
+    }
+  } @else {
+    <p class="all-published">{{ 'organization.helpManuals.report.allPublished' | t }}</p>
+  }
+</section>

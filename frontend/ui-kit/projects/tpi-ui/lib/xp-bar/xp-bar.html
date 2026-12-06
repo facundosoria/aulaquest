@@ -1,0 +1,169 @@
+<div
+  class="wrap"
+  [class.animated]="isAnimated()"
+  [class.is-disabled]="disabled()"
+  [class.is-loading]="loading()"
+  [class.is-empty]="isEmpty()"
+>
+  @if (segments().length === 0) {
+  <div class="head">
+    @if (level() !== null) {
+    <span class="tpi-badge tpi-badge-gold tpi-sm">{{ levelLabel() }} {{ level() }}</span>
+    }
+    <span class="value"
+      ><b class="tpi-num">{{ currentXp() }}</b> / {{ singleMax() }} {{ caption() }}</span
+    >
+  </div>
+  <generic-progress
+    [value]="currentXp()"
+    [max]="singleMax()"
+    [tone]="tone()"
+    [size]="size()"
+    [ariaLabel]="ariaLabel()"
+  />
+  } @else {
+  <div class="bar-block">
+    @if (groups().length > 0) {
+    <div class="bar-labels" aria-hidden="true">
+      @for (group of groups(); track group.key) {
+      <span class="bar-label" [style.flex-grow]="group.value ?? 1">
+        {{ group.label }} · {{ group.valueText ?? ((group.value ?? 0) + ' ' + caption()) }}
+      </span>
+      }
+    </div>
+    } @else {
+    <div class="head">
+      @if (level() !== null) {
+      <span class="tpi-badge tpi-badge-gold tpi-sm">{{ levelLabel() }} {{ level() }}</span>
+      }
+      <span class="value"
+        ><b class="tpi-num">{{ earnedXp() }}</b> @if (effectiveMax() !== null) { / {{ effectiveMax()
+        }} } {{ caption() }}</span
+      >
+    </div>
+    }
+
+    <div class="bar-interaction" (mouseleave)="onSegmentHover(null)">
+      <div class="bar-stage">
+        @if (activeSegment(); as active) {
+        <div
+          class="bar-active"
+          [style.--xp-label-left.%]="activeSegmentCenter()"
+          [style.--segment-color]="active.resolvedColor"
+        >
+          @if (activeActionTemplate()) {
+          <ng-container
+            *ngTemplateOutlet="
+                    activeActionTemplate()!;
+                    context: { $implicit: active, active: active }
+                  "
+          />
+          } @else if (interactive()) {
+          <button
+            type="button"
+            class="bar-active-trigger"
+            [disabled]="disabled() || active.disabled"
+            [attr.aria-label]="activeActionAriaLabel()(active)"
+            (click)="onActivateSegment(active)"
+            (blur)="onActiveActionBlur($event)"
+          >
+            <span
+              class="chip-dot"
+              aria-hidden="true"
+              [class.is-boost]="active.isBoost"
+              [style.--segment-color]="active.resolvedColor"
+            ></span>
+            <span class="bar-active-name">{{ active.resolvedLabel }}</span>
+            <strong class="bar-active-xp num">
+              {{ active.isBoost ? '+' : '' }}{{ active.formattedValue }} {{ caption() }}
+            </strong>
+          </button>
+          } @else {
+          <span class="bar-active-static">
+            <span
+              class="chip-dot"
+              aria-hidden="true"
+              [class.is-boost]="active.isBoost"
+              [style.--segment-color]="active.resolvedColor"
+            ></span>
+            <span class="bar-active-name">{{ active.resolvedLabel }}</span>
+            <strong class="bar-active-xp num">
+              {{ active.isBoost ? '+' : '' }}{{ active.formattedValue }} {{ caption() }}
+            </strong>
+          </span>
+          }
+        </div>
+        }
+
+        <div
+          class="bar"
+          [class.size-sm]="size() === 'sm'"
+          [class.size-md]="size() === 'md'"
+          [class.size-lg]="size() === 'lg'"
+          [class.is-loading]="loading()"
+          role="group"
+          [attr.aria-label]="ariaLabel()"
+        >
+          @if (effectiveFillPercent() !== 0) {
+          <div
+            class="bar-fill"
+            [class.is-animated]="isBarAnimated()"
+            [style.width.%]="effectiveFillPercent() ?? 100"
+          >
+            @for (segment of resolvedSegments(); track segment.id; let index = $index) { @if
+            (interactive() && segment.resolvedValue > 0) {
+            <button
+              type="button"
+              class="segment"
+              [class.is-boost]="segment.isBoost"
+              [class.is-active]="activeSegment()?.id === segment.id"
+              [disabled]="disabled() || segment.disabled"
+              [style.--segment-color]="segment.resolvedColor"
+              [style.--segment-index]="index"
+              [style.flex-grow]="segment.flexGrow"
+              [attr.aria-label]="segmentAriaLabel()(segment)"
+              (click)="onActivateSegment(segment)"
+              (mouseenter)="onSegmentHover(segment.id)"
+              (focus)="onSegmentFocus(segment.id)"
+              (blur)="onSegmentBlur($event)"
+            ></button>
+            } @else {
+            <span
+              class="segment"
+              aria-hidden="true"
+              [class.is-boost]="segment.isBoost"
+              [class.is-active]="activeSegment()?.id === segment.id"
+              [class.is-zero]="segment.resolvedValue === 0"
+              [style.--segment-color]="segment.resolvedColor"
+              [style.--segment-index]="index"
+              [style.flex-grow]="segment.flexGrow"
+              (mouseenter)="onSegmentHover(segment.id)"
+            ></span>
+            } }
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (showLegend()) {
+    <ul class="legend">
+      @for (segment of resolvedSegments(); track segment.id) {
+      <li class="chip">
+        <span
+          class="chip-dot"
+          aria-hidden="true"
+          [class.is-boost]="segment.isBoost"
+          [style.--segment-color]="segment.resolvedColor"
+        ></span>
+        <span class="chip-name">{{ segment.resolvedLabel }}</span>
+        <strong class="chip-xp num">
+          {{ segment.isBoost ? '+' : '' }}{{ segment.formattedValue }} {{ caption() }}
+        </strong>
+      </li>
+      }
+    </ul>
+    }
+  </div>
+  }
+</div>

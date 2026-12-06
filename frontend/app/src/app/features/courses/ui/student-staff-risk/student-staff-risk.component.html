@@ -1,0 +1,70 @@
+<generic-disclosure
+  [title]="'dashboard.studentProgress.staff.risk.title' | t"
+  icon="alert"
+  [summary]="summary()"
+>
+  <div class="card-body">
+    @switch (state()) {
+      @case ('loading') {
+        <generic-skeleton variant="text" [lines]="3" />
+      }
+      @case ('error') {
+        <generic-callout tone="danger" [title]="'dashboard.studentProgress.errorTitle' | t">
+          <p>{{ 'dashboard.studentProgress.errorHint' | t }}</p>
+          <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+            {{ 'dashboard.studentProgress.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @case ('forbidden') {
+        <app-error-state
+          [title]="'dashboard.studentProgress.forbidden.title' | t"
+          [description]="'dashboard.studentProgress.forbidden.description' | t"
+        />
+      }
+      @case ('empty') {
+        <generic-empty-state [description]="'dashboard.studentProgress.staff.risk.empty' | t" />
+      }
+      @default {
+        @if (risk(); as risk) {
+          <div class="risk-row">
+            @if (risk.level; as level) {
+              <generic-badge [tone]="levelTone(level)">{{ levelKey(level) | t }}</generic-badge>
+            } @else {
+              <generic-badge tone="neutral">
+                {{ 'dashboard.studentProgress.staff.risk.level.none' | t }}
+              </generic-badge>
+            }
+            <span class="hint">{{ trendKey(risk.trend) | t }}</span>
+          </div>
+          @if (risk.factors.length > 0) {
+            <ul
+              class="factor-list"
+              [attr.aria-label]="'dashboard.studentProgress.staff.risk.factorsLabel' | t"
+            >
+              @for (factor of risk.factors; track factor.code) {
+                <li>
+                  @if (factor.labelKey; as labelKey) {
+                    {{ labelKey | t }}
+                  } @else {
+                    {{ factor.code }}
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="hint">{{ 'dashboard.studentProgress.staff.risk.noFactors' | t }}</p>
+          }
+          @if (risk.computedAt) {
+            <p class="hint">
+              {{
+                'dashboard.studentProgress.staff.risk.computedAt'
+                  | t: { date: formatDate(risk.computedAt) }
+              }}
+            </p>
+          }
+        }
+      }
+    }
+  </div>
+</generic-disclosure>

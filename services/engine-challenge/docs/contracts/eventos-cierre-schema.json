@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tpi-engine-challenge/docs/contracts/eventos-cierre-schema.json",
+  "title": "Challenge closure event (CHALLENGE_COMPLETED / CHALLENGE_ABORTED)",
+  "description": "Wire contract of the attempt closure events published to challenges.events, in snake_case as contratos-kafka v8 requires. Both event types share the same shape: consumers read what they need and ignore the rest (docs/contracts/eventos-bus.md). Every listed key is always present; fields that do not apply come as explicit nulls. Unknown extra keys are allowed so additive evolution does not break consumers.",
+  "type": "object",
+  "required": ["event_id", "event_type", "event_version", "timestamp", "producer", "organization_id",
+    "payload"],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique event identity, used by consumers to deduplicate."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": ["CHALLENGE_COMPLETED", "CHALLENGE_ABORTED"]
+    },
+    "event_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Instant when the event was produced, ISO-8601."
+    },
+    "producer": {
+      "type": "string",
+      "const": "tema-03-challenges-service"
+    },
+    "organization_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Organization of the row the event is about. Additive in version 1; also sent as the organization_id Kafka header."
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "resources",
+        "id_user",
+        "id_course",
+        "id_node",
+        "id_attempt",
+        "challenge_id",
+        "challenge_version",
+        "challenge_type",
+        "content_type",
+        "difficulty",
+        "mandatory",
+        "performed_by_user_id",
+        "performed_by_role",
+        "result"
+      ],
+      "properties": {
+        "resources": {
+          "type": "object",
+          "required": ["coins", "xp", "add_live", "subtract_live", "active_item"],
+          "properties": {
+            "coins": {
+              "type": "number",
+              "description": "Coins granted by the attempt, two decimal places."
+            },
+            "xp": {
+              "type": "integer",
+              "description": "Experience granted by the attempt."
+            },
+            "add_live": { "type": "boolean" },
+            "subtract_live": { "type": "boolean" },
+            "active_item": {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" },
+              "description": "Item instance identifiers consumed during the attempt; empty, never null."
+            },
+            "bonuses": {
+              "type": "array",
+              "description": "Part of coins and xp that came from daily goal and streak bonuses. A breakdown of the totals, never an extra amount; empty when there is none.",
+              "items": {
+                "type": "object",
+                "required": ["type", "coins", "xp"],
+                "properties": {
+                  "type": { "enum": ["DAILY_GOAL", "DAILY_STREAK", "CHALLENGE_STREAK"] },
+                  "coins": { "type": "number", "minimum": 0 },
+                  "xp": { "type": "integer", "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        "id_user": { "type": "string", "format": "uuid" },
+        "id_course": {
+          "type": ["string", "null"],
+          "format": "uuid",
+          "description": "Course context; null when the attempt carries no cohort."
+        },
+        "id_node": {
+          "type": ["string", "null"],
+          "format": "uuid",
+          "description": "Roadmap node the attempt was opened from; null when unknown."
+        },
+        "id_attempt": { "type": "string", "format": "uuid" },
+        "challenge_id": { "type": "string", "format": "uuid" },
+        "challenge_version": {
+          "type": ["integer", "null"],
+          "description": "Version number the attempt was pinned to; null when unknown."
+        },
+        "challenge_type": {
+          "type": "string",
+          "enum": ["NORMAL", "LIVES", "LLM"]
+        },
+        "content_type": {
+          "type": ["string", "null"],
+          "enum": ["THEORETICAL", "PRACTICAL", null]
+        },
+        "difficulty": {
+          "type": ["string", "null"],
+          "enum": ["BASIC", "MEDIUM", "ADVANCED", null]
+        },
+        "mandatory": { "type": "boolean" },
+        "ide_tutorial": { "type": "boolean", "const": true },
+        "performed_by_user_id": {
+          "type": ["string", "null"],
+          "format": "uuid",
+          "description": "Who caused the closure; null for system closures."
+        },
+        "performed_by_role": {
+          "type": "string",
+          "enum": ["STUDENT", "PROFESSOR", "ADMIN", "SYSTEM"]
+        },
+        "result": {
+          "type": "object",
+          "allOf": [
+            {
+              "if": {
+                "required": ["required_minimums_met"],
+                "properties": {"required_minimums_met": {"const": false}}
+              },
+              "then": {"properties": {"status": {"const": "DISAPPROVE"}}}
+            }
+          ],
+          "required": [
+            "status",
+            "score",
+            "max_score",
+            "completed_at",
+            "late",
+            "attempt_number",
+            "resolution_time",
+            "started_at",
+            "submitted_at",
+            "approval_threshold",
+            "max_attempts",
+            "last_attempt",
+            "closure_reason",
+            "closure_detail",
+            "cause",
+            "required_minimums_met"
+          ],
+          "properties": {
+            "required_minimums_met": {
+              "type": ["boolean", "null"],
+              "description": "Original practical minimum constraint. False prevents approval; null or absence retains legacy behavior. Grade-only rectifications do not clear it."
+            },
+            "status": {
+              "type": ["string", "null"],
+              "enum": ["APPROVED", "DISAPPROVE", null],
+              "description": "Academic outcome; null when the attempt was aborted."
+            },
+            "score": {
+              "type": ["integer", "null"],
+              "description": "Rounded score used for the verdict, in the scale declared by max_score; null when there was no correction."
+            },
+            "max_score": {
+              "type": ["integer", "null"],
+              "description": "Highest score on the pinned challenge version's scale; null when unavailable."
+            },
+            "completed_at": {
+              "type": ["string", "null"],
+              "format": "date-time",
+              "description": "Instant when the attempt closed, ISO-8601."
+            },
+            "late": { "type": "boolean" },
+            "attempt_number": {
+              "type": ["integer", "null"],
+              "description": "Attempt number of the student; null for recovery and LLM attempts."
+            },
+            "resolution_time": {
+              "type": ["number", "null"],
+              "description": "Seconds between start and submission; null when not submitted."
+            },
+            "started_at": {
+              "type": ["string", "null"],
+              "format": "date-time"
+            },
+            "submitted_at": {
+              "type": ["string", "null"],
+              "format": "date-time",
+              "description": "Instant of submission; null when not submitted."
+            },
+            "approval_threshold": { "type": ["integer", "null"] },
+            "max_attempts": { "type": ["integer", "null"] },
+            "last_attempt": { "type": "boolean" },
+            "closure_reason": {
+              "type": ["string", "null"],
+              "enum": ["CANCELLED", "EXPIRED", "ABANDONED", null],
+              "description": "Exceptional closure reason; null when completed."
+            },
+            "closure_detail": {
+              "type": ["string", "null"],
+              "description": "Reason written by whoever annulled the attempt."
+            },
+            "cause": {
+              "type": ["string", "null"],
+              "enum": [
+                "CORRECTION_DEADLINE",
+                "TIME_LIMIT_CLOSE",
+                "LATE_DELIVERY_REJECTED",
+                null
+              ],
+              "description": "Specific cause for an EXPIRED closure; null when not applicable."
+            }
+          }
+        }
+      }
+    }
+  }
+}

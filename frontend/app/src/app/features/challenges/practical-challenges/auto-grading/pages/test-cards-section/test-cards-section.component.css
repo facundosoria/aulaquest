@@ -1,0 +1,141 @@
+.test-cards-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 1rem);
+  width: 100%;
+}
+
+/* One tight line, shared by every card: a warning icon and small text, no box. */
+.test-cards-section-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  margin: 0;
+  padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
+  background: color-mix(in srgb, var(--tpi-warning) 12%, var(--bg-surface));
+  font-size: var(--fs-small);
+  color: var(--tpi-text);
+}
+
+.test-cards-section-notice generic-icon {
+  flex: none;
+  color: var(--tpi-warning);
+}
+
+.test-cards-section-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 0.75rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The dialogs and the drawer render in an overlay; their empty hosts must not add a gap to the column. */
+.test-cards-section > app-bulk-apply-dialog,
+.test-cards-section > app-by-class-dialog,
+.test-cards-section > app-import-modal {
+  display: contents;
+}
+
+.test-cards-section-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 0.5rem);
+}
+
+.test-cards-section-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  margin-inline-start: auto;
+}
+
+/* The caret of "more ways to add" sits right next to "Agregar prueba", as one split button. */
+.test-cards-section-add .test-cards-section-more {
+  margin-inline-start: calc(var(--space-2, 0.5rem) * -1 + 2px);
+}
+
+/*
+ * ui-review: UI-004; the kit has no split button, so the trigger of the menu keeps its accessible
+ * name but shows only its chevron, which is what the mock draws.
+ */
+.test-cards-section-more ::ng-deep button.tpi-btn .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * ui-review: UI-004; GenericDropdown has no trigger variant, and issue #847 makes "add test" the
+ * primary action. The caret takes what .tpi-btn-primary gives "Agregar prueba" (fill, depth, hover)
+ * and the height of a regular button, so both halves read as one.
+ */
+.test-cards-section-add generic-dropdown ::ng-deep button.tpi-btn {
+  height: 38px;
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+  border-color: transparent;
+  transform: none;
+}
+
+/* ui-review: UI-004; same reason as above, for the hover state. */
+.test-cards-section-add generic-dropdown ::ng-deep button.tpi-btn:hover {
+  background: var(--accent-primary-fill);
+  filter: brightness(1.08);
+}
+
+::ng-deep
+  :root:not([data-appearance='sober'])
+  .test-cards-section-add
+  generic-dropdown
+  button.tpi-btn {
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, black 28%, transparent);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+/*
+ * A toast at the bottom right, like the mock: it sits before the list in the DOM, so a sticky box
+ * would be left behind as soon as the list scrolls. It is above the save bar (3.5rem) and beside
+ * the "back to top" button.
+ */
+.test-cards-section-undo {
+  position: fixed;
+  right: calc(var(--space-4, 1rem) + 3.5rem);
+  bottom: calc(3.5rem + var(--space-4, 1rem));
+  z-index: 31;
+  max-width: min(28rem, calc(100vw - 2 * var(--space-4, 1rem)));
+}
+
+/* The callout has one slot for actions: both buttons go in it, side by side. */
+.test-cards-section-undo-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+}
+
+.test-cards-section-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3, 0.75rem);
+}
+
+.test-cards-section-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2, 0.5rem);
+}

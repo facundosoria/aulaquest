@@ -1,0 +1,52 @@
+# HU23-CA3: alertas por fallas sostenidas en las consultas al Tema 02 (Cursos).
+#
+# Las metricas las expone theoretical-challenge-service en /actuator/prometheus, que la
+# plataforma raspa (labels prometheus.* en .tpi/platform/docker-compose.yml). Este archivo
+# lo tiene que cargar el Prometheus de la plataforma en rule_files: el template del equipo
+# no trae un mecanismo para cargar alertas, asi que queda versionado aca y documentado en
+# docs/app_doc/hu23-cliente-resiliente-tema-02.md.
+#
+# Los nombres de las metricas no se escriben a mano en otro lado: los fija
+# CoursesAlertRulesTest contra lo que realmente publica la aplicacion.
+#
+# Se valida con:
+#   docker run --rm -v "$PWD/monitoring/prometheus:/rules" --entrypoint promtool \
+#     prom/prometheus check rules /rules/hu23-courses-alerts.yml
+
+groups:
+  - name: theoretical-challenge-service-courses
+    rules:
+      # Fallas reales: timeout, conexion, 5xx o respuesta ilegible. Los rechazos con el breaker abierto no se
+      # cuentan aca porque no son llamadas a Cursos; los cubre la alerta siguiente.
+      # 10 fallas en 5 minutos es el mismo umbral del breaker (50 % de 20 llamadas). El "for"
+      # pide que la condicion se mantenga 2 minutos, para no alertar por una sola evaluacion;
+      # no filtra una rafaga: 10 fallas en un minuto tambien son fallas repetidas en un
+      # periodo corto, y alertan.
+      - alert: TeoricosCoursesFailuresSustained
+        expr: sum(increase(teoricos_courses_failures_total{reason!="circuit_open"}[5m])) >= 10
+        for: 2m
+        labels:
+          severity: warning
+          team: g04
+          service: theoretical-challenge-service
+        annotations:
+          summary: "Las consultas al Tema 02 (Cursos) fallan de forma sostenida"
+          description: >-
+            Hubo 10 o mas fallas en los ultimos 5 minutos (timeout, conexion, 5xx o respuesta ilegible).
+            Las operaciones que dependen de la pertenencia a una cohorte responden 503.
+            Revisar la disponibilidad de course-service y del gateway.
+
+      # Con el breaker abierto ya no se llama a Cursos: toda operacion que dependa de la
+      # consulta responde 503 hasta que pase el Retry-After y vuelva a probar.
+      - alert: TeoricosCoursesCircuitOpen
+        expr: max(resilience4j_circuitbreaker_state{name="courses", state="open"}) == 1
+        for: 1m
+        labels:
+          severity: critical
+          team: g04
+          service: theoretical-challenge-service
+        annotations:
+          summary: "El breaker de las consultas al Tema 02 (Cursos) esta abierto"
+          description: >-
+            theoretical-challenge-service dejo de llamar a Cursos porque venia fallando.
+            Las operaciones que dependen de la pertenencia a una cohorte responden 503.

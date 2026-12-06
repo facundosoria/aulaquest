@@ -1,0 +1,291 @@
+:host {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+/* The containing block of the stretched title link, so a click anywhere opens the detail. */
+generic-card {
+  position: relative;
+  display: grid;
+  height: 100%;
+  border-radius: var(--radius-card);
+  transition:
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-radius 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow var(--duration-fast) ease,
+    filter var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+}
+
+/* Over, cancelled or switched off: in grey, as the other closed things of the market. */
+generic-card:is([data-status='DEACTIVATED']) {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.9;
+}
+
+/* Keyboard focus: the kit's listing-card ring (GenericContentCard). The kit's inner card already
+   draws the depth shadow in arcade, so the host adds only the ring there (repeating the shadow
+   would darken it); sober keeps its shadow in the host box too. */
+:host(:focus-within) generic-card {
+  box-shadow: 0 0 0 3px var(--focus-glow);
+}
+
+:host-context([data-appearance='sober']):focus-within generic-card {
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--focus-glow);
+}
+
+/* With a real pointer the card rises and lights its edge with a ring (the depth shadow is the inner
+   kit card's). Corners stay square in arcade (the studs sit on them) and nothing clips the shadow;
+   only sober rounds them and repeats its shadow. */
+@media (hover: hover) and (pointer: fine) {
+  :host(:hover) generic-card {
+    z-index: 1;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tpi-primary) 70%, transparent);
+    transform: translateY(-3px);
+  }
+
+  :host-context([data-appearance='sober']):hover generic-card {
+    overflow: hidden;
+    border-radius: var(--tpi-radius-lg);
+    box-shadow:
+      var(--shadow-card),
+      0 0 0 2px color-mix(in srgb, var(--tpi-primary) 70%, transparent);
+  }
+}
+
+:host(:hover) generic-card:is([data-status='DEACTIVATED']) {
+  filter: grayscale(1) brightness(0.75);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  generic-card {
+    transition: none;
+  }
+
+  :host(:hover) generic-card {
+    transform: none;
+  }
+}
+
+.chest-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-width: 0;
+}
+
+.card-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: 2rem;
+}
+
+/* The "more" menu in the top right corner, over the stretched link so it keeps its own click. */
+.card-menu {
+  position: relative;
+  z-index: 1;
+  margin-block: calc(var(--space-1) * -1);
+  margin-inline: auto calc(var(--space-2) * -1);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Same tinted tile as the auction lot (ui/auction-card). */
+.chest-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: color-mix(in srgb, var(--accent-primary-fill) 14%, var(--bg-surface-alt));
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.identity-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.chest-title-link {
+  display: block;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Stretched link: one tab stop and one click target for the whole card, no `(click)` on a div. */
+.chest-title-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.chest-title-link:focus-visible {
+  outline: none;
+}
+
+.chest-title-link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Always two lines tall, as the auction lot name: every card starts its figures at one height. */
+.chest-title {
+  display: -webkit-box;
+  min-block-size: 2.6em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+}
+
+.chest-title-link:hover .chest-title {
+  color: var(--color-brand);
+}
+
+/* One line; its title shows it whole. */
+.chest-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+/* Price and prizes side by side, each in its own tile like the auction figures. */
+.card-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+/* Same box in every card, as the auction figures. */
+.metric {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-block-size: 5.5rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-control);
+}
+
+.metric dd {
+  margin: 0;
+}
+
+.metric-label {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.price-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-gold);
+  font-size: var(--fs-lead);
+}
+
+/* The prize sprites on one row and the count under them, whatever the number of prizes. */
+.prizes-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+  color: var(--text-primary);
+}
+
+/* The sprites give way (and clip) before the counter: it never leaves the box. */
+.prize-icons {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.prize-sprites {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.prize-sprites > * {
+  flex: none;
+}
+
+.more-prizes {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  min-width: 0;
+}
+
+/* Up to four actions, like goal-card: they wrap instead of squeezing the labels. A divider
+   separates them from the card, as in the store and auction cards. */
+.card-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--tpi-border);
+}
+
+.limit-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}

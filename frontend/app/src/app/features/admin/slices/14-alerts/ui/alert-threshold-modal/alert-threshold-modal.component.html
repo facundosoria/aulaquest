@@ -1,0 +1,154 @@
+<!-- The form opens in a drawer over the page, for creating and for editing a threshold. Its footer
+     buttons are outside the <form>, so the save button calls onSave() itself; Enter in a field
+     still submits the form. The form validates itself (validationError), so novalidate keeps the
+     browser from blocking that Enter over the native min and step of the duration field. -->
+@if (isOpen()) {
+  <generic-drawer
+    [open]="true"
+    [dismissable]="!isSaving()"
+    side="right"
+    size="sm"
+    [title]="
+      initialThreshold()
+        ? ('admin.alerts.thresholdModal.editTitle' | t)
+        : ('admin.alerts.thresholdModal.createTitle' | t)
+    "
+    [subtitle]="
+      initialThreshold()
+        ? ('admin.alerts.thresholdModal.editSubtitle' | t)
+        : ('admin.alerts.thresholdModal.createSubtitle' | t)
+    "
+    [closeLabel]="
+      initialThreshold()
+        ? ('admin.alerts.thresholdModal.editCloseLabel' | t)
+        : ('admin.alerts.thresholdModal.createCloseLabel' | t)
+    "
+    (closed)="modalClosed.emit()"
+  >
+    <form class="threshold-form" novalidate (submit)="$event.preventDefault(); onSave()">
+      @if (saveError(); as failure) {
+        <generic-callout tone="danger">
+          {{ failure }}
+        </generic-callout>
+      } @else if (showErrors() && globalError(); as error) {
+        <generic-callout tone="danger">
+          {{ error }}
+        </generic-callout>
+      }
+
+      <generic-select
+        [label]="'admin.alerts.thresholdModal.indicatorLabel' | t"
+        [options]="indicatorOptions()"
+        [disabled]="isEditing()"
+        [value]="indicator()"
+        (valueChange)="onIndicatorChange($event)"
+      />
+
+      <app-course-picker
+        [label]="'admin.alerts.thresholdModal.courseLabel' | t"
+        [hint]="isEditing() ? '' : ('admin.alerts.thresholdModal.courseHint' | t)"
+        [allowAll]="true"
+        [disabled]="isEditing()"
+        [value]="courseId()"
+        (valueChange)="onCourseIdChange($event)"
+      />
+
+      @if (isEditing()) {
+        <div class="immutable-rule-notice" role="note">
+          <strong class="rule-title">
+            {{ 'admin.alerts.thresholdModal.editImmutableTitle' | t }}:
+          </strong>
+          <span class="rule-body">{{ 'admin.alerts.thresholdModal.editImmutableBody' | t }}</span>
+        </div>
+      }
+
+      <div class="form-row">
+        <generic-input
+          type="number"
+          [stepper]="false"
+          inputmode="decimal"
+          [label]="'admin.alerts.thresholdModal.minLimit' | t: { unit: currentUnitText() }"
+          [placeholder]="'admin.alerts.thresholdModal.noMin' | t"
+          [hint]="
+            currentUnit() === 'percent'
+              ? ('admin.alerts.thresholdModal.percentHint' | t)
+              : ('admin.alerts.thresholdModal.daysMinHint' | t)
+          "
+          [error]="minError()"
+          [value]="minText()"
+          (valueChange)="onMinChange($event)"
+        />
+
+        <generic-input
+          type="number"
+          [stepper]="false"
+          inputmode="decimal"
+          [label]="'admin.alerts.thresholdModal.maxLimit' | t: { unit: currentUnitText() }"
+          [placeholder]="'admin.alerts.thresholdModal.noMax' | t"
+          [hint]="
+            currentUnit() === 'percent'
+              ? ('admin.alerts.thresholdModal.percentHint' | t)
+              : ('admin.alerts.thresholdModal.daysMaxHint' | t)
+          "
+          [error]="maxError()"
+          [value]="maxText()"
+          (valueChange)="onMaxChange($event)"
+        />
+      </div>
+
+      <!-- The kit's stepper steps with the native stepUp/stepDown, which follow min and step, so − and
+           + move between multiples of 15 and never below 15 (the − is disabled there). -->
+      <generic-input
+        type="number"
+        inputmode="numeric"
+        [min]="durationStep"
+        [step]="durationStep"
+        [label]="'admin.alerts.thresholdModal.durationLabel' | t"
+        [placeholder]="'admin.alerts.thresholdModal.durationPlaceholder' | t"
+        [hint]="'admin.alerts.thresholdModal.durationHint' | t"
+        [error]="durationError()"
+        [value]="durationText()"
+        [decreaseLabel]="'admin.alerts.thresholdModal.durationDecrease' | t"
+        [increaseLabel]="'admin.alerts.thresholdModal.durationIncrease' | t"
+        (valueChange)="onDurationChange($event)"
+      />
+
+      <generic-switch
+        [label]="'admin.alerts.thresholdModal.enabledLabel' | t"
+        [checked]="enabled()"
+        (checkedChange)="enabled.set($event)"
+      />
+    </form>
+
+    <div class="drawer-actions" footer>
+      <generic-button
+        variant="ghost"
+        type="button"
+        [disabled]="isSaving()"
+        (click)="modalClosed.emit()"
+      >
+        {{ 'common.actions.cancel' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        type="button"
+        [disabled]="validationError() !== null || isSaving()"
+        (click)="onSave()"
+      >
+        @if (isSaving()) {
+          {{
+            isEditing()
+              ? ('admin.alerts.thresholdModal.saving' | t)
+              : ('admin.alerts.thresholdModal.creating' | t)
+          }}
+        } @else {
+          {{
+            isEditing()
+              ? ('admin.alerts.thresholdModal.save' | t)
+              : ('admin.alerts.thresholdModal.create' | t)
+          }}
+        }
+      </generic-button>
+    </div>
+  </generic-drawer>
+}

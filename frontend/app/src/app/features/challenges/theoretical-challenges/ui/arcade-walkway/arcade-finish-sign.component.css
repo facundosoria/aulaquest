@@ -1,0 +1,445 @@
+/*
+ * The sign hangs from the top of the scene once the tour back ends: a pixel
+ * board in the scene's colors (SceneSign), which keep their contrast on a
+ * flat fill. It falls in with a swing.
+ */
+:host {
+  position: absolute;
+  z-index: 5;
+  top: max(8cqh, 4.5rem);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 1.2cqh;
+  width: max-content;
+  max-width: 70cqw;
+  padding: 3cqh 5cqh;
+  text-align: center;
+  color: var(--sign-ink);
+  background: var(--sign-board);
+  border: 0.8cqh solid var(--sign-edge);
+  box-shadow:
+    inset 0 0.8cqh 0 rgb(255 255 255 / 18%),
+    inset 0 -0.8cqh 0 rgb(0 0 0 / 25%),
+    0 1.2cqh 0 rgb(0 0 0 / 35%);
+  transform: translateX(-50%);
+  transform-origin: top center;
+  animation: sign-drop 0.7s ease-out both;
+}
+
+/* The two ropes it hangs from, up to the top of the scene. */
+:host::before,
+:host::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 0.8cqh;
+  height: 10cqh;
+  background: var(--sign-edge);
+}
+
+:host::before {
+  left: 20%;
+}
+
+:host::after {
+  right: 20%;
+}
+
+@keyframes sign-drop {
+  0% {
+    transform: translateX(-50%) translateY(-70cqh) rotate(0deg);
+  }
+
+  60% {
+    transform: translateX(-50%) translateY(0) rotate(-4deg);
+  }
+
+  80% {
+    transform: translateX(-50%) translateY(0) rotate(3deg);
+  }
+
+  100% {
+    transform: translateX(-50%) translateY(0) rotate(0deg);
+  }
+}
+
+.finish-score {
+  margin: 0;
+  font-family: var(--font-retro, monospace);
+  font-size: 3cqh; /* ui-kit#322 */
+}
+
+.finish-grade,
+.finish-reward,
+.finish-items {
+  margin: 0;
+  font-family: var(--font-retro, monospace);
+  font-size: 2.4cqh; /* ui-kit#322 */
+}
+
+.finish-reward,
+.finish-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqh 2cqh;
+}
+
+.reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8cqh;
+  font-variant-numeric: tabular-nums;
+}
+
+.finish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2cqh;
+  align-items: center;
+  justify-content: center;
+}
+
+/*
+ * A scene with its own sign art draws the board with its frame stretched
+ * from the edges, and the title on a paper ribbon over the top frame. The
+ * planks are not flat, so the texts get an outline that contrasts with the ink.
+ */
+:host(.art) {
+  --sign-line: 0.5cqh;
+
+  text-shadow:
+    var(--sign-line) 0 0 var(--sign-outline),
+    calc(var(--sign-line) * -1) 0 0 var(--sign-outline),
+    0 var(--sign-line) 0 var(--sign-outline),
+    0 calc(var(--sign-line) * -1) 0 var(--sign-outline);
+  padding: 0 3cqh 1cqh;
+  background: none;
+  border: calc(var(--px) * 12) solid transparent;
+  border-image: var(--sign-art-board) 12 fill / calc(var(--px) * 12) round;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+:host(.art)::before,
+:host(.art)::after {
+  bottom: calc(100% + var(--px) * 12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    animation: none;
+  }
+}
+
+/* The plaques of the desert, the city, the cemetery and the snow: the board art stretched in place. */
+:host(.art.plaque) {
+  --accent-primary-fill: var(--sign-accent);
+  --on-accent-primary: var(--sign-accent-ink);
+  --accent-secondary-fill: transparent;
+  --on-accent-secondary: var(--sign-accent);
+  --focus-ring-color: var(--sign-accent);
+
+  top: max(12cqh, 7rem);
+  width: min(46rem, 92cqw);
+  max-width: 92cqw;
+  padding: 1.5rem 1.25rem;
+  gap: 1.25rem;
+  border-width: 48px 48px 28px;
+  border-image: var(--sign-art-board) 48 48 28 48 fill / 1 stretch round;
+  text-shadow: none;
+}
+
+:host(.art.plaque)::before,
+:host(.art.plaque)::after {
+  display: none;
+}
+
+:host(.art.plaque) .finish-score {
+  font-size: clamp(1.25rem, 3cqh, 1.75rem); /* ui-kit#322 */
+  line-height: 1.5;
+}
+
+:host(.art.plaque) .finish-grade,
+:host(.art.plaque) :is(.finish-reward, .finish-items) {
+  font-size: clamp(1rem, 2.4cqh, 1.375rem); /* ui-kit#322 */
+  line-height: 1.5;
+}
+
+:host(.art.plaque) .finish-actions {
+  width: 100%;
+  gap: 0.75rem 1rem;
+  margin-top: 0.5rem;
+}
+
+@container (max-width: 40rem) {
+  :host(.art.plaque) {
+    padding: 1.25rem 0.5rem;
+    gap: 1rem;
+    border-width: 36px 36px 21px;
+  }
+}
+
+:host(.art[data-scene='CYBERPUNK']) {
+  border-width: 40px;
+  border-image: var(--sign-art-board) 48 fill / 1 round;
+}
+
+@container (max-width: 40rem) {
+  :host(.art[data-scene='CYBERPUNK']) {
+    border-width: 28px;
+  }
+}
+
+/* Only for the screen reader: the final amount while the visible count runs. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:host(.art[data-scene='SNOW']) {
+  border-width: 48px 39px 25px;
+  border-image: var(--sign-art-board) 48 39 25 39 fill / 1 round;
+}
+
+@container (max-width: 40rem) {
+  :host(.art[data-scene='SNOW']) {
+    border-width: 36px 29.25px 18.75px;
+  }
+}
+
+:host(.art[data-scene='PIRATE_ISLAND']) {
+  top: 108px;
+  width: min(46rem, 94cqw);
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: calc(100cqh - 160px);
+  padding: 64px 48px 48px;
+  background: none;
+  border: 0;
+  border-image: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+  image-rendering: pixelated;
+}
+
+:host(.art[data-scene='PIRATE_ISLAND'])::before,
+:host(.art[data-scene='PIRATE_ISLAND'])::after,
+:host(.art[data-scene='JAPAN'])::before,
+:host(.art[data-scene='JAPAN'])::after {
+  display: none;
+}
+
+:host(.art[data-scene='JAPAN']) {
+  top: 1rem;
+  box-sizing: border-box;
+  width: var(--japan-panel-width);
+  height: calc(var(--japan-panel-width) * 3 / 4);
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  align-content: center;
+  gap: 0.5rem;
+  background: var(--sign-art-board) center / contain no-repeat;
+  border: 0;
+  border-image: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+  animation: none;
+
+  --japan-panel-width: min(62rem, 98cqw, (100cqh - 2rem) * 4 / 3);
+
+  padding: 0;
+}
+
+.finish-body {
+  display: contents;
+}
+
+/* Keep both complete skull caps outside the repeating center strip.
+ * Repeating a rail from the original picture must not draw a separator through the message. */
+:host(.art[data-scene='CEMETERY']) {
+  border-width: 60px 36px 42px;
+  border-image: var(--sign-art-board) 80 48 56 48 fill / 1 stretch round;
+}
+
+@container (max-width: 40rem) {
+  :host(.art[data-scene='CEMETERY']) {
+    border-width: 45px 27px 31.5px;
+  }
+}
+
+/* A flat reading surface covers the illustration's decorative rows, not its outer frame. */
+:host(.art[data-scene='JAPAN']) .finish-body {
+  position: absolute;
+  inset: 38% 20.5% 24.5%;
+  display: grid;
+  align-content: safe center;
+  gap: 1rem;
+  min-height: 0;
+  padding: 0.75rem;
+  overflow: auto;
+  color: var(--sign-ink);
+  background: var(--sign-board);
+  text-shadow: none;
+}
+
+:host(.art[data-scene='JAPAN']) :is(.finish-score, .finish-grade, .finish-reward, .finish-items) {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+:host(.art[data-scene='JAPAN']) .finish-score {
+  font-size: var(--fs-h2);
+}
+
+:host(.art[data-scene='JAPAN']) .finish-actions {
+  position: absolute;
+  inset: 87% 20% 5%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 33%;
+  align-items: stretch;
+  margin: 0;
+}
+
+.items-status,
+.items-hint {
+  font-size: var(--fs-small);
+  opacity: 0.85;
+}
+
+/*
+ * The modular art of the space and the meadow: the frame is drawn by its own component, so the
+ * board drops its fill and its ropes. These rules outweigh the ones above.
+ * ui-kit#321: the approved scene palette skins existing institutional controls.
+ */
+:host(.space-panel.art[data-scene='SPACE']),
+:host(.meadow-panel.art[data-scene='MEADOW']) {
+  box-sizing: border-box;
+  left: 50%;
+  right: auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(48rem, 94cqw);
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  gap: 0.75rem;
+  color: var(--walk-ink);
+  text-shadow: none;
+  background: none;
+  border: 0;
+  border-image: none;
+  box-shadow: none;
+  transform: translateX(-50%);
+  animation: none;
+  isolation: isolate;
+  overflow: visible;
+  image-rendering: pixelated;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) {
+  --space-metal: #674777; /* ui-kit#321 */
+  --space-metal-edge: #a181b4; /* ui-kit#321 */
+  --space-metal-dark: #291e3d; /* ui-kit#321 */
+  --space-cyan: #36ddeb; /* ui-kit#321 */
+
+  position: absolute;
+  top: max(8cqh, 6.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(100cqh - max(8cqh, 6.5rem) - 3.5rem);
+  padding: 72px 32px 32px;
+}
+
+:host(.space-panel.art[data-scene='SPACE'])::before,
+:host(.space-panel.art[data-scene='SPACE'])::after,
+:host(.meadow-panel.art[data-scene='MEADOW'])::before,
+:host(.meadow-panel.art[data-scene='MEADOW'])::after {
+  content: none;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) .finish-body,
+:host(.meadow-panel.art[data-scene='MEADOW']) .finish-body {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) .finish-body {
+  scrollbar-color: var(--space-metal-edge) var(--sign-board);
+}
+
+:host(.space-panel.art[data-scene='SPACE']) :is(p, .finish-score, .finish-grade, .finish-reward),
+:host(.meadow-panel.art[data-scene='MEADOW']) :is(p, .finish-score, .finish-grade, .finish-reward) {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) .finish-actions {
+  gap: 0.75rem;
+  margin: 0;
+}
+
+/* ui-kit#321: scene artwork composes the existing accessible controls. */
+:host(.meadow-panel.art[data-scene='MEADOW']) {
+  --sign-ink: var(--walk-ink);
+
+  top: 108px;
+  max-height: calc(100cqh - 168px);
+  padding: 64px 64px 56px;
+}
+
+:host(.meadow-panel.art[data-scene='MEADOW']) .finish-actions {
+  gap: 0.75rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@container (max-width: 40rem) {
+  :host(.space-panel.art[data-scene='SPACE']) {
+    padding: 80px 24px 24px;
+  }
+
+  :host(.meadow-panel.art[data-scene='MEADOW']) {
+    width: 96cqw;
+    padding: 52px 46px 48px;
+  }
+
+  :host(.space-panel.art[data-scene='SPACE']) .finish-actions,
+  :host(.meadow-panel.art[data-scene='MEADOW']) .finish-actions {
+    flex-direction: column;
+  }
+}
+
+/* The board paints two slots, one per end: "Ver resumen" takes the wood between them, three
+   equal columns that leave the slots where they are, with an edge of its own to read as a button. */
+:host(.finish-sign.art[data-scene='JAPAN']) .finish-actions:has(.finish-summary) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+}
+
+:host(.finish-sign.art[data-scene='JAPAN']) .finish-summary.themed-action {
+  margin-inline: 0.5rem;
+  border: 2px solid var(--sign-accent-ink);
+}

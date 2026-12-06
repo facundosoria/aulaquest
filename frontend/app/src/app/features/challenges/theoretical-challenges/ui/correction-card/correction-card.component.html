@@ -1,0 +1,102 @@
+<generic-card padding="md">
+  <article class="answer-card" [attr.data-correction]="item().correctionId">
+    <header class="answer-header">
+      <div class="answer-header-main">
+        <h3 [attr.aria-level]="headingLevel()">{{ item().statement | statementText }}</h3>
+        @if (dueSoon()) {
+          <generic-badge tone="gold" appearance="soft" size="sm">
+            {{ 'manualCorrection.dueSoon' | t }}
+          </generic-badge>
+        }
+        @if (integrityFlags() > 0) {
+          <app-integrity-flags-badge [count]="integrityFlags()" />
+        }
+        @if (isSettled()) {
+          <generic-badge tone="gold" appearance="outline" size="sm">
+            {{ 'manualCorrection.previousScore' | t: { score: previousScoreOf() } }}
+          </generic-badge>
+        }
+      </div>
+      <div class="answer-header-actions">
+        <generic-badge tone="neutral" appearance="outline" size="sm">
+          {{ 'manualCorrection.worth' | t: { max: maxOf(), scale: item().gradeScale } }}
+        </generic-badge>
+        @if (historyAvailable()) {
+          <generic-button variant="ghost" size="sm" (click)="historyRequested.emit()">
+            {{ 'manualCorrection.history' | t }}
+          </generic-button>
+        }
+      </div>
+    </header>
+    <app-statement-view [statement]="item().statement" [showText]="false" />
+
+    @if (item().instructions) {
+      <p class="instructions">
+        <strong>{{ 'manualCorrection.instructions' | t }}</strong>
+        {{ item().instructions }}
+      </p>
+    }
+    @if (item().rubric) {
+      <p class="rubric">
+        <strong>{{ 'manualCorrection.rubric' | t }}</strong>
+        {{ item().rubric }}
+      </p>
+    }
+
+    <ng-content />
+    <div class="answer">
+      <span class="answer-label">{{ 'manualCorrection.answer' | t }}</span>
+      @if (item().answer | openAnswerText; as answerText) {
+        <p class="answer-text">{{ answerText }}</p>
+      } @else {
+        <p class="answer-empty">{{ 'manualCorrection.noAnswer' | t }}</p>
+      }
+    </div>
+
+    @if (readOnly()) {
+      <p>{{ 'manualCorrection.gradeLabel' | t: { max: maxOf() } }}: {{ grade() }}</p>
+    } @else {
+      @if (isSettled()) {
+        <div class="reason-row">
+          <generic-textarea
+            [label]="'manualCorrection.reasonLabel' | t"
+            [placeholder]="'manualCorrection.reasonPlaceholder' | t"
+            [value]="reason()"
+            (valueChange)="reasonChange.emit($event)"
+            [error]="reasonError()"
+            [rows]="2"
+          />
+        </div>
+      }
+
+      <div class="grade-row">
+        <generic-input
+          [label]="'manualCorrection.gradeLabel' | t: { max: maxOf() }"
+          [value]="grade()"
+          (valueChange)="gradeChange.emit($event)"
+          [error]="gradeError()"
+        />
+        <generic-button
+          variant="success"
+          [disabled]="busy() || locked()"
+          (click)="settleRequested.emit()"
+        >
+          {{ (saving() ? 'manualCorrection.saving' : 'manualCorrection.settle') | t }}
+        </generic-button>
+        <!-- The region is always there, so a screen reader announces the text when it appears. -->
+        <p class="confirmed" role="status">
+          @if (confirmed()) {
+            <generic-icon name="check" [size]="18" label="" />
+            {{ 'manualCorrection.settledInline' | t }}
+          }
+        </p>
+        @if (locked()) {
+          <p class="locked">
+            <generic-icon name="lock" [size]="16" label="" />
+            {{ 'manualCorrection.lockedInline' | t }}
+          </p>
+        }
+      </div>
+    }
+  </article>
+</generic-card>

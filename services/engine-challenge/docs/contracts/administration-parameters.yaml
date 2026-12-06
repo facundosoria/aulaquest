@@ -1,0 +1,74 @@
+# HISTORICAL: the engine no longer reads this catalog. Courses resolves the
+# global and cohort-effective values in course-parameters.yaml. Keep this file
+# as the record of the retired direct integration.
+openapi: 3.0.3
+info:
+  title: Backoffice parameter catalog consumed by Challenge Engine (historical)
+  version: "1.0.0"
+  description: |
+    HISTORICAL HTTP CONTRACT. Superseded for reward and authoring values by
+    course-parameters.yaml. The engine no longer calls this route. The retained
+    administration.events integration is described under x-event and only
+    supplies the engine-owned t03.* system-parameter cache; it does not supply
+    or invalidate Courses parameter values.
+
+    Response shape verified against tpi-backoffice/develop. Consumed keys were
+    PAR-01, PAR-02, PAR-04, PAR-05 and PAR-13. PAR-03 is owned by Mercado.
+paths:
+  /api/backoffice/parameters:
+    get:
+      summary: Read the current global catalog through the Gateway.
+      security:
+        - serviceToken: []
+      responses:
+        "200":
+          description: Complete catalog; unknown keys are ignored.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Parameter'
+              example:
+                - { key: PAR-01, value: { easy: 100, medium: 250, hard: 500 }, version: 1 }
+                - { key: PAR-02, value: { low: 10, medium: 20, high: 30 }, version: 1 }
+                - { key: PAR-04, value: 15, version: 1 }
+                - { key: PAR-05, value: 20, version: 1 }
+                - { key: PAR-13, value: 3, version: 1 }
+        "403":
+          description: Backoffice must authorize SCOPE_BACKOFFICE.PARAMETERS.READ for service callers.
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      description: Service token with audience backoffice-service and scope backoffice.parameters.read.
+  schemas:
+    Parameter:
+      type: object
+      required: [key, value, version]
+      properties:
+        key: { type: string }
+        value:
+          description: JSON value whose shape depends on the parameter key.
+        version: { type: integer, minimum: 1 }
+x-cache:
+  status: historical; the engine no longer uses this HTTP catalog cache.
+  ttl: PT10M
+  refresh: REST on first use, expiration or invalidation
+  outage: Keep last-known-good catalog; return 503 if no valid catalog exists.
+x-event:
+  topic: administration.events
+  event_types: [GLOBAL_CONFIGURATION_CHANGED, PARAMETER_DEFINITION_CREATED]
+  event_version: 1
+  producer: tema-12-backoffice-service
+  envelope: [event_id, event_type, event_version, timestamp, producer, payload]
+  # contratos-kafka v8 §4.10 / v8.2 (#360):
+  # - GLOBAL_CONFIGURATION_CHANGED updates only the engine-owned t03.* ParameterCache when payload
+  #   carries version >= 1 and value (or new_value); it does not invalidate an HTTP catalog cache.
+  # - PARAMETER_DEFINITION_CREATED seeds ParameterCache from default_value and version >= 1.
+  payload_variants:
+    global_configuration_changed_v8: [param_key, old_value, new_value, changed_by, changed_at]
+    global_configuration_changed_v8_2: [param_key, parameter_type, value, version, updated_by]
+    parameter_definition_created_v8_2: [param_key, owner_microservice, parameter_type, value_type, default_value, validation_rules, version]
+  behavior: Events update only the t03.* dynamic system-parameter cache monotonically; they do not carry Courses reward/authoring values. PARAMETER_CATALOG_DECLARED is published separately to challenges.events.

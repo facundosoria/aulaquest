@@ -1,0 +1,275 @@
+<form
+  class="report-config"
+  [attr.aria-label]="'admin.reportBuilder.form.label' | t"
+  (submit)="$event.preventDefault(); submit()"
+>
+  <div class="scope">
+    <div class="field">
+      <!-- Recreated after each pick so the select goes back to its prompt. -->
+      @for (key of [pickerKey()]; track key) {
+        <generic-select
+          class="template-picker"
+          [label]="'admin.reportBuilder.form.template' | t"
+          [placeholder]="
+            (sortedTemplates().length === 0
+              ? 'admin.reportBuilder.form.templatePromptNone'
+              : 'admin.reportBuilder.form.templatePrompt'
+            ) | t
+          "
+          [options]="templateOptions()"
+          [disabled]="templatesUnavailable() || sortedTemplates().length === 0"
+          (valueChange)="pickTemplate($event)"
+        />
+      }
+      @if (templatesUnavailable()) {
+        <div class="templates-error">
+          <small class="hint">{{ 'admin.reportBuilder.form.templatesError' | t }}</small>
+          <generic-button
+            type="button"
+            variant="ghost"
+            size="sm"
+            (click)="templatesReloadRequested.emit()"
+          >
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </div>
+      }
+    </div>
+
+    <div class="field">
+      <app-course-picker
+        [label]="'admin.reportBuilder.form.course' | t"
+        [allowAll]="!requiresCourse()"
+        [required]="requiresCourse()"
+        [hint]="requiresCourse() ? ('admin.reportBuilder.form.courseRequiredHint' | t) : ''"
+        [value]="courseId()"
+        (valueChange)="courseId.set($event)"
+      />
+    </div>
+
+    <!-- focusin bubbles from the kit input: a form left open across midnight refreshes its cap. -->
+    <generic-input
+      type="date"
+      [label]="'admin.reportBuilder.form.from' | t"
+      [max]="to() || today()"
+      [error]="fromError()"
+      [(value)]="from"
+      (focusin)="refreshToday()"
+    />
+
+    <generic-input
+      type="date"
+      [label]="'admin.reportBuilder.form.to' | t"
+      [min]="from()"
+      [max]="today()"
+      [error]="toError() || periodLengthError()"
+      [(value)]="to"
+      (focusin)="refreshToday()"
+    />
+  </div>
+
+  <div class="sections">
+    <generic-tabs
+      #filterTabs
+      [tabs]="tabs()"
+      [activeId]="activeTab()"
+      (tabChange)="selectTab($event)"
+    />
+
+    <div
+      class="tab-panel"
+      role="tabpanel"
+      [id]="filterTabs.panelId(activeTab())"
+      [attr.aria-labelledby]="filterTabs.tabId(activeTab())"
+      [attr.aria-label]="activeTabLabel()"
+    >
+      @switch (activeTab()) {
+        @case ('metrics') {
+          <fieldset class="choices">
+            <legend class="tpi-sr-only">{{ 'admin.reportBuilder.form.metricsLegend' | t }}</legend>
+            <div class="choice-grid">
+              @for (choice of availableMetricChoices(); track choice.value) {
+                <generic-checkbox
+                  [label]="choice.label"
+                  [description]="choice.description ?? ''"
+                  [disabled]="choice.disabled ?? false"
+                  [checked]="selectedMetrics().includes(choice.value)"
+                  (checkedChange)="toggleMetric(choice.value, $event)"
+                />
+              }
+            </div>
+
+            @if (surveySelected()) {
+              <p class="hint">{{ 'admin.reportBuilder.form.surveyMetricsHint' | t }}</p>
+            }
+            @if (outcomeSelected()) {
+              <p class="hint">{{ 'admin.reportBuilder.form.outcomeMetricsHint' | t }}</p>
+            }
+            @if (assignmentSelected()) {
+              <p class="hint">{{ 'admin.reportBuilder.form.assignmentMetricsHint' | t }}</p>
+            }
+
+            @if (unavailableMetricChoices().length > 0) {
+              <div
+                class="unavailable-metrics-section"
+                role="group"
+                aria-labelledby="unavailable-metrics-heading"
+              >
+                <h3 id="unavailable-metrics-heading" class="metric-group-title">
+                  {{ 'admin.reportBuilder.form.unavailableMetrics' | t }}
+                </h3>
+                <!-- One plain reason per group instead of a note under every metric; the reason
+                     also names its group for screen readers. -->
+                @for (group of unavailableMetricGroups(); track group.reason; let index = $index) {
+                  <p class="unavailable-reason" [id]="'unavailable-reason-' + index">
+                    {{ group.reason }}
+                  </p>
+                  <div
+                    class="choice-grid"
+                    role="group"
+                    [attr.aria-labelledby]="'unavailable-reason-' + index"
+                  >
+                    @for (choice of group.choices; track choice.value) {
+                      <generic-checkbox
+                        [label]="choice.label"
+                        [disabled]="!selectedMetrics().includes(choice.value)"
+                        [checked]="selectedMetrics().includes(choice.value)"
+                        (checkedChange)="toggleMetric(choice.value, $event)"
+                      />
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </fieldset>
+        }
+        @case ('groupBy') {
+          <fieldset
+            id="report-group-by"
+            class="choices"
+            [attr.aria-describedby]="groupByDescribedBy()"
+          >
+            <legend class="tpi-sr-only">{{ 'admin.reportBuilder.form.groupByLegend' | t }}</legend>
+            @if (cohortSelected()) {
+              <p id="report-cohort-group-hint" class="hint hint-first">
+                {{ 'admin.reportBuilder.form.cohortGroupByHint' | t }}
+              </p>
+            }
+            <div class="choice-grid">
+              @for (choice of dimensionChoices(); track choice.value) {
+                <generic-checkbox
+                  [label]="choice.label"
+                  [disabled]="choice.disabled ?? false"
+                  [checked]="groupBy().includes(choice.value)"
+                  (checkedChange)="toggleDimension(choice.value, $event)"
+                />
+              }
+            </div>
+          </fieldset>
+        }
+        @case ('risk') {
+          <fieldset class="choices" [attr.aria-describedby]="riskDescribedBy()">
+            <legend class="tpi-sr-only">{{ 'admin.reportBuilder.form.riskLegend' | t }}</legend>
+            <div class="choice-grid">
+              @for (choice of riskLevelChoices(); track choice.value) {
+                <generic-checkbox
+                  [label]="choice.label"
+                  [disabled]="choice.disabled ?? false"
+                  [checked]="riskLevels().includes(choice.value)"
+                  (checkedChange)="toggleRiskLevel(choice.value, $event)"
+                />
+              }
+            </div>
+            <p id="report-risk-hint" class="hint">
+              {{
+                (cohortSelected()
+                  ? 'admin.reportBuilder.form.cohortRiskHint'
+                  : 'admin.reportBuilder.form.riskHint'
+                ) | t
+              }}
+            </p>
+          </fieldset>
+        }
+      }
+    </div>
+  </div>
+
+  @if (visibleErrors().length > 0) {
+    <!-- Empty kit title: its default "Error" fails WCAG AA contrast (3.97:1) on the dark theme. -->
+    <generic-callout tone="danger" [title]="''">
+      <div id="report-config-errors" role="alert">
+        <p class="callout-title">
+          <strong>{{ 'admin.reportBuilder.form.errorsTitle' | t }}</strong>
+        </p>
+        <ul class="errors">
+          @for (message of visibleErrors(); track message) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      </div>
+    </generic-callout>
+  }
+
+  <!-- Summary left, actions right: one row, so the buttons stay in view. -->
+  <div class="footer">
+    <p class="summary" aria-live="polite">
+      <strong>{{ 'admin.reportBuilder.form.summary' | t }}</strong>
+      {{ summary() }}
+    </p>
+    <div class="actions">
+      @if (canSaveTemplates()) {
+        <generic-button
+          type="button"
+          variant="ghost"
+          size="md"
+          [disabled]="saving()"
+          (click)="openSaveDialog()"
+        >
+          {{ (saving() ? 'common.actions.saving' : 'admin.reportBuilder.form.saveAsTemplate') | t }}
+        </generic-button>
+      }
+      <!-- gold, not primary: the kit's primary button text is 4.10:1 on the light theme (WCAG AA asks 4.5:1). -->
+      <generic-button type="submit" variant="gold" size="md" [disabled]="running()">
+        {{ (running() ? 'admin.reportBuilder.form.running' : 'admin.reportBuilder.form.run') | t }}
+      </generic-button>
+    </div>
+  </div>
+</form>
+
+@if (saveDialogOpen()) {
+  <generic-drawer
+    [open]="true"
+    [title]="'admin.reportBuilder.form.saveTemplateTitle' | t"
+    [subtitle]="'admin.reportBuilder.form.saveTemplateSubtitle' | t"
+    size="sm"
+    (closed)="closeSaveDialog()"
+  >
+    <form class="save-form" (submit)="$event.preventDefault(); saveAsTemplate()">
+      <generic-input
+        [label]="'admin.reportBuilder.form.templateName' | t"
+        [placeholder]="'admin.reportBuilder.form.templateNamePlaceholder' | t"
+        [required]="true"
+        [error]="templateNameError()"
+        [value]="templateName()"
+        (valueChange)="templateName.set($event)"
+      />
+      <generic-checkbox
+        [label]="'admin.reportBuilder.form.favorite' | t"
+        [(checked)]="templateFavorite"
+      />
+    </form>
+    <div class="modal-footer" footer>
+      <generic-button type="button" variant="ghost" (click)="closeSaveDialog()">
+        {{ 'common.actions.cancel' | t }}
+      </generic-button>
+      <generic-button
+        type="button"
+        variant="primary"
+        [disabled]="saving()"
+        (click)="saveAsTemplate()"
+      >
+        {{ (saving() ? 'common.actions.saving' : 'admin.reportBuilder.form.saveTemplate') | t }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+}

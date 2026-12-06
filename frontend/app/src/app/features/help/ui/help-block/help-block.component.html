@@ -1,0 +1,87 @@
+<section class="block" [attr.aria-labelledby]="headingId()">
+  <h2 [id]="headingId()" tabindex="-1">{{ 'helpCenter.manual.blocks.' + block().type | t }}</h2>
+  @switch (block().type) {
+    @case ('LOGICA') {
+      @if (definitions().length) {
+        <generic-data-list [items]="definitions()" [columns]="2" dense />
+      }
+      @for (item of paragraphs(); track $index) {
+        <p>{{ item.text }}</p>
+      }
+    }
+    @case ('PROCEDIMIENTO') {
+      @for (group of stepGroups(); track $index) {
+        @if (group.heading) {
+          <h3>{{ group.heading }}</h3>
+        }
+        <!-- ui-review: instructional steps are read together, not an interactive wizard. -->
+        <ol class="steps">
+          @for (step of group.steps; track $index) {
+            <li>
+              @if (step.richText; as rich) {
+                <app-help-rich-text [text]="rich" />
+              } @else {
+                <span>{{ step.text }}</span>
+              }
+              @if (step.children.length) {
+                <ul>
+                  @for (child of step.children; track $index) {
+                    <li>{{ child }}</li>
+                  }
+                </ul>
+              }
+              @if (step.image; as image) {
+                <button
+                  genericButton
+                  variant="quiet"
+                  type="button"
+                  class="image"
+                  [attr.aria-label]="('helpSteps.viewLarge' | t) + ': ' + image.alt"
+                  (click)="openImage(image, $event)"
+                  (keydown.enter)="openImage(image, $event); $event.preventDefault()"
+                >
+                  <app-help-step-image [image]="image" mode="full" />
+                </button>
+              }
+            </li>
+          }
+        </ol>
+      }
+    }
+    @case ('RESULTADO') {
+      @if (headline(); as first) {
+        <generic-callout tone="info" [title]="first.label ?? ''" [titleLevel]="3">
+          {{ first.text }}
+        </generic-callout>
+      }
+      @for (item of outcomeRest(); track $index) {
+        <p>
+          @if (item.label) {
+            <strong>{{ item.label }}</strong>
+          }
+          {{ item.text }}
+        </p>
+      }
+    }
+    @case ('ERRORES') {
+      @for (item of errors(); track $index) {
+        <generic-disclosure density="compact" [title]="item.label ?? ''">
+          <p>{{ item.text }}</p>
+        </generic-disclosure>
+      }
+      @for (note of notes(); track $index) {
+        <p>{{ note.text }}</p>
+      }
+      @if (limits().length) {
+        <generic-callout tone="warning" [title]="'helpCenter.manual.limits' | t" [titleLevel]="3">
+          @for (item of limits(); track $index) {
+            <p>
+              <strong>{{ item.label }}</strong>
+              {{ item.text }}
+            </p>
+          }
+        </generic-callout>
+      }
+    }
+  }
+</section>

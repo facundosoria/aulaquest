@@ -1,0 +1,124 @@
+<div class="step-data">
+  @if (isFrozen()) {
+    <generic-callout tone="info">
+      {{ 'marketplace.chests.editor.frozenNotice' | t }}
+    </generic-callout>
+  }
+
+  <!-- A field with an error hides its hint: the error already says the range, one line less. -->
+  <div class="fields-grid">
+    <div class="field-name">
+      <generic-input
+        [label]="'marketplace.chests.editor.data.nameLabel' | t"
+        [placeholder]="'marketplace.chests.editor.data.namePlaceholder' | t"
+        [value]="form().name"
+        [maxlength]="50"
+        [required]="true"
+        [error]="showError('name') ? errorOf('name') : ''"
+        (valueChange)="onNameChange($event)"
+      />
+    </div>
+
+    <div class="field-price">
+      <generic-input
+        type="text"
+        inputmode="numeric"
+        class="tpi-num"
+        [appCodeField]="digitChar"
+        [maxlength]="fieldLength.chestPrice"
+        [label]="'marketplace.chests.editor.data.priceLabel' | t"
+        [hint]="showError('coinPrice') ? '' : ('marketplace.chests.manage.form.priceHint' | t)"
+        [placeholder]="'marketplace.chests.editor.data.pricePlaceholder' | t"
+        [value]="form().coinPrice"
+        [required]="true"
+        [error]="showError('coinPrice') ? errorOf('coinPrice') : ''"
+        (valueChange)="onPriceChange($event)"
+      />
+    </div>
+  </div>
+
+  <div class="field-desc">
+    <generic-textarea
+      [label]="'marketplace.chests.editor.data.descriptionLabel' | t"
+      [placeholder]="'marketplace.chests.editor.data.descriptionPlaceholder' | t"
+      [value]="form().description"
+      [maxLength]="500"
+      [showCount]="true"
+      [rows]="3"
+      [error]="showError('description') ? errorOf('description') : ''"
+      (valueChange)="onDescriptionChange($event)"
+    />
+    <app-item-icon-picker
+      class="field-icon"
+      kind="chest"
+      noteKey="marketplace.chests.iconNote"
+      [shapeKinds]="iconKinds"
+      [shapeNameKeys]="iconNameKeys"
+      [variants]="iconVariants()"
+      [allowTint]="true"
+      [shape]="form().iconShape"
+      [variant]="form().iconVariant"
+      (shapeSelect)="onIconShapeChange($event)"
+      (variantSelect)="onIconVariantChange($event)"
+    />
+  </div>
+
+  <div class="switch-row">
+    <generic-switch
+      [label]="'marketplace.chests.editor.data.showProbabilitiesLabel' | t"
+      [checked]="form().showProbabilities"
+      (checkedChange)="onShowProbabilitiesChange($event)"
+    />
+    <app-help-hint [topic]="helpTopics.showProbabilities" />
+  </div>
+
+  <generic-card padding="md" class="limit-card">
+    <div class="limit-section">
+      <div class="limit-header">
+        <h4 class="limit-title">{{ 'marketplace.chests.editor.data.limitSectionTitle' | t }}</h4>
+        <div class="switch-row">
+          <generic-switch
+            [label]="'marketplace.chests.editor.data.limitSwitchLabel' | t"
+            [checked]="form().limitEnabled"
+            (checkedChange)="onLimitEnabledChange($event)"
+          />
+          <app-help-hint [topic]="helpTopics.purchaseLimit" />
+        </div>
+      </div>
+
+      @if (form().limitEnabled) {
+        <div class="limit-controls">
+          <div class="limit-max-wrap">
+            <generic-input
+              type="text"
+              inputmode="numeric"
+              class="tpi-num"
+              [appCodeField]="digitChar"
+              [maxlength]="fieldLength.chestPurchaseLimit"
+              [label]="'marketplace.chests.editor.data.limitMaxLabel' | t"
+              [hint]="
+                showError('limitMax') ? '' : ('marketplace.chests.manage.form.limitMaxHint' | t)
+              "
+              [placeholder]="'marketplace.chests.editor.data.limitMaxPlaceholder' | t"
+              [value]="form().limitMax"
+              [required]="true"
+              [error]="showError('limitMax') ? errorOf('limitMax') : ''"
+              (valueChange)="onLimitMaxChange($event)"
+            />
+          </div>
+
+          <div class="limit-period-wrap">
+            <generic-radio-group
+              name="chestLimitPeriod"
+              orientation="horizontal"
+              [label]="'marketplace.chests.editor.data.limitPeriodLabel' | t"
+              [options]="periodOptions()"
+              [value]="form().limitPeriod"
+              (valueChange)="onPeriodChange($event)"
+            />
+          </div>
+        </div>
+      }
+    </div>
+  </generic-card>
+</div>

@@ -1,0 +1,124 @@
+<section class="review-step" aria-labelledby="review-step-title">
+  <header class="review-head">
+    <h2 id="review-step-title">{{ 'myQuiz.composer.review.title' | t }}</h2>
+    <p>{{ 'myQuiz.composer.review.hint' | t }}</p>
+  </header>
+
+  <dl class="review-facts">
+    <div>
+      <dt>{{ 'myQuiz.composer.review.mode' | t }}</dt>
+      <dd>{{ 'myQuiz.composer.gameMode.STANDARD.title' | t }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'myQuiz.mode.navigation' | t }}</dt>
+      <dd>{{ navigationLabel() }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'myQuiz.mode.randomOrderReview' | t }}</dt>
+      <dd>{{ randomOrderLabel() }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'myQuiz.composer.review.questions' | t }}</dt>
+      <dd>{{ rows().length }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'myQuiz.composer.review.total' | t }}</dt>
+      <dd>{{ scoreLabel() }}</dd>
+    </div>
+  </dl>
+
+  <div class="review-table">
+    <!-- What each column of the rows below is; the rows stay a plain list for readers. -->
+    <div class="review-columns" aria-hidden="true">
+      <span>#</span>
+      <span>{{ 'myQuiz.composer.review.columns.statement' | t }}</span>
+      <span>{{ 'myQuiz.composer.review.columns.type' | t }}</span>
+      <span class="review-columns-points">{{ 'myQuiz.composer.review.columns.points' | t }}</span>
+      <span></span>
+    </div>
+    <ol class="review-list">
+      @for (row of rows(); track row.key) {
+        <li class="review-row">
+          <span class="review-number">{{ row.position }}</span>
+          <span class="review-statement">
+            {{ row.statement || ('myQuiz.inline.untitled' | t) }}
+          </span>
+          <span class="review-type">{{ row.typeLabel }}</span>
+          <span class="review-points">{{ row.pointsInput }}</span>
+          <generic-button
+            variant="ghost"
+            size="sm"
+            [attr.aria-expanded]="openDetails().has(row.key)"
+            [ariaLabel]="'myQuiz.composer.review.detailOf' | t: { position: row.position }"
+            (click)="toggleDetail.emit(row.key)"
+          >
+            {{
+              (openDetails().has(row.key)
+                ? 'myQuiz.composer.review.hideDetail'
+                : 'myQuiz.composer.review.detail'
+              ) | t
+            }}
+          </generic-button>
+          @if (details().get(row.key); as detail) {
+            <div class="review-detail">
+              @if (detail.loading) {
+                <generic-spinner size="sm" [label]="'myQuiz.preview.loading' | t" />
+              } @else if (detail.error) {
+                <generic-callout tone="danger" [title]="'myQuiz.preview.error' | t" />
+                <generic-button variant="ghost" size="sm" (click)="retryDetail.emit(row.key)">
+                  {{ 'myQuiz.preview.retry' | t }}
+                </generic-button>
+              } @else {
+                <app-theory-question-view
+                  [statement]="detail.statement"
+                  [type]="detail.type"
+                  [payload]="detail.payload"
+                  [gradeScale]="gradeScale()"
+                />
+                @if (detail.grading; as grading) {
+                  <dl class="review-grading">
+                    <div>
+                      <dt>{{ 'theoryForm.howGraded' | t }}</dt>
+                      <dd>{{ grading.mode }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ 'myQuiz.composer.review.penalty' | t }}</dt>
+                      <dd>
+                        {{
+                          (grading.penalty
+                            ? 'myQuiz.composer.review.penaltyYes'
+                            : 'myQuiz.composer.review.penaltyNo'
+                          ) | t
+                        }}
+                      </dd>
+                    </div>
+                  </dl>
+                  <ul class="review-options">
+                    @for (option of grading.options; track $index) {
+                      <li [class.is-correct]="option.correct">
+                        <span class="option-mark">{{ option.mark }}</span>
+                        <span>{{ option.text }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+            </div>
+          }
+        </li>
+      }
+    </ol>
+  </div>
+
+  @if (submitError(); as message) {
+    <p class="submit-error" role="alert">{{ message }}</p>
+  }
+  <footer class="review-actions">
+    <generic-button variant="quiet" (click)="back.emit()">
+      {{ 'myQuiz.composer.review.back' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="!canSave() || submitting()" (click)="save.emit()">
+      {{ (submitting() ? 'myQuiz.composer.saving' : 'myQuiz.composer.save') | t }}
+    </generic-button>
+  </footer>
+</section>

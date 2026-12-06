@@ -1,0 +1,118 @@
+<section class="review" aria-labelledby="inline-bug-review-title">
+  <div class="review-heading">
+    <generic-title id="inline-bug-review-title" [level]="3">
+      {{ 'practicalReview.inline.title' | t }}
+    </generic-title>
+    <generic-text [muted]="true" size="sm">
+      {{
+        (revealed() ? 'practicalReview.inline.bugs.revealHint' : 'practicalReview.inline.bugs.hint')
+          | t
+      }}
+    </generic-text>
+  </div>
+
+  <generic-text aria-live="polite">
+    @if (revealed()) {
+      {{ 'practicalReview.inline.bugs.keySummary' | t: { bugs: bugs().length } }}
+    } @else if (markedRanges().length === 0) {
+      {{ 'practicalReview.inline.bugs.none' | t }}
+    } @else {
+      {{
+        'practicalReview.inline.bugs.summary'
+          | t
+            : {
+                marked: markedRanges().length,
+                right: rightCount(),
+                wrong: wrongCount(),
+                bugs: bugs().length,
+              }
+      }}
+    }
+  </generic-text>
+
+  <!-- The rail and the code share the frame. The eye sticks under the shell header (bar and breadcrumb) while the page scrolls,
+       never leaves the frame and passes below the header; the code scrolls under it. -->
+  <div class="code-frame">
+    <div class="reveal-rail">
+      <generic-tooltip
+        class="reveal"
+        position="left"
+        [text]="
+          (revealed()
+            ? 'practicalReview.inline.bugs.revealing'
+            : 'practicalReview.inline.bugs.reveal'
+          ) | t
+        "
+      >
+        <!-- Momentary: the key shows only while the button is held, so it is never left on by mistake.
+             A mouse press does not focus it, so the tooltip closes once the pointer leaves; the
+             keyboard still focuses it with Tab, and then the tooltip shows. -->
+        <button
+          genericButton
+          iconOnly
+          [variant]="revealed() ? 'primary' : 'secondary'"
+          size="sm"
+          type="button"
+          [attr.aria-label]="'practicalReview.inline.bugs.reveal' | t"
+          [attr.aria-pressed]="revealed()"
+          (pointerdown)="press($event)"
+          (mousedown)="$event.preventDefault()"
+          (pointerup)="release()"
+          (pointerleave)="release()"
+          (pointercancel)="release()"
+          (keydown)="keyDown($event)"
+          (keyup)="keyUp($event)"
+          (blur)="release()"
+          (contextmenu)="$event.preventDefault()"
+        >
+          <generic-icon name="eye" [size]="16" />
+        </button>
+      </generic-tooltip>
+    </div>
+
+    <ol
+      class="code"
+      [class.code-revealed]="revealed()"
+      [attr.aria-label]="
+        (revealed()
+          ? 'practicalReview.inline.bugs.keyCodeLabel'
+          : 'practicalReview.inline.bugs.codeLabel'
+        ) | t
+      "
+    >
+      @for (line of lines(); track line.number) {
+        <li
+          class="code-line"
+          [class.code-line-right]="line.mark === 'right'"
+          [class.code-line-wrong]="line.mark === 'wrong'"
+          [class.code-line-bug]="line.mark === 'bug'"
+        >
+          <span class="code-number" aria-hidden="true">{{ line.number }}</span>
+          <code class="code-text">{{ line.text }}</code>
+          @if (line.opensRange) {
+            <!-- Tones and icons of the shared status families: done, failed; a bug of the key is not a state. -->
+            @switch (line.mark) {
+              @case ('right') {
+                <generic-badge class="code-tag" size="sm" tone="success" appearance="soft">
+                  <generic-icon name="check" [size]="14" />
+                  {{ 'practicalReview.inline.bugs.rightTag' | t }}
+                </generic-badge>
+              }
+              @case ('wrong') {
+                <generic-badge class="code-tag" size="sm" tone="danger" appearance="soft">
+                  <generic-icon name="close" [size]="14" />
+                  {{ 'practicalReview.inline.bugs.wrongTag' | t }}
+                </generic-badge>
+              }
+              @default {
+                <generic-badge class="code-tag" size="sm" tone="primary" appearance="outline">
+                  {{ 'practicalReview.inline.bugs.bugTag' | t: { n: line.bug } }}
+                </generic-badge>
+              }
+            }
+          }
+        </li>
+      }
+    </ol>
+  </div>
+</section>

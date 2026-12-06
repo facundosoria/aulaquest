@@ -1,0 +1,205 @@
+:host {
+  display: block;
+}
+
+.function-page {
+  --page-gap: var(--space-5);
+
+  animation: function-enter 200ms ease-out both;
+}
+
+.heading-badges,
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tab-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* `display: grid` would win over the UA rule of the attribute. */
+.tab-panel[hidden] {
+  display: none;
+}
+
+.muted {
+  display: block;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.dialog-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+}
+
+@keyframes function-enter {
+  from {
+    opacity: 0;
+    transform: translateX(0.75rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .function-page {
+    animation: none;
+  }
+}
+
+.settings-panel {
+  width: 100%;
+
+  /* The help button floats at the bottom right: keep the content and the bar clear of it. */
+  padding-block-end: var(--space-7);
+}
+
+/* Single column on platform-only functions, narrow screens, and 200% zoom; splits into
+   editors on the left and courses on the right on wide viewports. */
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  max-width: 60rem;
+}
+
+.settings-layout.has-courses {
+  max-width: none;
+}
+
+@media (width >= 68rem) {
+  .settings-layout.has-courses {
+    grid-template-columns: minmax(21rem, 26rem) minmax(0, 1fr);
+  }
+}
+
+.editors {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* A function turned off keeps its model saved: only the model text reads as not in use; the
+   edit actions keep their normal look. */
+.is-off ::ng-deep :is(.model-name, .provider-badge, .summary-principal, .summary-backups) {
+  opacity: 0.55;
+}
+
+.general-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.general-divider {
+  margin: var(--space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The h3 of the card sections sit below the card h2: smaller and lighter, all alike. */
+.section-title,
+.general-card ::ng-deep app-general-policy-summary .title {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.edit-blocked-hint {
+  margin-top: var(--space-2);
+  font-size: var(--fs-small);
+}
+
+.idle-badge {
+  justify-self: start;
+}
+
+/* The exceptions card: its own rhythm, and the anchor lands below the top of the viewport. */
+.exceptions-card {
+  min-width: 0;
+  scroll-margin-top: var(--space-4);
+}
+
+.exceptions-card > * + * {
+  margin-top: var(--space-3);
+}
+
+.card-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  color: var(--tpi-text);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+}
+
+.card-header .card-title {
+  margin-bottom: var(--space-1);
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  /* The right side stays clear of the floating help button. */
+  padding: var(--space-3) var(--space-7) var(--space-3) var(--space-4);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.save-bar-text {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-weight: 600;
+}
+
+.save-bar-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.review-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.impact-block {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.impact-headline,
+.impact-summary {
+  margin: var(--space-1) 0 0;
+}
+
+.impact-note {
+  margin: var(--space-2) 0 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}

@@ -1,0 +1,23 @@
+package ar.edu.utn.student;
+
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class StudentController {
+
+    private final StudentService students;
+
+    public StudentController(StudentService students) {
+        this.students = students;
+    }
+
+    /** @return the names of the students whose name starts with the prefix, ordered by name */
+    @GetMapping("/students")
+    public List<String> students(@RequestParam(name = "prefix", defaultValue = "") String prefix) {
+        return students.namesStartingWith(prefix);
+    }
+}

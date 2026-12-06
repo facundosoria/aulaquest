@@ -1,0 +1,64 @@
+@if (state() === 'error' && !notProvisioned()) {
+  @if (forbidden()) {
+    <app-error-state
+      [title]="'dashboards.course.summary.community.forbidden.title' | t"
+      [description]="'dashboards.course.summary.community.forbidden.description' | t"
+    />
+  } @else {
+    <app-error-state
+      [title]="'dashboards.course.summary.community.error.title' | t"
+      [description]="'dashboards.course.summary.community.error.description' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retry.emit()"
+    />
+  }
+} @else {
+  <app-cohort-summary-section
+    [attr.aria-busy]="state() === 'loading'"
+    icon="chat"
+    [title]="'dashboards.course.summary.community.title' | t"
+    [summary]="summary()"
+    [(open)]="open"
+  >
+    @if (notProvisioned()) {
+      <!-- A static notice of the state of the cohort, not news: it is not a live region. -->
+      <generic-callout tone="info" [live]="false">
+        {{ 'dashboards.course.summary.community.notProvisioned' | t }}
+      </generic-callout>
+    } @else if (stats()) {
+      @if (noData()) {
+        <p class="note">{{ 'dashboards.course.summary.community.noData' | t }}</p>
+      } @else {
+        <div class="stats">
+          @for (stat of numbers(); track stat.key) {
+            <generic-stat [label]="stat.label" [value]="stat.value" [hint]="stat.hint" />
+          }
+        </div>
+        <p class="note scope">{{ 'dashboards.course.summary.currentFigures' | t }}</p>
+      }
+      <div class="footer">
+        @if (generatedAt(); as updated) {
+          <p class="note">
+            {{ 'dashboards.course.summary.community.updatedAt' | t: { date: updated } }}
+          </p>
+        }
+        @if (communityLink(); as link) {
+          <a genericButton variant="secondary" size="sm" [routerLink]="link">
+            {{ 'dashboards.course.summary.community.goToCommunity' | t }}
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="stats">
+        @for (stat of [0, 1, 2, 3, 4, 5, 6]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    }
+  </app-cohort-summary-section>
+  @if (state() === 'loading') {
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.community.loading' | t }}
+    </span>
+  }
+}

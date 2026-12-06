@@ -1,0 +1,54 @@
+<generic-popover
+  placement="bottom"
+  alignment="end"
+  [width]="320"
+  [triggerLabel]="triggerLabel()"
+  [panelLabel]="label()"
+>
+  <span popoverTrigger class="trigger" [class.empty]="!chosenNames()">
+    @if (!chosenNames()) {
+      <generic-icon name="plus" [size]="14" />
+    }
+    <span class="trigger-text">{{ chosenNames() || (emptyKey() | t) }}</span>
+  </span>
+  <div class="panel">
+    <p class="panel-title">{{ label() }}</p>
+    @if (failed()) {
+      <p class="hint" role="alert">{{ 'theoryBankUi.categories.loadFailed' | t }}</p>
+      <generic-button variant="secondary" size="sm" (click)="retry.emit()">
+        {{ 'theoretical.draftReview.retry' | t }}
+      </generic-button>
+    } @else {
+      @if (categories().length === 0) {
+        <p class="hint">{{ 'theoretical.draftReview.categories.empty' | t }}</p>
+      } @else {
+        <ul class="options">
+          @for (row of rows(); track row.category.id) {
+            @let category = row.category;
+            <li [class.sub]="row.depth === 1">
+              <generic-checkbox
+                [label]="category.name"
+                [checked]="isChosen(category.id)"
+                [disabled]="full() && !isChosen(category.id)"
+                (checkedChange)="toggled.emit({ id: category.id, checked: $event })"
+              />
+            </li>
+          }
+        </ul>
+      }
+      <div class="create">
+        <generic-input
+          [label]="'theoryBankUi.categories.newLabel' | t"
+          [hint]="'theoryBankUi.categories.nameHint' | t: { max: nameMax }"
+          [error]="createError()"
+          [maxlength]="nameMax"
+          [disabled]="busy()"
+          [(value)]="newName"
+        />
+        <generic-button variant="secondary" size="sm" [disabled]="!canCreate()" (click)="submit()">
+          {{ 'theoryBankUi.categories.add' | t }}
+        </generic-button>
+      </div>
+    }
+  </div>
+</generic-popover>

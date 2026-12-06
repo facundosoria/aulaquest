@@ -1,0 +1,267 @@
+<!-- economy -->
+<section id="economy" class="tpi-card tpi-studs kit-section">
+  <h2>Economía e ítems</h2>
+  <tpi-uses
+    [components]="['generic-auction-card', 'generic-button', 'generic-coin-delta', 'generic-goal-card', 'generic-item-icon', 'generic-item-slot', 'generic-item-tile', 'generic-offer-card', 'generic-wallet']"
+  />
+  <tpi-event [text]="economyEvent()" />
+  <span class="kit-label">Íconos del mercado (equipo; el nivel crece con la potencia)</span>
+  <div class="sprites">
+    @for (s of sprites; track $index) {
+    <figure>
+      <generic-item-icon [kind]="s.kind" [tier]="s.tier" [size]="36" />
+      <figcaption>{{ s.name }}</figcaption>
+    </figure>
+    }
+  </div>
+  <div class="row">
+    <span class="kit-label">Variantes de color (cofres, escudos, corazones y pociones)</span>
+    <div class="sprites">
+      @for (variant of itemVariants; track variant) {
+      <figure>
+        <generic-item-icon kind="chest" [variant]="variant" [size]="36" />
+        <figcaption>Cofre · {{ variant }}</figcaption>
+      </figure>
+      <figure>
+        <generic-item-icon kind="chest-emerald" [variant]="variant" [size]="36" />
+        <figcaption>Cofre con gema · {{ variant }}</figcaption>
+      </figure>
+      <figure>
+        <generic-item-icon kind="ai-token" [variant]="variant" [size]="36" />
+        <figcaption>Ficha de IA · {{ variant }}</figcaption>
+      </figure>
+      }
+    </div>
+  </div>
+
+  <span id="item-icon-tint-check" class="kit-label">Colores personalizados</span>
+  <div class="sprites">
+    @for (tint of ['#12ab34', '#de4080', '#000000', '#ffffff']; track tint) {
+    <figure>
+      <generic-item-icon kind="shield" [tier]="2" [tint]="tint" variant="azure" [size]="64" />
+      <figcaption>Escudo · {{ tint }}</figcaption>
+    </figure>
+    }
+    <figure>
+      <generic-item-icon kind="chest-emerald" tint="#de4080" [size]="64" />
+      <figcaption>Cofre con gema · #de4080</figcaption>
+    </figure>
+    <figure>
+      <generic-item-icon kind="ai-token" tint="#de4080" [size]="64" />
+      <figcaption>Ficha de IA · #de4080</figcaption>
+    </figure>
+    <figure>
+      <generic-item-icon kind="shield" [tier]="2" tint="invalid" variant="amethyst" [size]="64" />
+      <figcaption>Tinte inválido · amatista</figcaption>
+    </figure>
+  </div>
+
+  <span id="item-icon-zoom-check" class="kit-label">Cofres con gema en distintos tamaños</span>
+  <p class="tpi-hint">
+    Comparar el zoom al 100% y al 110%, en temas claro y oscuro: la gema no debe mostrar costuras ni
+    crecer el contorno del cofre.
+  </p>
+  <div class="sprites">
+    @for (size of [80, 96]; track size) {
+    <figure>
+      <generic-item-icon kind="chest-emerald" [size]="size" />
+      <figcaption>Cofre con gema · {{ size }} px</figcaption>
+    </figure>
+    <figure>
+      <generic-item-icon kind="chest-emerald" variant="crimson" [size]="size" />
+      <figcaption>Cofre con gema carmesí · {{ size }} px</figcaption>
+    </figure>
+    }
+  </div>
+
+  <div class="row">
+    <generic-wallet [amount]="coinsLabel()" />
+    <generic-button variant="quiet" size="sm" (click)="resetCoins()"
+      >Restablecer saldo</generic-button
+    >
+    <generic-coin-delta [amount]="20" />
+    <generic-coin-delta [amount]="-350" />
+  </div>
+  <div class="grid-2">
+    <generic-offer-card
+      name="Escudo rúnico de laboratorio"
+      typeLabel="Escudo"
+      effect="Absorbe hasta 2 fallos en desafíos prácticos"
+      [price]="350"
+      [facts]="['10 de 10 disponibles']"
+    >
+      <generic-item-icon art kind="shield" [tier]="2" [size]="44" />
+      <generic-item-icon coin kind="coin" [size]="18" />
+      <generic-button actions size="sm" (click)="buy(350, 'Escudo rúnico de laboratorio')"
+        >Comprar</generic-button
+      >
+    </generic-offer-card>
+    <generic-offer-card
+      name="Escudo de cuestionario"
+      typeLabel="Escudo"
+      effect="Absorbe hasta 1 fallo en cuestionarios teóricos"
+      [price]="200"
+      [facts]="[{ text: 'Agotada', urgent: true }, '2 vendidas', 'Vence a los 14 días']"
+      [paused]="true"
+      status="Pausada"
+    >
+      <generic-item-icon art kind="shield" [tier]="1" [size]="44" />
+      <generic-item-icon coin kind="coin" [size]="18" />
+    </generic-offer-card>
+    <generic-offer-card
+      name="Elixir de sabiduría"
+      typeLabel="Poción"
+      effect="Duplica la experiencia del próximo desafío"
+      [price]="null"
+      [showArt]="false"
+      [facts]="['5 disponibles']"
+    >
+      <generic-item-icon heading kind="xp-boost" [tier]="1" [size]="24" />
+      <button overlay type="button" aria-label="Ver Elixir de sabiduría"></button>
+      <p notes>Precio a definir por el profesor</p>
+      <generic-button actions size="sm" variant="secondary">Editar</generic-button>
+    </generic-offer-card>
+  </div>
+  <div class="row">
+    <generic-item-tile
+      label="Escudo rúnico"
+      [quantity]="2"
+      scope="practice"
+      [selected]="pickedItem() === 'lab'"
+      (picked)="pickedItem.set('lab')"
+    >
+      <generic-item-icon kind="shield" [tier]="2" [size]="30" />
+    </generic-item-tile>
+    <generic-item-tile
+      label="Elixir de sabiduría"
+      scope="general"
+      [selected]="pickedItem() === 'xp'"
+      (picked)="pickedItem.set('xp')"
+    >
+      <generic-item-icon kind="xp-boost" [tier]="2" [size]="30" />
+    </generic-item-tile>
+    <generic-item-tile label="Escudo de cuestionario" scope="theory">
+      <generic-item-icon kind="shield" [tier]="1" [size]="30" />
+    </generic-item-tile>
+    <generic-item-tile label="Escudo del tutor" [quantity]="0" scope="llm">
+      <generic-item-icon kind="shield" [tier]="1" [size]="30" />
+    </generic-item-tile>
+  </div>
+  <div class="row">
+    <generic-item-slot
+      [state]="slotA()"
+      label="Escudo rúnico"
+      (placed)="placeSlot()"
+      (removed)="removeSlot()"
+    >
+      <generic-item-icon kind="shield" [tier]="2" [size]="36" />
+    </generic-item-slot>
+    <generic-item-slot state="ready" label="Ranura libre de Prácticos" />
+    <generic-item-slot state="empty" label="Ranura libre" />
+    <generic-item-slot state="off" label="Ranura que no acepta este ítem" />
+    <generic-item-slot state="empty" label="Ranura libre de solo lectura" [readonly]="true" />
+  </div>
+  <span class="kit-label">Ítems y ranuras grandes (size="lg")</span>
+  <div class="row">
+    <generic-item-tile label="Escudo rúnico grande" [quantity]="12" scope="practice" size="lg">
+      <generic-item-icon kind="shield" [tier]="2" [size]="30" />
+    </generic-item-tile>
+    <generic-item-tile label="Elixir de sabiduría grande" scope="theory" size="lg">
+      <generic-item-icon kind="xp-boost" [tier]="2" [size]="30" />
+    </generic-item-tile>
+    <generic-item-slot
+      [state]="slotA()"
+      label="Escudo rúnico grande"
+      size="lg"
+      (placed)="placeSlot()"
+      (removed)="removeSlot()"
+    >
+      <generic-item-icon kind="shield" [tier]="2" [size]="36" />
+    </generic-item-slot>
+    <generic-item-slot state="ready" label="Ranura grande lista" size="lg" />
+    <generic-item-slot state="empty" label="Ranura grande libre" size="lg" />
+    <generic-item-slot state="off" label="Ranura grande apagada" size="lg" />
+    <generic-item-slot
+      state="empty"
+      label="Ranura grande libre de solo lectura"
+      size="lg"
+      [readonly]="true"
+    />
+  </div>
+  <span class="kit-label">Tienda del alumno: subastas</span>
+  <div class="grid-2 grid-shop">
+    <generic-auction-card
+      name="Escudo reforzado"
+      kind="shield"
+      [tier]="2"
+      stage="closing"
+      [leadingBid]="380"
+      [winning]="true"
+      [startsAt]="auctionStart"
+      [endsAt]="auctionEnd"
+    >
+      <generic-button actions variant="secondary" size="sm">Ver reglas</generic-button>
+      <generic-button actions size="sm" (click)="economyEvent.set('Subasta: Escudo reforzado')"
+        >Ver subasta</generic-button
+      >
+    </generic-auction-card>
+    <generic-auction-card
+      name="Potenciador de XP doble"
+      kind="xp-boost"
+      stage="advanced"
+      [blind]="true"
+      [myBid]="150"
+      [startsAt]="auctionStart"
+      [endsAt]="auctionLater"
+    >
+      <generic-button actions variant="secondary" size="sm">Ver reglas</generic-button>
+      <generic-button actions size="sm">Ver subasta</generic-button>
+    </generic-auction-card>
+    <generic-auction-card
+      name="Vida extra"
+      kind="heart"
+      status="closed"
+      [leadingBid]="520"
+      [startsAt]="closedStart"
+      [endsAt]="closedEnd"
+    >
+      <generic-button actions size="sm">Ver subasta</generic-button>
+    </generic-auction-card>
+  </div>
+  <span class="kit-label">Tienda del alumno: metas colaborativas</span>
+  <div class="grid-2 grid-shop">
+    <generic-goal-card
+      name="Sala de estudio del curso"
+      rewardLabel="Recompensa solo para quienes aportan · 12 participantes"
+      [raised]="280"
+      [target]="400"
+      progressLabel="70% · Faltan 120 monedas"
+      [myContribution]="40"
+      [endsAt]="goalEnd"
+    >
+      <generic-button actions size="sm">Ver meta</generic-button>
+    </generic-goal-card>
+    <generic-goal-card
+      name="Camiseta del curso"
+      status="reached"
+      rewardLabel="Recompensa para todo el curso · 8 participantes"
+      [raised]="500"
+      [target]="500"
+      progressLabel="100% · Meta cumplida"
+      [endsAt]="closedEnd"
+    >
+      <generic-button actions size="sm">Ver meta</generic-button>
+    </generic-goal-card>
+    <generic-goal-card
+      name="Salida de fin de año"
+      status="missed"
+      rewardLabel="Recompensa para todo el curso · 5 participantes"
+      [raised]="90"
+      [target]="400"
+      progressLabel="22% · No llegó al monto"
+      [endsAt]="closedEnd"
+    >
+      <generic-button actions size="sm">Ver meta</generic-button>
+    </generic-goal-card>
+  </div>
+</section>

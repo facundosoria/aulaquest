@@ -1,0 +1,217 @@
+:host {
+  display: block;
+}
+
+/* Inline: the field flows on a line of text or code (a blank in a snippet). It takes the
+   surrounding font at a compact height; the hint and error are visually hidden in the template
+   but still describe the control. 24px keeps the target size of WCAG 2.5.8. */
+:host(.is-inline) {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+:host(.is-inline) .tpi-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5ch;
+  font-size: inherit;
+}
+
+:host(.is-inline) .tpi-control {
+  height: auto;
+  min-height: 24px;
+  padding: 1px 0.5ch;
+  font-size: inherit;
+  line-height: 1.4;
+}
+
+:host(.is-inline) select.tpi-control {
+  padding-right: calc(0.5ch + 18px);
+  background-position: right 4px center;
+  background-size: 14px;
+}
+
+:host(.is-inline) .tpi-select-trigger {
+  gap: 0.5ch;
+}
+
+/* The popup is not clipped to a narrow inline trigger: it grows to its longest option. */
+:host(.is-inline) .tpi-select-listbox {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(60ch, 90vw);
+}
+
+/* Large scale: matches forms that use larger native fields. The box values are the shared
+   --control-* tokens, set on the controls themselves (they cannot be inherited from the field). */
+.tpi-field-lg {
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.tpi-field-lg .tpi-control {
+  --control-height: 44px;
+  --control-padding-x: 14px;
+  font-size: var(--fs-body);
+}
+
+select.tpi-control {
+  padding-right: 32px;
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.tpi-select-listbox-root {
+  position: relative;
+}
+
+/* The look of the listbox control and its menu can be set with --tpi-select-* variables on the
+   select or on an ancestor; every default is the look the control had before them. The fallback of
+   the fill is the control's own --control-bg, so a consumer that changes that still wins. */
+.tpi-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--tpi-select-trigger-bg, var(--control-bg));
+  font-size: var(--tpi-select-trigger-font-size, var(--fs-ui));
+  font-weight: var(--tpi-select-trigger-font-weight, 400);
+  cursor: pointer;
+}
+
+.tpi-select-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tpi-select-placeholder {
+  color: var(--text-muted);
+}
+
+.tpi-select-chevron {
+  transform: rotate(90deg);
+  flex: none;
+}
+
+.tpi-select-listbox {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  inset: calc(100% + 4px) 0 auto;
+  display: grid;
+  gap: var(--tpi-select-menu-gap, 0);
+  max-height: 240px;
+  overflow-y: auto;
+  padding: var(--tpi-select-menu-padding, 4px);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--tpi-select-menu-radius, var(--radius-control));
+  /* --tpi-menu-surface is the one background of the floating menus (the popover panel reads it too). */
+  background: var(--tpi-menu-surface, var(--bg-app));
+  box-shadow: var(--tpi-select-menu-shadow, 0 8px 24px rgb(0 0 0 / 12%));
+}
+
+/* menuWidth="content": as wide as the longest option, never narrower than the control, so no option
+   breaks in two. A menu that would run past the right edge of the window is aligned to the right
+   edge of the control instead (align-end). */
+.tpi-select-listbox.is-content {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(60ch, 90vw);
+}
+
+.tpi-select-listbox.is-content.align-end {
+  right: 0;
+  left: auto;
+}
+
+/* With groups the options sit inside each group, so the group takes the same spacing as the menu. */
+.tpi-select-listbox > [role='group'] {
+  display: grid;
+  gap: var(--tpi-select-menu-gap, 0);
+}
+
+.tpi-select-group-label,
+.tpi-select-empty {
+  padding: 8px 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+
+.tpi-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: var(--tpi-select-option-padding, 6px 10px);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-size: var(--tpi-select-option-font-size, inherit);
+  font-weight: 400;
+}
+
+/* The chosen option. Its tint is drawn over the fill, as an image, so the option under the pointer
+   or the keys (the chosen one when the menu opens) keeps its own fill and the tint shows on it. */
+.tpi-select-option[aria-selected='true'] {
+  background-image: linear-gradient(
+    var(--tpi-select-option-selected-bg, transparent),
+    var(--tpi-select-option-selected-bg, transparent)
+  );
+  font-weight: var(--tpi-select-option-selected-weight, 400);
+}
+
+.tpi-select-option-label {
+  flex: 1;
+}
+
+.tpi-select-option.tpi-select-active {
+  background-color: var(--bg-surface-alt);
+  outline: 2px solid var(--border-highlight);
+  outline-offset: -2px;
+}
+
+.tpi-select-option.tpi-select-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tpi-select-marker,
+.tpi-select-check {
+  flex: none;
+}
+
+.tpi-select-check {
+  color: var(--tpi-select-check-color, inherit);
+}
+
+/* Width in characters (chars, or an inline select fitting its longest option), plus the padding,
+   the arrow and the border: boxes are border-box. */
+:host(.has-chars) select.tpi-control {
+  width: calc(var(--tpi-chars) * 1ch + var(--control-padding-x) + 32px + 2 * var(--border-width));
+  max-width: 100%;
+}
+
+:host(.has-chars) .tpi-select-trigger {
+  width: calc(
+    var(--tpi-chars) * 1ch + 2 * var(--control-padding-x) + 28px + 2 * var(--border-width)
+  );
+  max-width: 100%;
+}
+
+:host(.is-inline.has-chars) select.tpi-control {
+  width: calc(var(--tpi-chars) * 1ch + 1ch + 18px + 2 * var(--border-width));
+}
+
+:host(.is-inline.has-chars) .tpi-select-trigger {
+  width: calc(var(--tpi-chars) * 1ch + 1.5ch + 16px + 2 * var(--border-width));
+}

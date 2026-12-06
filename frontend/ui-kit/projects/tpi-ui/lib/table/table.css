@@ -1,0 +1,448 @@
+:host {
+  display: block;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.toolbar .tpi-search-bar {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.export-btn {
+  min-height: 24px;
+}
+
+.toolbar .export-btn:last-child {
+  margin-inline-start: auto;
+}
+
+.filter {
+  width: auto;
+  height: 32px;
+  font-size: var(--fs-small);
+}
+
+.sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.tpi-search-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.center {
+  text-align: center;
+}
+
+.empty {
+  padding: 28px 14px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.action.danger {
+  color: var(--urgent);
+}
+
+table:focus {
+  outline: none;
+}
+
+table:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.select-col,
+.toggle-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.select-col {
+  text-align: center;
+}
+
+.tpi-table-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.tpi-table-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.row-toggle {
+  padding: 4px;
+}
+
+.toggle-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform var(--duration-fast) ease;
+}
+
+.row-toggle[aria-expanded='true'] .toggle-icon {
+  transform: rotate(90deg);
+}
+
+.tpi-table-detail-row > td {
+  padding: 12px 14px 16px;
+  background:
+    linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)),
+    var(--bg-surface-alt, var(--bg-surface));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle-icon {
+    transition: none;
+  }
+}
+
+/* Rows that open their detail on click: pointer, and a focus ring for keyboard users. */
+tbody tr.tpi-row-toggles {
+  cursor: pointer;
+}
+
+tbody tr.tpi-row-toggles:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* The detail's content slides in from the right (kit.css, since that content comes from the
+   consumer's template). Clipping only sideways keeps the table from scrolling during the slide
+   while menus inside the detail can still open downwards. */
+.tpi-table-detail-row > td {
+  overflow-x: clip;
+}
+
+.tpi-empty-cell {
+  color: var(--text-muted);
+}
+
+/* The ✕ of a detail that has no other visible way to close (menu-only details). */
+.tpi-table-detail-row > td.has-close {
+  position: relative;
+  padding-right: 52px;
+}
+
+.detail-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* Scroll box: the body scrolls inside the wrap, which is then a focusable, named region. */
+.tpi-table-wrap.is-scroll {
+  overflow: auto;
+}
+
+.tpi-table-wrap.is-scroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* Sticky cells keep their borders only with separate borders (collapsed ones scroll away). */
+.is-sticky table.tpi-data {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Column resize: a 24px-wide focusable separator on the header's end edge. */
+th.is-resizable:not(.sticky-start):not(.sticky-end) {
+  position: relative;
+}
+
+td.resized {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 24px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  right: 8px;
+  bottom: 25%;
+  width: 2px;
+  background: var(--border-subtle);
+}
+
+.resize-handle:hover::after,
+.resize-handle:focus-visible::after {
+  background: var(--accent-primary);
+}
+
+.resize-handle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* Layer order: body cells < pinned body cells < sticky header < pinned header corners. */
+.has-sticky-header thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.sticky-start,
+.sticky-end {
+  position: sticky;
+  z-index: 1;
+}
+
+.sticky-start {
+  left: 0;
+}
+
+.sticky-end {
+  right: 0;
+}
+
+/* Pinned cells are opaque so scrolled cells never show through: the row's tint (stripe, hover,
+   selection; --row-tint in kit.css) is painted over the surface colour. */
+tbody .sticky-start,
+tbody .sticky-end {
+  background:
+    linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)), var(--bg-surface);
+}
+
+thead .sticky-start,
+thead .sticky-end {
+  background: var(--bg-surface-alt);
+}
+
+.has-sticky-header thead .sticky-start,
+.has-sticky-header thead .sticky-end {
+  z-index: 3;
+}
+
+/* Virtual scrolling: spacer rows stand in for the rows that are not rendered. */
+.tpi-virtual-spacer > td {
+  padding: 0;
+  border: 0;
+}
+
+/* Fixed-height rows keep the scroll arithmetic exact; long text is cut instead of wrapping. */
+.tpi-table-wrap.is-virtual tbody tr:not(.tpi-virtual-spacer) > td {
+  height: var(--tpi-row-height);
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Row grouping: a full-width header row per group with a 24px toggle. */
+.tpi-group-header > th {
+  padding: 0;
+  text-align: start;
+  background: var(--bg-surface-alt, var(--bg-surface));
+}
+
+.group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.group-toggle[aria-expanded='true'] .toggle-icon {
+  transform: rotate(90deg);
+}
+
+.group-toggle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* Per-column text filter, stacked under the header text. */
+.col-filter {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 4rem;
+  min-height: 24px;
+  height: 28px;
+  margin-top: 4px;
+  font-size: var(--fs-small);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+th.is-resizable .col-filter {
+  width: calc(100% - 20px);
+}
+
+/* Header pin button: 24px target; the pin leans toward the edge it is pinned to. */
+.tpi-th-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px;
+  margin-left: 2px;
+  border: none;
+  border-radius: var(--radius-sm, 2px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.tpi-th-pin-btn:hover,
+.tpi-th-pin-btn:focus-visible,
+.tpi-th-pin-btn[data-pin] {
+  color: var(--text-primary);
+}
+
+.tpi-th-pin-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+.tpi-th-pin-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.tpi-th-pin-btn[data-pin='start'] .tpi-th-pin-icon {
+  fill: currentColor;
+  transform: rotate(-45deg);
+}
+
+.tpi-th-pin-btn[data-pin='end'] .tpi-th-pin-icon {
+  fill: currentColor;
+  transform: rotate(45deg);
+}
+
+/* Header help button with tooltip */
+.tpi-th-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 2px;
+  margin-left: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm, 2px);
+  vertical-align: middle;
+}
+
+.tpi-th-help-btn:hover,
+.tpi-th-help-btn:focus-visible {
+  color: var(--text-primary);
+}
+
+.tpi-th-help-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+/* Leading color dot per row */
+.tpi-table-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill, 9999px);
+  margin-right: 6px;
+  vertical-align: middle;
+  flex: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+:root:not([data-appearance='sober']) .tpi-table-dot {
+  border-radius: 0;
+}
+
+/* Disabling detail slide-in animation */
+.tpi-table-detail-row.no-detail-animation > td > :not(.detail-close) {
+  animation: none !important;
+}
+
+/* Footer row styling */
+table.tpi-data tfoot {
+  font-weight: 600;
+  background: var(--bg-surface-alt, var(--bg-surface));
+  border-top: 2px solid var(--border-highlight, var(--border-subtle));
+}
+
+table.tpi-data tfoot th,
+table.tpi-data tfoot td {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.tpi-table-wrap.has-sticky-header table.tpi-data tfoot,
+table.tpi-data tfoot.is-sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bg-surface-alt, var(--bg-surface));
+}
+
+.tpi-th-help-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}

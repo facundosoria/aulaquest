@@ -1,0 +1,72 @@
+/* What only the attempt page draws. The page box, its title and the way back come from
+   <app-page>; the rhythm and the grids both VPCR screens share live in ../../ui/vpcr-layout.css,
+   and every section with a title is a generic-section-card, so no card is drawn here. */
+
+/* The content keeps a readable measure on a wide screen, the same one challenge-preview uses:
+   <app-page> gives the box, this gives the line length. */
+.review {
+  display: grid;
+  gap: var(--page-gap);
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+/* The list of written comments: bounded, so a long review does not push the panel away. */
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: min(60vh, 28rem);
+  overflow-y: auto;
+
+  /* Room for the focus ring of the region, which is a keyboard stop. */
+  padding: var(--space-1);
+}
+
+.comment-list:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.comment-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The file stays named while its comments scroll under it. */
+.group-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  background: var(--bg-surface);
+
+  /* One step under the card title, which is --fs-h3: the file is a subheading of the section. */
+  font-size: var(--fs-body);
+  overflow-wrap: anywhere;
+}
+
+.statement {
+  white-space: pre-wrap;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.details dt {
+  color: var(--text-secondary);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

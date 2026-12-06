@@ -1,0 +1,143 @@
+:host {
+  display: block;
+}
+
+.checkpoint {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.post,
+.lit-lantern {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/theoretical-challenges/arcade/snow/checkpoint/explorer-lantern.png')
+    center bottom / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+.lit-lantern {
+  clip-path: inset(47% 21% 42% 60%);
+  filter: brightness(2.4) saturate(1.3);
+  opacity: 0;
+}
+
+.active .lit-lantern {
+  opacity: 1;
+  transition: opacity 500ms ease-out;
+}
+
+.lamp-light {
+  position: absolute;
+  left: 66%;
+  top: 49%;
+  width: 7%;
+  height: 6%;
+  background: var(--category-1);
+  clip-path: polygon(
+    25% 0,
+    75% 0,
+    75% 20%,
+    100% 20%,
+    100% 80%,
+    75% 80%,
+    75% 100%,
+    25% 100%,
+    25% 80%,
+    0 80%,
+    0 20%,
+    25% 20%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+.active .lamp-light {
+  opacity: 0.8;
+  transition: opacity 500ms ease-out;
+}
+
+.activating .lamp-light {
+  animation: lantern-light 1.1s steps(6, end) both;
+}
+
+.flake {
+  position: absolute;
+  width: 1%;
+  height: 1%;
+  background: var(--category-1);
+  opacity: 0;
+}
+
+.flake-one {
+  left: 60%;
+  top: 44%;
+}
+
+.flake-two {
+  left: 76%;
+  top: 38%;
+}
+
+.flake-three {
+  left: 84%;
+  top: 50%;
+}
+
+.activating .flake {
+  animation: snow-light 1.1s steps(6, end) both;
+}
+
+.activating .flake-two {
+  animation-delay: 120ms;
+}
+
+.activating .flake-three {
+  animation-delay: 220ms;
+}
+
+@keyframes snow-light {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translateY(-8cqh);
+    opacity: 0;
+  }
+}
+
+@keyframes lantern-light {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  45% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .active .lit-lantern,
+  .active .lamp-light {
+    transition: none;
+  }
+
+  .activating .flake,
+  .activating .lamp-light {
+    animation: none;
+  }
+}

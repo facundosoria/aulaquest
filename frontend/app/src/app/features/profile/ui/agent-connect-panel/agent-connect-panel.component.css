@@ -1,0 +1,165 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* Level one rhythm: picker bar, stepper and steps are separate bands. */
+.connect {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.steps-region,
+.steps-column {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* Level two rhythm: tight inside a step. */
+.step-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Only prose keeps a comfortable line length; code blocks and example cards use the full width. */
+.step-body > :where(generic-text, .facts, generic-callout) {
+  max-inline-size: 70ch;
+}
+
+.step-body > *,
+.steps-region > *,
+.steps > li {
+  min-width: 0;
+}
+
+.facts,
+.steps,
+.prompts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+}
+
+.facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.fact-icon {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--accent-primary-text);
+}
+
+.picker {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.picker-label,
+.sub-title {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+}
+
+.sub-title {
+  margin-top: var(--space-2);
+}
+
+/*
+ * "Your setup": two form rows (tool first, it defines the recipe; then system) sharing one
+ * label column, so both controls start on the same axis.
+ */
+.pick-bar {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+}
+
+.pick-bar .picker {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.pick-os {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The system picker takes its content width so it does not compete with the tool cards. */
+.pick-os generic-segmented {
+  justify-self: start;
+}
+
+.steps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The anchor of the scroll: leaves room for the app bar. */
+.steps > li {
+  scroll-margin-block-start: calc(var(--shell-header-height) + var(--space-4));
+}
+
+.step-actions {
+  display: flex;
+}
+
+.prompts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.trouble {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.trouble dt {
+  font-weight: 600;
+}
+
+.trouble dd {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+/* Narrow: each label sits above its control; same structure, no reflow surprises. */
+@media (width <= 40rem) {
+  .pick-bar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+
+  .pick-bar .picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

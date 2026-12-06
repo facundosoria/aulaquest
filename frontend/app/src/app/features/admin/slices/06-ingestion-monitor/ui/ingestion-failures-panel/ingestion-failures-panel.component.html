@@ -1,0 +1,247 @@
+<div
+  class="toolbar"
+  role="search"
+  [attr.aria-label]="'admin.backoffice.ingestion.monitor.failures.filtersLabel' | t"
+>
+  <!-- Same toolbar as users and the audit: the search first, then the filters and "clear". It
+       searches what the list shows (source, event, reason), never an identifier or a key. -->
+  <generic-search-field
+    class="toolbar-search"
+    [label]="'admin.backoffice.ingestion.monitor.filters.search' | t"
+    [placeholder]="'admin.backoffice.ingestion.monitor.filters.searchFailuresPlaceholder' | t"
+    [clearLabel]="'admin.backoffice.ingestion.monitor.filters.searchClear' | t"
+    [(value)]="searchText"
+  />
+  <generic-select
+    class="toolbar-filter"
+    [label]="'admin.backoffice.ingestion.monitor.filters.source' | t"
+    [options]="sourceOptions()"
+    [value]="sourceTeam()"
+    (valueChange)="setSource($event)"
+  />
+  <generic-select
+    class="toolbar-filter"
+    [label]="'admin.backoffice.ingestion.monitor.filters.status' | t"
+    [options]="statusOptions()"
+    [value]="status()"
+    (valueChange)="setStatus($event)"
+  />
+  <generic-select
+    class="toolbar-filter"
+    [label]="'admin.backoffice.ingestion.monitor.filters.stage' | t"
+    [options]="stageOptions()"
+    [value]="stage()"
+    (valueChange)="setStage($event)"
+  />
+  <generic-date-field
+    class="toolbar-filter date"
+    [label]="'admin.backoffice.ingestion.monitor.filters.dateFrom' | t"
+    [placeholder]="'common.dateField.placeholder' | t"
+    [pickerLabel]="'common.dateField.picker' | t"
+    [previousMonthLabel]="'common.dateField.previousMonth' | t"
+    [nextMonthLabel]="'common.dateField.nextMonth' | t"
+    [invalidLabel]="'common.dateField.invalid' | t"
+    [locale]="i18n.locale()"
+    [value]="dateFrom()"
+    (valueChange)="setDateFrom($event)"
+  />
+  <generic-date-field
+    class="toolbar-filter date"
+    [label]="'admin.backoffice.ingestion.monitor.filters.dateTo' | t"
+    [placeholder]="'common.dateField.placeholder' | t"
+    [pickerLabel]="'common.dateField.picker' | t"
+    [previousMonthLabel]="'common.dateField.previousMonth' | t"
+    [nextMonthLabel]="'common.dateField.nextMonth' | t"
+    [invalidLabel]="'common.dateField.invalid' | t"
+    [locale]="i18n.locale()"
+    [error]="dateToError()"
+    [value]="dateTo()"
+    (valueChange)="setDateTo($event)"
+  />
+  <!-- Always rendered, so the row does not shift when the button appears. -->
+  <div class="toolbar-clear">
+    @if (hasFilters()) {
+      <generic-button variant="ghost" size="md" (click)="clearFilters()">
+        {{ 'common.actions.clearFilters' | t }}
+      </generic-button>
+    }
+  </div>
+</div>
+
+@if (hasCustomDates() && dateRangeProblem() === null) {
+  <p class="custom-period-note">
+    {{ 'admin.backoffice.ingestion.monitor.filters.customRangeReplacesPeriod' | t }}
+  </p>
+}
+
+<!-- Errors counted before V57 exist only as a number: said, never shown as rows. -->
+@if (withoutDetail() > 0) {
+  <generic-callout
+    tone="info"
+    [title]="'admin.backoffice.ingestion.monitor.failures.withoutDetailTitle' | t"
+  >
+    <p>
+      {{
+        'admin.backoffice.ingestion.monitor.failures.withoutDetail' | t: { count: withoutDetail() }
+      }}
+    </p>
+  </generic-callout>
+}
+
+@if (reloadFailed()) {
+  <generic-callout tone="warning" [title]="'admin.backoffice.ingestion.notUpdatedTitle' | t">
+    <p>{{ 'admin.backoffice.ingestion.monitor.failures.reloadFailed' | t }}</p>
+    <generic-button action variant="ghost" size="sm" (click)="reload()">
+      {{ 'admin.backoffice.ingestion.retry' | t }}
+    </generic-button>
+  </generic-callout>
+}
+
+@if (!hasPage() && resource.isLoading()) {
+  <div role="status" aria-busy="true">
+    <span class="tpi-sr-only">{{ 'admin.backoffice.ingestion.monitor.failures.loading' | t }}</span>
+    <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+  </div>
+} @else if (!hasPage() && resource.error()) {
+  <generic-callout
+    tone="danger"
+    [title]="'admin.backoffice.ingestion.monitor.failures.errorTitle' | t"
+  >
+    <p>{{ 'admin.backoffice.ingestion.monitor.failures.error' | t }}</p>
+    <generic-button action variant="ghost" size="sm" (click)="reload()">
+      {{ 'admin.backoffice.ingestion.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (rows().length === 0 && search().text !== '') {
+  <generic-empty-state
+    [title]="'admin.backoffice.ingestion.monitor.filters.noMatchesTitle' | t"
+    [description]="
+      'admin.backoffice.ingestion.monitor.filters.noMatches' | t: { text: search().text }
+    "
+  />
+} @else if (rows().length === 0) {
+  <generic-empty-state
+    [title]="'admin.backoffice.ingestion.monitor.failures.emptyTitle' | t"
+    [description]="emptyDescription()"
+  />
+} @else {
+  <!-- The table holds one page as it came: the pager below asks the backend for the others. -->
+  <generic-table
+    [columns]="columns()"
+    [rows]="rows()"
+    [searchable]="false"
+    [pageSize]="rows().length"
+    rowKey="id"
+    [selectedRowKey]="selected()?.id ?? null"
+    [expandOnRowClick]="false"
+    [caption]="'admin.backoffice.ingestion.monitor.failures.caption' | t"
+    [actionsHeader]="'admin.backoffice.ingestion.monitor.rowActions.header' | t"
+    actionsMode="menu"
+    actionsLabelKey="actionsLabel"
+    [actions]="rowActions()"
+    (sortChange)="setSort($event)"
+    (rowClick)="open($event)"
+    (actionClick)="onRowAction($event)"
+  >
+    <ng-template genericTableCell="failedAt" let-row>{{ row.failedAtLabel }}</ng-template>
+    <ng-template genericTableCell="sourceTeam" let-row>{{ row.sourceLabel }}</ng-template>
+    <ng-template genericTableCell="eventType" let-row>{{ row.eventLabel }}</ng-template>
+    <ng-template genericTableCell="reasonCode" let-row>{{ row.reasonLabel }}</ng-template>
+    <ng-template genericTableCell="status" let-row>
+      <generic-status-label [label]="row.statusLabel" [tone]="row.tone" />
+    </ng-template>
+  </generic-table>
+
+  <!-- Full width, as in users and the audit: the summary left, the pages in the middle and the
+       rows per page right. -->
+  <div class="pager-row">
+    <generic-pagination
+      appAnnouncePagination
+      [noun]="'admin.backoffice.ingestion.monitor.failures.noun' | t"
+      [navLabel]="'admin.backoffice.ingestion.monitor.failures.navLabel' | t"
+      [showingLabel]="'common.pagination.showing' | t"
+      [ofLabel]="'common.pagination.of' | t"
+      [pageSizeLabel]="'admin.backoffice.ingestion.monitor.filters.pageSize' | t"
+      [previousLabel]="'common.pagination.previous' | t"
+      [nextLabel]="'common.pagination.next' | t"
+      [pageLabel]="'common.pagination.page' | t"
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [total]="total()"
+      (pageChange)="page.set($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
+  </div>
+}
+
+<generic-drawer
+  [open]="detail() !== null"
+  side="right"
+  size="md"
+  [title]="detail()?.title ?? ''"
+  [subtitle]="detail()?.subtitle ?? ''"
+  [closeLabel]="'admin.backoffice.ingestion.monitor.close' | t"
+  (closed)="close()"
+>
+  @if (detail(); as current) {
+    <div class="detail">
+      <generic-status-label [label]="current.status" [tone]="current.tone" />
+
+      <section class="detail-block">
+        <h3>
+          {{
+            (current.causeKnown
+              ? 'admin.backoffice.ingestion.monitor.failures.whatHappened'
+              : 'admin.backoffice.ingestion.monitor.failures.whatHappenedUnknown'
+            ) | t
+          }}
+        </h3>
+        <p>{{ current.cause }}</p>
+        @if (current.attempts) {
+          <p>{{ current.attempts }}</p>
+        }
+      </section>
+
+      <section class="detail-block">
+        <h3>{{ 'admin.backoffice.ingestion.monitor.failures.action' | t }}</h3>
+        <p>{{ current.action }}</p>
+      </section>
+
+      <dl class="fields">
+        <dt>{{ 'admin.backoffice.ingestion.monitor.failures.fieldSource' | t }}</dt>
+        <dd>{{ current.source }}</dd>
+        <dt>{{ 'admin.backoffice.ingestion.monitor.failures.fieldEventType' | t }}</dt>
+        <dd>{{ current.eventType }}</dd>
+        <dt>{{ 'admin.backoffice.ingestion.monitor.failures.fieldProblem' | t }}</dt>
+        <dd>{{ current.problem }}</dd>
+        <dt>{{ 'admin.backoffice.ingestion.monitor.failures.fieldFailedAt' | t }}</dt>
+        <dd>{{ current.failedAt }}</dd>
+        @if (current.recoveredAt) {
+          <dt>{{ 'admin.backoffice.ingestion.monitor.failures.fieldRecoveredAt' | t }}</dt>
+          <dd>{{ current.recoveredAt }}</dd>
+        }
+      </dl>
+
+      <!-- For whoever investigates: folded, so the plain explanation comes first. -->
+      <generic-disclosure
+        [title]="'admin.backoffice.ingestion.monitor.failures.technicalTitle' | t"
+        [summary]="'admin.backoffice.ingestion.monitor.failures.technicalSummary' | t"
+      >
+        <dl class="fields">
+          @if (current.failure.detail) {
+            <dt>{{ 'admin.backoffice.ingestion.monitor.failures.techMessage' | t }}</dt>
+            <dd>
+              <pre class="technical">{{ current.failure.detail }}</pre>
+            </dd>
+          }
+          <dt>{{ 'admin.backoffice.ingestion.monitor.failures.techLocation' | t }}</dt>
+          <dd>{{ current.location }}</dd>
+          <dt>{{ 'admin.backoffice.ingestion.monitor.failures.techCopy' | t }}</dt>
+          <dd>{{ current.copy }}</dd>
+        </dl>
+      </generic-disclosure>
+    </div>
+  }
+</generic-drawer>

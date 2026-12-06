@@ -1,0 +1,213 @@
+:host {
+  display: block;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+  background: var(--tpi-bg);
+}
+
+/* One row: title on the left, actions on the right. It only wraps when the panel is too narrow. */
+.chat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--tpi-border);
+  background: var(--tpi-surface);
+}
+
+.chat-title {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--fs-h3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The interactions left, the credits and the own key: in the row of the actions, before them. */
+.usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.interactions {
+  font-weight: 600;
+}
+
+.resets {
+  color: var(--tpi-text-secondary);
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  /* Small: the notebook fits the window, and the question box must stay inside it. */
+  min-block-size: 6rem;
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  overflow-y: auto;
+}
+
+.system {
+  align-self: center;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.message {
+  align-self: flex-start;
+  max-inline-size: min(78%, 46rem);
+  padding: var(--space-2) var(--space-3);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.message.is-student {
+  align-self: flex-end;
+  border-color: var(--tpi-primary);
+}
+
+.who {
+  display: block;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.time {
+  display: block;
+  margin-block-start: var(--space-1);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  text-align: end;
+}
+
+.empty {
+  align-self: stretch;
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
+}
+
+.notices:empty {
+  display: none;
+}
+
+.detail {
+  display: block;
+}
+
+/* The send button sits beside the box, level with its first line; the hint goes under both. */
+.composer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--tpi-surface);
+  border-block-start: 1px solid var(--tpi-border);
+}
+
+.composer-input {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The kit gives every textarea 84px: here it starts at one line and grows with the text
+   (appAutoGrow), up to what the question's character limit lets in. */
+.composer-input ::ng-deep textarea.tpi-control {
+  min-block-size: 0;
+}
+
+/* The label is still read by screen readers: the placeholder already says what goes there. */
+.composer-input ::ng-deep label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width <= 820px) {
+  .message {
+    max-inline-size: 92%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log {
+    scroll-behavior: auto;
+  }
+}
+
+.is-queued .text {
+  opacity: 0.75;
+}
+
+.queued {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* "/pdf" typed in the composer: the command it runs, offered above the box. */
+.command-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  background: var(--tpi-surface);
+  border-block-start: 1px solid var(--tpi-border);
+}
+
+.command-hint-text {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}

@@ -1,0 +1,56 @@
+<div class="tpi-tutor-chat-popup" role="log" [attr.aria-label]="'Chat con ' + name()">
+  <header class="tpi-tutor-chat-head">
+    <span class="tpi-tutor-chat-avatar" aria-hidden="true">{{ name().charAt(0) }}</span>
+    <div class="tpi-tutor-chat-info">
+      <div class="tpi-tutor-chat-title">{{ name() }}</div>
+      @if (status()) {
+      <div class="tpi-tutor-chat-status">{{ status() }}</div>
+      }
+    </div>
+  </header>
+  <div class="tpi-tutor-chat-body">
+    @for (msg of messages(); track msg.id ?? $index) {
+    <div
+      class="tpi-tutor-msg"
+      [class.tpi-user]="msg.from === 'me'"
+      [class.tpi-bot]="msg.from !== 'me'"
+    >
+      @if (editable()) {
+      <textarea
+        #messageInput
+        class="tpi-tutor-bubble tpi-chat-editor"
+        [class.tpi-chat-editor-error]="!msg.text.trim()"
+        [attr.aria-label]="'Mensaje ' + ($index + 1) + ' de ' + roleLabel(msg.from)"
+        [attr.maxlength]="maxLength()"
+        [value]="msg.text"
+        (input)="updateMessage($index, $any($event.target).value)"
+      ></textarea>
+      <button type="button" class="tpi-chat-action" (click)="toggleRole($index)">
+        {{ roleLabel(msg.from) }}
+      </button>
+      <button
+        type="button"
+        class="tpi-chat-action"
+        (click)="removeMessage($index)"
+        [attr.aria-label]="removeLabel() + ' mensaje ' + ($index + 1)"
+      >
+        {{ removeLabel() }}
+      </button>
+      } @else {
+      <div class="tpi-tutor-bubble">{{ msg.text }}</div>
+      }
+    </div>
+    }
+  </div>
+  @if (editable()) {
+  <button
+    type="button"
+    class="tpi-chat-add"
+    (click)="addMessage()"
+    [disabled]="messages().length >= maxMessages()"
+  >
+    {{ addLabel() }}
+  </button>
+  }
+  <ng-content />
+</div>

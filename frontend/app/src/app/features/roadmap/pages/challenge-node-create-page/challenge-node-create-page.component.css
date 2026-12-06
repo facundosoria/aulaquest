@@ -1,0 +1,460 @@
+/*
+ * The definition and rules cards come from the challenge editor and are styled by its sheets, which
+ * hang off a `.create-page` root. This page loads those sheets (see `styleUrls`) and wraps each card
+ * in `.create-page.cn-cards`; the rules below undo the editor's full-screen root so the card sits in
+ * this page's grid. Everything else is nested under the page's own element (the page is
+ * unencapsulated): nesting writes that prefix once instead of on every selector (#2228).
+ */
+app-challenge-node-create-page {
+  /* The blocks sit close under the title bar, as on the content node page. */
+  --page-gap: var(--space-2);
+
+  /* The title and the steps scroll away with the page: the window is the step's. Static, not
+     relative: app-page keeps its sticky top offset on a tall window, and a relative head would
+     move down by it and cover the cards. */
+  --page-head-position: static;
+
+  display: block;
+
+  .create-page.cn-cards {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    display: block;
+  }
+
+  /* The editor lays its two cards side by side on `.board`; here each card is alone in its cell. */
+  .create-page.cn-cards .board {
+    display: block;
+    height: 100%;
+  }
+
+  .create-page.cn-cards .board .card {
+    height: 100%;
+  }
+
+  /* Beside a taller item list, the rows of rules share the card's height: the first under the title,
+     the last at the foot, instead of an empty block under them. */
+  .cn-grid-items app-challenge-rules-card .card > .grid2 {
+    flex: 1;
+    align-content: space-between;
+  }
+
+  /*
+   * The order of the rules here, three per row. The first column, top to bottom: the passing grade,
+   * the retries and the time per attempt; beside them the rounding and the grading, the coins and
+   * the XP, then what happens when the time runs out and the AI.
+   */
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-threshold {
+    order: 1;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-rounding {
+    order: 2;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-grading {
+    order: 3;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-time {
+    order: 7;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-coins {
+    order: 5;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-xp {
+    order: 6;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-retries {
+    order: 4;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-time-action {
+    order: 8;
+  }
+
+  .cn-grid-items app-challenge-rules-card .grid2 > .field-ai {
+    order: 9;
+  }
+
+  /*
+   * Desktop widths: the rules in three columns beside the items. The last field stretches to close
+   * its row, so no cell is left empty.
+   */
+  @media (width > 64rem) {
+    .create-page.cn-cards app-challenge-rules-card .card > .grid2 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /*
+     * Each row of three shares one line for the labels and one for the controls, so a label on two
+     * lines or the time switch never drops its control below the ones beside it. A row's third line
+     * (a note, a hint) takes the card's free height, which spaces the rows; the last row keeps none.
+     */
+    .cn-grid-items .create-page.cn-cards app-challenge-rules-card .card > .grid2 {
+      grid-template-rows:
+        repeat(2, auto auto minmax(var(--space-4), 1fr))
+        auto auto auto;
+      align-content: stretch;
+      row-gap: 0;
+    }
+
+    .cn-grid-items app-challenge-rules-card .grid2 > .field {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: var(--space-2);
+      align-content: start;
+    }
+
+    /* Controls keep their own height on the shared line; labels sit right above them. */
+    .cn-grid-items app-challenge-rules-card .grid2 > .field > * {
+      align-self: start;
+    }
+
+    .cn-grid-items app-challenge-rules-card .grid2 > .field > .lbl {
+      align-self: end;
+    }
+
+    .cn-grid-items app-challenge-rules-card .grid2 > :last-child:nth-child(3n + 1) {
+      grid-column: 1 / -1;
+    }
+
+    .cn-grid-items app-challenge-rules-card .grid2 > :last-child:nth-child(3n + 2) {
+      grid-column: span 2;
+    }
+  }
+
+  /* The step takes the height the window leaves, so the bar sits at the same place on every step;
+     the cards keep the height of their content above it. */
+  .cn-wizard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  /*
+   * On a laptop screen the step is drawn smaller, as if the browser zoomed out, so the questions and
+   * cards keep room to work: 90% on a short or narrow desktop window, 85% on a really short one. The
+   * title and the steps above keep their size. Never on a phone, where touch targets come first.
+   * --cn-zoom repeats the factor for the rules that must reach the window edge exactly; the fit height
+   * (window-fit.ts) reads the zoom itself.
+   */
+  @media (width > 820px) and ((height < 760px) or (width < 1440px)) {
+    .cn-wizard {
+      --cn-zoom: 0.9;
+
+      zoom: var(--cn-zoom);
+    }
+  }
+
+  @media (width > 820px) and (height < 680px) {
+    .cn-wizard {
+      --cn-zoom: 0.85;
+    }
+  }
+
+  .cn-step {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* The strip of steps beside the title: numbered buttons joined by a connector line that lights up
+     once a step is behind. It sits centered in the header (see below). */
+  .cn-steps {
+    min-width: 0;
+  }
+
+  .cn-steps ol {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cn-step-item {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .cn-step-label {
+    color: var(--tpi-text-secondary);
+    font-size: var(--fs-small);
+    white-space: nowrap;
+  }
+
+  .cn-step-item.is-active .cn-step-label {
+    color: var(--tpi-text);
+    font-weight: 600;
+  }
+
+  .cn-step-line {
+    flex: none;
+    width: var(--space-6);
+    height: 2px;
+    border-radius: 1px;
+    background: var(--tpi-border);
+  }
+
+  .cn-step-item.is-done + .cn-step-line {
+    background: var(--tpi-primary);
+  }
+
+  /* Steps centered in the header: the title stays at the left, the strip sits in the middle. */
+  @media (width >= 64rem) {
+    .title-row {
+      position: relative;
+    }
+
+    .title-row > .actions {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      transform: translate(-50%, -50%);
+      justify-content: center;
+    }
+  }
+
+  /* Creating step 1 before choosing an existing challenge: hint, error, and node icon row. */
+  .cn-chosen-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: var(--space-4);
+  }
+
+  .cn-chosen-error {
+    margin: 0;
+    color: var(--tpi-danger);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+
+  .cn-chosen-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .cn-chosen-field-label {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    color: var(--tpi-text);
+    font-size: var(--fs-small);
+    font-weight: 600;
+  }
+
+  .cn-icon-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .cn-icon-preview {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  .cn-icon-tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 4.5rem;
+    height: 4.5rem;
+    border: var(--border-width, 1px) solid var(--tpi-border);
+    border-radius: var(--radius-control);
+    background: var(--tpi-bg);
+  }
+
+  .cn-icon-name {
+    min-width: 0;
+    color: var(--tpi-text);
+    font-size: var(--fs-ui);
+    overflow-wrap: anywhere;
+  }
+
+  /* First step: a narrow column for the node (source, icon, preview) and the form beside it. */
+  .cn-grid.cn-grid-side {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+
+  .cn-node {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+  }
+
+  /* The source switch looks like the type switch of the form: the same two halves. */
+  .cn-source .type-seg {
+    display: flex;
+    width: 100%;
+    height: 40px;
+  }
+
+  /* The node as students see it on the map: it takes the room the column has left. */
+  .cn-preview {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: 7rem;
+    padding: var(--space-3);
+    border: 1px dashed var(--tpi-border);
+    border-radius: var(--radius-control);
+    text-align: center;
+  }
+
+  /* The preview icon turns on its arcade stage (app-icon-3d `animated`), so the node reads as a
+     pickup of the 3D map. The component itself stands still under reduced motion. */
+  .cn-preview-icon {
+    display: inline-block;
+  }
+
+  .cn-preview-name {
+    margin: 0;
+    color: var(--tpi-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .cn-preview-meta {
+    margin: 0;
+    color: var(--tpi-text-secondary);
+    font-size: var(--fs-small);
+  }
+
+  /* Definition card: title and description across, type and difficulty in halves, and the three
+     practical choices (modality, language, frontend) in one row instead of a row and a half. */
+  .create-page.cn-cards app-challenge-definition-card .card > .grid2 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .create-page.cn-cards app-challenge-definition-card .grid2 > * {
+    grid-column: span 3;
+  }
+
+  .create-page.cn-cards app-challenge-definition-card .grid2 > .practical-only {
+    grid-column: span 2;
+  }
+
+  .create-page.cn-cards app-challenge-definition-card .grid2 > .full {
+    grid-column: 1 / -1;
+  }
+
+  /* The description is a short summary here (the content comes in the last step): three lines, a
+     fixed height, so typing in it never moves the card or the bar under it. */
+  .create-page.cn-cards app-challenge-definition-card .rt-doc {
+    height: 4.5rem;
+  }
+
+  /* Two panels side by side while there is room, as tall as their content: only the bar goes down. */
+  .cn-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  /* Rules step: the store items first (on the left), the rules beside them with more room. */
+  .cn-grid-items {
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr);
+  }
+
+  /* With items off the list stays in place, dimmed (and inert), so the step keeps its size. */
+  app-allowed-items-picker.is-off {
+    opacity: 0.5;
+  }
+
+  .cn-grid-even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* «Contenido», practical: how it is built (wider, the technologies) and generating it beside,
+     both as tall as the step, as the cards of the steps before. */
+  .cn-grid-practical {
+    flex: 1;
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  }
+
+  @media (width <= 64rem) {
+    .cn-grid-practical {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* How it is built: the modality and what it means, then the technologies by row. The card's
+     reset of the editor root keeps `.create-page` for the field styles only. */
+  .create-page.cn-cards.cn-practical-setup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  /* Once generated, the setup stays in place, dimmed: the challenge keeps what it was created with. */
+  .cn-practical-setup[inert] {
+    opacity: 0.6;
+  }
+
+  /* The modality select at a field's width, and what it asks of the teacher beside it. */
+  .cn-modality-row {
+    display: grid;
+    grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+  }
+
+  .cn-field-hint {
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--tpi-text-secondary);
+  }
+
+  @media (width <= 40rem) {
+    .cn-modality-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Air above the technologies, so they do not sit against the card title. */
+  .field.cn-tech-field {
+    margin-top: var(--space-4);
+  }
+
+  /* The state of the pick at the end of the technologies label. */
+  .lbl.cn-tech-head {
+    align-self: stretch;
+  }
+
+
+}

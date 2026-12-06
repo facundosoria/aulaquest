@@ -1,0 +1,62 @@
+<form class="survey" (submit)="$event.preventDefault(); submit()">
+  <h2>{{ title() }}</h2>
+  @for (question of questions(); track question.id; let i = $index) {
+  <fieldset class="question">
+    <legend>{{ i + 1 }}. {{ question.prompt }}</legend>
+    @if (question.type === 'single') { @for (option of question.options; track option.id) {
+    <label class="tpi-choice">
+      <input
+        type="radio"
+        [name]="question.id"
+        [checked]="asText(question.id) === option.id"
+        (change)="setSingle(question.id, option.id)"
+      />
+      {{ option.label }}
+    </label>
+    } } @if (question.type === 'multi') { @for (option of question.options; track option.id) {
+    <label class="tpi-choice">
+      <input
+        type="checkbox"
+        [checked]="asList(question.id).includes(option.id)"
+        (change)="toggleMulti(question.id, option.id)"
+      />
+      {{ option.label }}
+    </label>
+    } } @if (question.type === 'rating') {
+    <span class="tpi-stars" role="radiogroup" [attr.aria-label]="question.prompt">
+      @for (score of stars(question.max ?? 5); track score) {
+      <button
+        type="button"
+        class="star-btn"
+        role="radio"
+        [attr.aria-checked]="score === asNumber(question.id)"
+        [attr.aria-label]="score + ' de ' + (question.max ?? 5)"
+        (click)="setRating(question.id, score)"
+      >
+        <svg
+          class="tpi-star"
+          [class.tpi-on]="score <= asNumber(question.id)"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+          />
+        </svg>
+      </button>
+      }
+    </span>
+    } @if (question.type === 'text') {
+    <textarea
+      class="tpi-control"
+      rows="3"
+      [value]="asText(question.id)"
+      (input)="setText(question.id, $any($event.target).value)"
+    ></textarea>
+    }
+  </fieldset>
+  }
+  <div class="foot">
+    <button class="tpi-btn tpi-btn-primary" type="submit">{{ submitLabel() }}</button>
+  </div>
+</form>

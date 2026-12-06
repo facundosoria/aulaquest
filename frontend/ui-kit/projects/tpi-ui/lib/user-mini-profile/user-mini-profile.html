@@ -1,0 +1,104 @@
+<div
+  #profileCard
+  class="tpi-user-profile"
+  [attr.data-mode]="mode()"
+  [attr.role]="mode() === 'popover' ? 'dialog' : null"
+  [attr.aria-labelledby]="headingId"
+>
+  @if (mode() === 'compact') {
+  <div class="tpi-compact-layout">
+    <generic-avatar [name]="user().name" [src]="user().avatarUrl" size="sm" />
+    <div class="tpi-compact-details">
+      <span [id]="headingId" class="tpi-compact-name">{{ user().name }}</span>
+      @if (user().username) {
+      <span class="tpi-compact-handle">@{{ user().username }}</span>
+      }
+    </div>
+    @if (user().level !== undefined) {
+    <generic-badge tone="primary" size="sm" [ariaLabel]="levelLabel()">
+      Nv. {{ user().level }}
+    </generic-badge>
+    } @if (actionLabel()) {
+    <generic-button variant="ghost" size="sm" (click)="onAction()">
+      {{ actionLabel() }}
+    </generic-button>
+    }
+  </div>
+  } @else { @if (mode() === 'popover') {
+  <button
+    type="button"
+    class="tpi-profile-close"
+    [attr.aria-label]="closeLabel()"
+    (click)="close()"
+  >
+    <generic-icon name="close" [size]="14" />
+  </button>
+  }
+
+  <div class="tpi-profile-header">
+    <generic-avatar
+      [name]="user().name"
+      [src]="user().avatarUrl"
+      [size]="mode() === 'card' ? 'lg' : 'md'"
+      [level]="user().level"
+    />
+    <div class="tpi-profile-identity">
+      <h3 [id]="headingId" class="tpi-profile-name">{{ user().name }}</h3>
+      @if (user().username) {
+      <p class="tpi-profile-handle">@{{ user().username }}</p>
+      } @if (user().role) {
+      <p class="tpi-profile-role">
+        <generic-badge tone="neutral" appearance="outline" size="sm">
+          {{ user().role }}
+        </generic-badge>
+      </p>
+      }
+    </div>
+  </div>
+
+  @if (user().statusText) {
+  <p class="tpi-profile-status">{{ user().statusText }}</p>
+  } @if (user().bio) {
+  <p class="tpi-profile-bio">{{ user().bio }}</p>
+  }
+
+  <!-- Gamification & metadata bar -->
+  <div class="tpi-profile-stats" role="group" [attr.aria-label]="statsLabel()">
+    @if (user().level !== undefined) {
+    <div class="tpi-stat-chip" [attr.aria-label]="levelLabel()">
+      <generic-icon name="trophy" [size]="16" />
+      <span>Nivel {{ user().level }}</span>
+    </div>
+    } @if (user().streak !== undefined && user().streak! > 0) {
+    <div class="tpi-stat-chip tpi-streak-chip">
+      <generic-streak-flame [days]="user().streak!" />
+    </div>
+    } @if (user().insignia) {
+    <div class="tpi-stat-chip">
+      <generic-badge tone="gold" size="sm">{{ user().insignia }}</generic-badge>
+    </div>
+    }
+  </div>
+
+  @if (user().location || user().githubUsername) {
+  <div class="tpi-profile-meta">
+    @if (user().location) {
+    <div class="tpi-meta-item">
+      <generic-icon name="map" [size]="14" />
+      <span>{{ user().location }}</span>
+    </div>
+    } @if (user().githubUsername) {
+    <div class="tpi-meta-item">
+      <generic-icon name="github" [size]="14" />
+      <span>{{ user().githubUsername }}</span>
+    </div>
+    }
+  </div>
+  } @if (actionLabel()) {
+  <div class="tpi-profile-action">
+    <generic-button variant="primary" [block]="true" size="sm" (click)="onAction()">
+      {{ actionLabel() }}
+    </generic-button>
+  </div>
+  } }
+</div>

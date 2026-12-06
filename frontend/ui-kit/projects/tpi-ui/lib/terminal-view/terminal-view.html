@@ -1,0 +1,28 @@
+<div class="tpi-term">
+  <div class="tpi-term-tools">
+    @if (!atEnd()) {
+    <button type="button" class="tpi-btn tpi-btn-quiet tpi-btn-sm" (click)="scrollToEnd()">
+      {{ scrollToEndLabel() }}
+    </button>
+    } @if (showCopyButton()) {
+    <generic-copy-button [value]="plainText()" size="sm" [label]="copyLabel()" />
+    }
+  </div>
+  <div
+    #viewport
+    class="tpi-term-viewport"
+    role="log"
+    tabindex="0"
+    [attr.aria-label]="label()"
+    [style.max-height]="maxHeight()"
+    (scroll)="onScroll()"
+  >
+    @for (line of lines(); track $index) {
+    <div class="tpi-term-line">
+      @for (segment of line; track $index) {
+      <span [class]="classes(segment).join(' ')">{{ segment.text }}</span>
+      }
+    </div>
+    }
+  </div>
+</div>

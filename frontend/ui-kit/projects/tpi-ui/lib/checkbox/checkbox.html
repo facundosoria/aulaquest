@@ -1,0 +1,21 @@
+<label class="tpi-check" [attr.data-invalid]="isInvalid() ? '' : null">
+  <input
+    type="checkbox"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    [attr.aria-invalid]="isInvalid() ? 'true' : null"
+    [attr.aria-describedby]="shownError() ? errorId : null"
+    (change)="onToggle($event)"
+    (blur)="touch.emit()"
+  />
+  <span class="tpi-check-box" aria-hidden="true"></span>
+  <span class="tpi-check-text">
+    <span [class.tpi-sr-only]="labelHidden()">{{ label() }}</span>
+    @if (description()) {
+    <span class="tpi-check-desc">{{ description() }}</span>
+    }
+  </span>
+</label>
+@if (shownError()) {
+<span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+}

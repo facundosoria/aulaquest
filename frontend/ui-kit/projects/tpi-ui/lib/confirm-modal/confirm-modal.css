@@ -1,0 +1,77 @@
+:host {
+  display: contents;
+}
+
+/* Same overlay and panel as generic-modal, fixed at its small size. */
+.overlay {
+  /* Also resets the UA [popover] sheet (fit-content size, padding, overflow, border, Canvas). */
+  border: 0;
+  margin: 0;
+  padding: 16px;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tpi-overlay);
+  backdrop-filter: blur(3px);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+  animation: modal-in 0.2s var(--ease-out);
+  animation-timing-function: steps(3, end);
+}
+
+:host-context([data-appearance='sober']) .panel {
+  animation-timing-function: var(--ease-out);
+}
+
+/* Font family, size and weight come from kit.css (pixel title in arcade, like generic-modal). */
+.tpi-modal-head h2 {
+  margin: 0;
+  line-height: 1.5;
+}
+
+:host-context([data-appearance='sober']) .tpi-modal-head h2 {
+  line-height: 1.25;
+}
+
+.tpi-modal-body p {
+  margin: 0;
+}
+
+@keyframes modal-in {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

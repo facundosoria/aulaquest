@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+/* Up to --data-list-columns columns (2 by default) once each pair has --data-list-min (16rem; 12rem
+   when more than two columns are asked for), never more; one column on phones. The calc() is the width of one column: the row minus the 1.5rem gaps, divided
+   by the column count. */
+.data-list {
+  --data-list-columns: 2;
+  --data-list-min: 16rem;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      max(
+        min(var(--data-list-min), 100%),
+        calc((100% - (var(--data-list-columns) - 1) * 1.5rem) / var(--data-list-columns))
+      ),
+      1fr
+    )
+  );
+  gap: 1rem 1.5rem;
+  margin: 0;
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+dt {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+  /* Line breaks in a value (one earlier attempt per line, an address) are kept. */
+  white-space: pre-line;
+}
+
+dd.empty {
+  color: var(--tpi-text-secondary);
+}
+
+/* Small labels need more contrast than muted grey gives, above all on a tinted row detail. */
+:host(.dense) dt {
+  font-size: var(--fs-micro);
+}
+
+:host(.dense) :is(dt, dd.empty) {
+  color: var(--text-secondary);
+}
+
+:host(.dense) dd {
+  font-size: var(--fs-ui);
+}
+
+.pair.wide {
+  grid-column: 1 / -1;
+}

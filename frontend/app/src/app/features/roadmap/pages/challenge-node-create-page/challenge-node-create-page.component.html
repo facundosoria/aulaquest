@@ -1,0 +1,2441 @@
+<!-- No back link: «Cancelar» leads out to where the teacher came from, and the breadcrumb stays
+     the way up, so the step keeps that height for its work. -->
+<app-page [title]="pageTitle()" backHidden>
+  <!-- The steps sit beside the title, centered, like the other pages that create something: each
+       number is a button that goes to its step, and a step still out of reach is locked. -->
+  @if (showSteps()) {
+    <nav actions class="cn-steps" [attr.aria-label]="'challengeNodeCreate.steps.label' | t">
+      <ol>
+        @for (item of steps(); track item.id; let i = $index; let last = $last) {
+          <li
+            class="cn-step-item"
+            [class.is-active]="i === stepIndex()"
+            [class.is-done]="i < stepIndex()"
+          >
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              [iconOnly]="true"
+              [variant]="i === stepIndex() ? 'primary' : i < stepIndex() ? 'secondary' : 'ghost'"
+              [disabled]="item.locked || saving()"
+              [attr.aria-current]="i === stepIndex() ? 'step' : null"
+              [attr.aria-label]="
+                'challengeNodeCreate.steps.goTo' | t: { number: i + 1, name: item.label }
+              "
+              (click)="goTo(i)"
+            >
+              {{ i + 1 }}
+            </button>
+            <span class="cn-step-label" aria-hidden="true">{{ item.label }}</span>
+          </li>
+          @if (!last) {
+            <li class="cn-step-line" aria-hidden="true"></li>
+          }
+        }
+      </ol>
+    </nav>
+  }
+  <!-- While it loads, the placeholder draws the step strip and the two cards of the first step. -->
+  @if (loading()) {
+    <app-form-steps-skeleton actions [count]="5" />
+    <app-form-skeleton
+      layout="split"
+      [steps]="5"
+      showActions
+      [label]="'challengeNodeCreate.loading' | t"
+    />
+  } @else {
+    @if (archivedView()) {
+      <generic-empty-state
+        role="status"
+        [title]="'challengeForm.archivedTitle' | t"
+        [description]="'challengeForm.archivedDescription' | t"
+      >
+        <generic-button action variant="secondary" size="sm" (click)="cancel()">
+          {{ 'challengeForm.archivedBack' | t }}
+        </generic-button>
+      </generic-empty-state>
+    } @else if (readOnlyLoadFailed()) {
+      <app-error-state
+        [title]="'teacherCatalog.errorTitle' | t"
+        [description]="'teacherCatalog.errorDescription' | t"
+        [retryLabel]="'teacherCatalog.retry' | t"
+        (retry)="reloadReadOnly()"
+      />
+    } @else if (teachingAssignmentMissing()) {
+      <app-error-state [description]="'challengeNodeCreate.errors.noAssignment' | t">
+        <generic-button stateAction variant="ghost" (click)="cancel()">
+          {{ 'challengeNodeCreate.backToCourse' | t }}
+        </generic-button>
+      </app-error-state>
+    } @else if (!isReadOnly() && !canWrite()) {
+      <generic-callout tone="info" [title]="'challengeNodeCreate.readOnlyTitle' | t">
+        <p>{{ 'challengeNodeCreate.readOnly' | t }}</p>
+      </generic-callout>
+    } @else if (!isReadOnly() && roadmapStatus() === 'error') {
+      <app-error-state
+        [description]="'courseEditor.loadErrorBody' | t"
+        [retryLabel]="'courseEditor.retry' | t"
+        (retry)="store.reload()"
+      />
+    } @else if (nodeMissing()) {
+      <app-error-state [description]="'challengeNodeCreate.errors.unitMissing' | t">
+        <generic-button stateAction variant="ghost" (click)="cancel()">
+          {{ 'challengeNodeCreate.backToCourse' | t }}
+        </generic-button>
+      </app-error-state>
+    } @else if (unitMissing()) {
+      <generic-callout tone="danger" [title]="'challengeNodeCreate.errors.unitMissingTitle' | t">
+        <p>{{ 'challengeNodeCreate.errors.unitMissing' | t }}</p>
+      </generic-callout>
+    } @else {
+      @if (isReadOnly()) {
+        <generic-callout
+          tone="info"
+          density="compact"
+          [live]="false"
+          [title]="'challengeForm.viewNoticeTitle' | t"
+        >
+          <p>{{ 'challengeForm.viewNotice' | t }}</p>
+        </generic-callout>
+      }
+      @if (existingLinkedNode(); as linked) {
+        <generic-callout tone="info" [title]="'challengeNodeCreate.review.alreadyLinkedTitle' | t">
+          {{ 'challengeNodeCreate.review.alreadyLinked' | t: { name: linked.name } }}
+        </generic-callout>
+      }
+      <div #wizard class="cn-wizard" [style.min-height.px]="wizardHeight()">
+        <!-- The wizard's review tells a failed save inside its own card (Figma 2.9d). -->
+        @if (errorMessage() && !(wizardLayout() && step() === 'review')) {
+          <generic-callout tone="danger" [title]="'challengeNodeCreate.errors.saveTitle' | t">
+            <p>{{ errorMessage() }}</p>
+            @if (gradingPlanModeConflict()) {
+              <generic-button
+                action
+                variant="primary"
+                size="sm"
+                [disabled]="saving()"
+                (click)="automaticGradingAndPublish()"
+              >
+                {{ 'challengeNodeCreate.reviewStep.automaticGrading' | t }}
+              </generic-button>
+            }
+          </generic-callout>
+        }
+        <!-- The copy belongs to the save, not to one step: saving from an edit may start it on any
+             step, and the teacher has to see what the wait is for. -->
+        @if (copyPending()) {
+          <generic-callout
+            tone="info"
+            data-testid="copy-pending"
+            [title]="'challengeNodeCreate.copy.pendingTitle' | t"
+          >
+            <p>{{ 'challengeNodeCreate.copy.pending' | t }}</p>
+          </generic-callout>
+        }
+
+        <section class="cn-step" aria-labelledby="cn-step-title" [attr.aria-busy]="saving()">
+          <h2 id="cn-step-title" class="step-title tpi-sr-only" tabindex="-1">
+            {{ 'challengeNodeCreate.steps.' + step() | t }}
+          </h2>
+
+          @switch (step()) {
+            @case ('challenge') {
+              @if (recoveryIsGuided()) {
+                <div class="create-page cn-cards">
+                  <generic-section-card
+                    [title]="'recovery.type.title' | t"
+                    [headingLevel]="3"
+                    fill
+                    stack
+                  >
+                    <div class="cn-stack cn-fill">
+                      <generic-segmented
+                        [label]="'recovery.type.label' | t"
+                        [options]="recoveryTypeOptions()"
+                        [value]="form.type()"
+                        (valueChange)="setRecoveryType($event)"
+                      />
+                      <p class="cn-field-hint">{{ 'recovery.type.hint' | t }}</p>
+                      <generic-callout tone="info" density="compact" [live]="false">
+                        <p>{{ 'recovery.type.rules' | t }}</p>
+                      </generic-callout>
+                    </div>
+                  </generic-section-card>
+                </div>
+              } @else if (nodeId() || isReadOnly()) {
+                @if (node()?.challengeUnavailable && existingId() === node()?.challengeId) {
+                  <generic-callout
+                    tone="danger"
+                    [title]="'entityEditor.challengeArchivedTitle' | t"
+                  >
+                    {{ 'entityEditor.challengeArchivedBody' | t }}
+                  </generic-callout>
+                }
+                <app-challenge-basics-card
+                  [headingLevel]="3"
+                  [(title)]="form.title"
+                  [titleError]="isReadOnly() ? '' : titleError()"
+                  [type]="basicsType()"
+                  (typeChange)="setBasicsType($event)"
+                  [typeError]="isReadOnly() ? '' : form.typeError()"
+                  [typeLocked]="isReadOnly() || source() !== 'replacement' || challengeLocked()"
+                  [(description)]="form.description"
+                  [descriptionError]="isReadOnly() ? '' : form.descriptionError()"
+                  [iconKey]="iconKey()"
+                  [iconLabel]="iconLabel()"
+                  [isDefaultIcon]="isDefaultIcon()"
+                  [showIcon]="!isReadOnly() || hasNodeContext()"
+                  [showActions]="!isReadOnly()"
+                  [readOnly]="isReadOnly() || !ownsChallenge()"
+                  [canCreateNew]="!isReadOnly() && permissions.can('authorChallenges')"
+                  [canRestoreLinked]="!isReadOnly() && source() !== 'new' && !!node()?.challengeId"
+                  [loading]="editChallengeLoading()"
+                  [disabled]="isReadOnly() || saving() || identityLocked()"
+                  (useExisting)="!isReadOnly() && existingDrawerOpen.set(true)"
+                  (changeExisting)="!isReadOnly() && existingDrawerOpen.set(true)"
+                  (createNew)="createReplacement()"
+                  (restoreLinked)="setSource('new')"
+                  (changeIcon)="!isReadOnly() && iconDrawerOpen.set(true)"
+                />
+                @if (!isReadOnly() && copyOnSave()) {
+                  <generic-callout
+                    tone="info"
+                    density="compact"
+                    [live]="false"
+                    data-testid="copy-to-cohort-notice"
+                  >
+                    <p>{{ 'challengeNodeCreate.copy.noticeTitle' | t }}</p>
+                    <p>{{ 'challengeNodeCreate.copy.notice' | t }}</p>
+                  </generic-callout>
+                }
+                @if (!isReadOnly() && linkOnly()) {
+                  <p class="cn-existing-note">{{ 'challengeNodeCreate.existing.linkOnly' | t }}</p>
+                }
+                @if (!isReadOnly() && (existingError() || editChallengeFailed())) {
+                  <generic-callout tone="danger">
+                    {{
+                      existingError() ||
+                        ((linkOnly()
+                          ? 'challengeNodeCreate.errors.challengeUnreadable'
+                          : 'challengeNodeCreate.errors.contentFailed'
+                        ) | t)
+                    }}
+                  </generic-callout>
+                }
+              } @else {
+                @if (source() === 'new' && permissions.can('authorChallenges')) {
+                  <app-challenge-basics-card
+                    [headingLevel]="3"
+                    [(title)]="form.title"
+                    [titleError]="titleError()"
+                    [type]="basicsType()"
+                    (typeChange)="setBasicsType($event)"
+                    [typeError]="form.typeError()"
+                    [typeLocked]="challengeLocked()"
+                    [(description)]="form.description"
+                    [descriptionError]="form.descriptionError()"
+                    [iconKey]="iconKey()"
+                    [iconLabel]="iconLabel()"
+                    [isDefaultIcon]="isDefaultIcon()"
+                    [disabled]="saving() || (challengeLocked() && !nodeId())"
+                    (useExisting)="existingDrawerOpen.set(true)"
+                    (changeIcon)="iconDrawerOpen.set(true)"
+                  />
+                  @if (challengeLocked()) {
+                    <generic-callout tone="info" density="compact" [live]="false">
+                      <p>{{ 'challengeNodeCreate.lockedHint' | t }}</p>
+                    </generic-callout>
+                  }
+                } @else if (existingId()) {
+                  <app-challenge-basics-card
+                    readOnly
+                    [headingLevel]="3"
+                    [(title)]="form.title"
+                    [type]="basicsType()"
+                    [(description)]="form.description"
+                    [iconKey]="iconKey()"
+                    [iconLabel]="iconLabel()"
+                    [isDefaultIcon]="isDefaultIcon()"
+                    [loading]="editChallengeLoading()"
+                    [disabled]="saving() || identityLocked()"
+                    [canCreateNew]="permissions.can('authorChallenges')"
+                    (changeExisting)="existingDrawerOpen.set(true)"
+                    (createNew)="createNew()"
+                    (changeIcon)="iconDrawerOpen.set(true)"
+                  />
+                  <!-- The same warning as when editing a node: the pick is copied, never linked. -->
+                  @if (copyOnSave()) {
+                    <generic-callout
+                      tone="info"
+                      density="compact"
+                      [live]="false"
+                      data-testid="copy-to-cohort-notice"
+                    >
+                      <p>{{ 'challengeNodeCreate.copy.noticeTitle' | t }}</p>
+                      <p>{{ 'challengeNodeCreate.copy.notice' | t }}</p>
+                    </generic-callout>
+                  }
+                  @if (editChallengeFailed()) {
+                    <generic-callout tone="danger">
+                      {{ 'challengeNodeCreate.errors.challengeUnreadable' | t }}
+                    </generic-callout>
+                  }
+                } @else {
+                  <generic-section-card
+                    [title]="'challengeNodeCreate.existing.title' | t"
+                    [headingLevel]="3"
+                  >
+                    <generic-button
+                      #existingChangeButton
+                      headerEnd
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="saving() || identityLocked()"
+                      (click)="existingDrawerOpen.set(true)"
+                    >
+                      {{ 'challengeNodeCreate.basics.useExisting' | t }}
+                    </generic-button>
+
+                    <div class="cn-chosen-body">
+                      <div class="cn-existing is-empty">
+                        <p class="cn-existing-note">
+                          {{ 'challengeNodeCreate.existing.pickHint' | t }}
+                        </p>
+                      </div>
+                      @if (existingError()) {
+                        <p class="cn-chosen-error" role="alert">{{ existingError() }}</p>
+                      }
+
+                      <div
+                        class="cn-chosen-field"
+                        role="group"
+                        [attr.aria-labelledby]="chosenIconLabelId"
+                      >
+                        <div class="cn-chosen-field-label" [id]="chosenIconLabelId">
+                          <span>{{ 'challengeNodeCreate.basics.iconLabel' | t }}</span>
+                        </div>
+                        <div class="cn-icon-row">
+                          <div class="cn-icon-preview">
+                            <span class="cn-icon-tile" aria-hidden="true">
+                              <app-icon-3d [iconKey]="iconKey()" [size]="56" />
+                            </span>
+                            <span class="cn-icon-name">
+                              @if (isDefaultIcon()) {
+                                {{
+                                  'challengeNodeCreate.basics.iconDefault'
+                                    | t: { name: iconLabel() }
+                                }}
+                              } @else {
+                                {{ iconLabel() }}
+                              }
+                            </span>
+                          </div>
+                          <generic-button
+                            variant="secondary"
+                            size="sm"
+                            [disabled]="saving()"
+                            (click)="iconDrawerOpen.set(true)"
+                          >
+                            {{ 'challengeNodeCreate.basics.changeIcon' | t }}
+                          </generic-button>
+                        </div>
+                      </div>
+                    </div>
+                  </generic-section-card>
+                }
+              }
+              @if (!recoveryIsGuided() && examAvailable() && (!isReadOnly() || hasNodeContext())) {
+                <div class="cn-exam-row">
+                  <generic-switch
+                    class="cn-exam-switch"
+                    [label]="'challengeNodeCreate.course.examMode' | t"
+                    [hint]="'challengeNodeCreate.course.examModeHint' | t"
+                    [checked]="examOn()"
+                    [disabled]="isReadOnly() || saving()"
+                    (checkedChange)="setExamMode($event)"
+                  />
+                </div>
+              }
+            }
+
+            @case ('rules') {
+              @if (isReadOnly() ? hasNodeContext() : source() !== 'new' || nodeId()) {
+                <div class="cn-rule-scope-row">
+                  <generic-segmented
+                    [label]="'challengeNodeCreate.scope.label' | t"
+                    [options]="ruleScopeOptions()"
+                    [value]="ruleScope()"
+                    (valueChange)="setRuleScope($event)"
+                  />
+                </div>
+                @if (!isReadOnly()) {
+                  <generic-callout
+                    class="cn-scope-callout"
+                    density="compact"
+                    [tone]="ruleScope() === 'node' ? 'info' : 'warning'"
+                    [live]="false"
+                  >
+                    {{
+                      (ruleScope() === 'node'
+                        ? 'challengeNodeCreate.scope.nodeNotice'
+                        : 'challengeNodeCreate.scope.challengeNotice'
+                      ) | t
+                    }}
+                  </generic-callout>
+                }
+              }
+              @if (editChallengeLoading()) {
+                <generic-spinner [label]="'challengeNodeCreate.loading' | t" />
+              }
+              @if (editChallengeFailed()) {
+                <generic-callout tone="danger">
+                  {{ 'challengeNodeCreate.errors.contentFailed' | t }}
+                </generic-callout>
+              }
+              @if (rulesInWizard() && form.ideTutorial()) {
+                <!-- The IDE tutorial uses none of these rules: no AI, attempts, pass mark or items. -->
+                <generic-callout tone="info" [live]="false" data-testid="tutorial-rules-notice">
+                  <p>{{ 'challengeCreate.ui.definition.ideTutorialRulesNotice' | t }}</p>
+                </generic-callout>
+              } @else if (isNodeRuleScope()) {
+                <!-- Figma 2.4a–c: one card, the items, attempts and AI in disclosures, shared by
+                     creation, both edit scopes (node overrides vs general rules), and read-only detail. -->
+                <app-challenge-rules-step
+                  nodeScope
+                  [readOnly]="isReadOnly()"
+                  [type]="form.type() === 'PRACTICAL' ? 'PRACTICAL' : 'THEORETICAL'"
+                  [(difficulty)]="form.difficulty"
+                  [xpByDifficulty]="xpByDifficulty()"
+                  [(approvalThreshold)]="form.approvalThreshold"
+                  [approvalThresholdError]="isReadOnly() ? '' : rulesThresholdError()"
+                  [settings]="nodeRuleSettings()"
+                  (settingsChange)="setNodeRuleSettings($event)"
+                  [retries]="effectiveNodeRetries()"
+                  (retriesChange)="setNodeRetries($event)"
+                  [retryChoices]="retryChoices()"
+                  [timeLimitMax]="timeLimitMax"
+                  [timeLimitRequired]="!isReadOnly() && examOn()"
+                  [timeLimitError]="isReadOnly() ? '' : rulesTimeLimitError()"
+                  [livesLabel]="livesLabel()"
+                  [showLives]="true"
+                  [retriesShown]="livesShown() !== 'NONE'"
+                  [itemsAllowed]="nodeItemsAllowed()"
+                  [itemsSummaryText]="nodeItemsSummary()"
+                  [itemsLocked]="isReadOnly() || examOn()"
+                  [aiShown]="!aiHidden() && !nodeIsTheoretical()"
+                  [disabled]="isReadOnly() || saving()"
+                  [resetLabel]="'challengeNodeCreate.scope.inheritAll'"
+                  [resetDisabled]="isReadOnly() || nodeOverrideInherited()"
+                  (itemsAllowedChange)="setNodeItemsAllowed($event ? 'on' : 'off')"
+                  (resetDefaults)="inheritNodeRules()"
+                >
+                  <div rulesItems class="cn-stack">
+                    <app-allowed-items-picker
+                      layout="cards"
+                      [showEffect]="false"
+                      [disabled]="isReadOnly()"
+                      [templates]="itemTemplates()"
+                      [offers]="itemOffers()"
+                      [selected]="nodeEffectsAvailable()"
+                      (selectedChange)="setNodeItemEffects($event)"
+                    />
+                    @if (nodeWidensItems()) {
+                      <generic-callout tone="warning" density="compact" [live]="false">
+                        <p>{{ 'challengeNodeCreate.items.nodeWidens' | t }}</p>
+                      </generic-callout>
+                    }
+                  </div>
+                  <generic-select
+                    rulesLives
+                    [label]="'challengeNodeCreate.rulesStep.livesLabel' | t"
+                    [options]="rulesLivesOptions()"
+                    [value]="livesShown()"
+                    [hint]="examOn() ? ('challengeNodeCreate.course.examNoLives' | t) : ''"
+                    [disabled]="isReadOnly() || saving() || examOn() || recoveryOnly() === '1'"
+                    (valueChange)="setLivesMode($event)"
+                  />
+                  @if (nodeAiBlockedText(); as blocked) {
+                    <generic-callout rulesAi tone="warning" density="compact" [live]="false">
+                      <p>{{ blocked }}</p>
+                    </generic-callout>
+                  }
+                  <app-challenge-rules-card
+                    rulesAi
+                    fieldsShown="ai"
+                    [settings]="nodeRuleSettings()"
+                    (settingsChange)="setNodeRuleSettings($event)"
+                    [approvalThreshold]="form.approvalThreshold()"
+                    [retries]="effectiveNodeRetries()"
+                    [retryChoices]="retryChoices()"
+                    [timeLimitMax]="timeLimitMax"
+                    [editableFields]="nodeEditableFields"
+                    [itemsField]="false"
+                    [tutorInheritable]="true"
+                    [tutorInherited]="nodeAiInherited()"
+                    (tutorInheritedChange)="setNodeAiInherited($event)"
+                    [challengeTutorMode]="challengeTutorMode()"
+                    [aiLocked]="nodeAiLocked()"
+                    [aiSwitches]="true"
+                    [type]="form.type()"
+                    [disabled]="isReadOnly() || saving()"
+                    [aiPermission]="aiPermission()"
+                    [aiHidden]="aiHidden()"
+                    [aiEvaluator]="effectiveNodeEvaluator()"
+                    (aiEvaluatorChange)="setNodeEvaluator($event)"
+                    [evaluatorAvailable]="evaluatorAvailable()"
+                    [evaluatorReason]="evaluatorReason()"
+                  />
+                </app-challenge-rules-step>
+              } @else {
+                <app-challenge-rules-step
+                  [readOnly]="isReadOnly()"
+                  [type]="form.type() === 'PRACTICAL' ? 'PRACTICAL' : 'THEORETICAL'"
+                  [(difficulty)]="form.difficulty"
+                  [xpByDifficulty]="xpByDifficulty()"
+                  [(approvalThreshold)]="form.approvalThreshold"
+                  [approvalThresholdError]="isReadOnly() ? '' : rulesThresholdError()"
+                  [(settings)]="form.settings"
+                  [(retries)]="form.retries"
+                  [retryChoices]="retryChoices()"
+                  [retriesError]="isReadOnly() ? '' : form.retriesError()"
+                  [timeLimitMax]="timeLimitMax"
+                  [timeLimitRequired]="!isReadOnly() && examOn()"
+                  [timeLimitError]="isReadOnly() ? '' : rulesTimeLimitError()"
+                  [livesLabel]="!isReadOnly() || hasNodeContext() ? livesLabel() : ''"
+                  [showLives]="!isReadOnly() || hasNodeContext()"
+                  [retriesShown]="(isReadOnly() && !hasNodeContext()) || livesShown() !== 'NONE'"
+                  [itemsLocked]="isReadOnly() || examOn()"
+                  [aiShown]="!aiHidden() && !nodeIsTheoretical()"
+                  [disabled]="isReadOnly() || saving() || (challengeLocked() && !nodeId())"
+                  (itemsAllowedChange)="setItemsAllowed($event ? 'on' : 'off')"
+                  (resetDefaults)="resetRules()"
+                >
+                  <div rulesItems class="cn-stack">
+                    <app-allowed-items-picker
+                      layout="cards"
+                      [showEffect]="false"
+                      [disabled]="isReadOnly()"
+                      [templates]="itemTemplates()"
+                      [offers]="itemOffers()"
+                      [selected]="itemEffects()"
+                      (selectedChange)="setItemEffects($event)"
+                    />
+                    @if (!isReadOnly() && itemsMissing()) {
+                      <generic-callout tone="danger" density="compact" [live]="false">
+                        <p>{{ 'challengeNodeCreate.items.effectsRequired' | t }}</p>
+                      </generic-callout>
+                    }
+                  </div>
+                  <generic-select
+                    rulesLives
+                    [label]="'challengeNodeCreate.rulesStep.livesLabel' | t"
+                    [options]="rulesLivesOptions()"
+                    [value]="livesShown()"
+                    [hint]="examOn() ? ('challengeNodeCreate.course.examNoLives' | t) : ''"
+                    [disabled]="isReadOnly() || saving() || examOn() || recoveryOnly() === '1'"
+                    (valueChange)="setLivesMode($event)"
+                  />
+                  <app-challenge-rules-card
+                    rulesAi
+                    fieldsShown="ai"
+                    [(settings)]="form.settings"
+                    [(approvalThreshold)]="form.approvalThreshold"
+                    [(retries)]="form.retries"
+                    [retryChoices]="retryChoices()"
+                    [timeLimitMax]="timeLimitMax"
+                    [itemsField]="false"
+                    [aiSwitches]="true"
+                    [type]="form.type()"
+                    [disabled]="isReadOnly() || saving() || (challengeLocked() && !nodeId())"
+                    [aiPermission]="aiPermission()"
+                    [aiHidden]="aiHidden()"
+                    [(aiEvaluator)]="form.aiEvaluator"
+                    [evaluatorAvailable]="evaluatorAvailable()"
+                    [evaluatorReason]="evaluatorReason()"
+                  />
+                </app-challenge-rules-step>
+              }
+            }
+
+            @case ('course') {
+              @if (isReadOnly() && !hasNodeContext()) {
+                <generic-section-card
+                  [title]="'challengeNodeCreate.courseStep.title' | t"
+                  [headingLevel]="3"
+                >
+                  <generic-callout
+                    tone="info"
+                    [live]="false"
+                    [title]="'challengeNodeCreate.courseStep.noNodeContextTitle' | t"
+                  >
+                    <p>{{ 'challengeNodeCreate.courseStep.noNodeContextBody' | t }}</p>
+                  </generic-callout>
+                </generic-section-card>
+              } @else if (wizardLayout()) {
+                <!-- Figma 2.7a–d: one card; the prerequisites fold under the row of fields. -->
+                <generic-section-card
+                  [title]="'challengeNodeCreate.courseStep.title' | t"
+                  [description]="
+                    isReadOnly()
+                      ? ''
+                      : ((nodeId()
+                          ? 'challengeNodeCreate.courseStep.editDescription'
+                          : 'challengeNodeCreate.courseStep.description'
+                        ) | t)
+                  "
+                  [headingLevel]="3"
+                >
+                  <div class="cn-course-step">
+                    <div class="cn-course-row">
+                      <!-- No dates switch: an empty end is sent as no bound, as before. -->
+                      <generic-date-time-field
+                        #opensField
+                        [label]="'challengeNodeCreate.courseStep.opens' | t"
+                        [dateLabel]="'entityEditor.date' | t"
+                        [hint]="'challengeNodeCreate.courseStep.opensHint' | t"
+                        [min]="openedAt()"
+                        [max]="availableUntil()"
+                        [error]="isReadOnly() ? '' : fromError()"
+                        [disabled]="isReadOnly() || saving()"
+                        [value]="hasWindow() ? availableFrom() : ''"
+                        (valueChange)="setWindowDate('from', $event)"
+                      />
+                      <generic-date-time-field
+                        #closesField
+                        [label]="'challengeNodeCreate.courseStep.closes' | t"
+                        [dateLabel]="'entityEditor.date' | t"
+                        [hint]="'challengeNodeCreate.courseStep.closesHint' | t"
+                        [min]="availableFrom()"
+                        [error]="isReadOnly() ? '' : windowError()"
+                        [disabled]="isReadOnly() || saving()"
+                        [value]="hasWindow() ? availableUntil() : ''"
+                        (valueChange)="setWindowDate('until', $event)"
+                      />
+                      @if (prerequisitesAllowed()) {
+                        <generic-select
+                          [label]="'challengeNodeCreate.courseStep.prerequisite' | t"
+                          [options]="prerequisiteChoiceOptions()"
+                          [value]="prerequisitesOn() ? 'some' : 'none'"
+                          [disabled]="isReadOnly() || saving()"
+                          (valueChange)="setPrerequisitesOn($event)"
+                        />
+                      }
+                      <div class="cn-course-checks">
+                        <generic-checkbox
+                          [label]="'challengeNodeCreate.courseStep.mandatory' | t"
+                          [description]="'challengeNodeCreate.courseStep.mandatoryHint' | t"
+                          [disabled]="isReadOnly() || saving() || examOn()"
+                          [checked]="mandatoryEffective()"
+                          (checkedChange)="isMandatory.set($event)"
+                        />
+                        <generic-checkbox
+                          [label]="'challengeNodeCreate.course.visible' | t"
+                          [description]="
+                            (nodeId() || isReadOnly()
+                              ? 'challengeNodeCreate.course.visibleHintExisting'
+                              : 'challengeNodeCreate.courseStep.visibleHint'
+                            ) | t
+                          "
+                          [disabled]="isReadOnly() || saving()"
+                          [checked]="publishVisible()"
+                          (checkedChange)="setPublishVisible($event)"
+                        />
+                      </div>
+                    </div>
+                    @if (!isReadOnly() && examTimeMissing()) {
+                      <p class="cn-rule-error" role="alert">
+                        <span>{{ 'challengeNodeCreate.course.examTimeMissing' | t }}</span>
+                        <button
+                          genericButton
+                          variant="link"
+                          type="button"
+                          (click)="change('rules')"
+                        >
+                          {{ 'challengeNodeCreate.course.examGoToRules' | t }}
+                        </button>
+                      </p>
+                    }
+                    @if (recoveryOnly() !== '1') {
+                      @if (recoveryDropsMinXp()) {
+                        <p class="cn-prereq-line" role="status">
+                          {{
+                            'challengeNodeCreate.course.recoveryDropsMinXp'
+                              | t: { xp: savedMinXp() ?? 0 }
+                          }}
+                        </p>
+                      }
+                      @if (!prerequisitesShown()) {
+                        <p class="cn-prereq-line">
+                          {{ 'challengeNodeCreate.course.recoveryNoPrerequisites' | t }}
+                        </p>
+                      } @else {
+                        @if (prerequisitesRemovable()) {
+                          <p class="cn-prereq-line" role="status">
+                            {{ 'challengeNodeCreate.course.recoveryRemovePrerequisites' | t }}
+                          </p>
+                        }
+                        <!-- «Sin prerrequisitos» leaves it closed and out of reach (Figma 2.7a). -->
+                        <div
+                          class="cn-prereq-box"
+                          [class.is-off]="!prerequisitesOn()"
+                          [attr.inert]="prerequisitesOn() ? null : ''"
+                        >
+                          <generic-disclosure
+                            chevron="start"
+                            [title]="'challengeNodeCreate.courseStep.prerequisitesTitle' | t"
+                            [summary]="prerequisiteLine()"
+                            [open]="prerequisitesOn() && prerequisitesOpen()"
+                            (openChange)="prerequisitesOpen.set($event)"
+                          >
+                            <div class="cn-stack">
+                              <p class="cn-prereq-line">{{ prerequisiteLine() }}</p>
+                              <app-prerequisite-finder
+                                layout="cards"
+                                [readOnly]="isReadOnly()"
+                                [sections]="prerequisiteTree()"
+                                [selected]="prerequisiteIds()"
+                                (toggled)="togglePrerequisite($event)"
+                              />
+                              @if ((nodeId() || isReadOnly()) && hasGroupedRule()) {
+                                <app-requirements-rule-panel
+                                  [rows]="ruleRows()"
+                                  [marked]="ruleMarked()"
+                                  [mode]="ruleDraft().op"
+                                  [editing]="!isReadOnly()"
+                                  (mark)="markRuleOperand($event)"
+                                  (group)="groupRuleOperands($event)"
+                                  (remove)="removeRuleOperand($event)"
+                                  (modeChange)="setPrerequisiteMode($event)"
+                                />
+                              }
+                              @if (prerequisitesAllowed()) {
+                                <!-- Figma 2.7b: «Tiene que completar Todos | Alguno» on the left,
+                                 «Modo examen» on the right. -->
+                                <div class="cn-prereq-foot">
+                                  <div class="cn-prereq-mode">
+                                    <!-- Visual only: the group is named by its own label. -->
+                                    <span class="cn-prereq-mode-label" aria-hidden="true">
+                                      {{ 'challengeNodeCreate.courseStep.modeLabel' | t }}
+                                    </span>
+                                    <generic-segmented
+                                      class="cn-prereq-mode-options"
+                                      fullWidth
+                                      [disabled]="isReadOnly()"
+                                      [label]="'challengeNodeCreate.courseStep.modeLabel' | t"
+                                      [options]="modeOptions()"
+                                      [value]="prerequisiteMode()"
+                                      (valueChange)="setPrerequisiteMode($event)"
+                                    />
+                                  </div>
+                                </div>
+                              }
+                            </div>
+                          </generic-disclosure>
+                        </div>
+                      }
+                    }
+                  </div>
+                </generic-section-card>
+              } @else {
+                <div class="cn-grid cn-grid-even">
+                  <!-- Fills the row: on a wide screen the prerequisites card is the taller one. -->
+                  <!-- The description says what the dates switch means in its current state. -->
+                  <generic-section-card
+                    [title]="'challengeNodeCreate.course.availabilityTitle' | t"
+                    [description]="
+                      (hasWindow()
+                        ? 'entityEditor.windowHint'
+                        : 'challengeNodeCreate.course.windowOff'
+                      ) | t
+                    "
+                    [headingLevel]="3"
+                    fill
+                  >
+                    <div class="cn-stack cn-course">
+                      <!-- Off: open from creation. The dates stay in place, dimmed, while off. -->
+                      <generic-switch
+                        [label]="'challengeNodeCreate.course.windowSwitch' | t"
+                        [disabled]="saving()"
+                        [checked]="hasWindow()"
+                        (checkedChange)="hasWindow.set($event)"
+                      />
+                      <div class="cn-pair" [class.is-off]="!hasWindow()">
+                        <generic-date-time-field
+                          #editOpensField
+                          [label]="'entityEditor.availableFrom' | t"
+                          [dateLabel]="'entityEditor.date' | t"
+                          [min]="openedAt()"
+                          [max]="availableUntil()"
+                          [error]="fromError()"
+                          [disabled]="saving() || !hasWindow()"
+                          [value]="availableFrom()"
+                          (valueChange)="setEditWindowDate('from', $event)"
+                        />
+                        <generic-date-time-field
+                          #editClosesField
+                          [label]="'entityEditor.availableUntil' | t"
+                          [dateLabel]="'entityEditor.date' | t"
+                          [min]="availableFrom()"
+                          [error]="windowError()"
+                          [disabled]="saving() || !hasWindow()"
+                          [value]="availableUntil()"
+                          (valueChange)="setEditWindowDate('until', $event)"
+                        />
+                      </div>
+                      <!-- The new challenge wizard asks for the lives in «Reglas» (Figma 2.4b). -->
+                      @if (!rulesInWizard()) {
+                        <div class="cn-field">
+                          <!-- An exam is taken without lives: the field shows «none», locked, and says why. -->
+                          <span class="cn-field-label" aria-hidden="true">
+                            {{ 'entityEditor.sections.lives' | t }}
+                          </span>
+                          <generic-select
+                            [label]="'entityEditor.livesPolicy' | t"
+                            [labelHidden]="true"
+                            [options]="livesModeOptions()"
+                            [value]="livesShown()"
+                            [hint]="examOn() ? ('challengeNodeCreate.course.examNoLives' | t) : ''"
+                            [disabled]="saving() || examOn() || recoveryOnly() === '1'"
+                            (valueChange)="setLivesMode($event)"
+                          />
+                        </div>
+                      }
+                      <generic-checkbox
+                        [label]="'entityEditor.challengeMandatory' | t"
+                        [description]="'entityEditor.challengeMandatoryHint' | t"
+                        [disabled]="saving() || examOn()"
+                        [checked]="mandatoryEffective()"
+                        (checkedChange)="isMandatory.set($event)"
+                      />
+                      <generic-checkbox
+                        [label]="'challengeNodeCreate.course.visible' | t"
+                        [description]="
+                          (ownsChallenge()
+                            ? 'challengeNodeCreate.course.visibleHint'
+                            : 'challengeNodeCreate.course.visibleHintExisting'
+                          ) | t
+                        "
+                        [disabled]="saving()"
+                        [checked]="publishVisible()"
+                        (checkedChange)="setPublishVisible($event)"
+                      />
+                    </div>
+                  </generic-section-card>
+
+                  @if (recoveryOnly() !== '1') {
+                    <generic-section-card
+                      [title]="'challengeNodeCreate.course.prerequisitesTitle' | t"
+                      [description]="'challengeNodeCreate.course.prerequisitesHint' | t"
+                      [headingLevel]="3"
+                      fill
+                      stack
+                    >
+                      <div class="cn-stack cn-fill">
+                        @if (recoveryDropsMinXp()) {
+                          <p class="cn-rule-empty" role="status">
+                            {{
+                              'challengeNodeCreate.course.recoveryDropsMinXp'
+                                | t: { xp: savedMinXp() ?? 0 }
+                            }}
+                          </p>
+                        }
+                        @if (!prerequisitesShown()) {
+                          <!-- A life-recovery node opens as soon as lives run out: it requires nothing. -->
+                          <p class="cn-rule-empty">
+                            {{ 'challengeNodeCreate.course.recoveryNoPrerequisites' | t }}
+                          </p>
+                        } @else {
+                          @if (prerequisitesRemovable()) {
+                            <!-- Only what it still requires is listed, to take it out. -->
+                            <p class="cn-rule-empty" role="status">
+                              {{ 'challengeNodeCreate.course.recoveryRemovePrerequisites' | t }}
+                            </p>
+                          }
+                          <!-- The same picker as the «Prerrequisitos» step of a content node, exam or not. -->
+                          <app-prerequisite-finder
+                            [sections]="prerequisiteTree()"
+                            [selected]="prerequisiteIds()"
+                            (toggled)="togglePrerequisite($event)"
+                          />
+                          @if (nodeId()) {
+                            <app-requirements-rule-panel
+                              [rows]="ruleRows()"
+                              [marked]="ruleMarked()"
+                              [mode]="ruleDraft().op"
+                              [editing]="true"
+                              (mark)="markRuleOperand($event)"
+                              (group)="groupRuleOperands($event)"
+                              (remove)="removeRuleOperand($event)"
+                              (modeChange)="setPrerequisiteMode($event)"
+                            />
+                            @if (examTimeMissing()) {
+                              <p class="cn-rule-error" role="alert">
+                                <span>{{ 'challengeNodeCreate.course.examTimeMissing' | t }}</span>
+                                <button
+                                  genericButton
+                                  variant="link"
+                                  type="button"
+                                  (click)="change('rules')"
+                                >
+                                  {{ 'challengeNodeCreate.course.examGoToRules' | t }}
+                                </button>
+                              </p>
+                            }
+                          } @else {
+                            <!-- What the student finishes first: the rule as it will be saved. -->
+                            <div
+                              class="cn-rule"
+                              role="status"
+                              [attr.aria-label]="'challengeNodeCreate.course.ruleLabel' | t"
+                            >
+                              @if (examTimeMissing()) {
+                                <p class="cn-rule-error" role="alert">
+                                  <span>
+                                    {{ 'challengeNodeCreate.course.examTimeMissing' | t }}
+                                  </span>
+                                  <button
+                                    genericButton
+                                    variant="link"
+                                    type="button"
+                                    (click)="change('rules')"
+                                  >
+                                    {{ 'challengeNodeCreate.course.examGoToRules' | t }}
+                                  </button>
+                                </p>
+                              }
+                              @if (prerequisiteSummary().length === 0) {
+                                <p class="cn-rule-empty">
+                                  {{
+                                    (publishVisible()
+                                      ? 'challengeNodeCreate.course.ruleAfterPrevious'
+                                      : 'challengeNodeCreate.course.ruleAfterPreviousDraft'
+                                    ) | t
+                                  }}
+                                </p>
+                              } @else {
+                                <p class="cn-rule-title">
+                                  {{ 'challengeNodeCreate.course.ruleLabel' | t }}
+                                </p>
+                                <ul class="cn-rule-list">
+                                  @for (item of prerequisiteSummary(); track item.id) {
+                                    <li>
+                                      <span class="cn-rule-name">{{ item.name }}</span>
+                                      <span class="cn-rule-kind">{{ item.kind }}</span>
+                                    </li>
+                                  }
+                                </ul>
+                              }
+                            </div>
+                          }
+                        }
+                        <!-- Always in place, so choosing a second prerequisite does not move the card;
+                         the exam switch shares its row, so the card keeps its height. -->
+                        <div class="cn-prereq-foot">
+                          @if (prerequisitesAllowed() && !nodeId()) {
+                            <generic-segmented
+                              [label]="'challengeNodeCreate.course.modeLabel' | t"
+                              [options]="modeOptions()"
+                              [value]="prerequisiteMode()"
+                              (valueChange)="setPrerequisiteMode($event)"
+                            />
+                          }
+                        </div>
+                      </div>
+                    </generic-section-card>
+                  }
+                </div>
+              }
+            }
+
+            @case ('content') {
+              <!-- The agentic tutor solves a bug-fixing or refactoring exercise when a student asks it to: recommend another tutor,
+                   change it here without leaving the step, or keep it. It sits in the modality's
+                   column, and its three choices share one row under the text. Shared by both layouts. -->
+              <ng-template #agenticTutorNotice>
+                @if (agenticTutorTexts(); as texts) {
+                  <generic-callout
+                    class="cn-tutor-warning"
+                    tone="warning"
+                    density="compact"
+                    [title]="texts.title"
+                    data-testid="agentic-tutor-warning"
+                  >
+                    <p>{{ texts.body }}</p>
+                    <div class="cn-tutor-actions" role="group" [attr.aria-label]="texts.title">
+                      <generic-button
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        data-testid="agentic-tutor-socratic"
+                        [disabled]="saving()"
+                        (click)="useRecommendedTutor('SOCRATIC_TUTOR')"
+                      >
+                        {{ 'challengeNodeCreate.content.agenticTutor.useSocratic' | t }}
+                      </generic-button>
+                      <generic-button
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        data-testid="agentic-tutor-assisted"
+                        [disabled]="saving()"
+                        (click)="useRecommendedTutor('ASSISTED')"
+                      >
+                        {{ 'challengeNodeCreate.content.agenticTutor.useAssisted' | t }}
+                      </generic-button>
+                      <generic-button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        data-testid="agentic-tutor-keep"
+                        [disabled]="saving()"
+                        (click)="keepAgenticTutor()"
+                      >
+                        {{ 'challengeNodeCreate.content.agenticTutor.keepAgent' | t }}
+                      </generic-button>
+                    </div>
+                  </generic-callout>
+                }
+              </ng-template>
+
+              <!-- What the technology pick says about itself, shared by both layouts of the step. -->
+              <ng-template #technologyNotices>
+                <!-- The SQL row also stands for the project's H2 database: unticking Java
+                           takes it out, and the row says so instead of disappearing silently. -->
+                @if (form.selection.h2RemovedWithJava()) {
+                  <generic-callout tone="info" density="compact" [live]="true">
+                    <p>{{ 'technologySelector.h2RemovedWithJava' | t }}</p>
+                  </generic-callout>
+                }
+                @if (form.selection.typeMoved(); as moved) {
+                  <generic-callout tone="info" density="compact" [live]="true">
+                    <p>
+                      {{
+                        'technologySelector.typeMoved'
+                          | t
+                            : {
+                                from: 'contentPage.type.' + moved.from | t,
+                                to: 'contentPage.type.' + moved.to | t,
+                              }
+                      }}
+                    </p>
+                  </generic-callout>
+                }
+
+                <!-- What the backend still needs that a pick answers, on one line. -->
+                @if (technologyAnswers().length || form.selection.state() === 'error') {
+                  <div class="cn-tech-answers">
+                    @for (id of technologyAnswers(); track id) {
+                      <generic-button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        (click)="form.selection.answerWithTechnology(id)"
+                      >
+                        {{ 'technologySelector.question.add' | t: { name: technologyName(id) } }}
+                      </generic-button>
+                    }
+                    @if (form.selection.state() === 'error') {
+                      <generic-button
+                        variant="ghost"
+                        size="sm"
+                        type="button"
+                        (click)="form.selection.retry()"
+                      >
+                        {{ 'technologySelector.summary.retry' | t }}
+                      </generic-button>
+                    }
+                  </div>
+                }
+              </ng-template>
+              <ng-template #technologyCallouts>
+                @if (form.pendingType(); as replacement) {
+                  <generic-callout
+                    tone="warning"
+                    density="compact"
+                    [title]="'technologySelector.typeReplace.title' | t"
+                  >
+                    <p>
+                      {{
+                        'technologySelector.typeReplace.body'
+                          | t: { type: form.typeLabel(replacement) }
+                      }}
+                    </p>
+                    <generic-button
+                      action
+                      variant="secondary"
+                      size="sm"
+                      type="button"
+                      (click)="form.confirmTypeReplacement()"
+                    >
+                      {{
+                        'technologySelector.typeReplace.confirm'
+                          | t: { type: form.typeLabel(replacement) }
+                      }}
+                    </generic-button>
+                    <generic-button
+                      action
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      (click)="form.cancelTypeReplacement()"
+                    >
+                      {{ 'technologySelector.typeReplace.cancel' | t }}
+                    </generic-button>
+                  </generic-callout>
+                }
+                @if (form.selection.droppedNames()) {
+                  <generic-callout tone="info" density="compact" [live]="true">
+                    <p>
+                      {{
+                        'technologySelector.dropped' | t: { names: form.selection.droppedNames() }
+                      }}
+                    </p>
+                  </generic-callout>
+                }
+                <app-language-catalog-notice
+                  class="cn-catalog-notice"
+                  [state]="form.languageCatalog.state()"
+                  [availableCount]="availableTechnologyCount()"
+                  [unavailable]="[]"
+                  (retry)="form.languageCatalog.reload()"
+                />
+              </ng-template>
+              <!-- A theoretical quiz is written right below (the composer after the steps); a practical
+                   one in its editor once saved. -->
+              @if (!composesQuiz() && !practicalInWizard() && !nodeId() && !isReadOnly()) {
+                <div class="cn-content-head">
+                  <p class="cn-content-hint">
+                    {{ 'challengeNodeCreate.content.practicalHint' | t }}
+                  </p>
+                </div>
+              }
+              @if ((nodeId() || isReadOnly()) && form.type() === 'PRACTICAL') {
+                <generic-section-card
+                  [title]="'challengeNodeCreate.content.practicalEdit.title' | t"
+                  [description]="
+                    (isReadOnly()
+                      ? 'challengeNodeCreate.content.practicalEdit.viewDescription'
+                      : source() === 'replacement'
+                        ? 'challengeNodeCreate.content.practicalEdit.replacementDescription'
+                        : 'challengeNodeCreate.content.practicalEdit.description'
+                    ) | t
+                  "
+                  [headingLevel]="3"
+                  stack
+                >
+                  @if (!isReadOnly() && source() !== 'replacement') {
+                    <div class="cn-stack">
+                      <generic-callout tone="info" density="compact" [live]="false">
+                        <p>{{ 'challengeNodeCreate.content.practicalEdit.openNotice' | t }}</p>
+                      </generic-callout>
+                      <generic-button
+                        variant="secondary"
+                        [disabled]="saving()"
+                        (click)="editPracticalContent()"
+                      >
+                        {{ 'challengeNodeCreate.content.practical.openEditor' | t }}
+                      </generic-button>
+                    </div>
+                  }
+                </generic-section-card>
+              } @else if (practicalInWizard()) {
+                <!-- The wizard, before generating (Figma 2.10a–c): one card with the technologies as
+                     cards, then the modality, the backend stack and how it runs on one row. -->
+                <generic-section-card
+                  [title]="'challengeNodeCreate.content.practicalWizard.title' | t"
+                  [description]="'challengeNodeCreate.content.practicalWizard.description' | t"
+                  [headingLevel]="3"
+                  stack
+                >
+                  <div class="create-page cn-cards cn-practical-setup">
+                    <div class="field cn-tech-field" role="group" aria-labelledby="cnTechLabel">
+                      <div class="lbl cn-tech-head">
+                        <span id="cnTechLabel">
+                          {{ 'technologySelector.legend' | t }}
+                          <span class="req">*</span>
+                        </span>
+                        <app-help-hint
+                          [title]="'technologySelector.legend' | t"
+                          [steps]="technologyHelp()"
+                        />
+                        <!-- Only what Figma does not say on its own: loading, a failure, a question. -->
+                        @if (technologyStatusShown()) {
+                          <span class="cn-tech-state" role="status">
+                            <generic-status-icon
+                              [tone]="technologyStatus().tone"
+                              aria-hidden="true"
+                            />
+                            {{ technologyStatus().text }}
+                          </span>
+                        }
+                      </div>
+                      <div class="cn-tech-cards">
+                        @for (row of technologyRows(); track row.value) {
+                          <ng-container
+                            [ngTemplateOutlet]="technologyCard"
+                            [ngTemplateOutletContext]="{ $implicit: row }"
+                          />
+                        }
+                        @for (row of queryRows(); track row.value) {
+                          <ng-container
+                            [ngTemplateOutlet]="technologyCard"
+                            [ngTemplateOutletContext]="{ $implicit: row }"
+                          />
+                        }
+                      </div>
+                      @if (technologyMissing()) {
+                        <p class="cn-field-error" role="alert" data-testid="technology-missing">
+                          {{ 'challengeNodeCreate.content.practicalWizard.technologyMissing' | t }}
+                        </p>
+                      } @else {
+                        @for (line of pickedTechnologyHints(); track line) {
+                          <p class="cn-field-hint">{{ line }}</p>
+                        }
+                      }
+                    </div>
+
+                    <ng-container [ngTemplateOutlet]="technologyNotices" />
+
+                    <div class="cn-practical-row">
+                      <div class="field">
+                        <generic-select
+                          id="cnModality"
+                          class="field-select"
+                          [label]="'challengeCreate.ui.definition.modality' | t"
+                          [hint]="modalityHint()"
+                          [value]="form.practicalType()"
+                          (valueChange)="chooseModality($event)"
+                          [options]="practicalTypeOptions()"
+                          [disabled]="saving()"
+                          [required]="true"
+                        />
+                        <ng-container [ngTemplateOutlet]="agenticTutorNotice" />
+                      </div>
+                      @if (wizardStackShown()) {
+                        <app-web-stack-selector
+                          layout="select"
+                          [stacks]="form.selection.offeredStacks()"
+                          [value]="form.selection.chosenStackId()"
+                          [reasons]="form.selection.stackBlocks()"
+                          [disabled]="saving()"
+                          (chosen)="form.selection.chooseStack($event)"
+                        />
+                      }
+                    </div>
+
+                    <!-- Under the row that builds the practical: what the stack decides, in view. -->
+                    @if (technologySummaryState() === 'ready') {
+                      <div class="cn-runs" data-testid="practical-runs">
+                        <span class="cn-runs-label">
+                          {{ 'challengeNodeCreate.content.practical.runs' | t }}
+                        </span>
+                        <div class="cn-runs-card">
+                          @for (row of technologySummary(); track row.id) {
+                            <div class="cn-runs-row">
+                              <app-technology-icon [technologyId]="row.iconId" />
+                              <span class="cn-runs-tech">{{ row.name }}</span>
+                              <generic-badge tone="primary" appearance="soft" size="sm">
+                                {{ row.role }}
+                              </generic-badge>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+                    @if (offersStacks()) {
+                      <app-web-stack-catalog-notice
+                        class="cn-catalog-notice"
+                        [state]="form.selection.stacksState()"
+                        [count]="form.selection.stackOptions().length"
+                        (retry)="form.selection.retryStacks()"
+                      />
+                    }
+
+                    <ng-container [ngTemplateOutlet]="technologyCallouts" />
+
+                    <!-- IDE tutorial: only when creating a practical workspace challenge; no experience or coins. -->
+                    @if (offersIdeTutorial()) {
+                      <div class="field cn-ide-tutorial">
+                        <generic-switch
+                          [label]="'challengeCreate.ui.definition.ideTutorial' | t"
+                          [hint]="'challengeCreate.ui.definition.ideTutorialHint' | t"
+                          [checked]="form.ideTutorialChosen()"
+                          (checkedChange)="form.chooseIdeTutorial($event)"
+                          [disabled]="saving()"
+                        />
+                      </div>
+                    }
+
+                    <generic-callout tone="info" density="compact" [live]="false">
+                      <p>{{ 'challengeNodeCreate.content.practicalWizard.draftNotice' | t }}</p>
+                    </generic-callout>
+                  </div>
+
+                  <!-- One technology as a card: its mark, the pick with what it runs as, and (for
+                       JavaScript, once picked) the choice of frontend or backend. -->
+                  <ng-template #technologyCard let-row>
+                    <div
+                      class="cn-tech-card"
+                      [class.is-picked]="row.picked"
+                      [class.is-invalid]="technologyMissing()"
+                    >
+                      <app-technology-icon [technologyId]="row.iconId" />
+                      <div class="cn-tech-card-body">
+                        @if (form.selection.singleTechnology()) {
+                          <generic-radio-group
+                            name="cnTechnologyCard"
+                            [options]="row.radio"
+                            [value]="form.selection.selection()[0]"
+                            (valueChange)="pickTechnology($event)"
+                          />
+                          <span class="cn-field-hint">{{ row.kindLabel }}</span>
+                        } @else {
+                          <generic-checkbox
+                            [label]="row.label"
+                            [description]="row.kindLabel"
+                            [checked]="row.picked"
+                            [disabled]="row.disabled || saving() || challengeLocked()"
+                            (checkedChange)="form.selection.toggle(row.toggleId, $event)"
+                          />
+                        }
+                        @if (
+                          row.kind === 'dual' && row.picked && offersFunctionChoice() && !row.inline
+                        ) {
+                          <generic-segmented
+                            size="sm"
+                            [label]="'technologySelector.function.label' | t"
+                            [options]="functionOptions()"
+                            [value]="shownFunction()"
+                            (valueChange)="chooseFunction($event)"
+                          />
+                        }
+                        @if (row.reason) {
+                          <p class="cn-tech-reason">{{ row.reason }}</p>
+                        }
+                      </div>
+                    </div>
+                  </ng-template>
+                </generic-section-card>
+              } @else if (!composesQuiz()) {
+                <!-- A practical challenge: how it is built on the left, generating it on the right. -->
+                <div class="cn-grid cn-grid-practical">
+                  <!-- How it is built: the modality and what it means, then the technologies by row. -->
+                  <generic-section-card
+                    [title]="'challengeNodeCreate.content.practical.setupTitle' | t"
+                    [headingLevel]="3"
+                    fill
+                    stack
+                  >
+                    <!-- Once generated, the modality and technologies are the challenge's own. -->
+                    <div
+                      class="create-page cn-cards cn-practical-setup"
+                      [attr.inert]="challengeLocked() && !nodeId() ? '' : null"
+                    >
+                      <div class="field cn-modality-field">
+                        <div class="lbl">
+                          <label for="cnModality">
+                            {{ 'challengeCreate.ui.definition.modality' | t }}
+                            <span class="req">*</span>
+                          </label>
+                          <app-field-help placement="right" field="modality" />
+                        </div>
+                        <div class="cn-modality-row">
+                          <generic-select
+                            id="cnModality"
+                            class="field-select"
+                            [label]="'challengeCreate.ui.definition.modality' | t"
+                            [labelHidden]="true"
+                            [value]="form.practicalType()"
+                            (valueChange)="chooseModality($event)"
+                            [options]="practicalTypeOptions()"
+                            [disabled]="saving() || (challengeLocked() && !nodeId())"
+                            [required]="true"
+                          />
+                          @if (modalityHint()) {
+                            <p class="cn-field-hint">{{ modalityHint() }}</p>
+                          }
+                        </div>
+                        <ng-container [ngTemplateOutlet]="agenticTutorNotice" />
+                      </div>
+
+                      <!-- IDE tutorial: only when creating a practical workspace challenge; no experience or coins. -->
+                      @if (offersIdeTutorial()) {
+                        <div class="field cn-ide-tutorial">
+                          <generic-switch
+                            [label]="'challengeCreate.ui.definition.ideTutorial' | t"
+                            [hint]="'challengeCreate.ui.definition.ideTutorialHint' | t"
+                            [checked]="form.ideTutorialChosen()"
+                            (checkedChange)="form.chooseIdeTutorial($event)"
+                            [disabled]="saving()"
+                          />
+                        </div>
+                      }
+
+                      <div class="field cn-tech-field" role="group" aria-labelledby="cnTechLabel">
+                        <div class="lbl cn-tech-head">
+                          <span id="cnTechLabel">
+                            {{ 'technologySelector.legend' | t }}
+                            <span class="req">*</span>
+                          </span>
+                          <app-help-hint
+                            [title]="'technologySelector.legend' | t"
+                            [steps]="technologyHelp()"
+                          />
+                          <!-- The state of the pick, at the end of the label. -->
+                          <span class="cn-tech-state" role="status">
+                            <generic-status-icon
+                              [tone]="technologyStatus().tone"
+                              aria-hidden="true"
+                            />
+                            {{ technologyStatus().text }}
+                          </span>
+                        </div>
+                        <!-- One row per technology: the pick first, what it runs as in the middle
+                             and what it is for at the end, every column aligned. -->
+                        <div class="cn-tech-rows">
+                          @for (row of technologyRows(); track row.value) {
+                            <ng-container
+                              [ngTemplateOutlet]="technologyRow"
+                              [ngTemplateOutletContext]="{ $implicit: row }"
+                            />
+                          }
+                        </div>
+                      </div>
+
+                      <!-- A query is a challenge of its own: SQL in a frame apart from the languages;
+                           its row says «Query», the group name is for assistive technology. -->
+                      @if (queryRows().length) {
+                        <div
+                          class="field cn-tech-field"
+                          role="group"
+                          [attr.aria-label]="'technologySelector.group.query' | t"
+                        >
+                          <div class="cn-tech-rows">
+                            @for (row of queryRows(); track row.value) {
+                              <ng-container
+                                [ngTemplateOutlet]="technologyRow"
+                                [ngTemplateOutletContext]="{ $implicit: row }"
+                              />
+                            }
+                          </div>
+                        </div>
+                      }
+
+                      <!-- Why the last row the user reached cannot be picked: the tooltip is for the mouse,
+                           this line is for assistive technology and keyboard. -->
+                      <p class="cn-tech-feedback" aria-live="polite">{{ technologyFeedback() }}</p>
+
+                      <!-- The SQL row also stands for the project's H2 database: unticking Java
+                           takes it out, and the row says so instead of disappearing silently. -->
+                      @if (form.selection.h2RemovedWithJava()) {
+                        <generic-callout tone="info" density="compact" [live]="true">
+                          <p>{{ 'technologySelector.h2RemovedWithJava' | t }}</p>
+                        </generic-callout>
+                      }
+                      @if (form.selection.typeMoved(); as moved) {
+                        <generic-callout tone="info" density="compact" [live]="true">
+                          <p>
+                            {{
+                              'technologySelector.typeMoved'
+                                | t
+                                  : {
+                                      from: 'contentPage.type.' + moved.from | t,
+                                      to: 'contentPage.type.' + moved.to | t,
+                                    }
+                            }}
+                          </p>
+                        </generic-callout>
+                      }
+
+                      <!-- What the backend still needs that a pick answers, on one line. -->
+                      @if (technologyAnswers().length || form.selection.state() === 'error') {
+                        <div class="cn-tech-answers">
+                          @for (id of technologyAnswers(); track id) {
+                            <generic-button
+                              variant="ghost"
+                              size="sm"
+                              type="button"
+                              (click)="form.selection.answerWithTechnology(id)"
+                            >
+                              {{
+                                'technologySelector.question.add' | t: { name: technologyName(id) }
+                              }}
+                            </generic-button>
+                          }
+                          @if (form.selection.state() === 'error') {
+                            <generic-button
+                              variant="ghost"
+                              size="sm"
+                              type="button"
+                              (click)="form.selection.retry()"
+                            >
+                              {{ 'technologySelector.summary.retry' | t }}
+                            </generic-button>
+                          }
+                        </div>
+                      }
+
+                      <!-- The web stacks are chips inside the row of their technology; what is left to say
+                           about the catalog (loading, failed, empty) goes under the rows. -->
+                      @if (offersStacks()) {
+                        <app-web-stack-catalog-notice
+                          class="cn-catalog-notice"
+                          [state]="form.selection.stacksState()"
+                          [count]="form.selection.stackOptions().length"
+                          (retry)="form.selection.retryStacks()"
+                        />
+                      }
+                    </div>
+
+                    <!-- One technology: the pick (its reason in a tooltip, and in the live line when it
+                         is blocked), what it runs as (JavaScript: its choice, enabled once picked;
+                         picked alone it appears when the backend asks for it, and next to another
+                         technology it is always there) and, once it is picked, its web stacks. -->
+                    <ng-template #technologyRow let-row>
+                      <div class="cn-tech-row" [class.is-picked]="row.picked">
+                        <generic-tooltip
+                          [text]="row.reason"
+                          [disabled]="!row.reason"
+                          [describe]="false"
+                        >
+                          <div
+                            class="cn-tech-pick"
+                            [attr.role]="row.reason ? 'group' : null"
+                            [attr.tabindex]="row.reason ? 0 : null"
+                            [attr.aria-label]="row.reason ? row.label + '. ' + row.reason : null"
+                            (focusin)="noteReason(row)"
+                            (mouseenter)="noteReason(row)"
+                          >
+                            <app-technology-icon [technologyId]="row.iconId" />
+                            @if (form.selection.singleTechnology()) {
+                              <generic-radio-group
+                                name="cnTechnology"
+                                [options]="row.radio"
+                                [value]="form.selection.selection()[0]"
+                                (valueChange)="pickTechnology($event)"
+                              />
+                            } @else {
+                              <generic-checkbox
+                                [label]="row.label"
+                                [checked]="row.picked"
+                                [disabled]="row.disabled || saving() || challengeLocked()"
+                                (checkedChange)="toggleTechnologyRow(row, $event)"
+                              />
+                            }
+                          </div>
+                        </generic-tooltip>
+                        <div class="cn-tech-kind">
+                          @if (
+                            row.kind === 'dual' &&
+                            row.picked &&
+                            offersFunctionChoice() &&
+                            !row.inline
+                          ) {
+                            <generic-segmented
+                              size="sm"
+                              [label]="'technologySelector.function.label' | t"
+                              [options]="functionOptions()"
+                              [value]="shownFunction()"
+                              (valueChange)="chooseFunction($event)"
+                            />
+                          } @else {
+                            <generic-badge
+                              appearance="soft"
+                              size="sm"
+                              [tone]="row.inline ? 'neutral' : kindTone(row.kind)"
+                            >
+                              {{ row.kindLabel }}
+                            </generic-badge>
+                          }
+                        </div>
+                        @if (row.picked && offersStacks()) {
+                          @if (stackChoices()[row.value]; as stacks) {
+                            <div class="cn-tech-stacks">
+                              <app-web-stack-chips
+                                [stacks]="stacks"
+                                [value]="form.selection.chosenStackId()"
+                                [label]="'webStackSelector.legend' | t"
+                                [disabled]="saving() || (challengeLocked() && !nodeId())"
+                                (chosen)="form.selection.chooseStack($event)"
+                              />
+                              <!-- The chosen stack the platform stopped offering says so in words. -->
+                              @if (chosenStackNotice(); as notice) {
+                                @if (notice.technologyId === row.value) {
+                                  <p
+                                    class="cn-tech-stack-notice"
+                                    role="status"
+                                    data-testid="cn-chosen-stack-unavailable"
+                                  >
+                                    {{ notice.text }}
+                                  </p>
+                                }
+                              }
+                            </div>
+                          }
+                        }
+                      </div>
+                    </ng-template>
+                    <generic-confirm-modal
+                      [open]="sqlConfirmOpen()"
+                      [title]="'technologySelector.sqlConfirm.title' | t"
+                      [message]="'technologySelector.sqlConfirm.body' | t"
+                      [confirmLabel]="'technologySelector.sqlConfirm.confirm' | t"
+                      [cancelLabel]="'technologySelector.sqlConfirm.cancel' | t"
+                      (confirmed)="confirmSqlAlone()"
+                      (cancelled)="cancelSqlAlone()"
+                    />
+                    @if (form.pendingType(); as replacement) {
+                      <generic-callout
+                        tone="warning"
+                        density="compact"
+                        [title]="'technologySelector.typeReplace.title' | t"
+                      >
+                        <p>
+                          {{
+                            'technologySelector.typeReplace.body'
+                              | t: { type: form.typeLabel(replacement) }
+                          }}
+                        </p>
+                        <generic-button
+                          action
+                          variant="secondary"
+                          size="sm"
+                          type="button"
+                          (click)="form.confirmTypeReplacement()"
+                        >
+                          {{
+                            'technologySelector.typeReplace.confirm'
+                              | t: { type: form.typeLabel(replacement) }
+                          }}
+                        </generic-button>
+                        <generic-button
+                          action
+                          variant="ghost"
+                          size="sm"
+                          type="button"
+                          (click)="form.cancelTypeReplacement()"
+                        >
+                          {{ 'technologySelector.typeReplace.cancel' | t }}
+                        </generic-button>
+                      </generic-callout>
+                    }
+                    @if (form.selection.droppedNames()) {
+                      <generic-callout tone="info" density="compact" [live]="true">
+                        <p>
+                          {{
+                            'technologySelector.dropped'
+                              | t: { names: form.selection.droppedNames() }
+                          }}
+                        </p>
+                      </generic-callout>
+                    }
+                    <app-language-catalog-notice
+                      class="cn-catalog-notice"
+                      [state]="form.languageCatalog.state()"
+                      [availableCount]="availableTechnologyCount()"
+                      [unavailable]="[]"
+                      (retry)="form.languageCatalog.reload()"
+                    />
+                  </generic-section-card>
+
+                  <!-- Generating: what it creates (live), its state, and the action at the end. -->
+                  <generic-section-card
+                    [title]="'challengeNodeCreate.content.practical.generateTitle' | t"
+                    [description]="'challengeNodeCreate.content.practical.generateDescription' | t"
+                    [headingLevel]="3"
+                    fill
+                    stack
+                  >
+                    <div class="cn-generate">
+                      <div class="cn-generate-summary">
+                        <div class="cn-summary-block">
+                          <span class="cn-summary-label" id="cnSummaryTechLabel">
+                            {{ 'challengeNodeCreate.content.practical.runs' | t }}
+                          </span>
+                          @switch (technologySummaryState()) {
+                            @case ('ready') {
+                              <ul class="cn-summary-tech" aria-labelledby="cnSummaryTechLabel">
+                                @for (row of technologySummary(); track row.id) {
+                                  <li>
+                                    <app-technology-icon [technologyId]="row.iconId" />
+                                    <span class="cn-summary-name">{{ row.name }}</span>
+                                    <generic-badge tone="neutral" appearance="soft" size="sm">
+                                      {{ row.role }}
+                                    </generic-badge>
+                                  </li>
+                                }
+                              </ul>
+                            }
+                            @case ('pending') {
+                              <p class="cn-summary-empty">
+                                {{ 'challengeNodeCreate.content.practical.runsPending' | t }}
+                              </p>
+                            }
+                            @default {
+                              <p class="cn-summary-empty">
+                                {{ 'challengeNodeCreate.content.practical.noTechnologies' | t }}
+                              </p>
+                            }
+                          }
+                        </div>
+                        <generic-data-list [items]="generateOutcome()" [columns]="1" />
+                      </div>
+                      @switch (practicalGeneration()) {
+                        @case ('checking') {
+                          <generic-spinner
+                            [label]="'challengeNodeCreate.content.practical.checking' | t"
+                          />
+                        }
+                        @case ('ready') {
+                          @if (contentState() === 'unsaved') {
+                            <generic-callout
+                              tone="warning"
+                              density="compact"
+                              [title]="'challengeNodeCreate.content.practical.notSavedTitle' | t"
+                            >
+                              <p>{{ 'challengeNodeCreate.content.practical.notSaved' | t }}</p>
+                            </generic-callout>
+                          } @else {
+                            <generic-callout
+                              tone="success"
+                              density="compact"
+                              [title]="'challengeNodeCreate.content.practical.readyTitle' | t"
+                            >
+                              <p>{{ 'challengeNodeCreate.content.practical.readyBody' | t }}</p>
+                            </generic-callout>
+                          }
+                        }
+                        @case ('provisioning') {
+                          <generic-callout
+                            tone="info"
+                            density="compact"
+                            [title]="'challengeNodeCreate.content.practical.provisioningTitle' | t"
+                          >
+                            <p>
+                              {{ 'challengeNodeCreate.content.practical.provisioningBody' | t }}
+                            </p>
+                            <generic-button
+                              action
+                              variant="secondary"
+                              size="sm"
+                              type="button"
+                              (click)="checkPracticalGeneration()"
+                            >
+                              {{ 'challengeNodeCreate.content.practical.checkAgain' | t }}
+                            </generic-button>
+                          </generic-callout>
+                        }
+                        @case ('failed') {
+                          <generic-callout
+                            tone="danger"
+                            density="compact"
+                            [title]="'challengeNodeCreate.content.practical.failedTitle' | t"
+                          >
+                            <p>{{ 'challengeNodeCreate.content.practical.failedBody' | t }}</p>
+                          </generic-callout>
+                        }
+                      }
+                      @if (contentError()) {
+                        <p class="cn-generate-error" role="alert">
+                          <generic-status-icon tone="danger" aria-hidden="true" />
+                          {{ contentError() }}
+                        </p>
+                      }
+                    </div>
+                  </generic-section-card>
+                </div>
+              }
+            }
+
+            @case ('review') {
+              @if (copyApplied()) {
+                <generic-callout tone="success" density="compact" [live]="false">
+                  <p>{{ 'challengeNodeCreate.copy.completed' | t }}</p>
+                </generic-callout>
+              }
+              <!-- The wizard review (Figma 2.9a–d): shared by creation and node editing; shows
+                   visibility/publish status, the node on the map, and one block per step. -->
+              @if (wizardLayout()) {
+                <generic-section-card
+                  [title]="
+                    (isReadOnly()
+                      ? 'challengeNodeCreate.reviewStep.viewTitle'
+                      : nodeId()
+                        ? 'challengeNodeCreate.reviewStep.editTitle'
+                        : 'challengeNodeCreate.reviewStep.title'
+                    ) | t
+                  "
+                  [description]="
+                    (isReadOnly()
+                      ? 'challengeNodeCreate.reviewStep.viewHint'
+                      : 'challengeNodeCreate.reviewStep.hint'
+                    ) | t
+                  "
+                  [headingLevel]="3"
+                  stack
+                >
+                  <div class="cn-rv">
+                    @if (!isReadOnly() && validatingBaseline()) {
+                      <generic-callout
+                        tone="info"
+                        data-testid="review-baseline-wait"
+                        [title]="'challengeNodeCreate.reviewStep.baselineWaitTitle' | t"
+                      >
+                        <p>{{ 'challengeNodeCreate.reviewStep.baselineWaitBody' | t }}</p>
+                      </generic-callout>
+                    }
+                    @if (!isReadOnly() && errorMessage(); as message) {
+                      <generic-callout
+                        tone="danger"
+                        data-testid="review-save-error"
+                        [title]="
+                          (nodeId()
+                            ? 'challengeNodeCreate.errors.saveTitle'
+                            : 'challengeNodeCreate.reviewStep.errorTitle'
+                          ) | t
+                        "
+                      >
+                        <p>{{ message }}</p>
+                        @if (gradingPlanModeConflict()) {
+                          <generic-button
+                            action
+                            variant="primary"
+                            size="sm"
+                            [disabled]="saving()"
+                            (click)="automaticGradingAndPublish()"
+                          >
+                            {{ 'challengeNodeCreate.reviewStep.automaticGrading' | t }}
+                          </generic-button>
+                        }
+                        <generic-button
+                          action
+                          variant="secondary"
+                          size="sm"
+                          [disabled]="saving()"
+                          (click)="submit()"
+                        >
+                          {{ 'common.actions.retry' | t }}
+                        </generic-button>
+                      </generic-callout>
+                    }
+                    @if (!isReadOnly() || hasNodeContext()) {
+                      <generic-callout
+                        data-testid="review-publish"
+                        [tone]="publishVisible() ? 'success' : 'warning'"
+                        [live]="false"
+                        [title]="
+                          (nodeId() || isReadOnly()
+                            ? publishVisible()
+                              ? 'challengeNodeCreate.reviewStep.editVisibleTitle'
+                              : 'challengeNodeCreate.reviewStep.editHiddenTitle'
+                            : publishVisible()
+                              ? 'challengeNodeCreate.reviewStep.publishTitle'
+                              : 'challengeNodeCreate.reviewStep.draftTitle'
+                          ) | t
+                        "
+                      >
+                        <p>
+                          {{
+                            (nodeId() || isReadOnly()
+                              ? publishVisible()
+                                ? 'challengeNodeCreate.reviewStep.editVisibleBody'
+                                : 'challengeNodeCreate.reviewStep.editHiddenBody'
+                              : publishVisible()
+                                ? 'challengeNodeCreate.reviewStep.publishBody'
+                                : 'challengeNodeCreate.reviewStep.draftBody'
+                            ) | t
+                          }}
+                        </p>
+                        @if (!isReadOnly()) {
+                          <generic-button
+                            action
+                            variant="secondary"
+                            size="sm"
+                            [disabled]="saving()"
+                            (click)="setPublishVisible(!publishVisible())"
+                          >
+                            {{
+                              (nodeId()
+                                ? publishVisible()
+                                  ? 'challengeNodeCreate.reviewStep.toHidden'
+                                  : 'challengeNodeCreate.reviewStep.toVisible'
+                                : publishVisible()
+                                  ? 'challengeNodeCreate.reviewStep.toDraft'
+                                  : 'challengeNodeCreate.reviewStep.toPublish'
+                              ) | t
+                            }}
+                          </generic-button>
+                        }
+                      </generic-callout>
+                    }
+
+                    <div class="cn-rv-layout">
+                      <section
+                        class="cn-rv-map"
+                        [attr.aria-label]="'challengeNodeCreate.review.badgeTitle' | t"
+                      >
+                        <p class="cn-rv-heading" aria-hidden="true">
+                          {{ 'challengeNodeCreate.review.badgeTitle' | t }}
+                        </p>
+                        @if (!isReadOnly() || hasNodeContext()) {
+                          <div class="cn-rv-icon" aria-hidden="true">
+                            @for (key of [iconKey()]; track key) {
+                              <app-icon-3d [iconKey]="key" [size]="160" [animated]="true" />
+                            }
+                          </div>
+                        }
+                        <p class="cn-rv-name">{{ nodeName() }}</p>
+                        <p class="cn-rv-meta">{{ reviewMapLine() }}</p>
+                      </section>
+
+                      <div class="cn-rv-blocks">
+                        @for (block of reviewBlocks(); track block.step) {
+                          <section class="cn-rv-block" [attr.data-testid]="'review-' + block.step">
+                            <header class="cn-rv-block-head">
+                              <h4 class="cn-rv-heading">
+                                {{ 'challengeNodeCreate.steps.' + block.step | t }}
+                              </h4>
+                              <generic-button
+                                variant="quiet"
+                                size="sm"
+                                [icon]="isReadOnly() ? 'arrow-right' : 'edit'"
+                                [disabled]="saving()"
+                                [ariaLabel]="
+                                  (isReadOnly()
+                                    ? 'challengeNodeCreate.reviewStep.viewStepLabel'
+                                    : 'challengeNodeCreate.reviewStep.changeLabel'
+                                  ) | t: { step: ('challengeNodeCreate.steps.' + block.step | t) }
+                                "
+                                (click)="change(block.step)"
+                              >
+                                {{
+                                  (isReadOnly()
+                                    ? 'challengeNodeCreate.reviewStep.viewStep'
+                                    : 'challengeNodeCreate.review.change'
+                                  ) | t
+                                }}
+                              </generic-button>
+                            </header>
+                            <dl class="cn-rv-rows">
+                              @for (row of block.rows; track row.label) {
+                                <div class="cn-rv-row">
+                                  <dt>{{ row.label }}</dt>
+                                  <dd>{{ row.value }}</dd>
+                                </div>
+                              }
+                            </dl>
+                          </section>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </generic-section-card>
+              } @else {
+                @if (source() !== 'new' || nodeId()) {
+                  <generic-callout
+                    [tone]="ruleScope() === 'node' ? 'info' : 'warning'"
+                    [live]="false"
+                  >
+                    {{
+                      (ruleScope() === 'node'
+                        ? 'challengeNodeCreate.scope.nodeTitle'
+                        : 'challengeNodeCreate.scope.challengeTitle'
+                      ) | t
+                    }}
+                  </generic-callout>
+                }
+                <!-- The banner: the node as students will meet it on the map, and where its content
+                   stands. Named only when the page title does not name it; the steps above are the
+                   way back to change anything. -->
+                <generic-card>
+                  <section
+                    class="cn-banner"
+                    [attr.aria-label]="'challengeNodeCreate.review.badgeTitle' | t"
+                  >
+                    @if (!recoveryIsGuided()) {
+                      <div class="cn-hero-icon" aria-hidden="true">
+                        @for (key of [iconKey()]; track key) {
+                          <app-icon-3d
+                            class="cn-preview-icon"
+                            [iconKey]="key"
+                            [size]="72"
+                            [animated]="true"
+                          />
+                        }
+                      </div>
+                    }
+                    <!-- One low band, in columns: what the node is and where its content stands, what
+                       the quiz holds, and what saving does. They wrap under each other when narrow. -->
+                    <div class="cn-banner-col cn-banner-main">
+                      @if (reviewShowsName()) {
+                        <p class="cn-hero-name">{{ nodeName() }}</p>
+                      }
+                      <div class="cn-badges">
+                        <generic-badge tone="primary" appearance="soft" size="sm">
+                          {{ reviewTypeLabel() }}
+                        </generic-badge>
+                        <generic-badge tone="gold" appearance="soft" size="sm">
+                          {{ reviewDifficultyLabel() }}
+                        </generic-badge>
+                        @if (!recoveryIsGuided()) {
+                          <generic-badge
+                            [tone]="publishVisible() ? 'success' : 'neutral'"
+                            [appearance]="publishVisible() ? 'soft' : 'outline'"
+                            size="sm"
+                          >
+                            {{
+                              (publishVisible()
+                                ? 'challengeNodeCreate.review.visibleOnPublish'
+                                : 'challengeNodeCreate.review.hidden'
+                              ) | t
+                            }}
+                          </generic-badge>
+                        }
+                      </div>
+                      @if (source() === 'new') {
+                        <div class="cn-banner-content">
+                          <span class="cn-field-label">
+                            {{ 'challengeNodeCreate.review.contentLabel' | t }}
+                          </span>
+                          <generic-badge
+                            [tone]="reviewContent().tone"
+                            [appearance]="reviewContent().tone === 'neutral' ? 'outline' : 'soft'"
+                            size="sm"
+                          >
+                            {{ reviewContent().label }}
+                          </generic-badge>
+                          <span class="cn-content-detail">{{ reviewContent().detail }}</span>
+                        </div>
+                      }
+                    </div>
+                    <!-- What the quiz holds and how it is taken, once it has questions. -->
+                    @if (source() === 'new' && reviewQuestionTypes().length) {
+                      <div class="cn-banner-col cn-banner-quiz">
+                        <ul
+                          class="cn-question-types"
+                          [attr.aria-label]="'challengeNodeCreate.review.quiz.label' | t"
+                        >
+                          @for (type of reviewQuestionTypes(); track type.label) {
+                            <li>
+                              <generic-badge [tone]="type.tone" appearance="soft" size="sm">
+                                {{ type.label }}
+                              </generic-badge>
+                            </li>
+                          }
+                        </ul>
+                        <p class="cn-quiz-mode">{{ reviewQuizMode().join(' · ') }}</p>
+                      </div>
+                    }
+                    <p class="cn-banner-col cn-next">
+                      {{
+                        (recoveryIsGuided()
+                          ? 'recovery.reviewStep.next'
+                          : source() === 'existing' || nodeId()
+                            ? 'challengeNodeCreate.review.nextExisting'
+                            : publishVisible()
+                              ? 'challengeNodeCreate.review.nextNew'
+                              : 'challengeNodeCreate.review.nextNewDraft'
+                        ) | t
+                      }}
+                    </p>
+                  </section>
+                </generic-card>
+
+                <div class="cn-grid cn-grid-review">
+                  <!-- What the challenge keeps: the same in every course that uses it. -->
+                  <generic-section-card
+                    [title]="
+                      (source() !== 'new' || nodeId()
+                        ? 'challengeNodeCreate.scope.challengeTitle'
+                        : 'challengeNodeCreate.review.challengeTitle'
+                      ) | t
+                    "
+                    [description]="'challengeNodeCreate.review.challengeHint' | t"
+                    [headingLevel]="3"
+                    fill
+                    stack
+                  >
+                    <div class="cn-review-body">
+                      @if (source() === 'new' && !nodeId()) {
+                        <div class="cn-stats">
+                          @for (stat of reviewStats(); track stat.label) {
+                            <generic-stat
+                              appearance="plain"
+                              [label]="stat.label"
+                              [value]="stat.value"
+                              [of]="stat.of ?? ''"
+                              [icon]="stat.icon"
+                            />
+                          }
+                        </div>
+                        <!-- The reward on its own line, larger: the coin sprite does not sit with line icons. -->
+                        @if (reviewCoins() !== null) {
+                          <div class="cn-reward">
+                            <span class="cn-reward-label">
+                              {{ 'challengeNodeCreate.review.coins' | t }}
+                            </span>
+                            <generic-coin-counter
+                              [count]="reviewCoins() ?? 0"
+                              size="md"
+                              [coinsLabel]="'challengeNodeCreate.review.coins' | t"
+                              [unitLabel]="'challengeNodeCreate.review.coinsUnit' | t"
+                            />
+                          </div>
+                        }
+                      }
+                      <generic-data-list [items]="reviewChallenge()" [columns]="2">
+                        <ng-template genericDataValue="items">
+                          @if (reviewItems().length) {
+                            <span class="cn-review-items">
+                              @for (item of reviewItems(); track item.kind) {
+                                <span class="cn-review-item">
+                                  <generic-item-icon [kind]="item.kind" [size]="20" />
+                                  {{ item.label }}
+                                </span>
+                              }
+                            </span>
+                          } @else {
+                            {{ 'challengeNodeCreate.review.none' | t }}
+                          }
+                        </ng-template>
+                        <ng-template genericDataValue="ai">
+                          @if (reviewAi().length) {
+                            <span class="cn-review-chips">
+                              @for (use of reviewAi(); track use) {
+                                <generic-badge tone="primary" appearance="soft" size="sm">
+                                  {{ use }}
+                                </generic-badge>
+                              }
+                            </span>
+                          } @else {
+                            {{ 'challengeNodeCreate.review.aiOff' | t }}
+                          }
+                        </ng-template>
+                      </generic-data-list>
+                      @if (source() !== 'new' || nodeId()) {
+                        <generic-data-list [items]="reviewInheritedRules()" [columns]="2" />
+                      }
+                    </div>
+                  </generic-section-card>
+
+                  <!-- What only this course decides: when and how its students meet the challenge. -->
+                  @if (!recoveryIsGuided()) {
+                    <generic-section-card
+                      [title]="
+                        (source() !== 'new' || nodeId()
+                          ? 'challengeNodeCreate.scope.nodeTitle'
+                          : 'challengeNodeCreate.review.nodeTitle'
+                        ) | t
+                      "
+                      [description]="'challengeNodeCreate.review.nodeHint' | t"
+                      [headingLevel]="3"
+                      fill
+                      stack
+                    >
+                      <div class="cn-review-body">
+                        <generic-data-list [items]="reviewNode()" [columns]="2">
+                          <ng-template genericDataValue="nodes">
+                            <ul class="cn-unlock-list">
+                              @for (name of reviewUnlock().nodes; track $index) {
+                                <li>{{ name }}</li>
+                              }
+                            </ul>
+                          </ng-template>
+                          <ng-template genericDataValue="units">
+                            <ul class="cn-unlock-list">
+                              @for (name of reviewUnlock().units; track $index) {
+                                <li>{{ name }}</li>
+                              }
+                            </ul>
+                          </ng-template>
+                        </generic-data-list>
+                      </div>
+                    </generic-section-card>
+                  } @else {
+                    <generic-callout tone="info" [title]="'recovery.reviewStep.rulesTitle' | t">
+                      <p>{{ 'recovery.reviewStep.rulesBody' | t }}</p>
+                    </generic-callout>
+                  }
+                </div>
+              }
+            }
+          }
+
+          <!-- The quiz of a new theoretical challenge: on the page from the first step, shown only
+               in «Contenido», so its questions survive going back and forth. Saved last. -->
+          @if (composesQuiz()) {
+            <div class="cn-quiz" [class.is-hidden]="step() !== 'content'">
+              @if (audienceFailedFor()) {
+                <generic-callout tone="danger" [title]="'challengeAudience.wizardFailedTitle' | t">
+                  <p>{{ 'challengeAudience.wizardFailedBody' | t }}</p>
+                  <generic-button action variant="secondary" size="sm" (click)="retryAudience()">
+                    {{ 'challengeAudience.wizardRetry' | t }}
+                  </generic-button>
+                </generic-callout>
+              }
+              @if (audienceReadFailed()) {
+                <generic-callout tone="warning" [title]="'challengeAudience.readFailedTitle' | t">
+                  <p>{{ 'challengeAudience.readFailedBody' | t }}</p>
+                </generic-callout>
+              }
+              @if (!isReadOnly() && (!nodeId() || audienceReady())) {
+                <app-challenge-audience-picker
+                  [courseCohortId]="cohortId()"
+                  [initial]="audienceSelection()"
+                  (changed)="audienceSelection.set($event)"
+                />
+              }
+              <app-compose-quiz-page
+                [embedded]="true"
+                [wizard]="wizardLayout()"
+                [readOnly]="isReadOnly()"
+                [contentMissing]="!isReadOnly() && !!quizMissingHint() && quizQuestionCount() === 0"
+                [challengeId]="
+                  nodeId() || isReadOnly()
+                    ? resolvedChallengeId()
+                    : (recoveryProposalId() ?? undefined)
+                "
+                [edit]="nodeId() || isReadOnly() || recoveryProposalId() ? '1' : undefined"
+                [hostCourseCohortId]="cohortId() || null"
+                [hostChallenge]="quizChallenge()"
+                [suggestedDocumentIds]="recoverySuggestedDocumentIds()"
+                [suggestedDocumentNames]="recoverySuggestedDocumentNames()"
+                [suggestedDocumentsReady]="recoveryContentsReady()"
+                [aiRetryDelaysMs]="recoveryRetryDelays()"
+                [autoGenerateAi]="
+                  !isReadOnly() && recoveryGenerates() && form.type() !== 'PRACTICAL'
+                "
+                [autoOpenAi]="
+                  !isReadOnly() &&
+                  recoveryGenerates() &&
+                  !!recoveryGeneratedTitle() &&
+                  step() === 'content'
+                "
+                (aiRetryExhausted)="onRecoveryGenerationExhausted()"
+                (saved)="onContentSaved($event)"
+                (saveFailed)="onContentFailed($event)"
+                (saveHeld)="onContentHeld()"
+              />
+            </div>
+          }
+        </section>
+
+        <footer class="cn-actions" appStickyActions>
+          <!-- Cancel / Back to course on the far left; hint, Back (from step 2), and primary action on the right. -->
+          <generic-button
+            class="cn-cancel"
+            variant="ghost"
+            [attr.data-testid]="isReadOnly() ? 'challenge-view-back' : null"
+            [disabled]="saving()"
+            (click)="cancel()"
+          >
+            {{
+              (isReadOnly()
+                ? backLabelKey() || 'challengeForm.backToCourse'
+                : 'common.actions.cancel'
+              ) | t
+            }}
+          </generic-button>
+          <!-- Why «Siguiente» is off or failed, before the actions, so it never sits between them. -->
+          @if (!isReadOnly()) {
+            @if (step1MissingHint(); as missing) {
+              <p
+                class="cn-next-hint cn-next-hint-danger"
+                role="status"
+                data-testid="step1-missing-hint"
+              >
+                {{ missing }}
+              </p>
+            } @else if (quizMissingHint(); as missing) {
+              <p
+                class="cn-next-hint cn-next-hint-danger"
+                role="status"
+                data-testid="quiz-missing-hint"
+              >
+                {{ missing }}
+              </p>
+            } @else if (rulesMissingHint(); as missing) {
+              <p
+                class="cn-next-hint cn-next-hint-danger"
+                role="status"
+                data-testid="rules-missing-hint"
+              >
+                {{ missing }}
+              </p>
+            } @else if (step() !== 'review' && !nodeId() && nextBlocked() && !nextGenerates()) {
+              <p class="cn-next-hint" role="status" data-testid="next-blocked-hint">
+                {{ 'challengeNodeCreate.actions.nextBlocked' | t }}
+              </p>
+            }
+            @if (recoveryIsGuided() && step() === 'content' && !contentReady()) {
+              <p class="cn-next-hint" role="status" data-testid="recovery-content-hint">
+                {{ 'recovery.actions.reviewBlocked' | t }}
+              </p>
+            }
+            @if (agenticTutorPending()) {
+              <p class="cn-next-hint" role="status" data-testid="agentic-tutor-pending-hint">
+                {{ 'challengeNodeCreate.content.agenticTutor.blocked' | t }}
+              </p>
+            }
+          }
+          @if (stepIndex() > 0) {
+            <generic-button class="cn-back" variant="ghost" [disabled]="saving()" (click)="back()">
+              {{ 'challengeNodeCreate.actions.back' | t }}
+            </generic-button>
+          }
+          <!-- ui-review: one primary per step; the last step's primary saves instead of advancing (absent in read-only detail) -->
+          @if (isReadOnly()) {
+            @if (step() !== 'review') {
+              <generic-button variant="primary" data-testid="next-step" (click)="next()">
+                {{ 'common.actions.next' | t }}
+              </generic-button>
+            }
+          } @else if (recoveryJobId() && step() === 'review') {
+            <generic-button
+              variant="ghost"
+              [disabled]="saving()"
+              (click)="openRecoveryRegenerate()"
+            >
+              {{ 'recovery.regenerate' | t }}
+            </generic-button>
+            <generic-button variant="secondary" [disabled]="saving()" (click)="saveRecoveryDraft()">
+              {{ 'recovery.saveDraft' | t }}
+            </generic-button>
+            <generic-button variant="primary" [disabled]="saving()" (click)="publishRecovery()">
+              {{ 'recovery.publishAndCreate' | t }}
+            </generic-button>
+          } @else if (step() === 'review') {
+            <generic-button variant="primary" [disabled]="saving()" (click)="submit()">
+              {{ submitLabelKey() | t }}
+            </generic-button>
+          } @else {
+            <generic-button
+              variant="primary"
+              data-testid="next-step"
+              [attr.aria-busy]="generating() ? 'true' : null"
+              [disabled]="
+                saving() ||
+                (nextGenerates()
+                  ? !practicalInWizard() && !challengeLocked() && !canGenerate()
+                  : nextBlocked()) ||
+                (recoveryIsGuided() && step() === 'content' && !contentReady()) ||
+                agenticTutorPending()
+              "
+              (click)="advance()"
+            >
+              {{ nextLabelKey() | t }}
+            </generic-button>
+          }
+        </footer>
+      </div>
+    }
+  }
+</app-page>
+
+@if (!isReadOnly()) {
+  <app-challenge-icon-drawer
+    [(open)]="iconDrawerOpen"
+    [options]="iconOptions()"
+    [value]="iconKey()"
+    (chosen)="setIconKey($event)"
+    (previewed)="setIconKey($event)"
+  />
+  <app-existing-challenge-drawer
+    [(open)]="existingDrawerOpen"
+    [items]="poolItems()"
+    [status]="poolStatus()"
+    [value]="existingId() || null"
+    [xpFor]="xpFor"
+    (chosen)="useExisting($event)"
+    (retry)="pool.reload()"
+  />
+}
+
+@if (recoveryRegenerateOpen()) {
+  <generic-modal
+    size="sm"
+    [open]="true"
+    [title]="'recovery.regenerateTitle' | t"
+    [closeLabel]="'common.actions.close' | t"
+    (closed)="recoveryRegenerateOpen.set(false)"
+  >
+    <p>{{ 'recovery.regenerateBody' | t }}</p>
+    <div footer class="recovery-modal-actions">
+      <generic-button variant="secondary" (click)="confirmRecoveryRegenerate(true)">
+        {{ 'recovery.saveDraftRegenerate' | t }}
+      </generic-button>
+      <generic-button variant="ghost" (click)="recoveryRegenerateOpen.set(false)">
+        {{ 'common.actions.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" (click)="confirmRecoveryRegenerate(false)">
+        {{ 'recovery.confirmRegenerate' | t }}
+      </generic-button>
+    </div>
+  </generic-modal>
+}
+
+@if (recoveryChangeOpen()) {
+  <generic-modal
+    size="sm"
+    [open]="true"
+    [title]="'recovery.changeTitle' | t"
+    [closeLabel]="'common.actions.close' | t"
+    (closed)="recoveryChangeOpen.set(false)"
+  >
+    <p>{{ 'recovery.changeBody' | t }}</p>
+    <div footer class="recovery-modal-actions">
+      <generic-button variant="secondary" (click)="confirmRecoveryChange(true)">
+        {{ 'recovery.saveAndChange' | t }}
+      </generic-button>
+      <generic-button variant="ghost" (click)="recoveryChangeOpen.set(false)">
+        {{ 'common.actions.cancel' | t }}
+      </generic-button>
+      <generic-button variant="danger" (click)="confirmRecoveryChange(false)">
+        {{ 'recovery.discardAndChange' | t }}
+      </generic-button>
+    </div>
+  </generic-modal>
+}
+
+@if (pendingNavigation()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'challengeForm.unsavedLeave.title' | t"
+    [message]="leaveMessageKey() | t"
+    [confirmLabel]="'challengeForm.unsavedLeave.confirm' | t"
+    [cancelLabel]="'challengeForm.unsavedLeave.stay' | t"
+    (confirmed)="confirmLeave()"
+    (cancelled)="cancelLeave()"
+  />
+}
+
+@if (pendingTurnOff()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'roadmapNodes.turnOff.title' | t: { name: node()?.name ?? '' }"
+    [message]="'roadmapNodes.turnOff.lead' | t"
+    [confirmLabel]="'roadmapNodes.turnOff.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    (confirmed)="confirmTurnOff()"
+    (cancelled)="pendingTurnOff.set(false)"
+  >
+    <ul>
+      @for (item of store.requirersOf(nodeId() ?? ''); track item.id) {
+        <li>{{ item.name }}</li>
+      }
+    </ul>
+    <p>{{ 'roadmapNodes.turnOff.note' | t }}</p>
+  </generic-confirm-modal>
+}
+
+@if (publishingRevisionOf(); as challengeId) {
+  <tpi-revision-publication
+    [challengeId]="challengeId"
+    (frozen)="markRevisionFrozen(challengeId)"
+    (finished)="leaveEditedNode()"
+  />
+}

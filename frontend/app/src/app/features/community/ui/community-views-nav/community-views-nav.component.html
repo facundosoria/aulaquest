@@ -1,0 +1,22 @@
+<nav
+  class="views-nav"
+  [attr.aria-labelledby]="headingId"
+  [style.--cohort-color]="accent() | visionColor"
+>
+  <h2 class="views-nav-title" [id]="headingId">
+    <generic-icon name="map" [size]="20" aria-hidden="true" />
+    {{ 'community.explore.title' | t }}
+  </h2>
+  <div role="list">
+    @for (view of views; track view) {
+      <!-- ui-kit#221: GenericListItem has no current state; own style + aria-current (see TS). -->
+      <generic-list-item
+        clickable
+        [icon]="icons[view]"
+        [title]="'community.feed.tabs.' + view | t"
+        [class.is-selected]="view === current()"
+        (itemClick)="select(view)"
+      />
+    }
+  </div>
+</nav>

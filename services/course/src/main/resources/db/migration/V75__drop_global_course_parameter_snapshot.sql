@@ -1,0 +1,2 @@
+DROP TABLE course_parameter_snapshot_state;
+DROP TABLE course_parameter_default;

@@ -1,0 +1,412 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* Same layout as the offer editor (ui/offer-form): the form, and the preview in a fixed column on
+   its right. The preview card starts on the form card's top line; its heading sits above it. */
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21.25rem;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.form-card {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.preview {
+  position: relative;
+  min-width: 0;
+}
+
+.preview-heading {
+  position: absolute;
+  bottom: calc(100% + var(--space-3));
+  inset-inline: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (width <= 61.25rem) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One column: the heading goes back into the flow, above the card. */
+  .preview {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .preview-heading {
+    position: static;
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* One column that can shrink: the picked template's row (name, type, "Cambiar tipo") truncates on a
+   phone instead of widening the pane and scrolling the panel sideways. */
+.pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pane-title {
+  padding: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+
+.pane-sub,
+.hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.error {
+  margin: 0;
+  color: var(--tpi-danger);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-4);
+}
+
+/* A pane with the item icon in its top corner: the first field stops before the tile. */
+.pane.has-aside {
+  position: relative;
+}
+
+.pane-aside {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* Leaves room for the 4rem icon tile plus a gap. */
+.has-aside .grid > :first-child {
+  margin-right: calc(var(--space-7) + var(--space-5));
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+/* A block of related fields under its own small heading, split from the previous one by a line. */
+.group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--tpi-border);
+}
+
+.group-title {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--space-1);
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+}
+
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  clear: both;
+}
+
+/* Date wider than the time: the date field also carries the calendar button. */
+.start-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 12rem);
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  clear: both;
+}
+
+@media (width <= 30rem) {
+  .start-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Mode cards (two kit cards, about 22rem) and the timing beside them, split by a line. */
+.rules-top {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.rules-top > .timing-group {
+  padding: 0 0 0 var(--space-5);
+  border-top: 0;
+  border-inline-start: var(--border-width) solid var(--tpi-border);
+}
+
+@media (width <= 72rem) {
+  .rules-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rules-top > .timing-group {
+    padding: var(--space-4) 0 0;
+    border-top: var(--border-width) solid var(--tpi-border);
+    border-inline-start: 0;
+  }
+}
+
+/* Days | hours | final phase: three equal tracks, so the three labels, inputs and hints line up.
+   The duration takes the first two tracks and lays its fields on the same gap. */
+.timing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+  clear: both;
+}
+
+.duration {
+  display: grid;
+  grid-column: span 2;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.duration-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (width <= 48rem) {
+  .timing-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .duration {
+    grid-column: auto;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.preview-heading h2 {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-h3);
+}
+
+/* Beside the mode cards the column is narrow: days and hours on the first row, the final phase on
+   the second one under the days, so no label wraps and every input keeps its line. */
+@media (width > 72rem) {
+  .rules-top .timing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rules-top .duration {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The item's mechanics on a soft panel, the same one the goal reward uses. */
+.mechanics-group {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+}
+
+.group-body {
+  clear: both;
+}
+
+/* Same shell as the offer and goal editors: the stepper runs edge to edge across the top of the
+   card, the step has the card's padding and the buttons sit on a footer under a line. */
+.form > :not(generic-stepper, .actions, .tpi-sr-only) {
+  margin-inline: var(--space-5);
+}
+
+.form > .actions {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* A field whose title explains it in a tooltip: the title sits right above the control. */
+.tip-field {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+}
+
+/* A switch with its explanation behind the info button, like the pane titles. */
+.switch-help {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* The single layout (side panel): no card, stepper or side preview. The sections stack on one
+   screen and the actions stay pinned at the bottom of the panel while the content scrolls. */
+.editor.is-single {
+  display: block;
+}
+
+/* A column, not a grid: with few things chosen the actions still sit at the foot of the panel
+   (`margin-top: auto`), instead of right under the last field. */
+.is-single .form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: calc(var(--editor-fill, 100dvh - 6rem) - 3.7rem);
+}
+
+.is-single .pane-sub {
+  display: none;
+}
+
+.is-single .pane {
+  gap: var(--space-2);
+}
+
+.is-single .pane + .pane {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.is-single .form > :not(generic-stepper, .actions, .tpi-sr-only) {
+  margin-inline: 0;
+}
+
+/* Pinned to the very bottom of the panel: it reaches down through the panel's own bottom padding
+   (`--editor-pad-bottom`), so the form never shows under it while it scrolls. */
+.is-single .form > .actions {
+  position: sticky;
+  bottom: calc(-1 * var(--editor-pad-bottom, 0px));
+  z-index: 1;
+  margin-top: auto;
+  margin-bottom: calc(-1 * var(--editor-pad-bottom, 0px));
+  padding: var(--space-2) 0 calc(var(--space-2) + var(--editor-pad-bottom, 0px));
+  background: var(--bg-surface);
+}
+
+.single-preview {
+  display: block;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Two fields side by side, as the design lines them up (name and base, closing date and time). */
+.is-single .single-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.is-single .single-row > .full {
+  grid-column: auto;
+}
+
+.is-single .single-row > * {
+  min-width: 0;
+}
+
+.is-single .single-row .duration {
+  grid-column: 1 / -1;
+}
+
+.single-extras {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.single-extras generic-disclosure {
+  display: block;
+}
+
+.extras-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.mode-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* The mechanics lose their panel in the side panel and use three columns, so they take two rows. */
+.is-single .mechanics-group {
+  margin-top: var(--space-2);
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.is-single .mechanics-group .group-body {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.is-single .mechanics-group .group-title {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+
+/* Template or shop offer: the choice sits above the list it opens. */
+.lot-source {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+/* The shop offers scroll inside the panel, as the reward offers of the goal form do. */
+.is-single .offer-list {
+  display: block;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+/* The mechanics a shop offer brings, read before the note that they cannot change. */
+.offer-mechanics {
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.offer-mechanics-line {
+  font-weight: 600;
+}

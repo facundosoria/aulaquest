@@ -1,0 +1,77 @@
+<section class="header" [attr.aria-labelledby]="hasName() ? titleId : null">
+  <div class="banner">
+    @if (banner.image(); as url) {
+    <img class="banner-image" [src]="url" alt="" (error)="banner.fail()" />
+    } @if (editable()) {
+    <generic-button
+      class="banner-action"
+      variant="secondary"
+      size="sm"
+      [ariaLabel]="text().changeBannerAria"
+      (click)="changeBanner.emit()"
+      >{{ text().changeBanner }}</generic-button
+    >
+    }
+  </div>
+
+  <div class="identity">
+    <div class="photo">
+      <generic-avatar
+        aria-hidden="true"
+        [name]="name()"
+        [src]="avatarUrl() ?? undefined"
+        size="2xl"
+      />
+      @if (editable()) {
+      <generic-button
+        variant="secondary"
+        size="sm"
+        [ariaLabel]="text().changePhotoAria"
+        (click)="changePhoto.emit()"
+        >{{ text().changePhoto }}</generic-button
+      >
+      }
+    </div>
+
+    <div class="data">
+      <div class="name-row">
+        @if (hasName()) {
+        <generic-title class="name" [attr.id]="titleId" [level]="level()"
+          >{{ name() }}</generic-title
+        >
+        } @if (roleLabel()) {
+        <generic-badge tone="primary" size="sm">{{ roleLabel() }}</generic-badge>
+        } @if (email()) {
+        <span class="email">{{ email() }}</span>
+        }
+      </div>
+
+      @if (showDescriptionRow()) {
+      <div class="description-row">
+        @if (description()) {
+        <p class="description">{{ description() }}</p>
+        } @else {
+        <p class="description empty">{{ text().emptyDescription }}</p>
+        } @if (editable()) {
+        <generic-button variant="secondary" size="sm" (click)="editDescription.emit()"
+          >{{ description() ? text().editDescription : text().addDescription }}</generic-button
+        >
+        }
+      </div>
+      } @if (memberSinceLabel()) {
+      <p class="member-since">{{ memberSinceLabel() }}</p>
+      }
+      <ng-content />
+    </div>
+  </div>
+
+  @if (tabs().length) {
+  <generic-nav-tabs
+    class="tabs"
+    align="center"
+    [items]="tabs()"
+    [activeId]="activeTab()"
+    [navLabel]="text().tabsNav"
+  />
+  }
+</section>

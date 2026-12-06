@@ -1,0 +1,306 @@
+/* Inside a flex or grid page the host would otherwise grow with its widest course name. */
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* minmax(0, 1fr): a long course name must not widen the whole page past the screen. */
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--page-gap);
+}
+
+/* Every control shows its label above, so they line up at the bottom with the same height. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+}
+
+.search {
+  flex: 1 1 16rem;
+}
+
+.year {
+  min-width: 8rem;
+}
+
+.sort {
+  min-width: 13rem;
+}
+
+/*
+ * The switch and the view toggle carry no label above: they take the height of a kit control
+ * (38px) and center in it, so they sit on the same line as the fields.
+ */
+.archived,
+.view {
+  display: flex;
+  align-items: center;
+  min-height: 2.375rem;
+}
+
+.view {
+  margin-left: auto;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.year-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.year-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.year-title {
+  margin: 0;
+  color: var(--tpi-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-h2);
+}
+
+.year-count {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.grid,
+.rows {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(19.5rem, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+/* Every level between the list and the text can shrink, so a long name never pushes a card out. */
+.grid > li,
+.rows > li {
+  min-width: 0;
+}
+
+/*
+ * The whole card is the link. Hover draws a primary edge on the link itself (over the card of
+ * the kit, without reaching into it); the keyboard focus draws the kit ring.
+ */
+.course {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow var(--duration-fast) ease;
+}
+
+.course:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.course-card {
+  display: block;
+  min-width: 0;
+  height: 100%;
+}
+
+.course:hover .course-card,
+.course:focus-within .course-card {
+  border-radius: var(--radius-card);
+  box-shadow:
+    0 0 0 1px var(--tpi-primary),
+    var(--shadow-card);
+}
+
+/*
+ * The kit card draws its border and background on an inner box, so the host height does not reach
+ * it and every card keeps its content height. Stretch the drawn box so the cards of a row end on
+ * the same line. It also clips what is left of a very long text.
+ * TODO(ui-kit#179): swap for `<generic-card fill>` once the kit release that ships a71e2e6 is
+ * installed.
+ */
+.course-card ::ng-deep .tpi-card {
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.course-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  height: 100%;
+}
+
+.course.row .course-body {
+  flex-direction: row;
+  align-items: center;
+}
+
+/* minmax(0, 1fr): the column is the card, never as wide as the longest word. */
+.course-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.course.row .course-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* The title wraps and ends in an ellipsis: two lines in a card (below), one in a row. */
+.course-title {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--tpi-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.course.row .course-title {
+  display: -webkit-box;
+  flex: 1 1 12rem;
+  min-width: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.course-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/*
+ * The commission is a chip: it stays on one line and ends in an ellipsis. The kit draws the chip
+ * in an inner span that has no max-width, so it is let shrink with the card.
+ */
+.commission-badge {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.commission-badge ::ng-deep .tpi-badge {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.commission-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.course-period {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+.course-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.course-standings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.course.row .course-foot {
+  flex-shrink: 0;
+  gap: var(--space-3);
+}
+
+/*
+ * The kit pager has no width of its own (container-type: inline-size): centered with flex it
+ * shrank to nothing and stacked its controls. Taking the full row, its grid centers them.
+ */
+.pagination generic-pagination {
+  display: block;
+  width: 100%;
+}
+
+@media (width <= 40rem) {
+  .search {
+    flex-basis: 100%;
+  }
+
+  .view {
+    margin-left: 0;
+  }
+}
+
+/*
+ * Every card of the grid has the same height, so the rows line up and the hover matches the
+ * border: the name takes two lines at most and the tag line is kept even when there is no tag. A
+ * long name or commission can still grow the card (min-height), but never leaves it.
+ */
+.grid .course .course-body {
+  min-height: 7.5rem;
+}
+
+.grid .course .course-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: calc(2 * 1.3em);
+}
+
+.grid .course .course-tags {
+  min-height: 1.5rem;
+}

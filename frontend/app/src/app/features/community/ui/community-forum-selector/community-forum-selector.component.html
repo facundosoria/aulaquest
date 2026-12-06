@@ -1,0 +1,91 @@
+<nav
+  class="forum-nav"
+  [attr.aria-labelledby]="headingId"
+  [style.--cohort-color]="accent() | visionColor"
+>
+  <div class="forum-nav-head">
+    <h2 class="forum-nav-title" [id]="headingId">
+      <generic-icon name="chat" [size]="20" aria-hidden="true" />
+      {{ 'community.forums.listTitle' | t }}
+    </h2>
+    <div class="forum-nav-actions">
+      @if (canReorder()) {
+        <!-- ui-review: UI-080; the label goes through the `t` pipe, stored once for two bindings. -->
+        @let reorderLabel = 'community.forums.reorder.start' | t;
+        <generic-tooltip [text]="reorderLabel" position="bottom">
+          <button
+            genericButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            iconOnly
+            data-action="reorder"
+            aria-haspopup="dialog"
+            [attr.aria-label]="reorderLabel"
+            (click)="reorderRequested.emit()"
+          >
+            <generic-icon name="sort" [size]="16" />
+          </button>
+        </generic-tooltip>
+      }
+      <ng-content select="[actions]" />
+    </div>
+  </div>
+  @if (forums().length > 0) {
+    <div
+      class="forum-list"
+      role="list"
+      [id]="listId"
+      [class.has-menus]="manageable()"
+      [class.is-scrollable]="expanded()"
+    >
+      @for (forum of visibleForums(); track forum.id) {
+        <!-- ui-kit#221: GenericListItem has no current state; own style + aria-current (see TS). -->
+        <generic-list-item
+          clickable
+          [icon]="forum.isArchived ? 'lock' : 'folder'"
+          [title]="forum.title"
+          [attr.title]="forum.title"
+          [meta]="forum.isArchived ? ('community.forums.archivedBadge' | t) : ''"
+          [class.is-selected]="forum.id === resolvedActiveId()"
+          (itemClick)="selectForum(forum.id)"
+        >
+          @if (manageable()) {
+            <!-- Outside the row button, so opening or using the menu never selects the forum. -->
+            <generic-dropdown
+              trailing
+              iconOnly
+              size="sm"
+              align="right"
+              [label]="rowMenus().get(forum.id)?.label ?? ''"
+              [items]="rowMenus().get(forum.id)?.items ?? []"
+              (itemSelect)="onRowMenuSelect($event, forum)"
+            />
+          }
+        </generic-list-item>
+      }
+    </div>
+    @if (showAllToggle()) {
+      <button
+        genericButton
+        class="show-all"
+        [class.is-expanded]="expanded()"
+        type="button"
+        variant="ghost"
+        size="sm"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-controls]="listId"
+        (click)="toggleExpanded()"
+      >
+        @if (expanded()) {
+          {{ 'community.forums.list.showLess' | t }}
+        } @else if (hiddenCount() === 1) {
+          {{ 'community.forums.list.showOneMore' | t }}
+        } @else {
+          {{ 'community.forums.list.showMore' | t: { count: hiddenCount() } }}
+        }
+        <generic-icon name="chevron" [size]="14" aria-hidden="true" />
+      </button>
+    }
+  }
+</nav>

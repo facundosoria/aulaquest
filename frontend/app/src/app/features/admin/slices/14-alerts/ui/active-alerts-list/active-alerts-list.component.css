@@ -1,0 +1,178 @@
+:host {
+  display: block;
+}
+
+.alerts-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.filter-search {
+  flex: 1 1 280px;
+}
+
+.filter-course,
+.filter-indicator {
+  flex: 1 1 200px;
+}
+
+.filter-status,
+.filter-view {
+  flex: 0 0 auto;
+}
+
+.alerts-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each item holds one card, which fills the height of its grid row. */
+.alert-item {
+  display: flex;
+}
+
+/* The card stretches to the height of its row, and the kit's inner card stretches with it. The
+   colored edge is drawn on that inner card, not on the host element, so it follows the card's
+   shape and never grows past it. */
+.alert-card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* TODO(ui-kit#205): drop these ::ng-deep rules once GenericCard fills its cell and takes an
+   outline color. ui-review: UI-004; the kit card draws its box in an inner div. */
+.alert-card ::ng-deep .tpi-card {
+  flex: 1 1 auto;
+  border-left: 4px solid var(--tpi-success);
+}
+
+/* ui-review: UI-004; the kit card draws its box in an inner div, pending ui-kit#205. */
+.alert-card.alert-inactive ::ng-deep .tpi-card {
+  border-left-color: var(--tpi-text-secondary);
+}
+
+/* Title and its ⋮ on the first line, the badges below across the whole card. */
+.alert-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+}
+
+/* Status and course side by side; they wrap only when the card is too narrow for both. */
+.alert-badges {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.indicator-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.alert-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.metric-row,
+.duration-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--fs-ui);
+}
+
+.metric-label {
+  color: var(--tpi-text-secondary);
+}
+
+.metric-value,
+.duration-value {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.alert-details {
+  margin: var(--space-1) 0;
+  font-size: var(--fs-ui);
+  color: var(--tpi-text-secondary);
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.timestamps-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-2);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.timestamp-triggered {
+  color: var(--tpi-text);
+  font-weight: 600;
+}
+
+.alert-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--tpi-border);
+  min-height: 2.5rem;
+}
+
+.notify-button {
+  flex-shrink: 0;
+}
+
+.notified-button {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.global-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.cell-muted {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* Block, not flex: the kit's pager sizes itself by its own width (a container query), so a
+   flex wrapper shrinks it and it stacks; at full width it lays summary and pages in one row. */
+.pagination {
+  display: block;
+  padding-block: var(--space-4);
+}

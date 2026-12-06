@@ -1,0 +1,91 @@
+<div class="kit-shell">
+  <aside class="index" aria-label="Secciones del UI Kit">
+    <p class="brand">TUP</p>
+    <nav>
+      <p class="index-group">Genéricos</p>
+      @for (page of pages; track page.path; let i = $index) { @if (page.domain && !pages[i -
+      1].domain) {
+      <p class="index-group">Dominio TPI</p>
+      }
+      <a [routerLink]="'/' + page.path" routerLinkActive="active" #current="routerLinkActive"
+        >{{ page.label }}</a
+      >
+      @if (current.isActive && page.sections.length > 1) {
+      <ul class="index-sections">
+        @for (section of page.sections; track section.id) {
+        <li>
+          <a [routerLink]="'/' + page.path" [fragment]="section.id">{{ section.label }}</a>
+        </li>
+        }
+      </ul>
+      } }
+    </nav>
+  </aside>
+
+  <main class="content" (click)="onContentClick($event)">
+    <div class="page-head">
+      <div>
+        <generic-title>Catálogo de componentes</generic-title>
+        <generic-subtitle>
+          Todos los componentes de &#64;2026-p4-fe/ui con el diseño del rediseño de la plataforma.
+          Cambiá de estilo y de tema para validar la coherencia visual en tiempo real. Debajo de
+          cada título están los componentes que usa la sección; para elegir cuál usar, mirá el
+          catálogo en <code>projects/tpi-ui/README.md</code>.
+        </generic-subtitle>
+      </div>
+    </div>
+
+    <div class="tpi-card tpi-studs controls">
+      <span class="controls-label">Probar variante:</span>
+      <generic-segmented
+        label="Estilo"
+        [value]="appearance.appearance()"
+        (valueChange)="appearance.set($any($event))"
+        [options]="[{ value: 'arcade', label: 'Arcade' }, { value: 'sober', label: 'Fabio' }]"
+      />
+      <generic-segmented
+        label="Tema"
+        [value]="theme.theme()"
+        (valueChange)="theme.set($any($event))"
+        [options]="[{ value: 'dark', label: 'Oscuro' }, { value: 'light', label: 'Claro' }]"
+      />
+      <div class="kit-search" (keydown.escape)="query.set('')">
+        <generic-search-field
+          [(value)]="query"
+          label="Buscar un componente"
+          placeholder="Buscá un componente: modal, filtro, aviso…"
+          size="sm"
+          (keydown.enter)="openFirstResult()"
+        />
+        @if (results().length) {
+        <ul class="kit-results" aria-label="Resultados de la búsqueda">
+          @for (result of results(); track result.selector) {
+          <li>
+            <a [routerLink]="'/' + result.page" [fragment]="result.section" (click)="query.set('')">
+              <code>{{ result.selector }}</code>
+              <span>{{ result.when }}</span>
+            </a>
+          </li>
+          }
+        </ul>
+        } @else if (query().trim()) {
+        <p class="kit-results-empty">No hay componentes que coincidan con “{{ query() }}”.</p>
+        }
+      </div>
+    </div>
+
+    <router-outlet />
+
+    <generic-footer
+      copyrightText="© 2026 UTN FRC · Programación IV"
+      [links]="[
+        { id: 'help', label: 'Ayuda', href: '#' },
+        { id: 'rules', label: 'Reglamento', href: '#' },
+        { id: 'contact', label: 'Contacto con la cátedra', href: '#' }
+      ]"
+    >
+      <span brand>TUP</span>
+    </generic-footer>
+  </main>
+</div>
+<generic-toast />

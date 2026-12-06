@@ -1,0 +1,106 @@
+<generic-table
+  [columns]="tableColumns()"
+  [rows]="tableRows()"
+  [caption]="'courses.attempts.cohortTable.caption' | t"
+  [scrollLabel]="'courses.attempts.cohortTable.ariaLabel' | t"
+  [searchable]="false"
+  [pageSize]="singlePage"
+  rowKey="id"
+  [selectedRowKey]="selectedChallengeId()"
+  (rowClick)="openRow($event)"
+>
+  <ng-template genericTableCell="challenge" let-row>
+    @if (rowOf(row); as item) {
+      <span class="challenge">
+        @if (item.icon; as icon) {
+          <generic-icon class="challenge-icon" [name]="icon" [size]="16" label="" />
+        }
+        <span class="challenge-name">{{ item.title }}</span>
+        @if (item.mandatoryLabel; as mandatoryLabel) {
+          <generic-badge tone="neutral" size="sm">{{ mandatoryLabel }}</generic-badge>
+        }
+      </span>
+    }
+  </ng-template>
+
+  <ng-template genericTableCell="status" let-row>
+    @if (rowOf(row); as item) {
+      <generic-badge [tone]="item.statusTone" size="sm">{{ item.stateLabel }}</generic-badge>
+    }
+  </ng-template>
+
+  <ng-template genericTableCell="score" let-row>
+    @if (rowOf(row); as item) {
+      <span class="score">
+        @if (item.scoreLabel; as score) {
+          <span
+            class="score-value"
+            [class.passed]="item.scoreState === 'passed'"
+            [class.failed]="item.scoreState === 'failed'"
+          >
+            {{ score }}
+          </span>
+        } @else {
+          <span class="score-missing">{{ 'courses.grades.table.noScore' | t }}</span>
+        }
+        <span class="score-threshold">{{ item.thresholdLabel }}</span>
+      </span>
+    }
+  </ng-template>
+
+  <ng-template genericTableCell="attempts" let-row>
+    @if (rowOf(row); as item) {
+      @if (item.attemptsLabel; as attemptsLabel) {
+        <span class="attempts">{{ attemptsLabel }}</span>
+      } @else {
+        <span class="attempts" aria-hidden="true">—</span>
+      }
+    }
+  </ng-template>
+
+  <ng-template genericTableCell="lastSubmission" let-row>
+    @if (rowOf(row); as item) {
+      @if (item.lastSubmissionLabel; as lastSubmission) {
+        <span class="submission">{{ lastSubmission }}</span>
+      } @else {
+        <span class="submission missing" aria-hidden="true">—</span>
+        <span class="visually-hidden">{{ 'courses.attempts.cohortTable.noSubmission' | t }}</span>
+      }
+    }
+  </ng-template>
+
+  <ng-template genericTableCell="actions" let-row>
+    @if (rowOf(row); as item) {
+      <span class="actions">
+        @if (item.action; as action) {
+          <!-- The row opens the history too: the link must keep its own click only. -->
+          <a
+            genericButton
+            variant="primary"
+            size="sm"
+            [routerLink]="action.url"
+            [queryParams]="actionQueryParams(item)"
+            (click)="$event.stopPropagation()"
+          >
+            {{ item.actionLabel }}
+          </a>
+        }
+        <button
+          type="button"
+          genericButton
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-haspopup="dialog"
+          [attr.aria-label]="
+            'courses.attempts.cohortTable.viewAttempts' | t: { challenge: item.title }
+          "
+          [attr.title]="'courses.attempts.cohortTable.viewAttempts' | t: { challenge: item.title }"
+          (click)="openHistory(item.challengeId, $event)"
+        >
+          <generic-icon name="clock" [size]="16" label="" />
+        </button>
+      </span>
+    }
+  </ng-template>
+</generic-table>

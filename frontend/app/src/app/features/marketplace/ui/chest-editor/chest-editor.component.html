@@ -1,0 +1,267 @@
+@if (single()) {
+  <div class="chest-single">
+    <ng-container [ngTemplateOutlet]="feedback" />
+
+    <fieldset class="pane single-pane" tabindex="-1">
+      <ng-container [ngTemplateOutlet]="dataPane" />
+    </fieldset>
+
+    <div class="single-sections">
+      <generic-disclosure
+        flush
+        density="compact"
+        [title]="'marketplace.chests.editor.steps.prizes' | t"
+        [summary]="prizesSummary()"
+        [(open)]="prizesOpen"
+      >
+        <fieldset class="pane single-pane" tabindex="-1">
+          <ng-container [ngTemplateOutlet]="prizesPane" />
+        </fieldset>
+      </generic-disclosure>
+      <generic-disclosure
+        flush
+        density="compact"
+        [title]="'marketplace.chests.editor.steps.rarities' | t"
+        [summary]="raritiesSummary()"
+        [(open)]="raritiesOpen"
+      >
+        <fieldset class="pane single-pane" tabindex="-1">
+          <ng-container [ngTemplateOutlet]="raritiesPane" />
+        </fieldset>
+      </generic-disclosure>
+      <generic-disclosure
+        flush
+        density="compact"
+        [title]="'marketplace.offerForm.advanced.previewTitle' | t"
+        [summary]="value().name.trim()"
+        [(open)]="previewOpen"
+      >
+        <app-chest-preview
+          [form]="value()"
+          [prizes]="prizeItems()"
+          [summary]="raritiesView().summary"
+          [canRemove]="!frozen()"
+          (prizeRemoved)="removePrize($event)"
+        />
+      </generic-disclosure>
+    </div>
+
+    @if (warningTexts().length > 0) {
+      <generic-callout
+        tone="warning"
+        [live]="false"
+        class="single-warning"
+        [title]="'marketplace.chests.manage.form.warningsTitle' | t"
+      >
+        <ul class="warnings-list">
+          @for (text of warningTexts(); track $index) {
+            <li>{{ text }}</li>
+          }
+        </ul>
+      </generic-callout>
+    }
+
+    <div class="actions single-actions">
+      <generic-button variant="ghost" [disabled]="isBusy()" (click)="cancelled.emit()">
+        {{ 'marketplace.chests.editor.cancel' | t }}
+      </generic-button>
+      <div class="actions-end">
+        <generic-button
+          variant="secondary"
+          [disabled]="isBusy()"
+          (click)="act(actions().secondary)"
+        >
+          {{ actionLabel(actions().secondary) }}
+        </generic-button>
+        <generic-button variant="primary" [disabled]="isBusy()" (click)="act(actions().primary)">
+          {{ actionLabel(actions().primary) }}
+        </generic-button>
+      </div>
+    </div>
+    <p class="tpi-sr-only" role="status">{{ busyText() }}</p>
+  </div>
+} @else {
+  <div class="chest-editor">
+    <generic-card class="form-card" padding="none">
+      <div class="form-wrapper">
+        <generic-stepper
+          [steps]="steps()"
+          [currentIndex]="step()"
+          (stepClick)="goTo($event.index)"
+        />
+
+        <ng-container [ngTemplateOutlet]="feedback" />
+
+        @switch (step()) {
+          @case (0) {
+            <fieldset class="pane" tabindex="-1">
+              <ng-container [ngTemplateOutlet]="dataPane" />
+            </fieldset>
+          }
+          @case (1) {
+            <fieldset class="pane pane-fill" tabindex="-1">
+              <legend class="tpi-sr-only">
+                {{ 'marketplace.chests.editor.steps.prizes' | t }}
+              </legend>
+              <ng-container [ngTemplateOutlet]="prizesPane" />
+            </fieldset>
+          }
+          @case (2) {
+            <fieldset class="pane" tabindex="-1">
+              <legend class="tpi-sr-only">
+                {{ 'marketplace.chests.editor.steps.rarities' | t }}
+              </legend>
+              <ng-container [ngTemplateOutlet]="raritiesPane" />
+            </fieldset>
+          }
+          @case (3) {
+            <fieldset class="pane" tabindex="-1">
+              <legend class="tpi-sr-only">
+                {{ 'marketplace.chests.editor.steps.review' | t }}
+              </legend>
+              <app-chest-step-review
+                [form]="value()"
+                [summary]="raritiesView().summary"
+                [warnings]="warningTexts()"
+                [status]="status()"
+                [isFrozen]="frozen()"
+              />
+            </fieldset>
+          }
+        }
+
+        <div class="actions">
+          <generic-button variant="ghost" [disabled]="isBusy()" (click)="back()">
+            {{ prevStepLabel() }}
+          </generic-button>
+
+          @if (!isLastStep()) {
+            <generic-button variant="primary" (click)="next()">
+              {{ nextStepLabel() }}
+            </generic-button>
+          } @else {
+            <div class="actions-end">
+              <generic-button
+                variant="secondary"
+                [disabled]="isBusy()"
+                (click)="act(actions().secondary)"
+              >
+                {{ actionLabel(actions().secondary) }}
+              </generic-button>
+              <generic-button
+                variant="primary"
+                [disabled]="isBusy()"
+                (click)="act(actions().primary)"
+              >
+                {{ actionLabel(actions().primary) }}
+              </generic-button>
+            </div>
+          }
+        </div>
+        <!-- A button that changes its text is not announced: this says what is running. -->
+        <p class="tpi-sr-only" role="status">{{ busyText() }}</p>
+      </div>
+    </generic-card>
+
+    <app-chest-preview
+      [form]="value()"
+      [prizes]="prizeItems()"
+      [summary]="raritiesView().summary"
+      [canRemove]="!frozen()"
+      (prizeRemoved)="removePrize($event)"
+    />
+  </div>
+}
+
+<ng-template #feedback>
+  @if (saveError(); as error) {
+    <!-- The editor moves the focus here when an action fails or the chest is reloaded. -->
+    <div class="save-feedback" tabindex="-1" data-save-feedback>
+      <generic-callout
+        tone="danger"
+        [title]="'marketplace.chests.editor.review.failedTitle.' + error.action | t"
+      >
+        <p class="callout-text">
+          {{ error.message }}
+          @if (error.saved) {
+            {{ 'marketplace.chests.editor.review.savedNote' | t }}
+          }
+        </p>
+        @if (error.refusedPrizes.length > 0) {
+          <p class="callout-text">
+            {{
+              'marketplace.chests.editor.review.refusedPrizes'
+                | t: { names: error.refusedPrizes.join(', ') }
+            }}
+          </p>
+        }
+        @if (error.recovery) {
+          <generic-button
+            action
+            variant="ghost"
+            size="sm"
+            [disabled]="isBusy()"
+            (click)="recover()"
+          >
+            {{
+              (busy() === 'reload'
+                ? 'marketplace.chests.editor.review.actions.reloading'
+                : error.recovery === 'reload'
+                  ? 'marketplace.chests.editor.review.reload'
+                  : 'marketplace.manage.retry'
+              ) | t
+            }}
+          </generic-button>
+        }
+      </generic-callout>
+    </div>
+  } @else if (reloaded()) {
+    <div class="save-feedback" tabindex="-1" data-save-feedback>
+      <generic-callout
+        tone="warning"
+        [title]="'marketplace.chests.editor.review.reloadedTitle' | t"
+      >
+        <p class="callout-text">
+          {{ 'marketplace.chests.editor.review.reloadedMessage' | t }}
+        </p>
+      </generic-callout>
+    </div>
+  }
+</ng-template>
+
+<ng-template #dataPane>
+  <app-chest-step-data
+    [form]="value()"
+    [isFrozen]="frozen()"
+    [touched]="dataStepTouched()"
+    [serverErrors]="fieldErrors()"
+    (formChange)="patch($event)"
+  />
+</ng-template>
+
+<ng-template #prizesPane>
+  <app-chest-step-prizes
+    [compact]="single()"
+    [form]="value()"
+    [picker]="prizePicker()"
+    [offers]="pickerOffers()"
+    [isFrozen]="frozen()"
+    [view]="raritiesView()"
+    [touched]="prizesStepTouched()"
+    [createOfferLink]="createOfferLink()"
+    (offerToggled)="toggleOffer($event)"
+    (coinsPrizeAdded)="addCoinsPrize($event)"
+    (xpPrizeAdded)="addXpPrize($event)"
+    (prizeRemoved)="removePrize($event)"
+  />
+</ng-template>
+
+<ng-template #raritiesPane>
+  <app-chest-step-rarities
+    [form]="value()"
+    [view]="raritiesView()"
+    [isFrozen]="frozen()"
+    [touched]="raritiesStepTouched()"
+    (formChange)="patch($event)"
+  />
+</ng-template>

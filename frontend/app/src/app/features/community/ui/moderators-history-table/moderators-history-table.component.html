@@ -1,0 +1,148 @@
+<!-- Skeleton only on the first load; a refresh keeps the rows (no flicker, focus kept). -->
+@if (loading() && rows().length === 0) {
+  <div class="history-loading" aria-busy="true">
+    <span class="visually-hidden">{{ 'community.moderators.table.loading' | t }}</span>
+    <generic-skeleton variant="text" [lines]="4" />
+  </div>
+} @else if (rows().length === 0) {
+  <generic-empty-state
+    [title]="'community.moderators.table.emptyTitle' | t"
+    [description]="'community.moderators.table.emptyDescription' | t"
+  />
+} @else {
+  <div class="table-scroll">
+    <generic-table
+      [caption]="'community.moderators.table.caption' | t"
+      [columns]="columns()"
+      [rows]="tableRows()"
+      rowKey="id"
+      [searchable]="false"
+      [pageSize]="pageSize()"
+      [emptyCell]="'—'"
+      (sortChange)="sortChange.emit($event)"
+    >
+      <ng-template genericTableCell="student" let-row>
+        <!-- ui-review: template variable declaration, not literal text -->
+        @let item = itemOf(row);
+        @if (item) {
+          {{ item.studentName ?? ('community.moderators.table.unknownStudent' | t) }}
+        }
+      </ng-template>
+      <ng-template genericTableCell="assignedBy" let-row>
+        <!-- ui-review: template variable declaration, not literal text -->
+        @let item = itemOf(row);
+        @if (item) {
+          <!-- Plain text like the other tabs; the directory only when the backend sent no name. -->
+          @if (item.assignedByName) {
+            {{ item.assignedByName }}
+          } @else {
+            <app-resolved-person-name [userId]="item.assignedByUserId" />
+          }
+        }
+      </ng-template>
+      <ng-template genericTableCell="assignedAt" let-row>
+        <!-- ui-review: template variable declaration, not literal text -->
+        @let item = itemOf(row);
+        @if (item) {
+          {{ item.assignedAt | appDateTime }}
+        }
+      </ng-template>
+      <ng-template genericTableCell="expiresAt" let-row>
+        <!-- ui-review: template variable declaration, not literal text -->
+        @let item = itemOf(row);
+        @if (item) {
+          {{
+            item.expiresAt
+              ? (item.expiresAt | appDateTime)
+              : ('community.moderators.table.noExpiry' | t)
+          }}
+        }
+      </ng-template>
+      <ng-template genericTableCell="status" let-row>
+        <!-- ui-review: template variable declaration, not literal text -->
+        @let item = itemOf(row);
+        @if (item) {
+          <generic-badge [tone]="tone(item.status)">
+            {{ 'community.moderators.status.' + item.status | t }}
+          </generic-badge>
+        }
+      </ng-template>
+      <ng-template genericTableCell="reason" let-row>
+        <!-- ui-review: template variable declaration, not literal text -->
+        @let item = itemOf(row);
+        @if (item) {
+          <div class="reason">
+            @if (item.reason) {
+              <span>{{ item.reason }}</span>
+            }
+            @if (item.status === 'revoked') {
+              <span class="revocation">
+                @if (item.revocationReason) {
+                  <span>
+                    {{ 'community.moderators.table.revocationReasonLabel' | t }}
+                    {{ item.revocationReason }}
+                  </span>
+                }
+                @if (item.revokedByUserId) {
+                  <span>
+                    {{ 'community.moderators.table.revokedByLabel' | t }}
+                    @if (item.revokedByName) {
+                      {{ item.revokedByName }}
+                    } @else {
+                      <app-resolved-person-name [userId]="item.revokedByUserId" />
+                    }
+                    @if (item.revokedAt) {
+                      · {{ item.revokedAt | appDateTime }}
+                    }
+                  </span>
+                }
+              </span>
+            }
+          </div>
+        }
+      </ng-template>
+      @if (canManage()) {
+        <!-- ui-review: the actions depend on the status of each row, so they are not the table's [actions] -->
+        <ng-template genericTableCell="actions" let-row>
+          <!-- ui-review: template variable declaration, not literal text -->
+          @let item = itemOf(row);
+          @if (item) {
+            @let actions = menuFor(item);
+            @if (actions.length > 0) {
+              <generic-dropdown
+                iconOnly
+                align="right"
+                [label]="actionsLabel(item)"
+                [items]="actions"
+                (itemSelect)="onAction(item, $event)"
+              />
+            }
+          }
+        </ng-template>
+      }
+    </generic-table>
+  </div>
+  <!-- Always under the table, even with one page, so the total of moderators is in sight;
+       full width like the pager of the other tabs. -->
+  @if (total() > 0) {
+    <generic-pagination
+      class="pagination"
+      [page]="page()"
+      (pageChange)="pageChange.emit($event)"
+      [pageSize]="pageSize()"
+      (pageSizeChange)="pageSizeChange.emit($event)"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [maxPageSize]="maxPageSize"
+      [total]="total()"
+      [noun]="'community.moderators.table.noun' | t"
+      [showingLabel]="'common.pagination.showing' | t"
+      [ofLabel]="'common.pagination.of' | t"
+      [pageSizeLabel]="'common.pagination.pageSize' | t"
+      [navLabel]="'common.pagination.nav' | t"
+      [previousLabel]="'common.pagination.previous' | t"
+      [nextLabel]="'common.pagination.next' | t"
+      [pageLabel]="'common.pagination.page' | t"
+    />
+  }
+}

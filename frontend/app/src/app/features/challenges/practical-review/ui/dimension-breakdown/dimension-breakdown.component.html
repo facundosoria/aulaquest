@@ -1,0 +1,43 @@
+<ul class="dimensions">
+  @for (view of views(); track view.row.dimension) {
+    <li class="dimension">
+      <div class="head">
+        <h3 class="name">{{ 'practicalReview.dimension.' + view.row.dimension | t }}</h3>
+        @if (view.stateKey) {
+          <span class="state">{{ view.stateKey | t }}</span>
+        }
+      </div>
+      @if (view.score !== null) {
+        <generic-progress
+          [value]="view.score"
+          [max]="100"
+          [size]="'md'"
+          [label]="'practicalReview.dimension.' + view.row.dimension | t"
+          [valueText]="
+            'practicalReview.breakdown.partialScore' | t: { score: view.scoreText ?? '' }
+          "
+        />
+      }
+      <dl class="facts">
+        @if (view.scoreText) {
+          <div>
+            <dt>{{ 'practicalReview.breakdown.score' | t }}</dt>
+            <dd>{{ view.scoreText }} / 100</dd>
+          </div>
+        }
+        @if (showWeightDetails() && view.weightText) {
+          <div>
+            <dt>{{ 'practicalReview.breakdown.weight' | t }}</dt>
+            <dd>{{ view.weightText }}</dd>
+          </div>
+        }
+        @if (showWeightDetails() && view.contributionText) {
+          <div>
+            <dt>{{ 'practicalReview.breakdown.contribution' | t }}</dt>
+            <dd>{{ view.contributionText }}</dd>
+          </div>
+        }
+      </dl>
+    </li>
+  }
+</ul>

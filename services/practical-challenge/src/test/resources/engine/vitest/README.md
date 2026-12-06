@@ -1,0 +1,1 @@
+Fixtures captured from Vitest 5.0.3 with `vitest run --reporter=junit --outputFile=report.xml`. The load fixture imports a missing module; the exception fixture throws TypeError. Timestamps and hostnames are incidental reporter output.

@@ -1,0 +1,144 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  gap: var(--space-6);
+}
+
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Course row: fits up to 4 full cards plus a subtle peek of the 5th card on wide screens. */
+.courses {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: var(--space-2);
+}
+
+/* With arrows, the row leaves them a gutter inside the content area, away from the page edges. */
+.courses:has(.arrow) {
+  box-sizing: border-box;
+  max-width: min(
+    100%,
+    calc(4 * 20rem + 4 * var(--space-5) + 4.5rem + 2 * (var(--space-6) + var(--space-5)))
+  );
+  padding-inline: calc(var(--space-6) + var(--space-5));
+}
+
+/* A single course lines up with the title instead of floating in the middle. */
+.courses:has(.track > li:only-child) {
+  margin-inline: 0;
+}
+
+/* A scroller clips at its padding box: the side padding keeps the card's border, shadow and focus
+   ring in view, and the negative margin keeps the first card lined up with the title. */
+.track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(20rem, 75vw);
+  gap: var(--space-5);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2) var(--space-3);
+  list-style: none;
+  overflow-x: auto;
+  scroll-padding-inline: var(--space-2);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.track.fade-end:not(.fade-start) {
+  mask-image: linear-gradient(to right, black calc(100% - 3.5rem), transparent 100%);
+}
+
+.track.fade-start:not(.fade-end) {
+  mask-image: linear-gradient(to right, transparent 0, black var(--space-3));
+}
+
+.track.fade-start.fade-end {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black var(--space-3),
+    black calc(100% - 3.5rem),
+    transparent 100%
+  );
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+/* The level box text takes the course colour too, not only the card tint and bar. */
+.track > li {
+  --accent-primary-text: var(--accent-primary-fill);
+
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/*
+ * Every card is the same size: the row is as tall as its tallest card, and the grid host makes the
+ * kit's inner card stretch to that height, so a long course name does not leave the rest shorter.
+ * TODO(ui-kit#425): drop the host override once the card fills its container itself.
+ */
+.track generic-course-card,
+.track generic-skeleton {
+  display: grid;
+  height: 100%;
+}
+
+/* The arrows sit in the gutter on each side of the row. */
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  translate: 0 -50%;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+/* Kept focusable at its end so keyboard focus never drops to the page. */
+.arrow[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.arrow.previous {
+  left: 0;
+}
+
+.arrow.previous generic-icon {
+  rotate: 180deg;
+}
+
+.arrow.next {
+  right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}
+
+/* The widget's drawing area is wide and short; the viewer is square, so it takes the height. */
+.backpack-3d {
+  display: block;
+  block-size: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+}

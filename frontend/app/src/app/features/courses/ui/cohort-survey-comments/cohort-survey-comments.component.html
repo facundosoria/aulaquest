@@ -1,0 +1,108 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="block" aria-busy="true">
+      <generic-skeleton variant="text" [lines]="1" />
+      <generic-skeleton variant="text" [lines]="3" />
+    </div>
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.surveyComments.loading' | t }}
+    </span>
+  }
+  @case ('error') {
+    @if (forbidden()) {
+      <app-error-state
+        [title]="'dashboards.course.summary.surveyComments.forbidden.title' | t"
+        [description]="'dashboards.course.summary.surveyComments.forbidden.description' | t"
+      />
+    } @else {
+      <app-error-state
+        [title]="'dashboards.course.summary.surveyComments.error.title' | t"
+        [description]="'dashboards.course.summary.surveyComments.error.description' | t"
+        [retryLabel]="'common.actions.retry' | t"
+        (retry)="retry.emit()"
+      />
+    }
+  }
+  @default {
+    <section class="block" aria-labelledby="cohort-survey-comments-title">
+      <div class="heading">
+        <h3 id="cohort-survey-comments-title">
+          {{ 'dashboards.course.summary.surveyComments.title' | t }}
+        </h3>
+        <p class="anonymity">{{ 'dashboards.course.summary.surveyComments.anonymity' | t }}</p>
+      </div>
+
+      @if (comments().length === 0) {
+        <generic-empty-state
+          [title]="'dashboards.course.summary.surveyComments.empty.title' | t"
+          [description]="'dashboards.course.summary.surveyComments.empty.description' | t"
+        />
+      } @else {
+        <generic-card>
+          <div class="content">
+            @if (question(); as questionText) {
+              <p class="question">{{ questionText }}</p>
+            }
+            <ul
+              class="comments"
+              [attr.aria-label]="'dashboards.course.summary.surveyComments.listLabel' | t"
+            >
+              @for (comment of comments(); track comment) {
+                <li #comment class="comment" tabindex="-1">{{ comment.text }}</li>
+              }
+            </ul>
+
+            @if (noMore()) {
+              <p #endNote class="end" tabindex="-1">
+                {{ 'dashboards.course.summary.surveyComments.noMore' | t }}
+              </p>
+            }
+
+            @if (moreFailed()) {
+              <generic-callout tone="danger">
+                {{ 'dashboards.course.summary.surveyComments.moreError' | t }}
+                <generic-button
+                  #moreRetry
+                  action
+                  variant="secondary"
+                  size="sm"
+                  (click)="retryMore()"
+                >
+                  {{ 'common.actions.retry' | t }}
+                </generic-button>
+              </generic-callout>
+            }
+
+            @if (showMore()) {
+              <div class="more">
+                <!-- aria-disabled, not disabled: a disabled button would drop the keyboard focus. -->
+                <button
+                  #moreButton
+                  genericButton
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  [attr.aria-disabled]="loadingMore() || null"
+                  (click)="askMore()"
+                >
+                  @if (loadingMore()) {
+                    {{ 'dashboards.course.summary.surveyComments.loadingMore' | t }}
+                  } @else {
+                    {{ 'dashboards.course.summary.surveyComments.loadMore' | t }}
+                  }
+                </button>
+              </div>
+            }
+            <span class="tpi-sr-only" role="status">
+              @if (loadingMore()) {
+                {{ 'dashboards.course.summary.surveyComments.loadingMore' | t }}
+              } @else if (noMore()) {
+                {{ 'dashboards.course.summary.surveyComments.noMore' | t }}
+              }
+            </span>
+          </div>
+        </generic-card>
+      }
+    </section>
+  }
+}

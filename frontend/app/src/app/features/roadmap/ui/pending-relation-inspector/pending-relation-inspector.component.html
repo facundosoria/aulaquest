@@ -1,0 +1,36 @@
+<div class="panel-body">
+  <p class="kicker">{{ 'graphEditor.pending.newTitle' | t }}</p>
+  <h3 id="graph-panel-title" class="edge-ends" tabindex="-1">
+    <span class="edge-node">{{ ends().top }}</span>
+    <span class="edge-verb">{{ ends().arrow }} {{ choice()?.label }}</span>
+    <span class="edge-node">{{ ends().bottom }}</span>
+  </h3>
+  <generic-select
+    variant="native"
+    [label]="'graphEditor.pending.type' | t"
+    [options]="typeOptions()"
+    [value]="type()"
+    (valueChange)="typeChange.emit($event)"
+  />
+  @if (choice(); as chosen) {
+    @if (!chosen.allowed) {
+      <p class="hint is-error">{{ chosen.reason }}</p>
+    }
+  }
+  @if (error()) {
+    <p class="hint is-error" role="alert">{{ error() }}</p>
+  }
+  <div class="actions">
+    <generic-button variant="quiet" size="sm" (click)="dismiss.emit()">
+      {{ 'graphEditor.pending.cancel' | t }}
+    </generic-button>
+    <generic-button
+      variant="primary"
+      size="sm"
+      [disabled]="!choice()?.allowed || busy()"
+      (click)="create.emit()"
+    >
+      {{ 'graphEditor.pending.createShort' | t }}
+    </generic-button>
+  </div>
+</div>

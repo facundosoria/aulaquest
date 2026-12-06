@@ -1,0 +1,108 @@
+.criteria-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  margin-block-start: var(--space-4);
+}
+
+.intro,
+.callout-text {
+  margin: 0;
+}
+
+.intro {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.group-title {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-h3);
+}
+
+.group-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.criteria {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.criterion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+}
+
+.penalty {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+/*
+ * Each block is framed by `app-code-verdict` (the look shared with the generic example of the grading
+ * plan). Its header says "Evitar" / "Preferir", so the pair never relies on the tint alone.
+ */
+
+.note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 0.25rem solid var(--tpi-border);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/*
+ * Opt-in wide layout (full-width row): one card per row, each as wide as the list. Inside a card the
+ * AVOID / PREFER pair stays stacked until the card (a size container, not the viewport) is wide
+ * enough for both blocks to show their longest line, then goes side by side. A snippet still wider
+ * than its block scrolls inside the block, never the page.
+ */
+:host(.wide) .criterion {
+  container-type: inline-size;
+}
+
+:host(.wide) .examples {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Two blocks of the longest snippet (about 28rem each, measured), the gap and the card padding. */
+@container (width >= 60rem) {
+  :host(.wide) .examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 40rem) {
+  .examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,38 @@
+<div
+  class="grid"
+  role="radiogroup"
+  [attr.aria-label]="label()"
+  [attr.aria-disabled]="disabled() ? 'true' : null"
+>
+  @for (option of options(); track option.value; let i = $index) { @let selected = option.value ===
+  value();
+  <button
+    #choice
+    type="button"
+    role="radio"
+    class="choice"
+    [class.is-selected]="selected"
+    [attr.aria-checked]="selected"
+    [attr.aria-label]="option.label"
+    [attr.aria-disabled]="option.disabled || disabled() ? 'true' : null"
+    [attr.title]="option.label"
+    [attr.tabindex]="i === tabStop() ? 0 : -1"
+    (click)="choose(option)"
+    (keydown)="onKeydown($event, i)"
+  >
+    <span class="preview" aria-hidden="true">
+      @if (preview(); as tpl) {
+      <ng-container
+        [ngTemplateOutlet]="tpl.template"
+        [ngTemplateOutletContext]="{ $implicit: option, selected: selected }"
+      />
+      } @else {
+      <span class="fallback">{{ option.label }}</span>
+      }
+    </span>
+    @if (selected) {
+    <span class="check" aria-hidden="true"><generic-icon name="check" [size]="12" /></span>
+    }
+  </button>
+  }
+</div>

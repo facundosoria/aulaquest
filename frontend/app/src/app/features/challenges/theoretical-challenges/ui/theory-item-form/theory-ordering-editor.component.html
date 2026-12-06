@@ -1,0 +1,78 @@
+<fieldset class="form-section answer-section" aria-labelledby="theory-ordering-title">
+  <legend class="section-legend">
+    <span class="legend-icon" aria-hidden="true"><generic-icon name="sort" [size]="16" /></span>
+    <span id="theory-ordering-title" class="legend-text">{{ 'theoryForm.orderingTitle' | t }}</span>
+    <app-help-hint
+      [iconSize]="18"
+      [title]="'theoryForm.orderingTitle' | t"
+      [steps]="['theoryForm.orderingHelp' | t]"
+    />
+  </legend>
+
+  @if (error('payload.items') || error('payload') || error('criterion.order')) {
+    <generic-callout class="field-error-banner" tone="danger" density="compact">
+      <p>{{ error('payload.items') || error('payload') || error('criterion.order') }}</p>
+    </generic-callout>
+  }
+
+  <!-- HU122: the right order, top to bottom; each place has its number in its own color. -->
+  <ol class="row-list">
+    @for (itemId of itemIds(); track itemId) {
+      @let item = items()[$index];
+      <li class="row">
+        <span class="row-rank" aria-hidden="true">{{ $index + 1 }}</span>
+        <generic-input
+          [ariaLabel]="'theoryForm.itemAtPosition' | t: { n: $index + 1 }"
+          [placeholder]="'theoryForm.itemAtPosition' | t: { n: $index + 1 }"
+          [value]="item"
+          (valueChange)="itemChanged.emit({ index: $index, value: $event })"
+        />
+        <button
+          genericIconButton
+          size="sm"
+          type="button"
+          [disabled]="$index === 0"
+          [attr.aria-label]="'theoryForm.moveUp' | t: { n: $index + 1 }"
+          (click)="moveUp.emit($index)"
+        >
+          <generic-icon name="arrow-up" [size]="16" />
+        </button>
+        <button
+          genericIconButton
+          size="sm"
+          type="button"
+          [disabled]="$index === items().length - 1"
+          [attr.aria-label]="'theoryForm.moveDown' | t: { n: $index + 1 }"
+          (click)="moveDown.emit($index)"
+        >
+          <generic-icon name="arrow-down" [size]="16" />
+        </button>
+        @if (items().length > 2) {
+          <button
+            genericIconButton
+            size="sm"
+            type="button"
+            class="remove-row"
+            [attr.aria-label]="'theoryForm.removeItem' | t: { n: $index + 1 }"
+            (click)="removeItem.emit($index)"
+          >
+            <generic-icon name="trash" [size]="16" />
+          </button>
+        } @else {
+          <span class="remove-slot" aria-hidden="true"></span>
+        }
+      </li>
+    }
+  </ol>
+
+  <button
+    genericButton
+    variant="ghost"
+    size="sm"
+    type="button"
+    class="add-row"
+    (click)="addItem.emit()"
+  >
+    {{ 'theoryForm.addItem' | t }}
+  </button>
+</fieldset>

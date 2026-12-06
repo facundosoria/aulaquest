@@ -1,0 +1,178 @@
+<div class="editor">
+  <p class="hint">
+    {{
+      (own() ? 'manualCorrection.keyTerms.ownHint' : 'manualCorrection.keyTerms.suggestedHint') | t
+    }}
+    {{ 'manualCorrection.keyTerms.plusHint' | t }}
+  </p>
+
+  @if (terms().length === 0) {
+    <p class="hint">{{ 'manualCorrection.keyTerms.empty' | t }}</p>
+  }
+
+  @for (group of groups(); track group.key) {
+    <section class="group">
+      <h4 class="group-label">{{ group.labelKey | t }}</h4>
+      <ul class="flow">
+        @for (item of group.items; track item.index) {
+          <li class="item">
+            <span class="chip" [attr.data-state]="item.state">
+              <generic-badge tone="primary" appearance="soft" size="md">
+                {{ item.term }}
+              </generic-badge>
+              <generic-button
+                variant="quiet"
+                size="sm"
+                [iconOnly]="true"
+                [disabled]="saving()"
+                [ariaLabel]="'manualCorrection.keyTerms.removeTermLabel' | t: { term: item.term }"
+                (click)="removeTerm(item.index)"
+              >
+                <generic-icon name="close" [size]="12" />
+              </generic-button>
+            </span>
+
+            @for (synonym of item.synonyms; track synonym) {
+              <span class="chip" data-state="synonym">
+                <generic-badge tone="neutral" appearance="outline" size="sm">
+                  {{ synonym }}
+                </generic-badge>
+                <generic-button
+                  variant="quiet"
+                  size="sm"
+                  [iconOnly]="true"
+                  [disabled]="saving()"
+                  [ariaLabel]="
+                    'manualCorrection.keyTerms.removeSynonymLabel' | t: { synonym, term: item.term }
+                  "
+                  (click)="removeSynonym(item.index, synonym)"
+                >
+                  <generic-icon name="close" [size]="12" />
+                </generic-button>
+              </span>
+            }
+
+            @if (addingSynonymAt() === item.index) {
+              <span class="adding">
+                <generic-input
+                  data-new-synonym
+                  [inline]="true"
+                  [labelHidden]="true"
+                  [chars]="28"
+                  [label]="'manualCorrection.keyTerms.synonymLabel' | t: { term: item.term }"
+                  [placeholder]="'manualCorrection.keyTerms.synonymPlaceholder' | t"
+                  [maxlength]="maxLength"
+                  [disabled]="saving()"
+                  [value]="newSynonyms()[item.index] ?? ''"
+                  (valueChange)="typeSynonym(item.index, $event)"
+                  (keydown.enter)="addSynonym(item.index)"
+                  (keydown.escape)="closeAdding(); $event.stopPropagation()"
+                />
+                <generic-button
+                  variant="secondary"
+                  size="sm"
+                  [disabled]="saving() || !(newSynonyms()[item.index] ?? '').trim()"
+                  [ariaLabel]="'manualCorrection.keyTerms.addSynonymLabel' | t: { term: item.term }"
+                  (click)="addSynonym(item.index)"
+                >
+                  {{ 'manualCorrection.keyTerms.confirmAdd' | t }}
+                </generic-button>
+                <generic-button
+                  variant="quiet"
+                  size="sm"
+                  [iconOnly]="true"
+                  [ariaLabel]="'manualCorrection.keyTerms.stopAdding' | t"
+                  (click)="closeAdding()"
+                >
+                  <generic-icon name="close" [size]="12" />
+                </generic-button>
+              </span>
+            } @else if (item.synonyms.length < maxSynonyms) {
+              <generic-button
+                variant="quiet"
+                size="sm"
+                [iconOnly]="true"
+                [disabled]="saving()"
+                [ariaLabel]="'manualCorrection.keyTerms.addSynonymLabel' | t: { term: item.term }"
+                (click)="openSynonym(item.index)"
+              >
+                <generic-icon name="plus" [size]="12" />
+              </generic-button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <div class="add-term">
+    @if (addingTerm()) {
+      <span class="adding">
+        <generic-input
+          data-new-term
+          [inline]="true"
+          [labelHidden]="true"
+          [chars]="20"
+          [label]="'manualCorrection.keyTerms.termLabel' | t"
+          [placeholder]="'manualCorrection.keyTerms.termPlaceholder' | t"
+          [maxlength]="maxLength"
+          [disabled]="saving() || atTermLimit()"
+          [value]="newTerm()"
+          (valueChange)="newTerm.set($event)"
+          (keydown.enter)="addTerm()"
+          (keydown.escape)="closeAdding(); $event.stopPropagation()"
+        />
+        <generic-button
+          variant="secondary"
+          size="sm"
+          [disabled]="saving() || atTermLimit() || !newTerm().trim()"
+          [ariaLabel]="'manualCorrection.keyTerms.addTermLabel' | t"
+          (click)="addTerm()"
+        >
+          {{ 'manualCorrection.keyTerms.confirmAdd' | t }}
+        </generic-button>
+        <generic-button
+          variant="quiet"
+          size="sm"
+          [iconOnly]="true"
+          [ariaLabel]="'manualCorrection.keyTerms.stopAdding' | t"
+          (click)="closeAdding()"
+        >
+          <generic-icon name="close" [size]="12" />
+        </generic-button>
+      </span>
+    } @else {
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [disabled]="saving() || atTermLimit()"
+        (click)="openTerm()"
+      >
+        <generic-icon name="plus" [size]="12" />
+        {{ 'manualCorrection.keyTerms.addTerm' | t }}
+      </generic-button>
+    }
+    @if (atTermLimit()) {
+      <p class="hint">{{ 'manualCorrection.keyTerms.limit' | t }}</p>
+    }
+  </div>
+
+  @if (error()) {
+    <generic-callout
+      tone="danger"
+      density="compact"
+      [title]="'manualCorrection.keyTerms.errorTitle' | t"
+    >
+      <p>{{ error() }}</p>
+    </generic-callout>
+  }
+
+  <div class="actions">
+    <generic-button variant="primary" [disabled]="saving()" (click)="save()">
+      {{ (saving() ? 'manualCorrection.saving' : 'manualCorrection.keyTerms.apply') | t }}
+    </generic-button>
+    <generic-button variant="secondary" [disabled]="saving()" (click)="cancelled.emit()">
+      {{ 'manualCorrection.keyTerms.cancel' | t }}
+    </generic-button>
+  </div>
+</div>

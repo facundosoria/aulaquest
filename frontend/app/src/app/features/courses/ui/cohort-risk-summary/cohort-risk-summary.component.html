@@ -1,0 +1,78 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="block" aria-busy="true">
+      <generic-skeleton variant="text" [lines]="1" />
+      <div class="stats">
+        @for (stat of [0, 1, 2, 3]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    </div>
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.risk.loading' | t }}
+    </span>
+  }
+  @case ('error') {
+    @if (forbidden()) {
+      <app-error-state
+        [title]="'dashboards.course.summary.risk.forbidden.title' | t"
+        [description]="'dashboards.course.summary.risk.forbidden.description' | t"
+      />
+    } @else {
+      <app-error-state
+        [title]="'dashboards.course.summary.risk.error.title' | t"
+        [description]="'dashboards.course.summary.risk.error.description' | t"
+        [retryLabel]="'common.actions.retry' | t"
+        (retry)="retry.emit()"
+      />
+    }
+  }
+  @default {
+    <section class="block" aria-labelledby="cohort-risk-title">
+      <h3 id="cohort-risk-title">
+        {{ 'dashboards.course.summary.risk.title' | t }}
+      </h3>
+      <generic-card>
+        <div class="stats">
+          <generic-stat
+            [label]="'dashboards.course.summary.risk.approvalRate' | t"
+            [value]="approvalRateText()"
+            [hint]="'dashboards.course.summary.risk.approvalRateHint' | t"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.risk.lowRisk' | t"
+            [value]="lowRiskCount()"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.risk.mediumRisk' | t"
+            [value]="medRiskCount()"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.risk.highRisk' | t"
+            [value]="highRiskCount()"
+          />
+        </div>
+
+        @if (highRiskCount() > 0) {
+          <div class="alert-container">
+            <generic-callout tone="danger" [live]="true">
+              {{ 'dashboards.course.summary.risk.highRiskAlert' | t: { count: highRiskCount() } }}
+            </generic-callout>
+          </div>
+        }
+
+        @if (hasRiskData()) {
+          <div class="chart-container">
+            <app-dashboard-accessible-chart
+              chartType="donut"
+              [heading]="'dashboards.course.summary.risk.caption' | t"
+              [caption]="'dashboards.course.summary.risk.caption' | t"
+              [chartData]="chartPoints()"
+              [height]="240"
+            />
+          </div>
+        }
+      </generic-card>
+    </section>
+  }
+}

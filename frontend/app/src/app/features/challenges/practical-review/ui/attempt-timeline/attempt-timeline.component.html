@@ -1,0 +1,95 @@
+<nav [attr.aria-label]="'practicalReview.timeline.label' | t">
+  @if (selectedEntry(); as selected) {
+    <div class="navigation">
+      <a
+        genericButton
+        variant="quiet"
+        size="sm"
+        [routerLink]="
+          previousEntry() ? ['/attempts', previousEntry()?.attempt.attemptId, 'review'] : null
+        "
+        [queryParams]="{ challengeId: challengeId(), courseId: courseId() }"
+        [attr.aria-label]="'practicalReview.timeline.previous' | t"
+        [attr.aria-disabled]="previousEntry() ? null : true"
+        [attr.tabindex]="previousEntry() ? null : -1"
+      >
+        <generic-icon name="arrow-left" [size]="16" aria-hidden="true" />
+        {{ 'common.actions.previous' | t }}
+      </a>
+      <span class="position">
+        {{
+          'practicalReview.header.attemptOf'
+            | t
+              : {
+                  number: selected.attempt.attemptNumber ?? currentIndex() + 1,
+                  total: entries().length,
+                }
+        }}
+      </span>
+      <a
+        genericButton
+        variant="quiet"
+        size="sm"
+        [routerLink]="nextEntry() ? ['/attempts', nextEntry()?.attempt.attemptId, 'review'] : null"
+        [queryParams]="{ challengeId: challengeId(), courseId: courseId() }"
+        [attr.aria-label]="'practicalReview.timeline.next' | t"
+        [attr.aria-disabled]="nextEntry() ? null : true"
+        [attr.tabindex]="nextEntry() ? null : -1"
+      >
+        {{ 'common.actions.next' | t }}
+        <generic-icon name="arrow-right" [size]="16" aria-hidden="true" />
+      </a>
+      @if (selected.date) {
+        <span class="date">{{ selected.date }}</span>
+      }
+    </div>
+  }
+  <generic-disclosure [title]="'practicalReview.timeline.all' | t" [count]="entries().length">
+    <ol class="timeline">
+      @for (entry of entries(); track entry.attempt.attemptId) {
+        <li class="step" [class.current]="entry.current">
+          @if (!entry.current) {
+            <a
+              class="entry"
+              [routerLink]="['/attempts', entry.attempt.attemptId, 'review']"
+              [queryParams]="{ challengeId: challengeId(), courseId: courseId() }"
+            >
+              <ng-container
+                [ngTemplateOutlet]="body"
+                [ngTemplateOutletContext]="{ $implicit: entry }"
+              />
+            </a>
+          } @else {
+            <div class="entry" [attr.aria-current]="entry.current ? 'page' : null">
+              <ng-container
+                [ngTemplateOutlet]="body"
+                [ngTemplateOutletContext]="{ $implicit: entry }"
+              />
+            </div>
+          }
+        </li>
+      }
+    </ol>
+  </generic-disclosure>
+</nav>
+
+<ng-template #body let-entry>
+  <span class="number">
+    {{
+      entry.attempt.attemptNumber === null
+        ? ('practicalReview.timeline.unnumbered' | t)
+        : ('practicalReview.timeline.attempt' | t: { number: entry.attempt.attemptNumber })
+    }}
+  </span>
+  <generic-badge tone="neutral" size="sm">{{ entry.stateKey | t }}</generic-badge>
+  <span class="score">
+    <span class="label">{{ 'practicalReview.timeline.score' | t }}</span>
+    <span class="value">{{ entry.score ?? ('practicalReview.timeline.noScore' | t) }}</span>
+  </span>
+  @if (entry.date) {
+    <span class="date">{{ entry.date }}</span>
+  }
+  @if (entry.current) {
+    <span class="here">{{ 'practicalReview.timeline.current' | t }}</span>
+  }
+</ng-template>

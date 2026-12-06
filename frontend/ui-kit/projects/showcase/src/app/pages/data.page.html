@@ -1,0 +1,311 @@
+<!-- data -->
+<section id="data" class="tpi-card tpi-studs kit-section">
+  <h2>Datos</h2>
+  <tpi-uses
+    [components]="['generic-cell-name', 'generic-chart', 'generic-countdown-timer', 'generic-edit-view', 'generic-filter', 'generic-star-rating', 'generic-table']"
+  />
+  <tpi-event [text]="dataEvent()" />
+  <span class="kit-label">Ver y editar registros: corregir entregas</span>
+  <p class="tpi-hint lead">
+    En el menú ⋮, "Ver detalles" abre el detalle debajo de la fila (de a una por vez) y lo vuelve a
+    cerrar; "Editar" reemplaza la tabla por la vista de edición. Cancelar con cambios sin guardar
+    pide confirmación.
+  </p>
+  @if (editing(); as current) {
+  <generic-edit-view
+    [title]="current.student"
+    [summary]="'Entregó el ' + current.submitted + ' · Intento ' + current.attempt + ' · Pruebas ' + current.tests + '/12'"
+    [dirty]="dirty()"
+    (cancelled)="closeEditor()"
+    (save)="save(); closeEditor()"
+  >
+    <generic-badge badge [tone]="statusTone(current.status)">{{ current.status }}</generic-badge>
+    <div class="kit-form-grid">
+      <generic-select
+        label="Estado"
+        [options]="statusOptions"
+        [value]="draft().status"
+        (valueChange)="change({ status: $event })"
+      />
+      <generic-input
+        label="Nota"
+        type="number"
+        hint="Sobre 10"
+        [min]="1"
+        [max]="10"
+        [step]="0.5"
+        [value]="draft().grade"
+        (valueChange)="change({ grade: $event })"
+      />
+    </div>
+    <generic-textarea
+      label="Devolución"
+      placeholder="Qué salió bien y qué mejorar"
+      [value]="draft().feedback"
+      (valueChange)="change({ feedback: $event })"
+    />
+  </generic-edit-view>
+  } @else {
+  <generic-table
+    [columns]="[
+      { key: 'student', header: 'Alumno', sortable: true },
+      { key: 'status', header: 'Estado', filterable: true },
+      { key: 'submitted', header: 'Entregó' },
+      { key: 'attempt', header: 'Intento', align: 'right' },
+      { key: 'grade', header: 'Nota', align: 'right', sortable: true }
+    ]"
+    [rows]="submissions()"
+    [pageSize]="6"
+    actionsMode="menu"
+    actionsLabelKey="student"
+    [actions]="[
+      { id: 'view', label: 'Ver detalles' },
+      { id: 'edit', label: 'Editar' }
+    ]"
+    rowKey="id"
+    singleExpand
+    [expandToggle]="false"
+    [(expandedRowKeys)]="openRows"
+    caption="Entregas de Recursión de Fibonacci"
+    (actionClick)="onSubmissionAction($event)"
+  >
+    <ng-template genericTableCell="status" let-row>
+      <generic-badge [tone]="statusTone(row['status'])">{{ row['status'] }}</generic-badge>
+    </ng-template>
+    <ng-template genericTableRowDetail let-row>
+      <generic-data-list dense [columns]="4" [items]="detailItems(row)">
+        <ng-template genericDataValue="tests" let-item>
+          <generic-badge [tone]="row['tests'] === 12 ? 'success' : 'gold'"
+            >{{ item.value }}</generic-badge
+          >
+        </ng-template>
+        <ng-template genericDataValue="file" let-item>
+          <span class="kit-file">
+            {{ item.value }}
+            <generic-button
+              variant="quiet"
+              size="sm"
+              (click)="dataEvent.set('Descargaste fibonacci.py')"
+              >Descargar</generic-button
+            >
+          </span>
+        </ng-template>
+      </generic-data-list>
+    </ng-template>
+  </generic-table>
+  }
+  <span class="kit-label">Detalle largo: pantalla propia</span>
+  <p class="tpi-hint lead">
+    Editar un desafío completo no entra en un panel sin scroll, así que se abre en una pantalla
+    propia con "Volver". En la app es una ruta (/desafios/:id/editar), con URL y botón Atrás.
+  </p>
+  @if (challenge(); as current) {
+  <div class="kit-edit-page">
+    <generic-back-link
+      href="#data"
+      label="Volver a Desafíos"
+      (click)="$event.preventDefault(); closeChallenge()"
+    />
+    <header class="kit-edit-head">
+      <h3 id="edit-title" tabindex="-1">{{ current.name }}</h3>
+      <p class="tpi-hint">{{ current.course }} · {{ current.xp }} XP · {{ current.state }}</p>
+    </header>
+    <section class="kit-edit-section" aria-labelledby="edit-data">
+      <h4 id="edit-data" class="kit-subhead">Datos</h4>
+      <generic-input label="Título" [required]="true" [value]="current.name" />
+      <div class="kit-form-grid">
+        <generic-select label="Cohorte" [options]="courseOptions" [value]="current.course" />
+        <generic-select label="Estado" [options]="stateOptions" [value]="current.state" />
+        <generic-input label="XP" type="number" [min]="0" [step]="10" [value]="'' + current.xp" />
+        <generic-select label="Dificultad" [options]="levelOptions" value="Media" />
+        <generic-select label="Lenguaje" [options]="languageOptions" value="Python" />
+        <generic-input label="Cierra" type="datetime-local" value="2026-10-30T23:59" />
+      </div>
+    </section>
+    <section class="kit-edit-section" aria-labelledby="edit-statement">
+      <h4 id="edit-statement" class="kit-subhead">Consigna</h4>
+      <generic-textarea label="Enunciado" [rows]="8" [value]="statement" />
+      <generic-input
+        label="Archivo base"
+        value="fibonacci_base.py"
+        hint="El alumno parte de este archivo."
+      />
+    </section>
+    <section class="kit-edit-section" aria-labelledby="edit-tests">
+      <h4 id="edit-tests" class="kit-subhead">Pruebas automáticas · 12</h4>
+      <ul class="kit-test-list">
+        @for (test of tests; track test.name) {
+        <li>
+          <code>{{ test.name }}</code>
+          @if (test.hidden) {
+          <generic-badge size="sm" tone="neutral">Oculta</generic-badge>
+          }
+        </li>
+        }
+      </ul>
+    </section>
+    <div class="kit-edit-actions">
+      <generic-button variant="quiet" (click)="closeChallenge()">Cancelar</generic-button>
+      <generic-button (click)="dataEvent.set('Guardaste ' + current.name); closeChallenge()"
+        >Guardar cambios</generic-button
+      >
+    </div>
+  </div>
+  } @else {
+  <generic-table
+    [columns]="[
+      { key: 'name', header: 'Desafío', sortable: true },
+      { key: 'state', header: 'Estado' },
+      { key: 'course', header: 'Cohorte', filterable: true },
+      { key: 'xp', header: 'XP', align: 'right', sortable: true },
+      { key: 'closes', header: 'Cierra' }
+    ]"
+    [rows]="challenges"
+    [pageSize]="5"
+    rowKey="id"
+    [rowTone]="draftTone"
+    [rowToneLabels]="{ gold: 'Sin publicar' }"
+    caption="Desafíos del catálogo"
+    (rowClick)="openChallenge($event)"
+  >
+    <ng-template genericTableCell="name" let-row>
+      <button
+        type="button"
+        class="kit-row-link"
+        [attr.data-challenge]="row['id']"
+        (click)="$event.stopPropagation(); openChallenge(row)"
+      >
+        {{ row['name'] }}
+      </button>
+    </ng-template>
+    <ng-template genericTableCell="state" let-row>
+      <generic-badge [tone]="row['state'] === 'Publicado' ? 'success' : 'neutral'"
+        >{{ row['state'] }}</generic-badge
+      >
+    </ng-template>
+  </generic-table>
+  }
+  <generic-table
+    caption="Ranking del curso"
+    [columns]="[
+      { key: 'place', header: 'Puesto', align: 'right' },
+      { key: 'student', header: 'Estudiante' },
+      { key: 'xp', header: 'XP', align: 'right' }
+    ]"
+    [rows]="rankingRows()"
+    [searchable]="false"
+    [pageSize]="rankingPageSize"
+    [total]="rankingTotal"
+    [(page)]="rankingPage"
+    [rowTone]="rankingTone"
+    [separatorRow]="rankingSeparator"
+    [rowToneLabels]="{ success: 'Asciende', danger: 'En riesgo' }"
+  >
+    <ng-template genericTableSeparator let-row>{{ row['student'] }}</ng-template>
+  </generic-table>
+  <generic-table
+    caption="Ranking con orden en el servidor"
+    [columns]="[
+      { key: 'student', header: 'Estudiante', sortable: true },
+      { key: 'xp', header: 'XP', align: 'right', sortable: true }
+    ]"
+    [rows]="serverSortedRows()"
+    [searchable]="false"
+    manualSort
+    [(sortKey)]="serverSortKey"
+    [(sortDir)]="serverSortDir"
+  />
+  <div class="grid-3">
+    <generic-chart
+      type="bar"
+      caption="Entregas por semana"
+      [data]="[{ label: 'Lun', value: 12 }, { label: 'Mar', value: 8 }, { label: 'Mié', value: 15 }, { label: 'Jue', value: 6 }, { label: 'Vie', value: 10 }]"
+    />
+    <generic-chart
+      type="line"
+      caption="XP acumulada"
+      [data]="[{ label: 'S1', value: 120 }, { label: 'S2', value: 260 }, { label: 'S3', value: 310 }, { label: 'S4', value: 480 }, { label: 'S5', value: 520 }, { label: 'S6', value: 690 }]"
+    />
+    <generic-chart
+      type="donut"
+      caption="Estado de los desafíos"
+      [data]="[{ label: 'Publicados', value: 14, color: 'var(--accent-success-fill)' }, { label: 'Borradores', value: 4, color: 'var(--border-highlight)' }, { label: 'Vencidos', value: 3, color: 'var(--accent-danger-fill)' }]"
+    />
+    <generic-chart
+      type="donut"
+      caption="Distribución CSAT"
+      [data]="[{ label: '1 estrella', value: 4 }, { label: '2 estrellas', value: 6 }, { label: '3 estrellas', value: 18 }, { label: '4 estrellas', value: 41 }, { label: '5 estrellas', value: 79 }]"
+    />
+  </div>
+  <div class="grid-2">
+    <generic-chart
+      type="bar"
+      caption="Costo por día (60 días, con formato y eje de valores)"
+      [data]="costByDay"
+      [valueFormat]="formatUsd"
+      [valueAxis]="true"
+    />
+    <generic-chart
+      type="bar"
+      caption="Costo por semana (etiquetas inclinadas)"
+      [data]="costByWeek"
+      [valueFormat]="formatUsd"
+      labelMode="rotate"
+    />
+  </div>
+  <div>
+    <h4 class="kit-subhead">Barras en px (barWidth)</h4>
+    <generic-chart
+      type="bar"
+      caption="Actividad por semana: barras de 44 px, alto real en px, última semana más clara"
+      [data]="activityByWeek"
+      [barWidth]="44"
+      [height]="220"
+      [max]="500"
+      [valueAxis]="true"
+      [showValues]="['S5', 'S9']"
+    />
+  </div>
+  <div class="row">
+    <generic-star-rating [(value)]="rating" label="Calificación del curso" />
+    <generic-star-rating [value]="4" [readonly]="true" size="sm" label="Calificación promedio" />
+    <generic-countdown-timer
+      [durationSeconds]="75"
+      (expired)="dataEvent.set('Se acabó el tiempo')"
+    />
+  </div>
+  <div class="row">
+    <generic-cell-name name="Ana Torres" sub="usuario128@example.com" />
+  </div>
+  <span class="kit-label">Filtrar un listado</span>
+  <div class="row">
+    <generic-filter
+      #rosterFilter
+      label="Filtros"
+      [showLabel]="true"
+      [groups]="rosterGroups"
+      [items]="rosterPeople"
+      [(value)]="rosterFilters"
+    />
+  </div>
+  <span class="kit-label"
+    >Filtrar un listado, variante botón con el panel estilado (panelClass)</span
+  >
+  <div class="row">
+    <generic-filter
+      label="Filtros"
+      variant="button"
+      panelClass="demo-filter-panel"
+      [groups]="rosterGroups"
+      [items]="rosterPeople"
+      [(value)]="rosterFilters"
+    />
+  </div>
+  <ul>
+    @for (person of rosterFilter.filtered(); track person.id) {
+    <li>{{ person.name }} — {{ person.course }} — {{ person.status }}</li>
+    } @empty {
+    <li>Nadie coincide con esos filtros.</li>
+    }
+  </ul>
+</section>

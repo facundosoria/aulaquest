@@ -1,0 +1,52 @@
+<generic-modal [(open)]="open" size="md" [ariaLabel]="ariaLabel()" [closeLabel]="closeLabel()">
+  <div class="palette">
+    <input
+      class="search tpi-control"
+      type="text"
+      role="combobox"
+      autofocus
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-expanded="true"
+      [attr.aria-controls]="listId"
+      [attr.aria-activedescendant]="activeId()"
+      [attr.aria-label]="ariaLabel()"
+      [placeholder]="placeholder()"
+      [value]="query()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    />
+    <div class="results" [id]="listId" role="listbox" [attr.aria-label]="ariaLabel()">
+      @for (group of groups(); track group.key) {
+      <div class="group" role="group" [attr.aria-labelledby]="group.label ? group.labelId : null">
+        @if (group.label) {
+        <div class="group-label" [id]="group.labelId" role="presentation">{{ group.label }}</div>
+        } @for (option of group.options; track option.command.id) {
+        <div
+          class="option"
+          role="option"
+          [id]="option.id"
+          [class.is-active]="option.index === activeIndex()"
+          [attr.aria-selected]="option.index === activeIndex()"
+          [attr.aria-disabled]="option.command.disabled ? 'true' : null"
+          (mousemove)="onHover(option)"
+          (click)="run(option.command)"
+        >
+          <span class="option-text">
+            <span class="option-label">{{ option.command.label }}</span>
+            @if (option.command.description) {
+            <span class="option-desc">{{ option.command.description }}</span>
+            }
+          </span>
+          @if (option.command.shortcut) {
+          <kbd class="option-shortcut">{{ option.command.shortcut }}</kbd>
+          }
+        </div>
+        }
+      </div>
+      } @empty {
+      <div class="empty">{{ emptyLabel() }}</div>
+      }
+    </div>
+  </div>
+</generic-modal>

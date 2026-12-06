@@ -1,0 +1,41 @@
+@if (open()) {
+<div class="overlay" role="presentation" popover="manual">
+  <div class="backdrop" (click)="onBackdrop()" aria-hidden="true"></div>
+  <div
+    class="panel tpi-studs size-{{ size() }}"
+    [class.toned]="toneStyles() !== null"
+    #panel
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title() || ariaLabel() || null"
+    [attr.aria-describedby]="describedByBody() ? bodyId : null"
+    [style]="toneStyles()"
+    tabindex="-1"
+  >
+    @if (title() || dismissable()) {
+    <header class="tpi-modal-head">
+      <div>
+        @if (title()) {
+        <h2>{{ title() }}</h2>
+        } @if (subtitle()) {
+        <p>{{ subtitle() }}</p>
+        }
+      </div>
+      @if (dismissable()) {
+      <button
+        type="button"
+        class="tpi-icon-btn tpi-sm"
+        [attr.aria-label]="closeLabel()"
+        (click)="close()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+      }
+    </header>
+    }
+    <div class="tpi-modal-hero"><ng-content select="[hero]" /></div>
+    <div class="tpi-modal-body" [id]="bodyId"><ng-content /></div>
+    <footer class="tpi-modal-foot"><ng-content select="[footer]" /></footer>
+  </div>
+</div>
+}

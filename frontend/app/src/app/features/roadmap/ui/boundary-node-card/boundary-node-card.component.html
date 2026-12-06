@@ -1,0 +1,115 @@
+<article
+  class="boundary-card"
+  [class.boundary-card-end]="boundary() === 'end'"
+  [attr.aria-label]="
+    (boundary() === 'start' ? 'roadmapNodes.boundary.startAria' : 'roadmapNodes.boundary.endAria')
+      | t: { name: node().name }
+  "
+>
+  <span class="boundary-icon" aria-hidden="true">
+    <generic-icon [name]="boundary() === 'start' ? 'map' : 'check'" [size]="20" />
+  </span>
+
+  @if (!editing()) {
+    <div class="boundary-copy">
+      <p class="boundary-kind">
+        {{
+          (boundary() === 'start'
+            ? 'roadmapNodes.boundary.startKind'
+            : 'roadmapNodes.boundary.endKind'
+          ) | t
+        }}
+      </p>
+      <p class="boundary-name">{{ node().name }}</p>
+      @if (ownText()) {
+        <p class="boundary-text">{{ ownText() }}</p>
+      } @else {
+        <p class="boundary-text boundary-guide">
+          {{
+            (boundary() === 'start'
+              ? 'roadmapNodes.boundary.startGuide'
+              : 'roadmapNodes.boundary.endGuide'
+            ) | t
+          }}
+        </p>
+      }
+    </div>
+    @if (canWrite()) {
+      <!-- The same «Editar» and ✕ as every node row; no order arrows: a start or end stays put. -->
+      <span class="boundary-actions-row">
+        <generic-button
+          #editButton
+          variant="secondary"
+          size="sm"
+          class="boundary-edit"
+          [disabled]="removing()"
+          [ariaLabel]="'roadmapNodes.boundary.editAria' | t: { name: node().name }"
+          (click)="startEditing()"
+        >
+          {{ 'roadmapNodes.boundary.edit' | t }}
+        </generic-button>
+        <generic-button
+          class="boundary-remove"
+          variant="ghost"
+          size="sm"
+          [iconOnly]="true"
+          [destructive]="true"
+          [disabled]="removing()"
+          [attr.title]="'roadmapNodes.boundary.remove' | t"
+          [ariaLabel]="'roadmapNodes.boundary.removeAria' | t: { name: node().name }"
+          (click)="confirmingRemoval.set(true)"
+        >
+          <generic-icon name="close" [size]="14" />
+        </generic-button>
+      </span>
+    }
+  } @else {
+    <form class="boundary-form" (submit)="$event.preventDefault(); submit()">
+      <generic-input
+        #nameField
+        [label]="'roadmapNodes.boundary.nameLabel' | t"
+        [required]="true"
+        [touched]="touched()"
+        [invalid]="nameError()"
+        [error]="
+          nameError() ? ('roadmapNodes.boundary.nameRange' | t: { min: 2, max: nameMax }) : ''
+        "
+        [disabled]="saving()"
+        [(value)]="name"
+      />
+      <generic-textarea
+        [label]="'roadmapNodes.boundary.textLabel' | t"
+        [hint]="'roadmapNodes.boundary.textHint' | t"
+        [rows]="4"
+        [maxLength]="textMax"
+        [showCount]="true"
+        [disabled]="saving()"
+        [(value)]="text"
+      />
+      @if (error()) {
+        <p class="boundary-error" role="alert">{{ error() }}</p>
+      }
+      <div class="boundary-actions">
+        <generic-button variant="secondary" size="sm" [disabled]="saving()" (click)="cancel()">
+          {{ 'roadmapNodes.boundary.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" size="sm" type="submit" [disabled]="saving()">
+          {{ (saving() ? 'roadmapNodes.boundary.saving' : 'roadmapNodes.boundary.save') | t }}
+        </generic-button>
+      </div>
+    </form>
+  }
+</article>
+
+@if (confirmingRemoval()) {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'roadmapNodes.boundary.removeTitle' | t: { name: node().name }"
+    [message]="'roadmapNodes.boundary.removeLead' | t"
+    [confirmLabel]="'roadmapNodes.boundary.removeConfirm' | t"
+    [cancelLabel]="'roadmapNodes.boundary.cancel' | t"
+    [destructive]="true"
+    (confirmed)="confirmRemoval()"
+    (cancelled)="confirmingRemoval.set(false)"
+  />
+}

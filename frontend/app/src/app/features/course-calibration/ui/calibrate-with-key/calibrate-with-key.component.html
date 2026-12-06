@@ -1,0 +1,65 @@
+@if (options().length > 0) {
+  <section class="with-key" [attr.aria-label]="'courses.aiSettings.personal.calibrate.action' | t">
+    <h3 class="title">{{ 'courses.aiSettings.personal.calibrate.action' | t }}</h3>
+    <p class="hint">{{ 'courses.aiSettings.personal.calibrate.help' | t }}</p>
+    <p class="hint">{{ 'courses.aiSettings.personal.calibrate.needsRecalibration' | t }}</p>
+
+    <generic-select
+      variant="listbox"
+      [label]="'courses.aiSettings.personal.calibrate.pickKey' | t"
+      [options]="selectOptions()"
+      [disabled]="launching()"
+      [value]="picked()"
+      (valueChange)="$event && picked.set($event)"
+    />
+
+    @if (termsFailed()) {
+      <generic-callout
+        tone="warning"
+        density="compact"
+        [title]="'courses.aiSettings.personal.terms.title' | t"
+      >
+        <p>{{ 'courses.aiSettings.personal.terms.loadError' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="retryTerms.emit()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (terms(); as current) {
+      <p class="hint">{{ 'courses.aiSettings.personal.terms.intro' | t }}</p>
+      <generic-disclosure
+        flush
+        density="compact"
+        [title]="'courses.aiSettings.personal.terms.read' | t"
+      >
+        <p class="hint">
+          {{ 'courses.aiSettings.personal.terms.version' | t: { version: current.version } }}
+        </p>
+        <div
+          class="terms-text"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="'courses.aiSettings.personal.terms.title' | t"
+        >
+          {{ current.text }}
+        </div>
+      </generic-disclosure>
+      <generic-checkbox [label]="acceptLabel()" [disabled]="launching()" [(checked)]="accepted" />
+    }
+    @if (termsRefused()) {
+      <generic-callout tone="danger" density="compact" role="alert">
+        {{ 'courses.aiSettings.personal.terms.required' | t }}
+      </generic-callout>
+    }
+
+    <div class="actions">
+      <generic-button variant="primary" [disabled]="!canLaunch()" (click)="start()">
+        {{
+          (running()
+            ? 'courses.aiSettings.personal.calibrate.running'
+            : 'courses.aiSettings.personal.calibrate.action'
+          ) | t
+        }}
+      </generic-button>
+    </div>
+  </section>
+}

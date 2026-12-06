@@ -1,0 +1,48 @@
+@let lives = view();
+<span class="lives" [class.size-md]="size() === 'md'">
+  <!-- The icons and the short numbers are hidden from assistive technology: the sentence below
+       says the same thing at once, instead of one "image" per heart. -->
+  <span class="hearts" aria-hidden="true">
+    @if (lives.compact) {
+      <generic-icon
+        class="heart"
+        [class.empty]="lives.current === 0"
+        [name]="lives.current > 0 ? 'heart' : 'heart-empty'"
+        [size]="heartPx()"
+      />
+    } @else {
+      @for (heart of lives.hearts; track $index) {
+        <generic-icon
+          class="heart"
+          [class.empty]="!heart.filled"
+          [name]="heart.filled ? 'heart' : 'heart-empty'"
+          [size]="heartPx()"
+        />
+      }
+      @if (lives.extra > 0) {
+        <span class="extra">
+          {{ 'admin.teacherPanel.lives.extra' | t: { count: lives.extra } }}
+        </span>
+      }
+    }
+    @if (showValue() || lives.compact) {
+      <span class="value">
+        @if (lives.extra > 0) {
+          {{ 'admin.teacherPanel.lives.valueOver' | t: { current: lives.current, max: lives.max } }}
+        } @else {
+          {{ 'admin.teacherPanel.lives.value' | t: { current: lives.current, max: lives.max } }}
+        }
+      </span>
+    }
+  </span>
+  <span class="tpi-sr-only">
+    @if (lives.extra > 0) {
+      {{
+        'admin.teacherPanel.lives.ratioOver'
+          | t: { current: lives.current, max: lives.max, extra: lives.extra }
+      }}
+    } @else {
+      {{ 'admin.teacherPanel.lives.ratio' | t: { current: lives.current, max: lives.max } }}
+    }
+  </span>
+</span>

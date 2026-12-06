@@ -1,0 +1,33 @@
+<nav
+  class="tpi-tabs"
+  [class.tpi-tabs-center]="align() === 'center'"
+  [class.tpi-tabs-sub]="level() === 'secondary'"
+  [attr.aria-label]="navLabel()"
+>
+  @for (item of items(); track item.id) { @if (item.disabled) {
+  <span class="tpi-tab" aria-disabled="true">
+    @if (item.icon) { <generic-icon [name]="item.icon" [size]="16" /> } {{ item.label }} @if
+    (item.count !== undefined) { <span class="tpi-count">{{ item.count }}</span> }
+  </span>
+  } @else if (link(); as custom) {
+  <ng-container
+    [ngTemplateOutlet]="custom.template"
+    [ngTemplateOutletContext]="{ $implicit: item, active: isActive(item) }"
+  />
+  } @else if (item.link !== undefined) {
+  <a
+    class="tpi-tab"
+    [routerLink]="target(item)"
+    [queryParams]="queryOf(item)"
+    [attr.aria-current]="isActive(item) ? 'page' : null"
+  >
+    @if (item.icon) { <generic-icon [name]="item.icon" [size]="16" /> } {{ item.label }} @if
+    (item.count !== undefined) { <span class="tpi-count">{{ item.count }}</span> }
+  </a>
+  } @else {
+  <a class="tpi-tab" [href]="item.href" [attr.aria-current]="isActive(item) ? 'page' : null">
+    @if (item.icon) { <generic-icon [name]="item.icon" [size]="16" /> } {{ item.label }} @if
+    (item.count !== undefined) { <span class="tpi-count">{{ item.count }}</span> }
+  </a>
+  } }
+</nav>

@@ -1,0 +1,197 @@
+/* The editor takes the whole height of its column, so the grading rules can sit at its foot. */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+/* The heading and the way of grading on one row; the control wraps under the heading when narrow. */
+.answers-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.answers-head .section-legend {
+  margin: 0;
+}
+
+/* The three ways of grading, on the right, each with its own color. */
+.scoring-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* The rule of the chosen mode, always visible, with the checks that tune it beside it. */
+.rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.rule-text {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+/* The chosen way takes its color: blue for one, purple for several, gold for weights. */
+.mode-group ::ng-deep .tpi-seg button:nth-child(2)[aria-pressed='true'] {
+  background: var(--accent-secondary-fill);
+  color: var(--on-accent-secondary);
+}
+
+.mode-group ::ng-deep .tpi-seg button:nth-child(3)[aria-pressed='true'] {
+  background: var(--accent-gold-fill);
+  color: var(--on-accent-gold);
+}
+
+.partial-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.options-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  transition:
+    border-color var(--duration-fast),
+    background var(--duration-fast);
+}
+
+.option-row.is-correct {
+  border-color: var(--accent-success);
+  background: var(--badge-success-bg);
+}
+
+.option-row.is-penalty {
+  border-color: var(--accent-danger);
+}
+
+.option-input-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The weight of an option: a select whose options carry their unit. */
+.weight-input-wrapper {
+  flex: 0 0 6.5rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+}
+
+.weight-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* With weights the foot reads: spread, and the bar. */
+.weights-bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.grading-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  color: var(--text-primary);
+}
+
+/* A compact quiet button under the list, on the left, not a block as wide as the rows. */
+.add-row {
+  align-self: flex-start;
+}
+
+/*
+ * «Agregar preguntas» panel (Figma 2.11a): the way of grading takes its own line across the panel,
+ * the rule is plain text, the options sit without a box, «Agregar opción» goes to the right and the
+ * partial-scoring check closes the section. Only the order and the look change.
+ */
+
+:host-context(.add-write) .answers-head {
+  flex-direction: column;
+  align-items: stretch;
+  order: -3;
+  gap: var(--space-2);
+}
+
+:host-context(.add-write) .scoring-row {
+  margin-left: 0;
+}
+
+:host-context(.add-write) .scoring-row app-help-hint,
+:host-context(.add-write) .partial-toggle app-help-hint {
+  display: none;
+}
+
+:host-context(.add-write) .mode-group {
+  display: block;
+  width: 100%;
+}
+
+/* ui-review: UI-004; the options share the width and the chosen one is primary, pending ui-kit#571. */
+:host-context(.add-write) .mode-group ::ng-deep .tpi-seg {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  width: 100%;
+}
+
+/* Whichever way of grading is chosen, it takes the primary color (not one each). */
+:host-context(.add-write) .mode-group ::ng-deep .tpi-seg button[aria-pressed='true'] {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+:host-context(.add-write) .rule-row,
+:host-context(.add-write) .grading-checks {
+  display: contents;
+}
+
+:host-context(.add-write) .rule-text {
+  flex: none;
+  order: -2;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+:host-context(.add-write) .partial-toggle {
+  order: 1;
+}
+
+:host-context(.add-write) .option-row.is-correct {
+  border-color: transparent;
+  background: transparent;
+}
+
+:host-context(.add-write) .add-row {
+  align-self: flex-end;
+  border: var(--border-width, 1px) solid var(--tpi-border);
+}

@@ -1,0 +1,105 @@
+<generic-popover
+  placement="bottom"
+  alignment="end"
+  [width]="540"
+  [triggerLabel]="'graphEditor.unlock.pickerTitle' | t"
+  [open]="open()"
+  (openChange)="openChange.emit($event)"
+>
+  <span popoverTrigger class="add-trigger">
+    {{ 'graphEditor.unlock.add' | t }}
+  </span>
+  <!-- Head, search and filter stay; only the results scroll; the footer stays. -->
+  <div class="picker">
+    <div class="picker-head">
+      <p class="picker-title">
+        {{ 'graphEditor.unlock.pickerTitle' | t }}
+      </p>
+      <p class="picker-subtitle">
+        {{ 'graphEditor.unlock.pickerSubtitle' | t }}
+      </p>
+      <generic-search-field
+        class="picker-search"
+        [label]="'graphEditor.unlock.searchLabel' | t"
+        [placeholder]="'graphEditor.unlock.searchPlaceholder' | t"
+        [value]="query()"
+        (valueChange)="queryChange.emit($event)"
+      />
+      <div class="picker-filter">
+        <span class="picker-filter-label" aria-hidden="true">
+          {{ 'graphEditor.unlock.unit' | t }}
+        </span>
+        <generic-select
+          variant="native"
+          [labelHidden]="true"
+          [label]="'graphEditor.unlock.unit' | t"
+          [options]="unitOptions()"
+          [value]="unitFilter()"
+          (valueChange)="unitFilterChange.emit($event)"
+        />
+      </div>
+    </div>
+
+    <section class="picker-list" aria-labelledby="graph-picker-results">
+      <h4 id="graph-picker-results" class="section-label">
+        {{ 'graphEditor.unlock.results' | t }}
+        <span class="requirements-count">{{ total() }}</span>
+      </h4>
+      @if (results().length === 0) {
+        <p class="picker-empty">
+          {{ 'graphEditor.unlock.noResults' | t }}
+        </p>
+      } @else {
+        <ul class="picker-results">
+          @for (row of results(); track row.id) {
+            <li>
+              <button
+                type="button"
+                genericButton
+                variant="quiet"
+                size="sm"
+                class="picker-row"
+                [class.is-added]="row.added"
+                [attr.aria-pressed]="row.added"
+                [disabled]="!row.allowed"
+                (click)="add.emit(row.id)"
+              >
+                <span class="picker-name">{{ row.name }}</span>
+                <span class="picker-meta">
+                  @if (row.added) {
+                    {{ 'graphEditor.unlock.added' | t }}
+                  } @else if (row.reason) {
+                    {{ row.reason }}
+                  } @else {
+                    {{ row.meta }}
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (total() > results().length) {
+          <p class="hint">
+            {{
+              'graphEditor.unlock.tooMany'
+                | t
+                  : {
+                      shown: results().length,
+                      total: total(),
+                    }
+            }}
+          </p>
+        }
+      }
+    </section>
+
+    <div class="picker-foot">
+      <generic-button variant="ghost" size="sm" (click)="createGroup.emit()">
+        {{ 'graphEditor.unlock.createGroup' | t }}
+      </generic-button>
+      <generic-button variant="primary" size="sm" (click)="done.emit()">
+        {{ 'graphEditor.unlock.done' | t }}
+      </generic-button>
+    </div>
+  </div>
+</generic-popover>

@@ -1,0 +1,52 @@
+@if (prerequisites().length) {
+  <span class="dependency-list">
+    <span class="dependency-label">{{ label() }}</span>
+    @for (chip of visible(); track chip.id) {
+      <button
+        genericButton
+        type="button"
+        size="sm"
+        class="dependency-chip"
+        [variant]="variantOf(chip)"
+        [attr.title]="chip.name"
+        [attr.aria-label]="ariaLabel(chip)"
+        (click)="chosen.emit(chip.id)"
+      >
+        <generic-icon
+          class="dependency-type-icon"
+          [name]="iconOf(chip)"
+          [size]="14"
+          aria-hidden="true"
+        />
+        <span class="dependency-name">{{ chip.name }}</span>
+        @if (chip.unit) {
+          <span class="dependency-unit">· {{ chip.unit }}</span>
+        }
+        @if (chip.completed) {
+          <generic-icon
+            class="dependency-status-icon"
+            name="check"
+            [size]="14"
+            aria-hidden="true"
+          />
+        }
+      </button>
+    }
+    @if (foldable()) {
+      <button
+        genericButton
+        type="button"
+        variant="quiet"
+        size="sm"
+        class="dependency-more"
+        [attr.aria-expanded]="expanded()"
+        (click)="toggle()"
+      >
+        {{
+          (expanded() ? 'roadmapNodes.dependency.showLess' : 'roadmapNodes.dependency.showMore')
+            | t: { count: hiddenCount() }
+        }}
+      </button>
+    }
+  </span>
+}

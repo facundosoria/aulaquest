@@ -1,0 +1,151 @@
+<section class="page" aria-labelledby="academic-summary-title">
+  <header class="page-head">
+    <div class="head-titles">
+      <div class="title-row">
+        <generic-title [level]="1" id="academic-summary-title">
+          {{ 'admin.academicSummary.title' | t }}
+        </generic-title>
+        <app-help-hint [topic]="help.academicSummary" />
+      </div>
+      <generic-subtitle>{{ 'admin.academicSummary.subtitle' | t }}</generic-subtitle>
+    </div>
+  </header>
+
+  <app-academic-kpi-summary
+    [approvalRate]="approvalRate()"
+    [riskDistribution]="riskDistribution()"
+  />
+
+  <section
+    class="content-section"
+    [attr.aria-label]="'admin.academicSummary.filters.sectionAria' | t"
+  >
+    <div class="toolbar">
+      <div class="course-picker-group">
+        <app-course-picker
+          [label]="'admin.academicSummary.filters.course' | t"
+          [value]="selectedCourseId()"
+          [allowAll]="true"
+          (valueChange)="onCourseFilterChange($event)"
+        />
+      </div>
+
+      <div class="dates-group">
+        <generic-input
+          type="date"
+          [label]="'admin.academicSummary.filters.from' | t"
+          [value]="fromDate()"
+          (valueChange)="fromDate.set($event); onDateChange()"
+        />
+        <generic-input
+          type="date"
+          [label]="'admin.academicSummary.filters.to' | t"
+          [value]="toDate()"
+          (valueChange)="toDate.set($event); onDateChange()"
+        />
+      </div>
+
+      <div class="search-group">
+        <generic-search-field
+          [value]="searchQuery()"
+          (valueChange)="searchQuery.set($event); page.set(0)"
+          [placeholder]="'admin.academicSummary.filters.searchPlaceholder' | t"
+          [label]="'admin.academicSummary.filters.searchLabel' | t"
+          [clearLabel]="'admin.academicSummary.filters.clearSearch' | t"
+        />
+      </div>
+
+      <div class="toggle-group">
+        <generic-view-toggle
+          size="control"
+          [mode]="viewMode()"
+          (modeChange)="setViewMode($event)"
+          [groupLabel]="'admin.academicSummary.filters.viewMode' | t"
+          [cardsLabel]="'admin.academicSummary.filters.viewCards' | t"
+          [cardsTitle]="'admin.academicSummary.filters.viewCards' | t"
+          [listLabel]="'admin.academicSummary.filters.viewList' | t"
+          [listTitle]="'admin.academicSummary.filters.viewList' | t"
+        />
+      </div>
+    </div>
+
+    @if (searchUnavailable()) {
+      <generic-callout tone="warning" [live]="false">
+        <p>{{ 'admin.academicSummary.filters.searchUnavailable' | t }}</p>
+      </generic-callout>
+    }
+
+    @if (periodError(); as pErr) {
+      <div class="period-error">
+        <generic-callout tone="warning">
+          <p>{{ pErr }}</p>
+        </generic-callout>
+      </div>
+    }
+
+    @if ((service.isLoading() || waitingForCatalog()) && service.courses().length === 0) {
+      <div class="loading-state" aria-busy="true">
+        <generic-skeleton variant="card" />
+        <generic-skeleton variant="card" />
+        <generic-skeleton variant="card" />
+      </div>
+    } @else if (service.error() && service.courses().length === 0) {
+      <generic-callout tone="danger" [title]="'admin.academicSummary.loadError.title' | t">
+        <p>{{ 'admin.academicSummary.loadError.body' | t }}</p>
+        <generic-button variant="ghost" size="sm" (click)="refresh()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (paginatedCourses().length === 0) {
+      <generic-empty-state
+        [title]="'admin.academicSummary.table.empty' | t"
+        [description]="'admin.academicSummary.table.noMatch' | t"
+      />
+    } @else {
+      @if (viewMode() === 'cards') {
+        <ul class="cards-grid" role="list">
+          @for (course of paginatedCourses(); track course.courseId) {
+            <li class="card-cell">
+              <app-academic-course-card [course]="course" (viewDetail)="openDetail($event)" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="table-container">
+          <app-academic-courses-table
+            [courses]="paginatedCourses()"
+            [sortKey]="sortKey()"
+            [sortDirection]="sortDirection()"
+            (sortChange)="onSortChange($event)"
+            (viewDetail)="openDetail($event)"
+          />
+        </div>
+      }
+
+      <div class="pager-row">
+        <generic-pagination
+          [page]="page()"
+          (pageChange)="page.set($event)"
+          [pageSize]="pageSize()"
+          (pageSizeChange)="pageSize.set($event); page.set(0)"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+          [total]="totalCourses()"
+          [noun]="'admin.academicSummary.pagination.noun' | t"
+          [showingLabel]="'admin.academicSummary.pagination.showing' | t"
+        />
+      </div>
+    }
+
+    @if (generatedAt(); as genDate) {
+      <div class="freshness-footer">
+        <span class="freshness-text">
+          {{ 'admin.academicSummary.freshness.asOf' | t: { date: genDate } }}
+        </span>
+      </div>
+    }
+  </section>
+
+  <app-academic-course-detail-drawer [course]="selectedCourse()" [(open)]="drawerOpen" />
+</section>

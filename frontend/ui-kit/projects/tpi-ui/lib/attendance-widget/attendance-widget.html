@@ -1,0 +1,96 @@
+<generic-widget-card
+  [title]="title()"
+  [count]="minLabel()"
+  [size]="size()"
+  [showMenu]="showMenu()"
+  [loading]="loading()"
+  loadingLabel="Cargando asistencia"
+  [empty]="isEmpty()"
+  (menuClicked)="menu.emit()"
+>
+  <div class="at-layout">
+    @if (isSingleWide() && visibleCourses()[0]; as single) {
+    <button
+      type="button"
+      class="at-single"
+      [attr.aria-label]="single.name + ': ' + single.percent + '%, ' + single.statusText"
+      (click)="openCourse.emit(single.id)"
+    >
+      <span class="at-pct at-pct--xl" [attr.data-status]="single.status">
+        {{ single.percent }}<span class="at-pct-sign">%</span>
+      </span>
+      <span class="at-single-info">
+        <span class="at-status-text t-label" [attr.data-status]="single.status">
+          {{ single.statusText }}
+        </span>
+        <span class="at-name at-name--lg" [attr.title]="single.name">{{ single.name }}</span>
+        <span class="at-detail t-meta">{{ single.detailText }}</span>
+      </span>
+    </button>
+    } @else if (size() === '1x1' && visibleCourses()[0]; as one) {
+    <button
+      type="button"
+      class="at-1x1"
+      [attr.aria-label]="one.name + ': ' + one.percent + '%, ' + one.statusText"
+      (click)="openCourse.emit(one.id)"
+    >
+      <span class="at-pct at-pct--lg" [attr.data-status]="one.status">
+        {{ one.percent }}<span class="at-pct-sign">%</span>
+      </span>
+      <span class="at-1x1-info">
+        <span class="at-name" [attr.title]="one.name">{{ one.name }}</span>
+        <span class="at-detail t-meta">{{ one.detailText }}</span>
+        @if (one.status !== 'ok') {
+        <span class="at-status-text t-label" [attr.data-status]="one.status">
+          {{ one.statusText }}
+        </span>
+        }
+      </span>
+    </button>
+    } @else {
+    <div
+      class="at-cols"
+      [style.--at-cols]="visibleCourses().length"
+      role="list"
+      aria-label="Asistencia por materia"
+    >
+      @for (course of visibleCourses(); track course.id) {
+      <button
+        type="button"
+        class="at-col"
+        role="listitem"
+        [attr.aria-label]="course.name + ': ' + course.percent + '%, ' + course.statusText"
+        (click)="openCourse.emit(course.id)"
+      >
+        <span class="at-pct" [attr.data-status]="course.status">
+          {{ course.percent }}<span class="at-pct-sign">%</span>
+        </span>
+        <span class="at-name" [attr.title]="course.name">{{ course.name }}</span>
+        @if (showDetailLine()) {
+        <span class="at-detail t-label">{{ course.detailText }}</span>
+        } @if (course.status !== 'ok') {
+        <span class="at-status-text t-label" [attr.data-status]="course.status">
+          {{ course.statusText }}
+        </span>
+        }
+      </button>
+      }
+    </div>
+    } @if (pageCount() > 1) {
+    <generic-story-bars
+      [count]="pageCount()"
+      [(activeIndex)]="pageIndex"
+      mode="manual"
+      groupLabel="Páginas de asistencia"
+      [itemLabels]="pageLabels()"
+    />
+    }
+  </div>
+
+  <div widgetEmpty class="at-empty">
+    <p class="at-empty-title t-item-title">Sin clases registradas</p>
+    <p class="at-empty-sub t-meta">
+      Cuando tu profe tome asistencia, vas a ver tus porcentajes acá.
+    </p>
+  </div>
+</generic-widget-card>

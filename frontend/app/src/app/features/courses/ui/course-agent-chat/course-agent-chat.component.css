@@ -1,0 +1,412 @@
+/*
+ * Registered as a length so the browser resolves its calc() (nav height, safe area) and the
+ * component can read it. .agent-chat always sets it, so the initial value is never used.
+ */
+@property --agent-chat-floor {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Floating, non-modal: the student keeps reading the material next to it. */
+.agent-chat {
+  /* The lowest the bubble goes; narrow screens raise it above the bottom navigation. */
+  --agent-chat-floor: var(--space-2);
+
+  /* Distance from the side edge of the screen the bubble sits on. */
+  --agent-chat-gutter: var(--space-2);
+
+  /* Height of the input and the send button next to it. */
+  --agent-chat-control-size: 2.75rem;
+
+  /* Where the student left the bubble (--agent-chat-bottom), kept on screen at any viewport. */
+  --agent-chat-end: min(
+    max(var(--agent-chat-bottom, 0px), var(--agent-chat-floor)),
+    calc(100dvh - var(--agent-chat-bubble-size) - var(--space-2))
+  );
+
+  position: fixed;
+  inset-block-end: var(--agent-chat-end);
+  inset-inline-end: var(--agent-chat-gutter);
+  z-index: var(--z-popup);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+}
+
+/* Dropped on the left edge: everything mirrors. */
+.agent-chat.is-left-edge {
+  inset-inline: var(--agent-chat-gutter) auto;
+  align-items: flex-start;
+}
+
+/* Right edge, next to the global chat side panel: never under it. */
+@media (width > 68rem) {
+  :host-context(.shell:has([data-shell-panel='right'])) .agent-chat:not(.is-left-edge) {
+    --agent-chat-gutter: calc(var(--shell-side-panel-width) + var(--space-2));
+  }
+}
+
+/* Above the bottom navigation of narrow screens. */
+@media (width <= 820px) {
+  .agent-chat {
+    --agent-chat-floor: calc(
+      var(--shell-bottom-nav-height) + var(--space-2) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+.agent-chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: min(26rem, calc(100vw - 2 * var(--space-4)));
+
+  /* Opens above the bubble: never taller than the room there, wherever the bubble is. */
+  max-block-size: min(
+    36rem,
+    calc(100dvh - var(--agent-chat-end) - var(--agent-chat-bubble-size) - 2 * var(--space-2))
+  );
+  padding: var(--space-3);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* The bubble is being dragged: the open panel waits out of sight and comes back on the drop. */
+.agent-chat.is-moving .agent-chat-panel {
+  display: none;
+}
+
+/* Bubble too high for the panel above it: the panel opens under the bubble. */
+.agent-chat.is-below {
+  inset-block: calc(100dvh - var(--agent-chat-end) - var(--agent-chat-bubble-size)) auto;
+  flex-direction: column-reverse;
+}
+
+.agent-chat.is-below .agent-chat-panel {
+  max-block-size: min(
+    36rem,
+    calc(var(--agent-chat-end) - var(--agent-chat-floor) - var(--space-2))
+  );
+}
+
+/*
+ * No room above nor below: the panel opens beside the bubble, toward the middle of the screen
+ * (mirrored on each edge), using the whole height. It never overlaps the bubble.
+ */
+.agent-chat.is-beside .agent-chat-panel {
+  position: fixed;
+  inset-block-end: var(--agent-chat-floor);
+  inset-inline: auto calc(var(--agent-chat-gutter) + var(--agent-chat-bubble-size) + var(--space-2));
+  inline-size: min(
+    26rem,
+    calc(100vw - var(--agent-chat-gutter) - var(--agent-chat-bubble-size) - 2 * var(--space-2))
+  );
+  max-block-size: calc(100dvh - var(--agent-chat-floor) - var(--space-2));
+}
+
+.agent-chat.is-beside.is-left-edge .agent-chat-panel {
+  inset-inline: calc(var(--agent-chat-gutter) + var(--agent-chat-bubble-size) + var(--space-2)) auto;
+}
+
+.agent-chat-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.agent-chat-heading {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.agent-chat-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+/* Under the title, like the status line of a messaging app. */
+.agent-chat-legend {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* The sources the agent answers from, folded under one button so the history keeps the room. */
+.agent-chat-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.agent-chat-sources-toggle {
+  align-self: flex-start;
+}
+
+.agent-chat-sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  /* Long courses scroll inside the list, not the whole panel. */
+  max-block-size: 12rem;
+  padding: var(--space-2);
+  overflow-y: auto;
+  background: var(--tpi-surface-subtle);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.agent-chat-sources-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.agent-chat-sources-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agent-chat-sources-unit {
+  padding: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* A long file name wraps instead of widening the panel. */
+.agent-chat-source {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.agent-chat-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 8rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.agent-chat-log:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.agent-chat-message {
+  position: relative;
+  align-self: flex-start;
+  max-inline-size: 90%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--tpi-surface-subtle);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.agent-chat-message.is-student {
+  align-self: flex-end;
+  border-color: var(--tpi-primary);
+}
+
+.agent-chat-text {
+  margin: 0;
+  font-size: var(--fs-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* The hour: in the bottom right corner of a plain message, in a row of its own under the sources. */
+.agent-chat-time {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-chat-message:not(.has-sources) .agent-chat-time {
+  position: absolute;
+  inset-block-end: var(--space-1);
+  inset-inline-end: var(--space-3);
+}
+
+/* Leaves room at the end of the last line, so the text never runs under the hour. */
+.agent-chat-message.has-hour:not(.has-sources) .agent-chat-text::after {
+  content: '';
+  display: inline-block;
+  inline-size: 3.5em;
+}
+
+.agent-chat-message.has-sources .agent-chat-time {
+  display: block;
+  margin-block-start: var(--space-1);
+  text-align: end;
+}
+
+.agent-chat-status {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.agent-chat-status:empty {
+  display: none;
+}
+
+.agent-chat-composer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* One row that grows with the text, like a messaging app; the send button is a square beside it. */
+.agent-chat-input ::ng-deep .tpi-control {
+  min-block-size: var(--agent-chat-control-size);
+  max-block-size: 7.5rem;
+  field-sizing: content;
+}
+
+.agent-chat-send {
+  flex: none;
+  inline-size: var(--agent-chat-control-size);
+  block-size: var(--agent-chat-control-size);
+  min-inline-size: var(--agent-chat-control-size);
+  padding: 0;
+  border-radius: var(--radius-control);
+  justify-content: center;
+}
+
+.agent-chat-send-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.agent-chat-input {
+  flex: 1;
+  min-inline-size: 0;
+
+  /* Softer corners than the kit's 4px control radius, without turning it into a pill. */
+  --radius-control: 0.625rem;
+}
+
+/* Round icon-only bubble; its name comes from the aria-label and the hover tooltip. */
+.agent-chat-launcher {
+  inline-size: var(--agent-chat-bubble-size);
+  block-size: var(--agent-chat-bubble-size);
+  min-inline-size: var(--agent-chat-bubble-size);
+  padding: 0;
+
+  /* The kit sizes the glyph itself with --tpi-icon-glyph (12px inside a button), not the box. */
+  --tpi-icon-box: 2.25rem;
+  --tpi-icon-glyph: 1.625rem;
+
+  border-radius: 50%;
+  justify-content: center;
+  box-shadow: var(--shadow-card);
+
+  /* The student drags it: touch must move the bubble, not scroll the page. */
+  touch-action: none;
+  cursor: grab;
+
+  /* A press that moves must drag the bubble, never select the text around it. */
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.agent-chat-launcher.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  will-change: transform;
+
+  /* Above the page and the hide target while it travels. */
+  z-index: 1;
+  user-select: none;
+}
+
+/* Appears only while the bubble is dragged: drop the bubble here to hide it. */
+.agent-chat-hide-target {
+  position: fixed;
+  inset-block-end: var(--agent-chat-target-offset);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--agent-chat-target-size);
+  block-size: var(--agent-chat-target-size);
+  border: 2px solid var(--tpi-border);
+  border-radius: 50%;
+  background: var(--tpi-surface);
+  color: var(--tpi-text-secondary);
+  box-shadow: var(--shadow-card);
+  transition:
+    scale 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+  pointer-events: none;
+}
+
+.agent-chat-hide-target.is-over {
+  scale: 1.2;
+  border-color: var(--tpi-danger);
+  background: color-mix(in srgb, var(--tpi-danger) 18%, var(--tpi-surface));
+  color: var(--tpi-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat-hide-target {
+    transition: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.agent-chat-failure-detail {
+  display: block;
+  margin-block-start: var(--space-1);
+}
+
+.agent-chat-usage {
+  /* Sits on the textarea's counter row, at its left, instead of in a row of its own. */
+  align-self: flex-start;
+  margin: calc(-1 * var(--space-2) - 1.375rem) 0 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.25rem;
+}
+
+.agent-chat-usage-label {
+  display: inline-flex;
+  align-items: center;
+
+  /* A target of at least 24 px (WCAG 2.5.8) although it is only a label with a tooltip. */
+  min-block-size: 1.5rem;
+  cursor: help;
+  border-radius: var(--radius-control);
+}
+
+.agent-chat-usage-label:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}

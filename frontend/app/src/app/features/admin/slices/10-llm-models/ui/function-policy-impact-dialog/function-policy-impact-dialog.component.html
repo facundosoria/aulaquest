@@ -1,0 +1,30 @@
+<!-- Confirming keeps the dialog open until the host closes it: the host owns the save. -->
+<generic-confirm-modal
+  [open]="true"
+  [destructive]="needsAcknowledge()"
+  [closeOnConfirm]="false"
+  [confirmDisabled]="!canConfirm()"
+  [title]="'admin.llm.policy.impact.title' | t"
+  [confirmLabel]="'admin.llm.policy.impact.confirm' | t"
+  [cancelLabel]="'admin.llm.policy.impact.cancel' | t"
+  (confirmed)="confirm()"
+  (cancelled)="cancel()"
+>
+  <p class="text">
+    {{
+      'admin.llm.policy.impact.body'
+        | t
+          : {
+              function: 'admin.llm.functions.' + function() + '.name' | t,
+              mode: 'admin.llm.policy.mode.' + mode() + '.name' | t,
+            }
+    }}
+  </p>
+
+  <app-function-policy-impact
+    [function]="function()"
+    [mode]="mode()"
+    [courseId]="courseId()"
+    [courseIds]="courseIds()"
+  />
+</generic-confirm-modal>

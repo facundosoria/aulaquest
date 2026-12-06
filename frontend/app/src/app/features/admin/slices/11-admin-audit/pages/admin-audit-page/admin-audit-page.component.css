@@ -1,0 +1,61 @@
+:host {
+  display: block;
+}
+
+/* minmax(0, 1fr) keeps the table scrolling inside its own box on narrow screens. No padding of
+   its own: the Backoffice shell already spaces its tabs, so the filters line up with them as on
+   the users list, and the pagination stays inside the viewport. */
+.admin-audit-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--page-gap);
+}
+
+.title-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The loading skeleton takes the same full-page height as the loaded table (header + 10 rows,
+   see AdminAuditTableComponent), so nothing jumps when the records arrive. */
+.table-card {
+  --audit-row-height: 2.75rem;
+
+  min-height: calc(11 * var(--audit-row-height) + 2px);
+}
+
+/* The same columns as the loaded table (minus its action), so the layout does not move when the
+   rows arrive. */
+.skeleton-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: center;
+  min-height: var(--audit-row-height);
+  padding-inline: var(--space-3);
+}
+
+.skeleton-head {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* The export and the view toggle sit on the right, above the results, on one line. */
+.results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+/* A plain block: the pager measures its own box to choose its layout, and a grid or flex parent
+   that shrinks it to its content makes it stack the page numbers vertically. */
+.pager-row {
+  display: block;
+}

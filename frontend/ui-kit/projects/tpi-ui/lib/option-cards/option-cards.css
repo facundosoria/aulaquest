@@ -1,0 +1,186 @@
+:host {
+  display: block;
+}
+
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.tpi-tpl-card {
+  --offer: var(--accent-primary-fill);
+}
+
+.ic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+  color: var(--accent-primary);
+}
+
+/* tone="selected": neutral until checked; disabled keeps its own opacity from kit.css */
+.tone-selected .tpi-tpl-card:not(:has(input:checked)) {
+  background: var(--bg-surface-alt);
+}
+
+.tone-selected .tpi-tpl-card:not(:has(input:checked)) .ic {
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.tone-selected .tpi-tpl-card:has(input:checked) .ic {
+  background: var(--bg-surface-alt);
+  color: var(--offer);
+}
+
+generic-item-icon {
+  margin-bottom: 4px;
+}
+
+/* custom art: drawn at the icon glyph size (24px, 20px in compact) so it keeps the same inset
+   inside the art box as `icon` instead of touching its border. */
+.ic > svg {
+  width: 24px;
+  height: 24px;
+}
+
+.compact .ic > svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* compact density: one column of horizontal rows */
+.compact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* columns input: N per row, fewer when the container is narrow (min track 120px), one at the lowest.
+   Placed after .compact so explicit columns keep winning over the single-column compact layout. */
+.has-columns {
+  --gap: 12px;
+  gap: var(--gap);
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(120px, calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols))), 1fr)
+  );
+}
+
+.compact.has-columns {
+  --gap: 8px;
+}
+
+.compact .tpi-tpl-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: start;
+}
+
+.compact .ic,
+.compact generic-item-icon {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  width: 32px;
+  height: 32px;
+  margin: 0 12px 0 0;
+}
+
+.compact .tpi-tpl-name,
+.compact .tpi-tpl-blurb,
+.compact .tpi-tpl-reason {
+  grid-column: 2;
+  margin-bottom: 0;
+}
+
+.compact .tpi-tpl-blurb,
+.compact .tpi-tpl-reason {
+  line-height: 1.25;
+}
+
+.compact generic-badge {
+  grid-column: 3;
+  grid-row: 1;
+  margin-inline-start: 12px;
+}
+
+/* per-option info popover: the button is a sibling of the label, never inside the radio's label */
+.opt {
+  position: relative;
+  display: grid;
+}
+
+/* reserve room for the info button on both sides so the centered column stays balanced */
+.tpi-tpl-card.has-info {
+  padding-inline: 40px;
+}
+
+/* compact rows are start-aligned: only the trailing side needs room (beats .compact .tpi-tpl-card) */
+.compact .tpi-tpl-card.has-info {
+  padding-inline: 12px 40px;
+}
+
+/* the button sits outside the label, so mirror the label's hover border and disabled dimming;
+   the checked card keeps its --offer border */
+.opt:hover > .tpi-tpl-card:not(:has(input:checked)) {
+  border-color: var(--border-highlight);
+}
+
+.opt:has(input[aria-disabled='true']) > .tpi-tpl-card:hover,
+.opt:has(input[aria-disabled='true']):hover > .tpi-tpl-card {
+  border-color: var(--border-subtle);
+}
+
+.opt:has(input[aria-disabled='true']:not(:checked)) .info {
+  opacity: 0.45;
+}
+
+.info {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+}
+
+.info-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+}
+
+.info-glyph:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-alt);
+}
+
+.info-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.info-text {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--text-primary);
+}

@@ -1,0 +1,219 @@
+:host {
+  display: block;
+}
+
+.banner {
+  position: relative;
+
+  /* Same ratio as the crop dialog, so the banner shows what the user framed. */
+  width: 100%;
+  aspect-ratio: 6 / 1;
+  min-height: 5rem;
+  overflow: hidden;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--accent-primary-fill) 72%, var(--bg-surface)),
+    color-mix(in srgb, var(--accent-secondary-fill) 48%, var(--bg-surface-alt))
+  );
+}
+
+.banner.fallback::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(
+    155deg,
+    transparent 30%,
+    color-mix(in srgb, var(--bg-surface) 48%, transparent)
+  );
+}
+
+.banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.banner-actions {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  box-shadow: var(--shadow-card);
+}
+
+.banner-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.photo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 180px;
+
+  /* Half of the avatar rides over the banner; it must paint above the positioned banner. */
+  position: relative;
+  z-index: 1;
+  margin-top: -3.5rem;
+}
+
+/* The ring around the avatar follows the avatar's own shape: square in arcade, round in sober. */
+.photo-col generic-avatar {
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 4px var(--bg-surface);
+}
+
+:host-context([data-appearance='sober']) .photo-col generic-avatar {
+  border-radius: 50%;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* Own profile: the "active account" badge is redundant, so only the warning states show. */
+.account-status-active {
+  display: none;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-retro);
+  font-size: var(--fs-h2-px);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+:host-context([data-appearance='sober']) h1 {
+  font-family: inherit;
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.email {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.unverified {
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--urgent);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--fs-small);
+}
+
+.fact {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+/* Dot separator between facts, as in the mock (decorative, CSS-only). */
+.fact + .fact::before {
+  content: '·' / '';
+  margin-right: var(--space-1);
+  font-weight: 700;
+  color: var(--border-subtle);
+}
+
+dt {
+  color: var(--text-muted);
+}
+
+dt::after {
+  content: ':';
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (width <= 700px) {
+  .banner-actions {
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+
+  .banner-status {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .identity {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: var(--space-4) var(--space-4);
+    text-align: center;
+  }
+
+  .photo-col {
+    margin-top: -3rem;
+  }
+
+  .head,
+  .name-row,
+  .email,
+  .facts {
+    justify-content: center;
+  }
+}

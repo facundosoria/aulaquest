@@ -1,0 +1,236 @@
+@if (forbidden()) {
+  <app-manage-forbidden-state />
+} @else {
+  <section class="page">
+    <app-manage-market-nav [courseId]="courseId()" section="chests" />
+
+    @if (courseClosed()) {
+      <app-course-closed-notice audience="professor" />
+    }
+
+    <app-manage-market-frame
+      [filtersLabel]="'marketplace.professor.nav.filters' | t"
+      [resultsLabel]="'marketplace.professor.nav.results' | t"
+      [activeFilters]="activeFiltersCount()"
+      (filtersCleared)="clearPanelFilters()"
+    >
+      <div search class="search">
+        <generic-search-field
+          #searchField
+          [label]="'marketplace.chests.manage.list.searchLabel' | t"
+          [clearLabel]="'marketplace.manage.clearSearch' | t"
+          [placeholder]="'marketplace.chests.manage.list.searchPlaceholder' | t"
+          [(value)]="searchQuery"
+          (keydown.enter)="applySearchNow()"
+        />
+        <!-- Mounted from the start, so a screen reader announces the hint when it appears. -->
+        <p class="search-hint" role="status">
+          @if (searchTruncated()) {
+            {{ 'marketplace.chests.manage.list.searchTruncated' | t: { max: searchMaxLength } }}
+          }
+        </p>
+      </div>
+
+      <ng-container filters>
+        <app-manage-market-filter
+          [label]="'marketplace.chests.manage.list.statusLabel' | t"
+          [options]="statusOptions()"
+          [value]="selectedStatus()"
+          (valueChange)="onStatusChange($event)"
+        />
+      </ng-container>
+
+      <ng-container toolbar>
+        <p class="count" role="status">{{ countLabel() }}</p>
+        <generic-view-toggle
+          class="view-toggle"
+          size="control"
+          [mode]="viewMode()"
+          [groupLabel]="'marketplace.chests.manage.list.viewToggleGroup' | t"
+          [cardsLabel]="'marketplace.chests.manage.list.viewToggleCards' | t"
+          [listLabel]="'marketplace.chests.manage.list.viewToggleList' | t"
+          [cardsTitle]="'marketplace.chests.manage.list.viewToggleCardsTitle' | t"
+          [listTitle]="'marketplace.chests.manage.list.viewToggleListTitle' | t"
+          (modeChange)="onViewModeChange($event)"
+        />
+        @if (!readOnly()) {
+          <a genericButton variant="primary" [routerLink]="createLink()">
+            <generic-icon name="plus" [size]="18" />
+            {{ 'marketplace.chests.manage.create' | t }}
+          </a>
+        }
+      </ng-container>
+
+      <!-- Focus target while an action runs and after it: it stays mounted when the cards change. -->
+      <div
+        #results
+        class="chests-results"
+        tabindex="-1"
+        [attr.aria-busy]="chestsResource.isLoading()"
+      >
+        @if (chestsResource.isLoading() && allChests().length === 0) {
+          <div aria-busy="true">
+            <div
+              aria-hidden="true"
+              [class.chests-grid]="viewMode() === 'cards'"
+              [class.chests-list]="viewMode() === 'list'"
+            >
+              @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+                @if (viewMode() === 'list') {
+                  <generic-skeleton variant="text" [lines]="2" />
+                } @else {
+                  <generic-skeleton variant="card" />
+                }
+              }
+            </div>
+          </div>
+          <p class="tpi-sr-only" role="status">
+            {{ 'marketplace.chests.manage.list.loading' | t }}
+          </p>
+        } @else if (errorMessage(); as message) {
+          <app-error-state
+            [title]="'marketplace.chests.manage.loadFailedTitle' | t"
+            [description]="message"
+            [retryLabel]="'marketplace.manage.retry' | t"
+            (retry)="chestsResource.reload()"
+          />
+        } @else if (allChests().length === 0) {
+          @if (hasFilters()) {
+            <generic-empty-state
+              [title]="
+                quotedSearch()
+                  ? ('marketplace.chests.manage.list.searchEmptyTitle'
+                    | t: { term: quotedSearch() })
+                  : ('marketplace.chests.manage.list.filteredEmptyTitle' | t)
+              "
+              [description]="'marketplace.chests.manage.list.filteredEmptyDescription' | t"
+            >
+              <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+                {{ 'common.actions.clearFilters' | t }}
+              </generic-button>
+            </generic-empty-state>
+          } @else {
+            <generic-empty-state
+              [title]="'marketplace.chests.manage.list.emptyTitle' | t"
+              [description]="'marketplace.chests.manage.list.emptyDescription' | t"
+            >
+              @if (!readOnly()) {
+                <a action genericButton variant="primary" size="sm" [routerLink]="createLink()">
+                  {{ 'marketplace.chests.manage.list.createFirst' | t }}
+                </a>
+              }
+            </generic-empty-state>
+          }
+        } @else {
+          @if (viewMode() === 'cards') {
+            <ul class="chests-grid" [attr.aria-label]="'marketplace.professor.nav.chests' | t">
+              @for (chest of allChests(); track chest.chestId) {
+                <li class="chest-item">
+                  <app-chest-manage-card
+                    [attr.data-celebrate]="celebration.active().has(chest.chestId) ? true : null"
+                    [courseId]="courseId()"
+                    [chest]="chest"
+                    [readOnly]="readOnly()"
+                    [busy]="inFlight() !== null"
+                    [running]="runningOn(chest)"
+                    (viewDetail)="openChest($event.chestId)"
+                    (edit)="openChest($event.chestId, true)"
+                    (publish)="openPublishModal($event)"
+                    (discard)="openDiscardModal($event)"
+                    (deactivate)="deactivate($event)"
+                    (reactivate)="reactivate($event)"
+                  />
+                </li>
+              }
+            </ul>
+          } @else {
+            <ul class="chests-list" [attr.aria-label]="'marketplace.professor.nav.chests' | t">
+              @for (chest of allChests(); track chest.chestId) {
+                <li class="chest-item">
+                  <app-chest-manage-row
+                    [courseId]="courseId()"
+                    [chest]="chest"
+                    [readOnly]="readOnly()"
+                    [busy]="inFlight() !== null"
+                    [running]="runningOn(chest)"
+                    (publish)="openPublishModal($event)"
+                    (discard)="openDiscardModal($event)"
+                    (deactivate)="deactivate($event)"
+                    (reactivate)="reactivate($event)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+
+          @if (totalElements() > 0) {
+            <generic-pagination
+              appAnnouncePagination
+              [noun]="'marketplace.chests.student.noun' | t"
+              [page]="page()"
+              [pageSize]="pageSize()"
+              [pageSizeOptions]="pageSizeOptions()"
+              allowCustomPageSize
+              [showingLabel]="'common.pagination.showing' | t"
+              [ofLabel]="'common.pagination.of' | t"
+              [navLabel]="'common.pagination.nav' | t"
+              [previousLabel]="'common.pagination.previous' | t"
+              [nextLabel]="'common.pagination.next' | t"
+              [pageLabel]="'common.pagination.page' | t"
+              [pageSizeLabel]="'common.pagination.pageSize' | t"
+              [total]="totalElements()"
+              (pageChange)="onPageChange($event)"
+              (pageSizeChange)="setPageSize($event)"
+            />
+          }
+        }
+      </div>
+    </app-manage-market-frame>
+  </section>
+
+  <generic-confirm-modal
+    [(open)]="publishModalOpen"
+    [title]="'marketplace.chests.manage.list.modals.publishTitle' | t"
+    [message]="
+      'marketplace.chests.manage.list.modals.publishBody' | t: { name: pendingChest()?.name ?? '' }
+    "
+    [confirmLabel]="'marketplace.chests.manage.list.modals.publishConfirm' | t"
+    [cancelLabel]="'marketplace.chests.manage.list.modals.publishKeep' | t"
+    (confirmed)="confirmPublish()"
+    (cancelled)="dismissDialog()"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [(open)]="discardModalOpen"
+    [title]="'marketplace.chests.manage.list.modals.discardTitle' | t"
+    [message]="
+      'marketplace.chests.manage.list.modals.discardBody' | t: { name: pendingChest()?.name ?? '' }
+    "
+    [confirmLabel]="'marketplace.chests.manage.list.modals.discardConfirm' | t"
+    [cancelLabel]="'marketplace.chests.manage.list.modals.keepDraft' | t"
+    (confirmed)="confirmDiscard()"
+    (cancelled)="dismissDialog()"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [(open)]="deactivateModalOpen"
+    [title]="'marketplace.chests.manage.list.modals.deactivateTitle' | t"
+    [message]="
+      'marketplace.chests.manage.list.modals.deactivateBody'
+        | t: { name: pendingChest()?.name ?? '' }
+    "
+    [confirmLabel]="'marketplace.chests.manage.list.modals.deactivateConfirm' | t"
+    [cancelLabel]="'marketplace.chests.manage.list.modals.keepPublished' | t"
+    (confirmed)="confirmDeactivate()"
+    (cancelled)="dismissDialog()"
+  />
+}
+
+<app-manage-editor-drawer
+  [courseId]="courseId()"
+  [closeLink]="chestsCloseLink()"
+  [showKindChips]="false"
+  (closed)="onDrawerClosed()"
+/>

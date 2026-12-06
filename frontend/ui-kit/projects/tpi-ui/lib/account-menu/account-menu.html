@@ -1,0 +1,26 @@
+<div class="tpi-account-menu">
+  <button
+    #trigger
+    type="button"
+    class="tpi-account-trigger"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="menuId"
+    (click)="toggle()"
+  >
+    @if (user().avatarUrl) {
+    <img class="tpi-account-avatar" [src]="user().avatarUrl" alt="" />
+    } @else {
+    <span class="tpi-initials" aria-hidden="true">{{ user().initials }}</span>
+    }
+    <span class="tpi-account-identity">
+      <strong>{{ user().name }}</strong>
+      <small>{{ user().role }}</small>
+    </span>
+    <svg class="tpi-account-chevron" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  </button>
+  <div [id]="menuId" class="tpi-account-panel" [hidden]="!open()">
+    <ng-content />
+  </div>
+</div>

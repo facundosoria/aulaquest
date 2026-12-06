@@ -1,0 +1,113 @@
+# Alert rules of the auction closing and settlement (US #8397, Task #11469).
+# Runbook: docs/runbooks/auction-settlement.md
+# Validate: promtool check rules ops/prometheus/auction-alerts.yml
+# Unit test: promtool test rules ops/prometheus/auction-alerts.test.yml
+# AuctionAlertRulesTest keeps every metric and label used here in step with the code.
+groups:
+  - name: market-auction-settlement
+    rules:
+      - alert: AuctionClosingLagHigh
+        # An auction was closed more than 2 minutes after its ends_at in the last 10 minutes.
+        expr: max_over_time(market_auctions_closure_lag_seconds_max{outcome=~"EVALUATING_WINNER|DESERTED"}[10m]) > 120
+        labels:
+          severity: warning
+          service: tpi-market
+        annotations:
+          summary: "Auction closing took more than 2 minutes"
+          description: "The slowest closing of the last 10 minutes was {{ $value }} s after ends_at (outcome {{ $labels.outcome }})."
+          runbook: "docs/runbooks/auction-settlement.md#1-closing-slower-than-2-minutes"
+
+      - alert: AuctionClosingOverdue
+        # The closing job is not closing: an expired open auction keeps waiting. The lag timer stays silent
+        # while the job is dead, this gauge keeps growing.
+        # Effective firing time: 120 s threshold + 1m for = about 3 minutes after ends_at, not exactly 2.
+        expr: market_auctions_closure_overdue_seconds > 120
+        for: 1m
+        labels:
+          severity: critical
+          service: tpi-market
+        annotations:
+          summary: "An expired auction is still open after 2 minutes"
+          description: "The oldest open auction is {{ $value }} s past its ends_at; the closing job is stuck, failing or disabled."
+          runbook: "docs/runbooks/auction-settlement.md#1-closing-slower-than-2-minutes"
+
+      - alert: AuctionClosingFailing
+        expr: increase(market_auctions_closure_processed_total{outcome="FAILED"}[5m]) > 0
+        labels:
+          severity: warning
+          service: tpi-market
+        annotations:
+          summary: "The auction closing job is failing"
+          description: "{{ $value }} closing attempts failed in the last 5 minutes; they are retried on the next tick."
+          runbook: "docs/runbooks/auction-settlement.md#1-closing-slower-than-2-minutes"
+
+      - alert: AuctionSettlementCompletionSlow
+        # Full closing includes charging, prize delivery and every loser release.
+        # The four settlement jobs run independently every 30 s, so a healthy settlement can legitimately age
+        # past 120 s before it completes: fires only when it stays past 2 minutes for 5 minutes.
+        expr: market_auctions_settlement_completion_age_seconds > 120
+        for: 5m
+        labels:
+          severity: warning
+          service: tpi-market
+        annotations:
+          summary: "Auction settlement has stayed incomplete past 2 minutes for 5 minutes"
+          description: "The oldest active settlement is {{ $value }} s past its closing time."
+          runbook: "docs/runbooks/auction-settlement.md#1-closing-slower-than-2-minutes"
+
+      - alert: AuctionSettlementStepStuck
+        # LOSER_RELEASE, LOSER_CHARGE, LEDGER_CONFIRM or ITEM_CREDIT unconfirmed for more than 15 minutes
+        # (every status but CONFIRMED counts: PENDING, IN_FLIGHT and FAILED; a failed LOSER_CHARGE is final and
+        # left out of the gauge).
+        # Effective firing time: 900 s threshold + 1m for = about 16 minutes after the step started, not exactly 15.
+        expr: market_auctions_settlement_oldest_pending_age_seconds{step_type=~"LOSER_RELEASE|LOSER_CHARGE|LEDGER_CONFIRM|ITEM_CREDIT"} > 900
+        for: 1m
+        labels:
+          severity: critical
+          service: tpi-market
+        annotations:
+          summary: "An auction settlement step is unconfirmed for more than 15 minutes"
+          description: "The oldest {{ $labels.step_type }} step is {{ $value }} s old and still not CONFIRMED."
+          runbook: "docs/runbooks/auction-settlement.md#2-settlement-step-unconfirmed-for-more-than-15-minutes"
+
+      - alert: AuctionInFailedSettlement
+        expr: market_auctions_settlement_failed_auctions > 0
+        for: 1m
+        labels:
+          severity: critical
+          service: tpi-market
+        annotations:
+          summary: "Auctions are in FAILED_SETTLEMENT"
+          description: "{{ $value }} auction(s) wait for an administrator: retry or cancel."
+          runbook: "docs/runbooks/auction-settlement.md#3-auction-in-failed_settlement"
+
+      - alert: AuctionLoserChargeConfirmedLate
+        # DEC-048: Accounting confirmed a loser charge after Mercado had given it up (retries exhausted), so the
+        # coins were taken on an auction that may already be CLOSED.
+        expr: increase(market_auctions_loser_charge_answers_total{outcome="CONFIRMED_LATE"}[15m]) > 0
+        labels:
+          severity: warning
+          service: tpi-market
+        annotations:
+          summary: "A losing bid was charged after its charge was given up"
+          description: "{{ $value }} late loser charge confirmation(s) in the last 15 minutes."
+          runbook: "docs/runbooks/auction-settlement.md#5-loser-charge-confirmed-late"
+
+      - alert: AuctionMetricsMissing
+        # The operation gauges are not exported or report NaN (database down): the other alerts would be silent,
+        # because absent() ignores an existing NaN series and NaN > N is false. sum() drops the metric name so
+        # the NaN branches cannot produce duplicate alert label sets.
+        expr: >-
+          absent(market_auctions_settlement_failed_auctions)
+          or absent(market_auctions_closure_overdue_seconds)
+          or sum(market_auctions_settlement_failed_auctions != market_auctions_settlement_failed_auctions)
+          or sum(market_auctions_closure_overdue_seconds != market_auctions_closure_overdue_seconds)
+          or sum(market_auctions_settlement_completion_age_seconds != market_auctions_settlement_completion_age_seconds)
+        for: 5m
+        labels:
+          severity: warning
+          service: tpi-market
+        annotations:
+          summary: "Auction operation metrics are not exported or NaN"
+          description: "The auction alerts cannot fire until tpi-market is scraped again and its operation gauges report numbers (NaN means the database is unreachable)."
+          runbook: "docs/runbooks/auction-settlement.md#4-metrics-missing-or-nan"

@@ -1,0 +1,163 @@
+/* Fills the drawer: the form and the status on top, the paged list in the rest. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The list on top and the pager pinned to the bottom of the drawer. */
+.category-results {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+
+  /* A fallback: at 200 % zoom the drawer may not hold one row and its pager. */
+  overflow-y: auto;
+}
+
+/* Squeezed to its intrinsic width, the kit pager stacks up its parts. */
+.category-results > generic-pagination {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: auto;
+}
+
+/* The card takes the width of the drawer; its rows draw the borders. */
+.category-results > generic-card {
+  display: block;
+  min-width: 0;
+}
+
+.create {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The input takes the free width and the button sits to its right, in the same row. */
+.create-form,
+.rename-form {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.rename-form {
+  flex-wrap: wrap;
+}
+
+.create-form generic-input,
+.rename-form generic-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* Level with the field, under its label. */
+.create-form generic-button {
+  flex: 0 0 auto;
+  margin-top: var(--space-5);
+}
+
+.create-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.section-heading {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.category-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.category-list:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* Name on the left, the count and the menu on the right; forms and notices take the whole row. */
+.category-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.category-row + .category-row {
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* One line per row, so every row is as tall as the page measured; the full name on hover. */
+.category-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A subcategory hangs under its parent, tinted, with an L-shaped connector. */
+.category-row.is-sub {
+  padding-left: calc(var(--space-3) + var(--space-5));
+  background: var(--tpi-surface-alt);
+}
+
+.category-row.is-sub .category-name {
+  font-weight: 400;
+}
+
+.category-row.is-sub::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 50%;
+  left: calc(var(--space-3) + var(--space-2));
+  width: var(--space-3);
+  border-bottom: 1px solid var(--tpi-border);
+  border-left: 1px solid var(--tpi-border);
+}
+
+.sub-limit {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.rename-form,
+.sub-form {
+  grid-column: 1 / -1;
+}
+
+.category-count {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

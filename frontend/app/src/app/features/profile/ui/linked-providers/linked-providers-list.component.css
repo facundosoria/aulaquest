@@ -1,0 +1,79 @@
+/* No box of its own: the card (or the bare list) lays out as a direct child of the
+   container, which the profile page stretches to the height of its row. */
+:host {
+  display: contents;
+}
+
+generic-card {
+  display: grid;
+}
+
+/* Same size as the profile's other section headings (the panels' h2). */
+.section-title {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.provider-list {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3) var(--space-6);
+}
+
+.provider-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.provider-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+/* The action takes the full width of its provider. */
+.provider-row > generic-button {
+  display: block;
+  width: 100%;
+}
+
+/*
+ * Bare list (onboarding and the profile's connections tab): one bordered row per provider, name on
+ * the left, action on the right. The rows share the list's columns (subgrid), so the action column
+ * is as wide as the longest label in any row and Link and Unlink line up at one width, in every
+ * language.
+ */
+.provider-list.rows {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: var(--space-2) var(--space-3);
+}
+
+.rows .provider-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--tpi-surface-subtle);
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.rows .provider-status strong {
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.rows .provider-status span {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}

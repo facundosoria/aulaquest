@@ -1,0 +1,101 @@
+<app-statement-view
+  class="sign-statement"
+  data-integrity-statement
+  [prefix]="view().index + 1 + '. '"
+  [statement]="view().statement"
+/>
+@let content = view().content;
+@switch (content.kind) {
+  @case ('choices') {
+    <ul class="sign-choices">
+      @for (entry of content.entries; track $index) {
+        <li [class.near]="entry.near" [class.chosen]="entry.chosen">
+          <span class="sign-letter">{{ entry.letter }}</span>
+          {{ entry.label }}
+          @if (entry.chosen) {
+            <span class="sign-mark">{{ 'arcadeWalkway.yourChoice' | t }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+  @case ('delivery') {
+    <ul class="sign-choices">
+      @for (item of content.items ?? []; track item.letter) {
+        <li>
+          <span class="sign-letter">{{ item.letter }}</span>
+          {{ item.label }}
+        </li>
+      }
+    </ul>
+    <ul class="sign-choices">
+      @for (entry of content.entries; track $index) {
+        <li [class.near]="entry.near" [class.chosen]="entry.chosen">
+          <span class="sign-letter">{{ entry.letter }}</span>
+          {{ entry.label }}
+          <span class="sign-mark">← {{ entry.carried }}</span>
+        </li>
+      }
+    </ul>
+  }
+  @case ('order') {
+    <ol class="sign-order">
+      @for (entry of content.entries; track entry.item; let n = $index) {
+        <li [class.pending]="!entry.collected">
+          <span class="sign-letter">{{ entry.letter ?? n + 1 }}</span>
+          {{ entry.item }}
+          @if (!entry.collected) {
+            <span class="sign-mark">{{ 'arcadeWalkway.notCollected' | t }}</span>
+          }
+        </li>
+      }
+    </ol>
+  }
+  @case ('bridge') {
+    <p class="sign-text">
+      @for (segment of content.segments; track $index; let g = $index) {
+        {{ segment.before }}
+        @if (segment.gap !== null) {
+          <span
+            class="sign-gap"
+            [class.near]="segment.near"
+            [style.background]="segment.near ? null : segment.color"
+          >
+            {{ segment.gap }}
+          </span>
+        }
+      }
+    </p>
+    <ul class="sign-choices">
+      @for (choice of content.choices ?? []; track $index) {
+        <li>
+          <span class="sign-letter">{{ choice.gap }} · {{ choice.letter }}</span>
+          {{ choice.label }}
+        </li>
+      }
+    </ul>
+  }
+  @case ('cloze') {
+    <p class="sign-text">
+      @for (segment of content.segments; track $index) {
+        <span>{{ segment.before }}</span>
+        @if (segment.gap !== null) {
+          <span class="sign-gap" [class.near]="segment.near" [textContent]="segment.gap"></span>
+        }
+      }
+    </p>
+    @if (content.choices?.length) {
+      <ul class="sign-choices">
+        @for (entry of content.choices; track $index) {
+          <li [class.near]="entry.near" [class.chosen]="entry.chosen">
+            <span class="sign-letter">{{ entry.letter }}</span>
+            {{ entry.label }}
+            @if (entry.chosen) {
+              <span class="sign-mark">{{ 'arcadeWalkway.yourChoice' | t }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+}

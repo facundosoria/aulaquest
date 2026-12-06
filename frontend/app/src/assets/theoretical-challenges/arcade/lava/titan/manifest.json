@@ -1,0 +1,555 @@
+{
+  "pack": "lava_titan_event",
+  "version": 1,
+  "coordinate_origin": "top-left",
+  "rendering": "image-rendering: pixelated / nearest-neighbor",
+  "scale_recommended": 1,
+  "goal": "Event after quiz submission. Keep existing lava world questionnaire frame; this pack only changes finale art.",
+  "technical_notes": [
+    "Golem extracted/cleaned from approved style reference, preserved original colors/details (2x nearest-neighbor). Some source frames are artistically similar, not a smooth frame-by-frame inbetween.",
+    "Lava surface, eruptions, cracks, smoke, embers and rock rim drawn directly on transparent pixel grid. Source file includes no game background.",
+    "All golem poses have identical canvas and ground anchor. Do not reposition according to transparent bounding box.",
+    "These are production candidates needing in-game visual review: color-matte artifacts may remain in the source-extracted golem silhouette, especially against white."
+  ],
+  "layer_order": {
+    "world_background": 0,
+    "ground_cracks": 12,
+    "eruption_rear": 18,
+    "lava_pool": 20,
+    "altar": 25,
+    "titan": 30,
+    "rock_rim": 35,
+    "smoke": 45,
+    "embers": 49,
+    "mascot": 53,
+    "hand_front_overlay": 56,
+    "ui_modal": 100
+  },
+  "viewport_adaptation": "Position by world coordinates, not CSS screen px. Preserve native aspect ratio. Mascot local sitting anchor per frame or attach to hand bone with tween.",
+  "animations": {
+    "altar": ["altar_idle", "altar_active", "altar_glow"],
+    "lava_pool": {
+      "frames": 4,
+      "frame_duration_ms": 130,
+      "loop": true
+    },
+    "titan_idle": {
+      "frames": ["titan_sleep_01", "titan_sleep_02"],
+      "frame_duration_ms": 600
+    },
+    "titan_rise": {
+      "frames": [
+        "titan_rise_01",
+        "titan_rise_02",
+        "titan_rise_03",
+        "titan_rise_04",
+        "titan_idle_awake"
+      ],
+      "frame_duration_ms": [140, 150, 160, 180, 190]
+    },
+    "titan_hand": {
+      "frames": ["titan_hand_extend_01", "titan_hand_extend_02", "titan_hand_platform"],
+      "frame_duration_ms": [160, 160, 180]
+    },
+    "titan_lift": {
+      "frames": ["titan_lift_01", "titan_lift_02"],
+      "frame_duration_ms": [300, 400]
+    },
+    "eruption": {
+      "frames": 6,
+      "frame_duration_ms": 110
+    },
+    "smoke": {
+      "frames": 3,
+      "frame_duration_ms": 160
+    },
+    "embers": {
+      "frames": 3,
+      "frame_duration_ms": 100
+    }
+  },
+  "sequence_ms": [
+    {
+      "phase": "altar_activate",
+      "start": 0,
+      "end": 380,
+      "sprite": "altar_active"
+    },
+    {
+      "phase": "cracks",
+      "start": 380,
+      "end": 800,
+      "sprite": "ground_cracks_01..03"
+    },
+    {
+      "phase": "titan_rise",
+      "start": 800,
+      "end": 1520,
+      "sprite": "titan_rise_01..04 → titan_idle_awake"
+    },
+    {
+      "phase": "hand_extend",
+      "start": 1520,
+      "end": 2020,
+      "sprite": "titan_hand_extend_01..02 → titan_hand_platform"
+    },
+    {
+      "phase": "mascot_mount",
+      "start": 2020,
+      "end": 2430,
+      "action": "position nonhuman mascot on open palm with world-relative tween; then attach to hand anchor"
+    },
+    {
+      "phase": "lift",
+      "start": 2430,
+      "end": 3250,
+      "sprite": "titan_lift_01..02",
+      "action": "move hand-attached mascot with animated palm anchor"
+    },
+    {
+      "phase": "exit",
+      "start": 3250,
+      "end": 3970,
+      "sprite": "titan_exit_pose",
+      "action": "move mascot off to right in world coords with hand; return camera for checkmarks"
+    },
+    {
+      "phase": "review_transition",
+      "start": 3970,
+      "end": 4350,
+      "action": "switch into existing camera sweep ✓/✗; no duplicate scoring"
+    }
+  ],
+  "files": [
+    {
+      "path": "finale/golem/titan_sleep_01.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_sleep_02.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_wake_01.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_wake_02.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_rise_01.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_rise_02.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_rise_03.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_rise_04.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_idle_awake.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan"
+    },
+    {
+      "path": "finale/golem/titan_hand_extend_01.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan",
+      "seat_anchor_px": [285, 150]
+    },
+    {
+      "path": "finale/golem/titan_hand_extend_02.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan",
+      "seat_anchor_px": [288, 142]
+    },
+    {
+      "path": "finale/golem/titan_hand_platform.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan",
+      "seat_anchor_px": [290, 139]
+    },
+    {
+      "path": "finale/golem/titan_lift_01.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan",
+      "seat_anchor_px": [289, 148]
+    },
+    {
+      "path": "finale/golem/titan_lift_02.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan",
+      "seat_anchor_px": [299, 138]
+    },
+    {
+      "path": "finale/golem/titan_exit_pose.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 30,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Animar cambio de pose con anclaje de suelo fijo; la mascota es un sprite independiente, nunca viene incrustada.",
+      "frame_group": "titan",
+      "seat_anchor_px": [305, 150]
+    },
+    {
+      "path": "finale/altar/altar_idle.png",
+      "width_px": 264,
+      "height_px": 192,
+      "anchor_px": [132, 188],
+      "layer_order": 25,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Altar dibujado en cuadrícula limpia, sin texto ni restos de referencia.",
+      "frame_group": "altar"
+    },
+    {
+      "path": "finale/altar/altar_active.png",
+      "width_px": 264,
+      "height_px": 192,
+      "anchor_px": [132, 188],
+      "layer_order": 25,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Altar dibujado en cuadrícula limpia, sin texto ni restos de referencia.",
+      "frame_group": "altar"
+    },
+    {
+      "path": "finale/altar/altar_glow.png",
+      "width_px": 264,
+      "height_px": 192,
+      "anchor_px": [132, 188],
+      "layer_order": 25,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Altar dibujado en cuadrícula limpia, sin texto ni restos de referencia.",
+      "frame_group": "altar"
+    },
+    {
+      "path": "finale/lava/lava_pool_01.png",
+      "width_px": 480,
+      "height_px": 120,
+      "anchor_px": [240, 119],
+      "layer_order": 20,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Solo la lava; sin fondo de escenario. El frontend ubica este sprite sobre un corte en el suelo. Loop 4 frames a 100 ms cada uno.",
+      "frame_group": "lava_loop"
+    },
+    {
+      "path": "finale/lava/lava_pool_02.png",
+      "width_px": 480,
+      "height_px": 120,
+      "anchor_px": [240, 119],
+      "layer_order": 20,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Solo la lava; sin fondo de escenario. El frontend ubica este sprite sobre un corte en el suelo. Loop 4 frames a 100 ms cada uno.",
+      "frame_group": "lava_loop"
+    },
+    {
+      "path": "finale/lava/lava_pool_03.png",
+      "width_px": 480,
+      "height_px": 120,
+      "anchor_px": [240, 119],
+      "layer_order": 20,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Solo la lava; sin fondo de escenario. El frontend ubica este sprite sobre un corte en el suelo. Loop 4 frames a 100 ms cada uno.",
+      "frame_group": "lava_loop"
+    },
+    {
+      "path": "finale/lava/lava_pool_04.png",
+      "width_px": 480,
+      "height_px": 120,
+      "anchor_px": [240, 119],
+      "layer_order": 20,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Solo la lava; sin fondo de escenario. El frontend ubica este sprite sobre un corte en el suelo. Loop 4 frames a 100 ms cada uno.",
+      "frame_group": "lava_loop"
+    },
+    {
+      "path": "finale/lava/eruption_rim.png",
+      "width_px": 480,
+      "height_px": 128,
+      "anchor_px": [240, 123],
+      "layer_order": 35,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Rocas del cráter por delante de la lava, por detrás del brazo de la mano."
+    },
+    {
+      "path": "finale/fx/eruption_01.png",
+      "width_px": 480,
+      "height_px": 320,
+      "anchor_px": [240, 300],
+      "layer_order": 18,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Efecto trasero opcional, no incrustar la erupción en el titán.",
+      "frame_group": "eruption"
+    },
+    {
+      "path": "finale/fx/eruption_02.png",
+      "width_px": 480,
+      "height_px": 320,
+      "anchor_px": [240, 300],
+      "layer_order": 18,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Efecto trasero opcional, no incrustar la erupción en el titán.",
+      "frame_group": "eruption"
+    },
+    {
+      "path": "finale/fx/eruption_03.png",
+      "width_px": 480,
+      "height_px": 320,
+      "anchor_px": [240, 300],
+      "layer_order": 18,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Efecto trasero opcional, no incrustar la erupción en el titán.",
+      "frame_group": "eruption"
+    },
+    {
+      "path": "finale/fx/eruption_04.png",
+      "width_px": 480,
+      "height_px": 320,
+      "anchor_px": [240, 300],
+      "layer_order": 18,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Efecto trasero opcional, no incrustar la erupción en el titán.",
+      "frame_group": "eruption"
+    },
+    {
+      "path": "finale/fx/eruption_05.png",
+      "width_px": 480,
+      "height_px": 320,
+      "anchor_px": [240, 300],
+      "layer_order": 18,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Efecto trasero opcional, no incrustar la erupción en el titán.",
+      "frame_group": "eruption"
+    },
+    {
+      "path": "finale/fx/eruption_06.png",
+      "width_px": 480,
+      "height_px": 320,
+      "anchor_px": [240, 300],
+      "layer_order": 18,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Efecto trasero opcional, no incrustar la erupción en el titán.",
+      "frame_group": "eruption"
+    },
+    {
+      "path": "finale/fx/ground_cracks_01.png",
+      "width_px": 480,
+      "height_px": 76,
+      "anchor_px": [240, 72],
+      "layer_order": 12,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "ground_cracks"
+    },
+    {
+      "path": "finale/fx/ground_cracks_02.png",
+      "width_px": 480,
+      "height_px": 76,
+      "anchor_px": [240, 72],
+      "layer_order": 12,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "ground_cracks"
+    },
+    {
+      "path": "finale/fx/ground_cracks_03.png",
+      "width_px": 480,
+      "height_px": 76,
+      "anchor_px": [240, 72],
+      "layer_order": 12,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "ground_cracks"
+    },
+    {
+      "path": "finale/fx/smoke_01.png",
+      "width_px": 260,
+      "height_px": 152,
+      "anchor_px": [130, 144],
+      "layer_order": 45,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "smoke"
+    },
+    {
+      "path": "finale/fx/smoke_02.png",
+      "width_px": 260,
+      "height_px": 152,
+      "anchor_px": [130, 144],
+      "layer_order": 45,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "smoke"
+    },
+    {
+      "path": "finale/fx/smoke_03.png",
+      "width_px": 260,
+      "height_px": 152,
+      "anchor_px": [130, 144],
+      "layer_order": 45,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "smoke"
+    },
+    {
+      "path": "finale/fx/embers_01.png",
+      "width_px": 220,
+      "height_px": 156,
+      "anchor_px": [110, 144],
+      "layer_order": 49,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "embers"
+    },
+    {
+      "path": "finale/fx/embers_02.png",
+      "width_px": 220,
+      "height_px": 156,
+      "anchor_px": [110, 144],
+      "layer_order": 49,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "embers"
+    },
+    {
+      "path": "finale/fx/embers_03.png",
+      "width_px": 220,
+      "height_px": 156,
+      "anchor_px": [110, 144],
+      "layer_order": 49,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "frame_group": "embers"
+    },
+    {
+      "path": "finale/golem/hand_front_overlay.png",
+      "width_px": 448,
+      "height_px": 252,
+      "anchor_px": [210, 226],
+      "layer_order": 56,
+      "repeat_axis": null,
+      "status": "production_candidate",
+      "notes": "Usar SOLO si la mascota parece flotar. Overlay en mismo lienzo y anclaje que titan_hand_platform; cubrir únicamente sus pies.",
+      "frame_group": "hand_overlay"
+    }
+  ],
+  "fx_note": "Keep eruptions behind the titan; do not occlude mascot or question panel.",
+  "reduced_motion": {
+    "sprite": "finale/golem/titan_hand_platform.png",
+    "behavior": "No shaking or eruptions; fade altar, then transition into existing review camera."
+  }
+}

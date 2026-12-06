@@ -1,0 +1,34 @@
+<main class="stage">
+  <app-auth-prefs class="prefs" />
+
+  <div class="wrap" [class.wide]="wide()">
+    <div
+      class="rig"
+      [class.has-mascot]="mascotKind() !== 'NONE'"
+      [class.spin]="controller.spinning()"
+      (focusin)="onFocusIn($event)"
+      (focusout)="onFocusOut($event)"
+      (input)="onInput($event)"
+    >
+      @if (mascotKind() !== 'NONE') {
+      <app-platform-mascot
+        [kind]="mascotKind()"
+        [mood]="mood()"
+        [hanging]="controller.spinning()"
+      />
+      }
+      <section class="card" #card>
+        @if (organizationBrand(); as brand) {
+        <app-organization-brand
+          class="organization-brand"
+          [homePath]="brand.homePath"
+          [customBrand]="true"
+          [organizationName]="brand.name"
+          [organizationLogoUrl]="brand.logoUrl"
+        />
+        }
+        <router-outlet />
+      </section>
+    </div>
+  </div>
+</main>

@@ -1,0 +1,597 @@
+.processing {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--text-primary);
+}
+
+.detail {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+}
+
+/*
+ * Stage above the modal box: `.tpi-modal-body`, `.detail`, and `.rig` stay `position: static`,
+ * so `.panel` (`[role="dialog"]`, `position: relative`) is the containing block of `app-platform-mascot`.
+ * That places the mascot peeking over the top edge of the dialog panel, outside `.tpi-modal-body`'s
+ * scroll clipping and clear of the dialog header title.
+ */
+.rig {
+  display: block;
+}
+
+app-platform-mascot {
+  position: absolute;
+  bottom: calc(100% - var(--space-3));
+  left: 50%;
+  z-index: 2;
+  width: 8.5rem;
+  clip-path: inset(
+    calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-3) calc(var(--space-4) * -1)
+  );
+  transform: translateX(-50%);
+}
+
+@media (width <= 480px) {
+  app-platform-mascot {
+    bottom: calc(100% - var(--space-2));
+    width: 7rem;
+    clip-path: inset(
+      calc(var(--space-4) * -1) calc(var(--space-4) * -1) var(--space-2) calc(var(--space-4) * -1)
+    );
+  }
+}
+
+/* Success step: the stamped item on the left and its receipt on the right; stacked and centred
+   on narrow screens. */
+.result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5, var(--space-4));
+  align-items: center;
+  animation: result-in 0.28s steps(3, end) both;
+}
+
+.win-text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.result h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-h3, 1.25rem);
+  overflow-wrap: anywhere;
+}
+
+.result p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.receipt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  justify-self: stretch;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-control);
+}
+
+.receipt dd {
+  margin: 0;
+  color: var(--text-primary);
+  text-align: end;
+}
+
+.receipt .neg {
+  color: var(--urgent);
+  font-weight: 700;
+}
+
+@media (width <= 480px) {
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .win-text {
+    justify-items: center;
+  }
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* "Purchased" stamp: it drops from above onto the item art (landing at ~0.5s), the art shakes
+   and a wave of coins bursts out on impact, then the stamp rests so it can be read. The end of
+   the stamp's own animation (0.2s + 2.2s) is what the page waits for to close the dialog, so it
+   must stay under PURCHASE_SUCCESS_AUTO_CLOSE_MS. Arcade (the default appearance) moves in steps
+   like the kit's pixel art; sober eases it. Its colour is --good, the one GenericStatusIcon gives
+   success: the theme, the palette and the color blind mode remap it. */
+.stage {
+  --offer: var(--accent-primary-fill);
+  --stamp-ease: steps(4, end);
+  --burst-ease: steps(8, end);
+
+  /* Bigger art than the confirmation, on a soft glow of the item's colour. */
+  --art-size: 8rem;
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 12rem;
+  height: 11rem;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent-gold-fill) 22%, transparent),
+    transparent
+  );
+}
+
+.stage.tone-secondary {
+  --offer: var(--accent-secondary-fill);
+}
+
+.stage.tone-gold {
+  --offer: var(--accent-gold-fill);
+}
+
+.stage.tone-danger {
+  --offer: var(--accent-danger-fill);
+}
+
+.shake {
+  aspect-ratio: 1; /* .art fixes the height; the stamped art is a square tile. */
+  animation: art-shake 0.3s steps(4, end) 0.5s both;
+}
+
+.stamp {
+  position: absolute;
+
+  /* Lands on the lower edge of the art, so the item stays in sight above it. */
+  bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  color: var(--good);
+  font-family: var(--font-arcade, var(--font-display));
+  font-size: var(--fs-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--good) 12%, var(--bg-surface));
+  border: 3px double var(--good);
+  border-radius: var(--radius-control);
+  animation: stamp-slam 2.2s var(--stamp-ease) 0.2s both;
+}
+
+/* On impact a golden ring spreads from the item and a ring of coins bursts out of it, spinning
+   and fading before the stamp has finished resting. The modal panel clips whatever leaves it. */
+.wave {
+  position: absolute;
+  width: 5rem;
+  aspect-ratio: 1;
+  border: 3px solid var(--accent-gold-fill);
+  border-radius: 50%;
+  opacity: 0;
+  animation: wave-out 0.6s var(--burst-ease) 0.5s both;
+}
+
+.coin {
+  position: absolute;
+  animation: coin-burst 0.9s var(--burst-ease) calc(0.5s + var(--coin-delay)) both;
+}
+
+.coin generic-item-icon {
+  display: block;
+  animation: coin-spin 0.45s linear calc(0.5s + var(--coin-delay)) 2;
+}
+
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: translateY(-2.5rem) scale(2.4) rotate(-4deg);
+  }
+
+  /* Lands at 0.3s of 2.2s, squashes, then settles crooked like a real stamp. */
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(0.9) rotate(-12deg);
+  }
+
+  20%,
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(-10deg);
+  }
+}
+
+@keyframes art-shake {
+  25% {
+    transform: translate(-3px, 2px);
+  }
+
+  50% {
+    transform: translate(3px, -2px);
+  }
+
+  75% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+@keyframes wave-out {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes coin-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  65% {
+    opacity: 1;
+    transform: translate(var(--coin-x), var(--coin-y)) scale(1);
+  }
+
+  /* Then it drops a little as it fades, as if gravity caught it. */
+  100% {
+    opacity: 0;
+    transform: translate(var(--coin-x), calc(var(--coin-y) + 1rem)) scale(0.8);
+  }
+}
+
+@keyframes coin-spin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+:host-context([data-appearance='sober']) .result {
+  animation-timing-function: var(--ease-out);
+}
+
+:host-context([data-appearance='sober']) .stage {
+  --stamp-ease: var(--ease-out);
+  --burst-ease: var(--ease-out);
+}
+
+:host-context([data-appearance='sober']) .shake {
+  animation-timing-function: var(--ease-out);
+}
+
+/* High contrast: the stamp reads like text on the system background. */
+@media (forced-colors: active) {
+  .stamp {
+    color: CanvasText;
+    background: Canvas;
+    border-color: CanvasText;
+  }
+}
+
+/* Landed stamp, still; the page's fallback timer closes the dialog after a readable delay. */
+@media (prefers-reduced-motion: reduce) {
+  .result,
+  .shake,
+  .stamp {
+    animation: none;
+  }
+
+  .stamp {
+    transform: rotate(-10deg);
+  }
+
+  .wave,
+  .coin {
+    display: none;
+  }
+}
+
+.item {
+  --offer: var(--accent-primary-fill);
+
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.item.tone-secondary {
+  --offer: var(--accent-secondary-fill);
+}
+
+.item.tone-gold {
+  --offer: var(--accent-gold-fill);
+}
+
+.item.tone-danger {
+  --offer: var(--accent-danger-fill);
+}
+
+.art-slot {
+  position: relative;
+}
+
+.art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--art-size, 5.5rem);
+  background: color-mix(in srgb, var(--offer) 14%, var(--bg-surface-alt));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.item-text h3 {
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.item-text p {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.balance {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-4);
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-control);
+}
+
+.balance > dd {
+  margin: 0;
+  color: var(--text-primary);
+  text-align: right;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.balance > :is(dt, dd):nth-of-type(n + 3) {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Beats the even-child text colour above: the remaining balance is gold, as in the mock. */
+.balance > dd:last-of-type:not(.neg) {
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.balance > .neg {
+  color: var(--urgent);
+}
+
+/* Processing: the item floats over a glow that breathes, a sheen crosses its card now and then,
+   a coin hops from the balance to the price and what is left pulses. Arcade moves in steps like
+   the kit's pixel art; sober eases. All of it stops under reduced motion. */
+.detail.busy {
+  --busy-ease: steps(6, end);
+}
+
+:host-context([data-appearance='sober']) .detail.busy {
+  --busy-ease: ease-in-out;
+}
+
+/* The details stay, quieter, so the dialog keeps its height; the balance stays bright, since it
+   shows the payment going through. */
+.detail.busy .facts {
+  opacity: 0.55;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+/* The sheen crosses the tile only: it clips its own content, while its glow (a shadow) and the
+   sparkles around it stay outside. */
+.detail.busy .item .art {
+  position: relative;
+  overflow: hidden;
+  animation: busy-glow 1.6s var(--busy-ease) infinite alternate;
+}
+
+.detail.busy .item .art::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, white 12%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: busy-sheen 2.4s ease-in-out infinite;
+}
+
+.detail.busy .item .art > * {
+  animation: busy-float 1.6s var(--busy-ease) infinite alternate;
+}
+
+.detail.busy .twinkle {
+  position: absolute;
+  top: var(--twinkle-y);
+  left: var(--twinkle-x);
+  width: 6px;
+  height: 6px;
+  background: color-mix(in srgb, var(--offer) 60%, white);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--offer) 80%, transparent);
+  opacity: 0;
+  animation: busy-twinkle 1.8s steps(4, end) var(--twinkle-delay) infinite;
+}
+
+.detail.busy .pay-coin {
+  position: absolute;
+  top: var(--space-4);
+  right: calc(var(--space-4) + 7rem);
+  animation: busy-pay 1.2s var(--busy-ease) infinite;
+}
+
+.detail.busy .balance > dd:last-of-type {
+  animation: busy-pulse 1.2s var(--busy-ease) infinite;
+}
+
+@keyframes busy-sheen {
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* A crisp ring of the item's colour all around its tile, with a wide halo that breathes. */
+@keyframes busy-glow {
+  from {
+    border-color: color-mix(in srgb, var(--offer) 45%, var(--border-subtle));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--offer) 35%, transparent),
+      0 0 0.5rem 0 color-mix(in srgb, var(--offer) 25%, transparent);
+  }
+
+  to {
+    border-color: var(--offer);
+    box-shadow:
+      0 0 0 2px var(--offer),
+      0 0 1.5rem 0.4rem color-mix(in srgb, var(--offer) 75%, transparent);
+  }
+}
+
+@keyframes busy-float {
+  from {
+    transform: translateY(0.2rem);
+  }
+
+  to {
+    transform: translateY(-0.35rem);
+  }
+}
+
+/* From beside the balance, an arc down to the price row, where it fades as if spent. */
+@keyframes busy-pay {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.8);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  45% {
+    transform: translate(1.5rem, -0.6rem) scale(1);
+  }
+
+  85% {
+    opacity: 1;
+    transform: translate(3rem, 2rem) scale(0.9);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(3rem, 2.2rem) scale(0.6);
+  }
+}
+
+/* A pixel spark: pops in as a dot, flares into a plus, and fades. */
+@keyframes busy-twinkle {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  20% {
+    opacity: 1;
+    transform: scale(1);
+    clip-path: none;
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.6);
+    clip-path: polygon(
+      33% 0,
+      67% 0,
+      67% 33%,
+      100% 33%,
+      100% 67%,
+      67% 67%,
+      67% 100%,
+      33% 100%,
+      33% 67%,
+      0 67%,
+      0 33%,
+      33% 33%
+    );
+  }
+}
+
+@keyframes busy-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail.busy .item .art::after,
+  .detail.busy .item .art,
+  .detail.busy .item .art > *,
+  .detail.busy .balance > dd:last-of-type {
+    animation: none;
+  }
+
+  .detail.busy .pay-coin,
+  .detail.busy .twinkle {
+    display: none;
+  }
+}

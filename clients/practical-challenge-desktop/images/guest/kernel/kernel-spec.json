@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0.0",
+  "kernel": {
+    "name": "linux",
+    "version": "6.6.78",
+    "series": "6.6-lts",
+    "source_url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.6.78.tar.xz",
+    "source_sha256": "5aa39a9bd555133ad741058f9908a277e6b36bb928481e747d885b50aaaa93ed",
+    "compiler": "gcc-13",
+    "reproducible_flags": {
+      "KBUILD_BUILD_USER": "tpi-builder",
+      "KBUILD_BUILD_HOST": "reproducible-build",
+      "KBUILD_BUILD_TIMESTAMP": "2026-01-01T00:00:00Z",
+      "SOURCE_DATE_EPOCH": "1767225600"
+    }
+  },
+  "security_invariants": {
+    "no_nic": {
+      "enforced": true,
+      "rationale": "The guest has no external NIC. CONFIG_INET exists only for the guest egress relay's 127.0.0.1 TCP listener; CONFIG_NET builds loopback without CONFIG_NETDEVICES. Host communication remains exclusively over vsock / virtio-serial, and IPv4 forwarding is disabled at init.",
+      "forbidden_kconfig": [
+        "CONFIG_NETDEVICES",
+        "CONFIG_ETHERNET",
+        "CONFIG_VIRTIO_NET",
+        "CONFIG_TUN",
+        "CONFIG_TAP",
+        "CONFIG_WLAN",
+        "CONFIG_PPP",
+        "CONFIG_SLIP",
+        "CONFIG_USB_NET_DRIVERS",
+        "CONFIG_IPV6",
+        "CONFIG_NETFILTER",
+        "CONFIG_IP_ADVANCED_ROUTER"
+      ],
+      "required_kconfig": [
+        "CONFIG_NET",
+        "CONFIG_INET",
+        "CONFIG_UNIX",
+        "CONFIG_VSOCKETS",
+        "CONFIG_VIRTIO_VSOCKETS",
+        "CONFIG_VIRTIO_VSOCKETS_COMMON"
+      ]
+    },
+    "rootfs_integrity": {
+      "dm_verity": true,
+      "rationale": "Read-only rootfs verified at block level with dm-verity to prevent persistent guest tampering.",
+      "required_kconfig": [
+        "CONFIG_MD",
+        "CONFIG_BLK_DEV_DM",
+        "CONFIG_DM_VERITY",
+        "CONFIG_SQUASHFS",
+        "CONFIG_OVERLAY_FS",
+        "CONFIG_BLK_DEV",
+        "CONFIG_VIRTIO_BLK"
+      ]
+    },
+    "sandboxing_and_isolation": {
+      "rationale": "Sub-process sandboxing and cgroup resource bounding inside guest.",
+      "required_kconfig": [
+        "CONFIG_SECURITY",
+        "CONFIG_SECURITY_LANDLOCK",
+        "CONFIG_SECCOMP",
+        "CONFIG_SECCOMP_FILTER",
+        "CONFIG_NAMESPACES",
+        "CONFIG_CGROUPS"
+      ]
+    }
+  },
+  "configs": {
+    "x86_64": "microvm-x86_64.config",
+    "aarch64": "microvm-aarch64.config"
+  }
+}

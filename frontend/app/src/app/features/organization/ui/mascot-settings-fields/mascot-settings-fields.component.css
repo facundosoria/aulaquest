@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.fields {
+  display: grid;
+
+  /* The last column is kept for the preview (it spans the selector and the places), so the
+     selector keeps its width whether or not there is a mascot to show. */
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  grid-template-areas:
+    'kind preview'
+    'places preview';
+  gap: var(--space-3) var(--space-4);
+}
+
+.kind-row {
+  grid-area: kind;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.kind {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.preview {
+  grid-area: preview;
+  display: grid;
+  place-items: center;
+
+  /* Small enough to fit the height of the two rows it spans, so it never makes them taller. */
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+}
+
+.preview generic-mascot {
+  width: 100%;
+}
+
+.places {
+  grid-area: places;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.places legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-ui);
+  color: var(--tpi-text-secondary);
+}
+
+@media (width <= 40rem) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'kind'
+      'places'
+      'preview';
+  }
+
+  .preview {
+    justify-self: start;
+    width: 9rem;
+  }
+}

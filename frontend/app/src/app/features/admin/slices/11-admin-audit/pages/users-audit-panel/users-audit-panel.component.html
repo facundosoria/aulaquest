@@ -1,0 +1,195 @@
+<div class="users-audit-panel">
+  <div
+    class="toolbar"
+    role="search"
+    [attr.aria-label]="'admin.backoffice.audit.users.filters.label' | t"
+  >
+    <!-- Text over the rows of the page on screen: users-service has no text search of its own. -->
+    <generic-search-field
+      class="toolbar-search"
+      [label]="'admin.backoffice.audit.users.filters.searchLabel' | t"
+      [placeholder]="'admin.backoffice.audit.users.filters.searchPlaceholder' | t"
+      [value]="search()"
+      (valueChange)="search.set($event)"
+    />
+    <!-- Several modules at once: users-service filters the whole log by any of them. -->
+    <app-multi-select-dropdown
+      [label]="'admin.backoffice.audit.users.filters.kind' | t"
+      [emptyLabel]="'admin.backoffice.audit.users.filters.allKinds' | t"
+      [options]="kindOptions()"
+      [selected]="kinds()"
+      (selectionChange)="setKinds($event)"
+    />
+    <!-- People: found by name, email or file number among active accounts, filtered by id. -->
+    <!-- The label sits above, like the other filters; the picker itself carries none (its own
+         prefix label would put it inside the field), so its accessible name is set instead. -->
+    <div class="tpi-field">
+      <span>{{ 'admin.backoffice.audit.users.filters.actor' | t }}</span>
+      <generic-combobox
+        #actorPicker
+        class="actor-picker"
+        searchable
+        label=""
+        [ariaLabel]="'admin.backoffice.audit.users.filters.actor' | t"
+        [searchPlaceholder]="'admin.backoffice.audit.users.filters.peoplePlaceholder' | t"
+        [emptyLabel]="'admin.backoffice.audit.users.filters.noPeople' | t"
+        [options]="actorOptions()"
+        [value]="actorId()"
+        (valueChange)="setActor($event)"
+      />
+    </div>
+    <div class="tpi-field">
+      <span>{{ 'admin.backoffice.audit.users.filters.account' | t }}</span>
+      <generic-combobox
+        #accountPicker
+        class="account-picker"
+        searchable
+        label=""
+        [ariaLabel]="'admin.backoffice.audit.users.filters.account' | t"
+        [searchPlaceholder]="'admin.backoffice.audit.users.filters.peoplePlaceholder' | t"
+        [emptyLabel]="'admin.backoffice.audit.users.filters.noPeople' | t"
+        [options]="accountOptions()"
+        [value]="accountId()"
+        (valueChange)="setAccount($event)"
+      />
+    </div>
+    <!-- One choice, drawn like the module filter so the toolbar reads as one family. -->
+    <app-multi-select-dropdown
+      [single]="true"
+      [label]="'admin.backoffice.audit.users.filters.period' | t"
+      [options]="periodOptions()"
+      [selected]="[period()]"
+      (selectionChange)="setPeriod($event[0] ?? defaultPeriod)"
+    />
+    @if (period() === 'custom') {
+      <generic-input
+        type="date"
+        [label]="'admin.backoffice.audit.users.filters.from' | t"
+        [value]="customFrom()"
+        (valueChange)="customFrom.set($event)"
+      />
+      <!-- The range error sits on "Hasta", the field that closes the range. -->
+      <generic-input
+        type="date"
+        [label]="'admin.backoffice.audit.users.filters.to' | t"
+        [value]="customTo()"
+        [error]="rangeError() ? (rangeError() | t: rangeErrorParams()) : ''"
+        (valueChange)="customTo.set($event)"
+      />
+    }
+  </div>
+
+  <!-- Always mounted, so the start of a load is announced. -->
+  <p class="tpi-sr-only" role="status">
+    @if (loading()) {
+      {{ 'admin.backoffice.audit.users.table.loading' | t }}
+    }
+  </p>
+
+  @if (loading()) {
+    <div aria-hidden="true">
+      <generic-skeleton variant="text" [lines]="10" />
+    </div>
+  } @else {
+    @if (failure(); as error) {
+      @if (entries().length === 0) {
+        <!-- Nothing else to show: the filters above stay, the region is announced as an alert. -->
+        <app-error-state
+          [title]="'admin.backoffice.audit.users.table.loadErrorTitle' | t"
+          [description]="error.message"
+          [retryLabel]="error.retryable ? ('common.actions.retry' | t) : null"
+          (retry)="retry()"
+        />
+      } @else {
+        <!-- A refresh failed: the rows already read stay below, so the failure is inline. -->
+        <generic-callout
+          tone="danger"
+          [title]="'admin.backoffice.audit.users.table.loadErrorTitle' | t"
+        >
+          <p>{{ error.message }}</p>
+          @if (error.retryable) {
+            <generic-button action variant="ghost" size="sm" (click)="retry()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      }
+    }
+    @if (failure() === null || entries().length > 0) {
+      @if (exportNotice(); as notice) {
+        <generic-callout
+          tone="warning"
+          [title]="'admin.backoffice.audit.page.exportPartialTitle' | t"
+        >
+          <p>{{ notice }}</p>
+        </generic-callout>
+      }
+      @if (exportFailure(); as error) {
+        <generic-callout tone="danger" [title]="'admin.backoffice.audit.page.exportErrorTitle' | t">
+          <p>{{ error.message }}</p>
+        </generic-callout>
+      }
+      <!-- Over the results, on the right: the export of every entry that matches the filters (not
+           only this page, JSON or CSV) and the table or cards toggle. -->
+      <div class="results-head">
+        <app-admin-audit-export
+          [formats]="exportFormats"
+          [disabled]="exportDisabled()"
+          [exporting]="exporting()"
+          (exportRequested)="exportHistory($event)"
+        />
+        <generic-view-toggle
+          [mode]="view()"
+          (modeChange)="setView($event)"
+          [groupLabel]="'admin.backoffice.audit.users.table.viewMode' | t"
+          [cardsLabel]="'admin.backoffice.audit.users.table.viewCardsLabel' | t"
+          [cardsTitle]="'admin.backoffice.audit.users.table.viewCards' | t"
+          [listLabel]="'admin.backoffice.audit.users.table.viewListLabel' | t"
+          [listTitle]="'admin.backoffice.audit.users.table.viewList' | t"
+        />
+      </div>
+      <app-users-audit-table
+        [view]="view()"
+        [entries]="visibleEntries()"
+        [names]="names()"
+        [resolving]="userLookup.pending()"
+        (detailRequested)="showDetail($event)"
+        (sortRequested)="setSort($event)"
+      />
+      <p class="tpi-sr-only" aria-live="polite">{{ rangeLabel() }}</p>
+      <!-- Always with entries, so the rows-per-page select stays in reach on the right. -->
+      @if (entries().length > 0) {
+        <div class="pager-row">
+          <generic-pagination
+            appAnnouncePagination
+            [noun]="'admin.backoffice.audit.users.table.noun' | t"
+            [navLabel]="'admin.backoffice.audit.users.table.navLabel' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+            [summaryText]="rangeLabel()"
+            [page]="page()"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            [total]="total()"
+            (pageChange)="goToPage($event)"
+            (pageSizeChange)="setPageSize($event)"
+          />
+        </div>
+      }
+    }
+  }
+
+  <app-users-audit-drawer
+    [entry]="openEntry()"
+    [actor]="openActor()"
+    [previous]="previous()"
+    [previousStatus]="previousStatus()"
+    [names]="names()"
+    (closed)="closeDetail()"
+  />
+</div>

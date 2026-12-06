@@ -1,0 +1,150 @@
+<generic-table
+  [columns]="tableColumns()"
+  [rows]="tableRows()"
+  [caption]="'courses.grades.table.caption' | t"
+  [searchable]="false"
+  [pageSize]="singlePage"
+  rowKey="id"
+  [selectedRowKey]="selectedStudentId()"
+  (rowClick)="select($event)"
+>
+  <ng-template genericTableCell="student" let-row>
+    <span class="student">
+      <span class="student-name">{{ row['student'] }}</span>
+      @if (row['studentNumber']) {
+        <span class="student-number">
+          {{ 'courses.grades.table.studentNumber' | t: { number: row['studentNumber'] } }}
+        </span>
+      }
+    </span>
+  </ng-template>
+
+  <ng-template genericTableCell="final" let-row>
+    <span class="final">
+      @if (row['finalLabel']; as score) {
+        <span
+          class="final-score"
+          [class.passed]="row['scoreState'] === 'passed'"
+          [class.failed]="row['scoreState'] === 'failed'"
+        >
+          {{ score }}
+        </span>
+      }
+      @if (row['showStatusBadge']) {
+        <generic-badge tone="danger" size="sm">
+          {{ 'courses.grades.status.' + row['status'] | t }}
+        </generic-badge>
+      } @else {
+        <span class="final-status">
+          {{ 'courses.grades.status.' + row['status'] | t }}
+        </span>
+      }
+    </span>
+  </ng-template>
+
+  <ng-template genericTableCell="challengeScore" let-row>
+    @if (row['challengeScoreLabel']; as score) {
+      <span
+        class="challenge-score"
+        [class.passed]="row['challengeScoreState'] === 'passed'"
+        [class.failed]="row['challengeScoreState'] === 'failed'"
+      >
+        {{ score }}
+      </span>
+    } @else {
+      <span class="challenge-no-score">—</span>
+    }
+  </ng-template>
+
+  <ng-template genericTableCell="challengeStatus" let-row>
+    <span class="trailing-cell">
+      <span class="cell">
+        @if (row['showChallengeBadge']) {
+          <generic-badge [tone]="row['challengeStatusTone']" size="sm">
+            {{ row['challengeStatusLabel'] }}
+          </generic-badge>
+        } @else {
+          <span class="challenge-status-text">
+            {{ row['challengeStatusLabel'] }}
+          </span>
+        }
+      </span>
+      <button
+        type="button"
+        genericButton
+        variant="quiet"
+        size="sm"
+        iconOnly
+        class="row-detail"
+        aria-haspopup="dialog"
+        [attr.data-student]="row['id']"
+        [attr.aria-label]="'courses.grades.table.viewBreakdown' | t: { name: row['student'] }"
+        (click)="select(row)"
+      >
+        <generic-icon name="eye" [size]="16" label="" />
+      </button>
+    </span>
+  </ng-template>
+
+  <ng-template genericTableCell="practical" let-row>
+    @let summary = modality(row, 'PRACTICAL');
+    <span class="cell" aria-hidden="true">
+      <span class="modality-text" [class.passed]="summary.state === 'passed'">
+        {{ summary.shortText }}
+      </span>
+      <span class="cell-extra">
+        @if (summary.pendingText; as pendingText) {
+          @if (summary.showPendingBadge) {
+            <generic-badge tone="gold" size="sm">
+              {{ pendingText }}
+            </generic-badge>
+          } @else {
+            <span class="modality-pending">{{ pendingText }}</span>
+          }
+        }
+      </span>
+    </span>
+    @for (label of summary.spoken; track $index) {
+      <span class="visually-hidden">{{ label }}</span>
+    }
+  </ng-template>
+
+  <ng-template genericTableCell="theoretical" let-row>
+    @let summary = modality(row, 'THEORETICAL');
+    <span class="trailing-cell">
+      <span class="cell" aria-hidden="true">
+        <span class="modality-text" [class.passed]="summary.state === 'passed'">
+          {{ summary.shortText }}
+        </span>
+        <span class="cell-extra">
+          @if (summary.pendingText; as pendingText) {
+            @if (summary.showPendingBadge) {
+              <generic-badge tone="gold" size="sm">
+                {{ pendingText }}
+              </generic-badge>
+            } @else {
+              <span class="modality-pending">{{ pendingText }}</span>
+            }
+          }
+        </span>
+      </span>
+      @for (label of summary.spoken; track $index) {
+        <span class="visually-hidden">{{ label }}</span>
+      }
+      <button
+        type="button"
+        genericButton
+        variant="quiet"
+        size="sm"
+        iconOnly
+        class="row-detail"
+        aria-haspopup="dialog"
+        [attr.data-student]="row['id']"
+        [attr.aria-label]="'courses.grades.table.viewBreakdown' | t: { name: row['student'] }"
+        (click)="select(row)"
+      >
+        <generic-icon name="eye" [size]="16" label="" />
+      </button>
+    </span>
+  </ng-template>
+</generic-table>

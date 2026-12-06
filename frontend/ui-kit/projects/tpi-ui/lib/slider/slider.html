@@ -1,0 +1,42 @@
+<label class="slider-label">
+  <span>{{ label() }}</span>
+  @if (showValue()) {
+  <output class="slider-value" aria-live="polite">{{ valueText() ?? clampedValue() }}</output>
+  }
+  <div class="slider-track" aria-hidden="true">
+    @for (zone of renderedZones(); track $index) {
+    <span
+      class="slider-zone tone-{{ zone.tone }}"
+      [style.left.%]="zone.startPercent"
+      [style.width.%]="zone.widthPercent"
+    ></span>
+    }
+  </div>
+  @if (labeledZones().length > 0) {
+  <ul class="slider-zone-labels tpi-sr-only" aria-label="Slider zones">
+    @for (zone of labeledZones(); track $index) {
+    <li>{{ zone.label }}</li>
+    }
+  </ul>
+  }
+  <input
+    class="slider"
+    type="range"
+    [min]="effectiveMin()"
+    [max]="effectiveMax()"
+    [step]="step()"
+    [value]="clampedValue()"
+    [disabled]="disabled()"
+    [attr.aria-label]="label()"
+    [attr.aria-valuetext]="valueText()"
+    [style.--slider-fill.%]="fillPercent()"
+    (input)="onInput($event)"
+  />
+  @if (marks().length > 0) {
+  <div class="slider-marks" aria-hidden="true">
+    @for (mark of marks(); track $index) {
+    <span class="slider-mark" [style.left.%]="markPercent(mark)">{{ mark }}</span>
+    }
+  </div>
+  }
+</label>

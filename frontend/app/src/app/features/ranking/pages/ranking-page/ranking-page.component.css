@@ -1,0 +1,518 @@
+/* src/app/features/ranking/pages/ranking-page/ranking-page.component.css */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+:host {
+  display: block;
+  color: var(--tpi-text);
+}
+
+.ranking-page {
+  display: block;
+}
+
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.subtitle {
+  max-width: 75ch;
+}
+
+.order-badge {
+  margin-inline-end: var(--space-2);
+}
+
+.zones-off {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+/* A student only picks the view: no box around a lone toggle, it sits at the right. */
+.ranking-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.ranking-toolbar.bare {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.ranking-toolbar.bare:not(:has(generic-select, generic-button)) {
+  display: none;
+}
+
+.ranking-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+}
+
+.toolbar-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.filter-search {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.filter-select {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+/* No label above it: it takes the height of a kit control (38px) to line up with the fields. */
+.toolbar-end {
+  min-height: 2.375rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+.clear-filters {
+  flex: 0 0 auto;
+}
+
+@media (width <= 80rem) {
+  .ranking-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .toolbar-filters {
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+  }
+
+  .filter-search {
+    flex: 1 1 14rem;
+    min-width: 12rem;
+  }
+
+  .filter-select {
+    flex: 0 1 13rem;
+    min-width: 10rem;
+  }
+
+  .toolbar-end {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+}
+
+/* The body is the whole page, or, over the scene, the panel with the list. */
+.ranking-body {
+  display: grid;
+  gap: var(--page-gap);
+}
+
+/* The tab is the scene: the shell gives this page the whole viewport (fullbleed). */
+:host(.immersive) {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.ranking-page.immersive {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+}
+
+/* One spinner, centred, until everything of the page has arrived. */
+.page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+/* Over the scene, the title and the panel, so nothing of them shows before the rest. */
+.page-loading-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--bg-app);
+}
+
+.scene-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.scene-layer app-ranking-podium-3d {
+  position: absolute;
+  inset: 0;
+}
+
+/* Title, course and position float over the scene, on the surface of the theme. */
+.hud-top {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  pointer-events: none;
+}
+
+.hud-top > * {
+  pointer-events: auto;
+}
+
+.hud-head,
+.hud-me {
+  border: 1px solid var(--tpi-border);
+  background: color-mix(in srgb, var(--tpi-surface) 90%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.hud-head {
+  max-width: min(46rem, 100%);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hud-me {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control);
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The title, the course and the position are drawn in the scene now; the DOM header and the
+ * button of the panel stay for screen readers and the keyboard, out of sight until focused.
+ */
+.hud-head:not(:focus-within),
+.hud-actions:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The list: a panel over the right of the scene, inert and invisible while it is closed. */
+.ranking-body.panel {
+  position: absolute;
+  z-index: 3;
+  inset-block: 4rem 0;
+  inset-inline-end: 0;
+  align-content: start;
+  width: min(48rem, 100%);
+  padding: var(--space-4) var(--space-5) var(--space-6);
+  overflow-y: auto;
+  border-inline-start: 1px solid var(--tpi-border);
+  background: var(--bg-app);
+  box-shadow: var(--tpi-shadow-modal);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(2rem);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.ranking-body.panel.open {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.ranking-body.panel:focus-visible {
+  outline: none;
+}
+
+@media (width <= 50rem) {
+  .hud-top {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .hud-head .subtitle {
+    display: none;
+  }
+
+  .ranking-body.panel {
+    padding: var(--space-3) var(--space-3) calc(var(--space-6) + 4.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ranking-body.panel {
+    transition: none;
+    transform: none;
+  }
+}
+
+.leaderboard-stream {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+}
+
+.zone-rows-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.leaderboard-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  min-height: 3.75rem;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.leaderboard-row:hover {
+  transform: translateX(4px);
+  box-shadow: var(--shadow-card);
+  border-color: var(--tpi-primary);
+}
+
+/* RF-RNK-06: a row at risk of losing the regularity is highlighted in red. */
+.leaderboard-row.standing-risk {
+  border: 1px solid color-mix(in srgb, var(--tpi-danger) 45%, var(--tpi-border));
+  border-left: 4px solid var(--tpi-danger);
+  background: color-mix(in srgb, var(--tpi-danger) 12%, var(--tpi-surface));
+}
+
+.leaderboard-row.standing-risk:hover {
+  border-color: var(--tpi-primary);
+  box-shadow: var(--shadow-card);
+}
+
+/* RF-RNK-05: a promotion candidate is highlighted in green. */
+.leaderboard-row.standing-promo {
+  border: 1px solid color-mix(in srgb, var(--tpi-success) 45%, var(--tpi-border));
+  border-left: 4px solid var(--tpi-success);
+  background: color-mix(in srgb, var(--tpi-success) 12%, var(--tpi-surface));
+}
+
+.leaderboard-row.standing-promo:hover {
+  border-color: var(--tpi-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.leaderboard-row.standing-regular {
+  border-left: 3px solid color-mix(in srgb, var(--tpi-border) 80%, var(--tpi-text-secondary));
+}
+
+.leaderboard-row.me {
+  border-color: var(--tpi-primary);
+  border-left: 4px solid var(--tpi-primary);
+  background: color-mix(in srgb, var(--tpi-primary) 8%, var(--tpi-surface));
+}
+
+.row-rank {
+  flex-shrink: 0;
+  width: 2.75rem;
+  text-align: center;
+}
+
+.row-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.row-identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.row-name-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* The side of the sheet goes dark and out of focus, the board with it, so the sheet stands in
+   front of it; the character stays lit. Clicks go through to the scene. */
+.character-scrim {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  background: var(--scene-scrim);
+  backdrop-filter: blur(4px);
+  mask-image: linear-gradient(90deg, transparent 30%, var(--scene-black) 60%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .character-scrim {
+    animation: character-scrim-in 400ms ease-out both;
+  }
+}
+
+@keyframes character-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The character sheet over the scene, a sign like the board beside it: a nailed wooden frame, a
+   header on dark wood with its gold line and the sheet on parchment. Same colors as board.ts. */
+.character-inspection {
+  --wood-grain: repeating-linear-gradient(
+    92deg,
+    transparent 0 7px,
+    var(--scene-grain-dark) 7px 8px,
+    transparent 8px 19px,
+    var(--scene-grain-light) 19px 20px
+  );
+  --nail: radial-gradient(circle, #e0bd78 0 1.5px, #3b2414 2.5px, transparent 3.5px);
+
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: var(--space-5);
+  top: calc(4rem + var(--space-5));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 4rem - 2 * var(--space-5));
+  width: min(36%, 28rem);
+  padding: 0.6rem;
+  border-radius: 6px;
+  background:
+    var(--nail) top 1px left 1px / 0.6rem 0.6rem no-repeat,
+    var(--nail) top 1px right 1px / 0.6rem 0.6rem no-repeat,
+    var(--nail) bottom 1px left 1px / 0.6rem 0.6rem no-repeat,
+    var(--nail) bottom 1px right 1px / 0.6rem 0.6rem no-repeat,
+    var(--wood-grain),
+    var(--scene-wood-dark);
+  box-shadow:
+    0 6px 0 var(--scene-wood-deep),
+    0 12px 24px var(--scene-shadow-strong);
+}
+
+.character-inspection-top {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 3px solid var(--scene-gold);
+  background: var(--wood-grain), var(--scene-wood);
+  color: var(--scene-cream);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 800;
+}
+
+/* The kit reads its colors from these, so what it draws here is also ink on parchment. */
+.character-parchment {
+  --tpi-text: #3b2f22;
+  --text-primary: #3b2f22;
+  --text-muted: #7a6a4c;
+  --tpi-text-secondary: #7a6a4c;
+  --border-subtle: #5e3c2059;
+  --bg-surface: #e9d9ae;
+  --accent-secondary-fill: #6b4423;
+  --on-accent-secondary: #f6ecd2;
+
+  overflow: auto;
+  scrollbar-width: none;
+  padding: var(--space-4);
+  background: var(--scene-parchment);
+  color: var(--scene-ink);
+}
+
+@media (width <= 48rem) {
+  .character-scrim {
+    mask-image: linear-gradient(180deg, transparent 35%, var(--scene-black) 60%);
+  }
+
+  .character-inspection {
+    inset-inline: var(--space-3);
+    top: auto;
+    bottom: var(--space-3);
+    width: auto;
+    max-height: 42%;
+  }
+
+  .character-parchment {
+    padding: var(--space-3);
+  }
+}
+
+.who-name {
+  color: var(--tpi-text);
+  font-weight: 600;
+}
+
+.staff-table ::ng-deep tbody tr {
+  cursor: pointer;
+}

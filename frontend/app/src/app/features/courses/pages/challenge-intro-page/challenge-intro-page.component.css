@@ -1,0 +1,429 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The statement takes the room; the rules and the start action stay at hand beside it. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (width <= 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * Where there is room, the statement scrolls inside its card and the rules card stays in place, as
+ * in the launch wizard. On a narrow or short screen the page scrolls as a whole.
+ */
+@media (width > 860px) and (height > 40rem) {
+  .statement-scroll {
+    /* Set from the window by the page, so it fits whatever the shell puts above. */
+    max-height: var(--statement-max-height, 60dvh);
+    min-height: 12rem;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .side {
+    position: sticky;
+    top: calc(var(--page-sticky-top, var(--shell-header-height, 4rem)) + 6rem);
+  }
+}
+
+.section-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.muted,
+.notice,
+.helpers {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.muted,
+.notice {
+  margin: 0;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.fact:has(.xp-progress) {
+  align-items: center;
+}
+
+.fact dt {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.fact dd {
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--tpi-text);
+  text-align: right;
+}
+
+.helpers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.start,
+.map-link {
+  width: 100%;
+  justify-content: center;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hearts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.xp-progress {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  font-weight: 400;
+}
+
+.xp-progress-bar {
+  flex: 1 1 auto;
+  min-inline-size: 3rem;
+}
+
+.xp-progress .muted {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+}
+
+/* The kit only exposes 6px for size="sm"; keep this XP meter compact in its row. */
+.xp-progress ::ng-deep .xp-progress-bar .tpi-bar.size-sm {
+  height: 4px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.statement-scroll {
+  padding: var(--space-4);
+}
+
+/* A styled statement brings its own page: it fills the card with no padding of ours around it. */
+.statement-scroll.framed {
+  padding: 0;
+
+  /* No frame around it: the edges dissolve into the page, so there is no box to see. */
+  --feather: 1.75rem;
+
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      var(--tpi-text) var(--feather),
+      var(--tpi-text) calc(100% - var(--feather)),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      var(--tpi-text) var(--feather),
+      var(--tpi-text) calc(100% - var(--feather)),
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+.statement-empty {
+  padding: var(--space-4);
+}
+
+.status-block {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* Keep a minimum gap above the status divider when the card has no spare height. */
+.view-summary > :has(+ .status-block) {
+  margin-block-end: var(--space-4);
+}
+
+.status-block .section-title {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.lives-caption {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/*
+ * A soft fade at the bottom of the statement while there is more to read; it goes away at the end.
+ * Only where the browser can tie an animation to the scroll position.
+ */
+@supports (animation-timeline: scroll()) {
+  @property --statement-fade {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0;
+  }
+
+  @keyframes statement-fade {
+    0%,
+    92% {
+      --statement-fade: 2rem;
+    }
+
+    100% {
+      --statement-fade: 0px;
+    }
+  }
+
+  @media (width > 860px) and (height > 40rem) {
+    .statement-scroll:not(.framed) {
+      mask-image: linear-gradient(
+        to bottom,
+        var(--tpi-text) calc(100% - var(--statement-fade)),
+        transparent
+      );
+      animation: statement-fade linear both;
+      animation-timeline: scroll(self);
+    }
+  }
+}
+
+.statement-bare {
+  min-width: 0;
+}
+
+/*
+ * The professor's page spans the whole width of the screen, edge to edge and down to the bottom
+ * of the window; the column of the attempt floats over its right side. Its color is painted
+ * behind the statement, so the page and the statement have no seam. Narrow screens keep the
+ * stacked layout.
+ */
+@media (width > 860px) {
+  .layout.full-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    margin-inline: calc(-1 * var(--shell-pad-inline));
+    margin-block-end: calc(-1 * var(--shell-pad-bottom));
+  }
+
+  .layout.full-page > .statement-bare,
+  .layout.full-page > .side {
+    grid-area: 1 / 1;
+  }
+
+  .layout.full-page .statement-scroll {
+    padding-inline-end: calc(320px + var(--shell-pad-inline) + var(--space-5));
+    mask-image: none;
+  }
+
+  .layout.full-page > .side {
+    z-index: 1;
+    place-self: start end;
+    width: min(320px, 100%);
+    margin-block-start: var(--space-4);
+    margin-inline-end: var(--shell-pad-inline);
+    position: static;
+  }
+
+  /* The note and the button sit over the professor's color: they bring their own surface. */
+  .layout.full-page .actions {
+    padding: var(--space-3);
+    background: var(--tpi-surface);
+    border: 1px solid var(--tpi-border);
+  }
+}
+
+.card-views {
+  display: grid;
+  position: relative;
+  min-inline-size: 0;
+}
+
+.view-summary,
+.view-backpack {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  transition:
+    opacity 240ms ease-out,
+    transform 240ms ease-out,
+    visibility 0s linear;
+}
+
+.view-backpack app-challenge-intro-backpack {
+  display: flex;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+
+.view-summary {
+  block-size: 100%;
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.view-backpack {
+  opacity: 0;
+  transform: translateX(8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, 0s, 240ms;
+}
+
+.card-views.backpack-open .view-summary {
+  opacity: 0;
+  transform: translateX(-8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, 0s, 240ms;
+}
+
+.card-views.backpack-open .view-backpack {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.trigger {
+  position: relative;
+}
+
+.trigger-ready::after {
+  position: absolute;
+  z-index: -1;
+  inset: -3px;
+  border: 2px solid var(--accent-gold-fill);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  content: '';
+  animation: trigger-ring 2.4s ease-out infinite;
+}
+
+.trigger-count {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -6px;
+  inset-inline-end: -6px;
+  display: grid;
+  min-width: 1.1rem;
+  min-height: 1.1rem;
+  place-items: center;
+  padding-inline: 0.2rem;
+  border-radius: 50%;
+  background: var(--accent-gold-fill);
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1;
+}
+
+@keyframes trigger-ring {
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-summary,
+  .view-backpack {
+    transition: none;
+  }
+
+  .trigger-ready::after {
+    animation: none;
+  }
+}
+
+.practical-text {
+  margin: 0;
+  white-space: pre-line;
+}

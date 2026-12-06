@@ -1,0 +1,31 @@
+<div class="tpi-otp" role="group" [attr.aria-label]="label()">
+  <div
+    class="tpi-otp-boxes"
+    [class.is-error]="isInvalid()"
+    [class.is-success]="success() && !isInvalid()"
+  >
+    @for (index of indices(); track index) {
+    <input
+      #box
+      class="tpi-otp-box"
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      [attr.maxlength]="index === 0 ? null : 1"
+      [attr.aria-label]="digitLabel()(index + 1, indices().length)"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.aria-describedby]="shownError() ? errorId : null"
+      [attr.autocomplete]="index === 0 ? 'one-time-code' : 'off'"
+      [disabled]="disabled()"
+      [value]="digit(index)"
+      (input)="onInput($event, index)"
+      (paste)="onPaste($event, index)"
+      (keydown)="onKeydown($event, index)"
+      (focus)="onFocus($event)"
+    />
+    }
+  </div>
+  @if (shownError()) {
+  <span class="tpi-err" [id]="errorId" role="alert">{{ shownError() }}</span>
+  }
+</div>

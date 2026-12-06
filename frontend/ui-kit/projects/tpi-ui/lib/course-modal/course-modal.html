@@ -1,0 +1,77 @@
+@if (open()) {
+<div class="overlay" role="presentation" popover="manual">
+  <div class="backdrop" (click)="onBackdrop()" aria-hidden="true"></div>
+  <div
+    class="panel tpi-studs tone-{{ tone() }}"
+    #panel
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title() || 'Curso'"
+    tabindex="-1"
+  >
+    <header class="tpi-modal-head">
+      <div>
+        @if (kicker()) {
+        <span class="tpi-badge tpi-badge-outline tpi-sm">{{ kicker() }}</span>
+        }
+        <h2>{{ title() }}</h2>
+        @if (subtitle()) {
+        <p>{{ subtitle() }}</p>
+        }
+      </div>
+      @if (dismissable()) {
+      <button
+        type="button"
+        class="tpi-icon-btn tpi-sm"
+        [attr.aria-label]="closeLabel()"
+        (click)="close()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+      }
+    </header>
+    <div class="tpi-modal-body">
+      <div class="meta">
+        @if (maxLives() > 0) {
+        <generic-progress
+          [hearts]="true"
+          [value]="lives()"
+          [max]="maxLives()"
+          [showValue]="true"
+          label="Vidas"
+        />
+        } @if (coins() !== null) {
+        <generic-coin-counter [count]="coins()!" size="sm" />
+        }
+      </div>
+      @if (badges().length) {
+      <div class="badges">
+        @for (badge of badges(); track badge.label) {
+        <generic-badge
+          [tone]="badge.tone ?? 'primary'"
+          [appearance]="badge.appearance ?? 'soft'"
+          size="sm"
+          >{{ badge.label }}</generic-badge
+        >
+        }
+      </div>
+      }
+      <generic-progress
+        [value]="progressValue()"
+        [max]="progressMax()"
+        [label]="progressLabel()"
+        [showPercent]="true"
+        tone="primary"
+      />
+    </div>
+    <footer class="tpi-modal-foot">
+      <button type="button" class="tpi-btn tpi-btn-quiet" (click)="close()">
+        {{ closeLabel() }}
+      </button>
+      <button type="button" class="tpi-btn tpi-btn-primary" (click)="onAction()">
+        {{ actionLabel() }}
+      </button>
+    </footer>
+  </div>
+</div>
+}

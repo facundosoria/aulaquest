@@ -1,0 +1,341 @@
+:host {
+  --wz-ink: color-mix(in srgb, var(--bg-app) 15%, black);
+
+  display: block;
+  flex: none;
+}
+
+/* ---------- 2-stage stepper: pixel hexagons with a dotted track between them ---------- */
+.wz-steps {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ws {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws:last-child {
+  flex: none;
+}
+
+.ws:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 4px;
+}
+
+.hexw {
+  position: relative;
+  display: block;
+  flex: none;
+  filter: drop-shadow(2px 2px 0 var(--wz-ink));
+  transition: transform 0.12s steps(2);
+}
+
+.hex {
+  --n: 3px;
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--border-subtle);
+  clip-path: polygon(
+    0 var(--n),
+    var(--n) var(--n),
+    var(--n) 0,
+    calc(100% - var(--n)) 0,
+    calc(100% - var(--n)) var(--n),
+    100% var(--n),
+    100% calc(100% - var(--n)),
+    calc(100% - var(--n)) calc(100% - var(--n)),
+    calc(100% - var(--n)) 100%,
+    var(--n) 100%,
+    var(--n) calc(100% - var(--n)),
+    0 calc(100% - var(--n))
+  );
+}
+
+.hex::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--text-primary) 14%, transparent) 0 2px,
+      transparent 2px
+    ),
+    var(--bg-surface-alt);
+  clip-path: polygon(
+    0 2px,
+    2px 2px,
+    2px 0,
+    calc(100% - 2px) 0,
+    calc(100% - 2px) 2px,
+    100% 2px,
+    100% calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 2px) 100%,
+    2px 100%,
+    2px calc(100% - 2px),
+    0 calc(100% - 2px)
+  );
+}
+
+.num {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-retro);
+  font-size: var(--wz-retro-9);
+  line-height: 1;
+  color: var(--text-muted);
+  text-shadow: 1px 1px 0 var(--wz-ink);
+}
+
+.star {
+  width: 14px;
+  height: 14px;
+  shape-rendering: crispedges;
+  fill: currentcolor;
+}
+
+.wt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.lv {
+  font-family: var(--font-retro);
+  font-size: var(--wz-retro-7);
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.nm {
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text-secondary);
+}
+
+.st {
+  font-family: var(--font-retro);
+  font-size: var(--wz-retro-6);
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.ws-seg {
+  position: relative;
+  flex: 1;
+  min-width: 14px;
+  height: 10px;
+  margin: 0 6px;
+  padding: 1px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid var(--border-subtle);
+  background: var(--wz-ink);
+}
+
+.ws-seg-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--accent-gold) 0 6px, transparent 6px 8px);
+  transition: width 0.35s steps(6);
+}
+
+.ws.done .ws-seg-fill {
+  width: 100%;
+}
+
+.ws.cur .ws-seg-fill {
+  width: 18%;
+  background: repeating-linear-gradient(90deg, var(--accent-primary) 0 6px, transparent 6px 8px);
+  animation: blink 1s steps(2) infinite;
+}
+
+.ws:hover .hexw {
+  transform: translateY(-2px);
+}
+
+.ws:active .hexw {
+  transform: translate(1px, 1px);
+  filter: drop-shadow(1px 1px 0 var(--wz-ink));
+}
+
+.ws.cur .hex {
+  background: var(--accent-primary);
+}
+
+.ws.cur .hex::before {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--text-primary) 20%, transparent) 0 3px,
+      transparent 3px
+    ),
+    color-mix(in srgb, var(--accent-primary) 18%, var(--bg-surface));
+}
+
+.ws.cur .num,
+.ws.cur .lv,
+.ws.cur .st {
+  color: var(--accent-primary);
+  opacity: 1;
+}
+
+.ws.cur .nm {
+  color: var(--text-primary);
+}
+
+.ws.cur .hexw {
+  animation: lvpulse 1.2s steps(2) infinite;
+}
+
+.ws.cur .hexw::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 6px;
+  height: 5px;
+  margin-left: -3px;
+  background: var(--accent-primary);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  animation: lvbob 0.8s steps(2) infinite;
+}
+
+.ws.done .hex {
+  background: var(--accent-gold);
+}
+
+.ws.done .hex::before {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--text-primary) 22%, transparent) 0 3px,
+      transparent 3px
+    ),
+    color-mix(in srgb, var(--accent-gold) 18%, var(--bg-surface));
+}
+
+.ws.done .num,
+.ws.done .lv,
+.ws.done .st {
+  color: var(--accent-gold);
+  opacity: 1;
+}
+
+.ws.spin .hexw {
+  animation: lvup 0.4s steps(5);
+}
+
+.ws.spin .hexw::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  background: var(--accent-gold);
+  box-shadow:
+    -16px -15px 0 var(--accent-gold),
+    16px -15px 0 var(--accent-primary),
+    -18px 14px 0 var(--accent-primary),
+    18px 14px 0 var(--accent-gold),
+    0 -20px 0 var(--text-primary),
+    0 20px 0 var(--text-primary);
+  animation: lvspark 0.4s steps(4) forwards;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes lvpulse {
+  50% {
+    filter: drop-shadow(3px 3px 0 var(--wz-ink))
+      drop-shadow(0 0 5px color-mix(in srgb, var(--accent-primary) 80%, transparent));
+  }
+}
+
+@keyframes lvbob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes lvup {
+  30% {
+    transform: translateY(-10px);
+  }
+
+  60% {
+    transform: translateY(0);
+  }
+
+  80% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes lvspark {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (width <= 760px) {
+  .st,
+  .nm {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-seg-fill {
+    transition: none;
+  }
+
+  .ws.spin .hexw,
+  .ws.spin .hexw::before,
+  .ws.cur .hexw,
+  .ws.cur .hexw::after,
+  .ws.cur .ws-seg-fill {
+    animation: none;
+  }
+}

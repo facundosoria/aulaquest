@@ -1,0 +1,104 @@
+<section [attr.aria-label]="'chat.notes.title' | t">
+  <ul
+    class="notes-track"
+    [attr.aria-label]="'chat.notes.people' | t"
+    [attr.aria-busy]="loading()"
+    aria-live="polite"
+    aria-relevant="additions"
+    (scroll)="onScroll($event)"
+  >
+    @for (tile of tiles(); track tile.authorId) {
+      <li>
+        <button
+          genericButton
+          type="button"
+          variant="quiet"
+          class="note-tile"
+          [disabled]="busy()"
+          [attr.data-note-author]="tile.authorId"
+          [attr.aria-label]="
+            (tile.note ? 'chat.notes.viewLabel' : 'chat.notes.createLabel') | t: { name: tile.name }
+          "
+          [attr.title]="
+            (tile.note ? 'chat.notes.viewLabel' : 'chat.notes.createLabel') | t: { name: tile.name }
+          "
+          [attr.aria-expanded]="selectedAuthorId() === tile.authorId"
+          [attr.aria-controls]="selectedAuthorId() === tile.authorId ? detailsId() : null"
+          (click)="select(tile)"
+        >
+          <span
+            class="note-preview"
+            [class.note-placeholder]="tile.own && !tile.note && ownEmpty()"
+          >
+            <span class="note-preview-text">
+              @if (tile.note) {
+                {{ tile.note.text }}
+              } @else if (tile.own && ownEmpty()) {
+                {{ 'chat.notes.add' | t }}
+              }
+            </span>
+          </span>
+          <generic-avatar
+            class="note-avatar"
+            [name]="tile.name"
+            [src]="tile.avatarUrl"
+            size="md"
+            ring="none"
+          />
+          <span class="note-name">{{ tile.name.split(' ')[0] }}</span>
+        </button>
+      </li>
+    }
+    @if (loading()) {
+      <li class="notes-tail"><generic-spinner size="sm" [label]="'chat.notes.loading' | t" /></li>
+    }
+    @if (hasMore() && !readError()) {
+      <li class="notes-tail">
+        <button
+          genericButton
+          type="button"
+          variant="quiet"
+          size="lg"
+          iconOnly
+          data-notes-more
+          [attr.aria-label]="'chat.notes.loadMore' | t"
+          [attr.title]="'chat.notes.loadMore' | t"
+          [disabled]="loading()"
+          (click)="requestMore()"
+        >
+          <generic-icon name="arrow-right" />
+        </button>
+      </li>
+    }
+  </ul>
+  @if (partial() && !readError()) {
+    <button
+      genericButton
+      type="button"
+      variant="quiet"
+      size="sm"
+      data-notes-retry
+      [disabled]="loading() || busy()"
+      (click)="retry.emit()"
+    >
+      {{ 'chat.notes.retry' | t }}
+    </button>
+  }
+  @if (readError(); as error) {
+    <generic-callout tone="danger" density="compact">
+      {{ error | t }}
+      <button
+        action
+        genericButton
+        type="button"
+        variant="quiet"
+        size="sm"
+        data-notes-retry
+        [disabled]="loading() || busy()"
+        (click)="retry.emit()"
+      >
+        {{ 'chat.notes.retry' | t }}
+      </button>
+    </generic-callout>
+  }
+</section>

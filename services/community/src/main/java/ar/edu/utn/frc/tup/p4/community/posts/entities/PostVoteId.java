@@ -1,0 +1,29 @@
+package ar.edu.utn.frc.tup.p4.community.posts.entities;
+
+import java.io.Serializable;
+import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * Composite primary key for post_votes table.
+ */
+@Getter
+@Setter
+@EqualsAndHashCode
+@NoArgsConstructor
+@AllArgsConstructor
+public class PostVoteId implements Serializable {
+
+    /** Version UID for serialization. */
+    private static final long serialVersionUID = 1L;
+
+    /** Unique identifier of the post. */
+    private UUID postId;
+
+    /** Unique identifier of the voting user. */
+    private UUID userId;
+}

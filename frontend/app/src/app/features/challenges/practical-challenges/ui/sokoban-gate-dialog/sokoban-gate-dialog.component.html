@@ -1,0 +1,57 @@
+<generic-drawer
+  [open]="isOpen()"
+  (openChange)="onOpenChange($event)"
+  side="right"
+  size="lg"
+  [title]="gate()?.topic ?? ''"
+  [subtitle]="'sokoban.gate.subtitle' | t"
+  [dismissable]="!submitting()"
+  [closeLabel]="'sokoban.gate.close' | t"
+>
+  <div class="dialog">
+    <p class="statement">{{ gate()?.description }}</p>
+
+    <div
+      class="editor"
+      role="group"
+      [attr.aria-label]="'sokoban.gate.editorLabel' | t: { topic: gate()?.topic ?? '' }"
+      (keydown.control.enter)="submit()"
+      (keydown.meta.enter)="submit()"
+    >
+      <app-monaco-editor [(value)]="code" [language]="language" />
+    </div>
+    <p class="hint">{{ 'sokoban.gate.editorHint' | t }}</p>
+
+    @if (feedback().length > 0) {
+      <generic-callout tone="danger" [title]="'sokoban.gate.missingTitle' | t">
+        <ul class="missing">
+          @for (message of feedback(); track $index) {
+            <li>{{ message }}</li>
+          }
+        </ul>
+      </generic-callout>
+    }
+
+    @if (failure(); as kind) {
+      <generic-callout tone="warning" [title]="'sokoban.gate.failureTitle' | t">
+        <p class="failure">
+          {{ (kind === 'invalid-attempt' ? 'sokoban.gate.tooLong' : 'sokoban.gate.failure') | t }}
+        </p>
+      </generic-callout>
+    }
+  </div>
+
+  <div footer class="actions">
+    <generic-button
+      variant="secondary"
+      size="md"
+      [disabled]="submitting()"
+      (click)="cancelled.emit()"
+    >
+      {{ 'sokoban.gate.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" size="md" [disabled]="!canSubmit()" (click)="submit()">
+      {{ (submitting() ? 'sokoban.gate.submitting' : 'sokoban.gate.submit') | t }}
+    </generic-button>
+  </div>
+</generic-drawer>

@@ -1,0 +1,38 @@
+@if (showSkeleton()) {
+<div
+  class="dg-skeleton"
+  role="status"
+  [attr.aria-label]="'Cargando ' + ariaLabel()"
+  [style.--dg-cols]="columns()"
+  [style.--dg-cell-h.px]="cellHeight()"
+  [style.--dg-gap.px]="margin() * 2"
+>
+  @for (cell of skeletonCells(); track cell.id) {
+  <div
+    class="dg-skel-card"
+    [style.grid-column]="'span ' + cell.w"
+    [style.grid-row]="'span ' + cell.h"
+  >
+    <span class="dg-skel-bar dg-skel-head"></span>
+    <span class="dg-skel-bar dg-skel-body"></span>
+    <span class="dg-skel-bar dg-skel-foot"></span>
+  </div>
+  }
+</div>
+}
+
+<div
+  #container
+  class="grid-stack dg-grid"
+  [class.is-hidden]="showSkeleton()"
+  [class.is-draggable]="draggable()"
+  [class.is-drop-active]="dropActive()"
+  role="region"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-busy]="showSkeleton() || null"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <ng-content />
+</div>

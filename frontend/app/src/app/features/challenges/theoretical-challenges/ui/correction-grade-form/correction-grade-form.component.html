@@ -1,0 +1,70 @@
+<h3 class="form-title">{{ 'manualCorrection.form.title' | t }}</h3>
+
+<div class="grade-row">
+  <!-- A form with one field: Enter submits it natively, with no key handler. -->
+  <span class="visually-hidden" [id]="hintId">{{ 'manualCorrection.gradeHint' | t }}</span>
+  <form class="grade-field" (submit)="settleFromKeyboard($event)">
+    <generic-input
+      [label]="'manualCorrection.form.gradeLabel' | t"
+      [ariaDescribedBy]="hintId"
+      [value]="grade()"
+      (valueChange)="gradeChange.emit($event)"
+      [error]="gradeError()"
+      [unit]="'/ ' + max()"
+    />
+  </form>
+</div>
+
+<div class="feedback-row">
+  <!-- Who reads it, said by the field: the AI suggestion is the professor's only, this is not. -->
+  <p class="feedback-seen">
+    <generic-icon name="eye" [size]="14" label="" />
+    {{ 'manualCorrection.form.studentSees' | t }}
+  </p>
+  <generic-textarea
+    [label]="'manualCorrection.form.feedbackLabel' | t"
+    [placeholder]="'manualCorrection.feedback.placeholder' | t"
+    [value]="feedback()"
+    (valueChange)="feedbackChange.emit($event)"
+    [maxLength]="maxFeedbackLength()"
+    [showCount]="false"
+    [rows]="8"
+  />
+</div>
+
+@if (settled()) {
+  <div class="reason-row">
+    <generic-textarea
+      [label]="'manualCorrection.reasonLabel' | t"
+      [placeholder]="'manualCorrection.reasonPlaceholder' | t"
+      [value]="reason()"
+      (valueChange)="reasonChange.emit($event)"
+      [error]="reasonError()"
+      [rows]="2"
+    />
+  </div>
+}
+
+<div class="grade-actions">
+  @if (canSettle()) {
+    <generic-button
+      class="save-button"
+      variant="primary"
+      [block]="true"
+      [disabled]="busy()"
+      (click)="settle.emit()"
+    >
+      {{ (saving() ? 'manualCorrection.saving' : submitLabel()) | t }}
+    </generic-button>
+  }
+  @if (historyAvailable()) {
+    <generic-button
+      class="history-button"
+      variant="ghost"
+      size="sm"
+      (click)="historyRequested.emit()"
+    >
+      {{ 'manualCorrection.history' | t }}
+    </generic-button>
+  }
+</div>

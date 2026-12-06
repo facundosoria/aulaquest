@@ -1,0 +1,123 @@
+# Disposable authorization laboratory. Only Gateway publishes a loopback port.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: users
+      MYSQL_ROOT_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1, --silent]
+      interval: 3s
+      retries: 60
+  course-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: courses
+      POSTGRES_USER: fixture
+      POSTGRES_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+    healthcheck:
+      test: [CMD, pg_isready, -U, fixture, -d, courses]
+      interval: 3s
+      retries: 60
+  practical-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: practical
+      POSTGRES_USER: fixture
+      POSTGRES_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+    healthcheck:
+      test: [CMD, pg_isready, -U, fixture, -d, practical]
+      interval: 3s
+      retries: 60
+  course-migrations:
+    image: flyway/flyway:13.7.0-alpine
+    command: migrate
+    volumes: ['${FIXTURE_COURSE_MIGRATIONS:?}:/flyway/sql:ro']
+    environment:
+      FLYWAY_URL: jdbc:postgresql://course-db:5432/courses
+      FLYWAY_USER: fixture
+      FLYWAY_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    depends_on:
+      course-db: {condition: service_healthy}
+  redis:
+    image: redis:7-alpine
+  eureka:
+    image: steeltoeoss/eureka-server:4.1.1
+  users-service:
+    image: eclipse-temurin:21-jre
+    command: [java, -jar, /app/app.jar]
+    volumes:
+      - ${FIXTURE_USERS_JAR:?}:/app/app.jar:ro
+      - ${FIXTURE_KEYS:?}:/run/secrets:ro
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      DB_URL: jdbc:mysql://mysql:3306/users?connectionTimeZone=UTC&preserveInstants=true
+      DB_USER: root
+      DB_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+      REDIS_HOST: redis
+      EUREKA_URL: http://eureka:8761/eureka/
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
+      JWT_PUBLIC_KEYS_DIR: /run/secrets/jwks
+      JWT_ACTIVE_KID: dev
+      USERS_FRONT_URL: http://localhost:3000
+      USERS_SCOPE_CATALOG: course.teaching-membership.read:course-service,course.enrollment.read:course-service
+      ADMIN_BOOTSTRAP_ENABLED: 'false'
+      ADMIN_BOOTSTRAP_PASSWORD: ${FIXTURE_PASSWORD:?}
+      OUTBOX_POLLER_ENABLED: 'false'
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_started}
+  api-gateway:
+    image: eclipse-temurin:21-jre
+    command: [java, -jar, /app/app.jar]
+    ports: ['127.0.0.1::8080']
+    volumes: ['${FIXTURE_GATEWAY_JAR:?}:/app/app.jar:ro']
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      JWKS_URI: http://users-service:8082/.well-known/jwks.json
+      REDIS_HOST: redis
+      EUREKA_URL: http://eureka:8761/eureka/
+      GATEWAY_ALLOWLIST: users-service,practical-challenge-service,course-service
+  course-service:
+    image: eclipse-temurin:21-jre
+    command: [java, -jar, /app/app.jar]
+    volumes: ['${FIXTURE_COURSE_JAR:?}:/app/app.jar:ro']
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      DB_URL: jdbc:postgresql://course-db:5432/courses
+      DB_USER: fixture
+      DB_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+      EUREKA_URL: http://eureka:8761/eureka/
+      INETUTILS_PREFERRED_NETWORKS: '172.'
+      GATEWAY_URL: http://api-gateway:8080
+      APP_KAFKA_LISTENER_AUTO_STARTUP: 'false'
+    depends_on:
+      course-db: {condition: service_healthy}
+      course-migrations: {condition: service_completed_successfully}
+  practical-challenge-service:
+    image: eclipse-temurin:21-jre
+    command: [java, -jar, /app/app.jar]
+    volumes: ['${FIXTURE_PRACTICAL_JAR:?}:/app/app.jar:ro']
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://practical-db:5432/practical
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_DATASOURCE_USERNAME: fixture
+      SPRING_DATASOURCE_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: 'false'
+      SPRING_JPA_SHOW_SQL: 'false'
+      SPRING_SQL_INIT_MODE: never
+      SPRING_FLYWAY_ENABLED: 'true'
+      SPRING_H2_CONSOLE_ENABLED: 'false'
+      ASSESSMENT_ENABLED: 'true'
+      ASSESSMENT_MOCK_ENABLED: 'false'
+      ASSESSMENT_PAIRING_PEPPER: ${FIXTURE_PEPPER:?}
+      APP_CLIENT_SECRET: ${FIXTURE_CLIENT_SECRET:?}
+      EUREKA_URL: http://eureka:8761/eureka/
+      GATEWAY_URL: http://api-gateway:8080
+    depends_on:
+      practical-db: {condition: service_healthy}

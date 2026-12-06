@@ -1,0 +1,94 @@
+<div
+  class="filters"
+  [class.filters-compact]="variant() === 'compact'"
+  role="group"
+  [attr.aria-label]="'notifications.filters.label' | t"
+>
+  <div class="filters-tabs" role="tablist" [attr.aria-label]="'notifications.filters.category' | t">
+    @for (tab of tabs; track tab.id) {
+      <button
+        genericButton
+        type="button"
+        class="filters-tab"
+        role="tab"
+        [style.--notice-accent]="tabAccent(tab.id)"
+        [attr.aria-selected]="activeTab() === tab.id"
+        [class.is-on]="activeTab() === tab.id"
+        (click)="selectTab(tab.id)"
+      >
+        {{ tabLabel(tab.id) }}
+      </button>
+    }
+  </div>
+
+  @if (variant() === 'full') {
+    <div class="filters-toolbar">
+      <generic-search-field
+        class="filters-search"
+        [label]="'notifications.filters.search' | t"
+        [placeholder]="'notifications.filters.searchPlaceholder' | t"
+        [clearLabel]="'notifications.filters.clearSearch' | t"
+        [value]="query()"
+        (valueChange)="setQuery($event)"
+      />
+
+      <div class="filters-actions">
+        <generic-popover
+          [triggerLabel]="'notifications.filters.label' | t"
+          [panelLabel]="'notifications.filters.label' | t"
+          placement="bottom"
+          alignment="end"
+          [width]="340"
+        >
+          <span popoverTrigger class="filters-funnel">
+            <generic-icon name="filter" [size]="18" label="" />
+          </span>
+
+          <div
+            class="filters-dates-panel"
+            role="group"
+            [attr.aria-label]="'notifications.filters.label' | t"
+          >
+            <generic-input
+              class="filters-date"
+              type="date"
+              [label]="'notifications.filters.from' | t"
+              [value]="fromDraft()"
+              (valueChange)="setFrom($event)"
+            />
+            <generic-input
+              class="filters-date"
+              type="date"
+              [label]="'notifications.filters.to' | t"
+              [value]="toDraft()"
+              (valueChange)="setTo($event)"
+            />
+
+            @if (invalidRange()) {
+              <p class="filters-error" role="alert">
+                {{ 'notifications.filters.invalidRange' | t }}
+              </p>
+            }
+          </div>
+        </generic-popover>
+
+        <generic-checkbox
+          class="filters-unread"
+          [label]="'notifications.filters.unreadShort' | t"
+          [checked]="filters().unreadOnly"
+          (checkedChange)="setUnreadOnly($event)"
+        />
+
+        <generic-button
+          class="filters-mark-all"
+          variant="ghost"
+          type="button"
+          [disabled]="markAllDisabled()"
+          (click)="markAllRead.emit()"
+        >
+          {{ 'notifications.markAllRead' | t }}
+        </generic-button>
+      </div>
+    </div>
+  }
+</div>

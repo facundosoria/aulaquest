@@ -1,0 +1,108 @@
+<ul class="cards">
+  @for (card of cards(); track card.row.student.userId) {
+    <li>
+      <generic-card padding="md">
+        <article class="card">
+          <header class="card-header">
+            <h3 class="name">{{ card.row.student.fullName }}</h3>
+            @if (card.row.student.studentNumber; as number) {
+              <p class="student-number">
+                {{ 'courses.grades.table.studentNumber' | t: { number } }}
+              </p>
+            }
+          </header>
+
+          <dl class="facts">
+            <div class="fact">
+              <dt>
+                {{
+                  (card.isClosed ? 'courses.grades.breakdown.final' : 'courses.grades.table.final')
+                    | t
+                }}
+              </dt>
+              <dd
+                class="final"
+                [class.passed]="card.scoreState === 'passed'"
+                [class.failed]="card.scoreState === 'failed'"
+              >
+                {{ card.finalLabel ?? ('courses.grades.cellShort.notStarted' | t) }}
+              </dd>
+            </div>
+            @if (isSingleChallenge()) {
+              <div class="fact">
+                <dt>{{ 'courses.grades.toolbar.challenge' | t }}</dt>
+                <dd
+                  class="final"
+                  [class.passed]="card.challengeScoreState === 'passed'"
+                  [class.failed]="card.challengeScoreState === 'failed'"
+                >
+                  {{ card.challengeScoreLabel ?? ('courses.grades.cellShort.notStarted' | t) }}
+                </dd>
+              </div>
+              <div class="fact">
+                <dt>{{ 'courses.grades.table.status' | t }}</dt>
+                <dd>
+                  @if (card.showChallengeBadge) {
+                    <generic-badge [tone]="card.challengeStatusTone" size="sm">
+                      {{ card.challengeStatusLabel }}
+                    </generic-badge>
+                  } @else {
+                    <span class="status-text">{{ card.challengeStatusLabel }}</span>
+                  }
+                </dd>
+              </div>
+            } @else {
+              <div class="fact">
+                <dt>{{ 'courses.grades.table.status' | t }}</dt>
+                <dd>
+                  @if (card.showStatusBadge) {
+                    <generic-badge tone="danger" size="sm">
+                      {{ 'courses.grades.status.' + card.row.status | t }}
+                    </generic-badge>
+                  } @else {
+                    <span class="status-text">
+                      {{ 'courses.grades.status.' + card.row.status | t }}
+                    </span>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+
+          @if (!isSingleChallenge()) {
+            <p class="progress">
+              {{
+                'courses.grades.card.passed'
+                  | t: { passed: card.row.passedChallenges, total: challengeCount() }
+              }}
+            </p>
+            <p class="pending">
+              @if (card.row.pendingCorrections > 0) {
+                <generic-badge tone="gold" size="sm">
+                  {{ 'courses.grades.card.pending' | t: { count: card.row.pendingCorrections } }}
+                </generic-badge>
+              } @else {
+                {{ 'courses.grades.card.noPending' | t }}
+              }
+            </p>
+          }
+          <button
+            type="button"
+            genericButton
+            variant="ghost"
+            size="sm"
+            class="open"
+            aria-haspopup="dialog"
+            [attr.aria-label]="
+              'courses.grades.breakdown.open' | t: { name: card.row.student.fullName }
+            "
+            (click)="select(card.row.student.userId)"
+          >
+            <generic-icon name="eye" [size]="14" label="" />
+            {{ 'courses.grades.breakdown.openShort' | t }}
+          </button>
+        </article>
+      </generic-card>
+    </li>
+  }
+</ul>

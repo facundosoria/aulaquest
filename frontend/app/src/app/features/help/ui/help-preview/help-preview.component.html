@@ -1,0 +1,59 @@
+<figure>
+  <figcaption>{{ 'helpCenter.preview.caption' | t }}</figcaption>
+  <div class="preview" inert aria-hidden="true">
+    @switch (kind()) {
+      @case ('course') {
+        <app-cohort-card [cohort]="cohort()" />
+      }
+      @case ('invitation') {
+        <h3>{{ 'courses.participants.title' | t }}</h3>
+        <p>{{ 'courses.card.invitationLabel' | t }}</p>
+        <app-invitation-code-chip code="DEMO-2026" />
+      }
+      @case ('grades') {
+        <app-cohort-grades-cards [rows]="grades()" [challengeCount]="3" />
+      }
+      @case ('challenge') {
+        <h3>{{ 'challengeCreate.ui.definition.title' | t }}</h3>
+        <generic-segmented
+          [label]="'challengeCreate.ui.definition.type' | t"
+          [options]="challengeTypes()"
+          value="PRACTICAL"
+        />
+      }
+      @case ('user') {
+        <h3>{{ 'admin.userCreate.title' | t }}</h3>
+        <generic-radio-group
+          name="help-example-invite-role"
+          [label]="'admin.userCreate.roleLabel' | t"
+          [options]="roles()"
+          value="PROFESSOR"
+        />
+        <generic-input
+          type="email"
+          [label]="'admin.userCreate.fields.email' | t"
+          value="docente@example.edu"
+        />
+        <generic-button variant="primary">
+          {{ 'helpCenter.preview.sendInvitation' | t }}
+        </generic-button>
+      }
+      @case ('role') {
+        <h3>{{ 'admin.userRole.title' | t }}</h3>
+        <generic-radio-group
+          name="help-example-change-role"
+          [label]="'admin.userRole.pick' | t"
+          [options]="roles()"
+          value="PROFESSOR"
+        />
+        <!-- ui-review: examples are mutually exclusive and their controls are inert. -->
+        <generic-button variant="primary">{{ 'admin.userRole.save' | t }}</generic-button>
+      }
+      @case ('report') {
+        <h3>{{ 'helpCenter.preview.reportTitle' | t }}</h3>
+        <generic-select [label]="'helpCenter.preview.format' | t" [options]="formats" value="CSV" />
+        <generic-button variant="primary">{{ 'helpCenter.preview.download' | t }}</generic-button>
+      }
+    }
+  </div>
+</figure>

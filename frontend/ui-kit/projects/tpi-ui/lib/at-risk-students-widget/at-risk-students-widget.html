@@ -1,0 +1,128 @@
+<generic-widget-card
+  [title]="title()"
+  [size]="size()"
+  [actionLabel]="showAction() ? actionLabel() : ''"
+  [showMenu]="showMenu()"
+  [loading]="loading()"
+  loadingLabel="Cargando alumnos en riesgo"
+  [empty]="isEmpty()"
+  (actionClicked)="viewPanel.emit()"
+  (menuClicked)="menu.emit()"
+>
+  @if (size() === '1x1' && topStudent(); as top) {
+  <div class="ar-1x1">
+    <div class="ar-1x1-summary">
+      <span class="ar-total t-num-lg">{{ totalCount() }}</span>
+      <div class="ar-summary-copy">
+        <span class="t-meta ar-muted">alumnos en riesgo</span>
+        <span class="t-label ar-breakdown">
+          <strong>{{ highCount() }} alto</strong> · {{ mediumCount() }} medio
+        </span>
+      </div>
+    </div>
+
+    <div class="ar-1x1-student">
+      <div class="ar-student-main">
+        <div class="ar-name-row">
+          <span class="ar-name" [attr.title]="top.name">{{ top.name }}</span>
+          @if (top.trendLabel) {
+          <span class="ar-trend t-label" [attr.data-trend]="top.trend"> {{ top.trendLabel }} </span>
+          }
+        </div>
+        <div class="ar-meta-row t-label">
+          <span class="ar-lives" aria-hidden="true">
+            @for (filled of top.lifeBoxes; track $index) {
+            <span class="ar-life" [class.is-filled]="filled"></span>
+            }
+          </span>
+          <span [class.is-zero-lives]="top.lives === 0">
+            {{ top.lives }}/{{ top.maxLives }} vidas
+          </span>
+          @if (top.lowAttendance) {
+          <span aria-hidden="true">·</span>
+          <span class="ar-warn">{{ top.attendanceLabel }}</span>
+          } @else if (top.activityLabel) {
+          <span aria-hidden="true">·</span>
+          <span class="ar-muted">{{ top.activityLabel }}</span>
+          }
+        </div>
+      </div>
+
+      <button
+        type="button"
+        genericButton
+        variant="secondary"
+        class="ar-btn"
+        [attr.aria-label]="'Avisar a ' + top.name"
+        (click)="notify.emit(top.id)"
+      >
+        Avisar
+      </button>
+    </div>
+  </div>
+  } @else {
+  <div class="ar-2x1">
+    <div class="ar-left">
+      <span class="ar-total t-num-lg">{{ totalCount() }}</span>
+      <span class="t-meta ar-muted">alumnos en riesgo</span>
+      <span class="t-label ar-breakdown">
+        <strong>{{ highCount() }} alto</strong> · {{ mediumCount() }} medio
+      </span>
+    </div>
+
+    <div class="ar-rows">
+      @for (student of visibleRows(); track student.id) {
+      <div class="ar-row">
+        <div class="ar-student-main">
+          <div class="ar-name-row">
+            <span class="ar-name" [attr.title]="student.name">{{ student.name }}</span>
+            @if (student.trendLabel) {
+            <span class="ar-trend t-label" [attr.data-trend]="student.trend">
+              {{ student.trendLabel }}
+            </span>
+            }
+          </div>
+
+          <div class="ar-meta-row t-label">
+            <span class="ar-lives" aria-hidden="true">
+              @for (filled of student.lifeBoxes; track $index) {
+              <span class="ar-life" [class.is-filled]="filled"></span>
+              }
+            </span>
+            <span [class.is-zero-lives]="student.lives === 0">
+              {{ student.lives }}/{{ student.maxLives }} vidas
+            </span>
+            @if (student.activityLabel) {
+            <span aria-hidden="true">·</span>
+            <span class="ar-muted">{{ student.activityLabel }}</span>
+            } @if (student.lowAttendance) {
+            <span aria-hidden="true">·</span>
+            <span class="ar-warn">{{ student.attendanceLabel }}</span>
+            }
+          </div>
+        </div>
+
+        <button
+          type="button"
+          genericButton
+          variant="secondary"
+          class="ar-btn"
+          [attr.aria-label]="'Avisar a ' + student.name"
+          (click)="notify.emit(student.id)"
+        >
+          Avisar
+        </button>
+      </div>
+      }
+    </div>
+  </div>
+  }
+
+  <div widgetEmpty class="ar-empty">
+    <span class="ar-empty-num">0</span>
+    <div class="ar-empty-copy">
+      <span class="t-label ar-ok">Al día</span>
+      <span class="t-item-title">Sin alumnos en riesgo</span>
+    </div>
+  </div>
+</generic-widget-card>

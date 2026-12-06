@@ -1,0 +1,39 @@
+<div class="tpi-field">
+  @if (label()) {
+  <span [id]="labelId" [class.tpi-req]="required()">{{ label() }}</span>
+  }
+  <div
+    class="parts"
+    role="group"
+    [attr.aria-labelledby]="label() ? labelId : null"
+    [attr.aria-describedby]="describedBy()"
+  >
+    <input
+      #dateInput
+      class="tpi-control"
+      type="date"
+      [attr.aria-label]="dateLabel()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.min]="(min() ?? '').slice(0, 10) || null"
+      [attr.max]="(max() ?? '').slice(0, 10) || null"
+      [disabled]="disabled()"
+      [required]="required()"
+      [value]="date()"
+      (input)="setDate($any($event.target).value, $any($event.target).validity?.badInput)"
+    />
+    <generic-time-field
+      [required]="required()"
+      [disabled]="disabled()"
+      [minuteStep]="minuteStep()"
+      [value]="time()"
+      (valueChange)="setTime($event)"
+    />
+  </div>
+  <div class="tpi-messages" aria-live="polite">
+    @if (shownError()) {
+    <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+    } @if (hint()) {
+    <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </div>
+</div>

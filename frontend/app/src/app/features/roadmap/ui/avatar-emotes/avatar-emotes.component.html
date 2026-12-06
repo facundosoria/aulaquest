@@ -1,0 +1,69 @@
+<button
+  type="button"
+  genericIconButton
+  size="md"
+  class="emotes-toggle"
+  [attr.aria-label]="'hexWorld.emotes.open' | t"
+  [attr.title]="('hexWorld.emotes.title' | t) + ' (B)'"
+  [attr.aria-expanded]="open()"
+  (pointerdown)="pressToggle($event)"
+  (click)="clickToggle($event)"
+>
+  <span class="emotes-glyph" aria-hidden="true">💃</span>
+  <kbd class="emotes-key" aria-hidden="true">B</kbd>
+</button>
+@if (open()) {
+  <div
+    class="wheel ui-font"
+    role="listbox"
+    [attr.aria-label]="'hexWorld.emotes.wheel' | t"
+    [attr.aria-activedescendant]="current() ? 'emote-option-' + current()!.id : null"
+    [style.--wheel-x]="(point()?.x ?? 0) + 'px'"
+    [style.--wheel-y]="(point()?.y ?? 0) + 'px'"
+  >
+    @for (slot of slots(); track slot.id) {
+      <div
+        class="slice"
+        role="option"
+        [id]="'emote-option-' + slot.id"
+        [class.selected]="slot.selected"
+        [attr.aria-selected]="slot.selected"
+        [attr.data-emote]="slot.id"
+        [style.--angle]="slot.angle + 'deg'"
+      >
+        <span class="slice-body">
+          <span class="slice-icon" aria-hidden="true">{{ slot.icon }}</span>
+          <span class="visually-hidden">{{ slot.label }}</span>
+        </span>
+      </div>
+    }
+    <div class="wheel-hub">
+      @if (current(); as chosen) {
+        <span class="hub-icon" aria-hidden="true">{{ chosen.icon }}</span>
+        <span class="hub-name">{{ chosen.label }}</span>
+      } @else {
+        <span class="hub-hint">
+          {{ (sticky() ? 'hexWorld.emotes.pick' : 'hexWorld.emotes.none') | t }}
+        </span>
+      }
+      @if (pages > 1) {
+        <span class="hub-page">
+          {{ 'hexWorld.emotes.page' | t: { page: page() + 1, pages: pages } }}
+        </span>
+      }
+    </div>
+  </div>
+  <p class="emotes-help ui-font">
+    {{ (sticky() ? 'hexWorld.emotes.helpClick' : 'hexWorld.emotes.help') | t }}
+  </p>
+  <p class="visually-hidden" aria-live="polite">
+    @if (current(); as chosen) {
+      {{ 'hexWorld.emotes.chosen' | t: { name: chosen.label } }}
+    } @else {
+      {{ 'hexWorld.emotes.noneChosen' | t }}
+    }
+  </p>
+}
+@if (failed()) {
+  <p class="emotes-status ui-font" role="status">{{ 'courses.harbor.dances.loadError' | t }}</p>
+}

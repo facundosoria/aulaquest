@@ -1,0 +1,186 @@
+<section class="panel" [attr.aria-labelledby]="'functions-title-' + scope().kind">
+  @if (!functionFilter()) {
+    <div class="intro">
+      <div class="title-row">
+        <generic-title [id]="'functions-title-' + scope().kind" [level]="headingLevel()">
+          {{ (isCourse() ? 'admin.llm.functions.courseTitle' : 'admin.llm.functions.title') | t }}
+        </generic-title>
+        <generic-popover
+          [triggerLabel]="
+            (isCourse() ? 'admin.llm.functions.courseTitle' : 'admin.llm.functions.title') | t
+          "
+          [panelLabel]="
+            (isCourse() ? 'admin.llm.functions.courseTitle' : 'admin.llm.functions.title') | t
+          "
+          placement="bottom"
+          [width]="360"
+          [(open)]="introHelpOpen"
+        >
+          <span popoverTrigger class="glyph">
+            <generic-status-icon tone="info" [size]="16" />
+          </span>
+
+          <div class="hint-popover-content">
+            <p class="hint-text">
+              {{ (isCourse() ? 'admin.llm.functions.courseLede' : 'admin.llm.functions.lede') | t }}
+              {{
+                (isCourse()
+                  ? 'admin.llm.functions.courseScopeBody'
+                  : 'admin.llm.functions.globalScopeBody'
+                ) | t
+              }}
+            </p>
+          </div>
+        </generic-popover>
+      </div>
+      <generic-view-toggle
+        [mode]="view()"
+        (modeChange)="setView($event)"
+        [groupLabel]="'admin.llm.functions.view.label' | t"
+        [cardsLabel]="'admin.llm.functions.view.cards' | t"
+        [cardsTitle]="'admin.llm.functions.view.cards' | t"
+        [listLabel]="'admin.llm.functions.view.list' | t"
+        [listTitle]="'admin.llm.functions.view.list' | t"
+      />
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="grid" aria-busy="true">
+      <generic-skeleton variant="card" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (failed()) {
+    <generic-empty-state
+      role="status"
+      [title]="'admin.llm.functions.loadError' | t"
+      [description]="'admin.llm.common.retryHint' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'admin.llm.common.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else {
+    @if (organizationWithoutAi()) {
+      <generic-callout class="no-ai" tone="warning" [title]="'admin.llm.functions.noAi.title' | t">
+        <p>{{ 'admin.llm.functions.noAi.body' | t }}</p>
+        <a genericButton action variant="secondary" size="sm" routerLink="/admin/llm/providers">
+          {{ 'admin.llm.functions.noAi.action' | t }}
+        </a>
+      </generic-callout>
+    }
+    @if (rejectedKeys().length > 0) {
+      <generic-callout class="rejected-keys" tone="warning" data-part="rejected-keys">
+        <p>
+          {{ 'admin.llm.functions.keyRejected' | t: { keys: rejectedKeys().join(', ') } }}
+        </p>
+      </generic-callout>
+    }
+    <div
+      class="grid"
+      [class.is-list]="view() === 'list'"
+      cdkDropList
+      [cdkDropListOrientation]="view() === 'list' ? 'vertical' : 'mixed'"
+      (cdkDropListDropped)="drop($event)"
+    >
+      @for (item of items(); track item.id; let index = $index) {
+        @if (item.kind === 'function') {
+          @let fn = item.spec;
+          <app-llm-function-card
+            cdkDrag
+            cdkDragPreviewContainer="parent"
+            [attr.data-item]="item.id"
+            [layout]="view() === 'list' ? 'row' : 'card'"
+            [sortable]="!functionFilter()"
+            [spec]="fn"
+            [linkToFunctionPage]="!functionFilter()"
+            [inlineModelEditor]="inlineModelEditor() && editable(fn.key)"
+            [modelSummary]="modelSummary()"
+            [scopeKind]="scope().kind"
+            [choices]="choices()"
+            [saved]="savedDrafts()[fn.key]"
+            [busy]="busy()[fn.key] ?? false"
+            [chainDisabled]="
+              fn.key === 'CODE_AGENT' &&
+              isGlobal() &&
+              !codeAgent.error() &&
+              codeAgent.value()?.enabled === false
+            "
+            [loading]="fn.key === 'CODE_AGENT' && !isCourse() && codeAgent.isLoading()"
+            [tests]="tests()"
+            [overrides]="overridesOf(fn.key)"
+            [evaluator]="fn.key === 'EVALUATOR' && !isCourse() ? evaluatorState() : null"
+            [places]="fn.key === 'EVALUATOR' ? evaluatorSlots() : null"
+            [placesFull]="fn.key === 'EVALUATOR' && evaluatorPlacesFull()"
+            [slotRace]="fn.key === 'EVALUATOR' && slotRace()"
+            [course]="courseState(fn.key)"
+            [editable]="editable(fn.key)"
+            [canRemoveAgentModel]="fn.key === 'AGENT' && !isCourse() && agentHasOwnModel()"
+            [chat]="chatStates()[fn.key] ?? null"
+            [policy]="policyOf(fn.key)"
+            (moveRequested)="moveCard(index, $event)"
+            (saveRequested)="save(fn.key, $event)"
+            (testRequested)="test($event)"
+            (chatRequested)="openChat(fn.key, $event)"
+            (chatSent)="sendChat($event)"
+            (chatClosed)="closeChat(fn.key)"
+            (resetRequested)="reset(fn.key)"
+            (modelSaved)="modelSaved.emit($event)"
+            (dropCandidate)="dropCandidate($event)"
+            (goToCalibration)="goToCalibration.emit()"
+            (policyChanged)="onPolicyChanged()"
+          />
+        } @else if (item.kind === 'evaluationTeam') {
+          <app-evaluation-team-card
+            cdkDrag
+            cdkDragPreviewContainer="parent"
+            [attr.data-item]="item.id"
+            [layout]="view() === 'list' ? 'row' : 'card'"
+            [sortable]="!functionFilter()"
+            [fn]="item.teamFn"
+            [member]="evaluationTeamMember(item.teamFn)"
+            [principalModel]="principalEvaluatorModel()"
+            [sameFamilySavedWarning]="evaluationTeamSameFamilyWarning()"
+            [cards]="platformCards()"
+            [choices]="choices()"
+            [loading]="evaluationTeamLoading()"
+            [failed]="evaluationTeamFailed()"
+            [busy]="evaluationTeamBusy()[item.teamFn] ?? false"
+            [canWrite]="canWriteEvaluationTeam()"
+            (moveRequested)="moveCard(index, $event)"
+            (saveRequested)="saveEvaluationTeamMember(item.teamFn, $event)"
+            (retry)="retryEvaluationTeam()"
+          />
+        } @else {
+          <app-chat-moderation-card
+            cdkDrag
+            cdkDragPreviewContainer="parent"
+            [attr.data-item]="item.id"
+            [layout]="view() === 'list' ? 'row' : 'card'"
+            [sortable]="!functionFilter()"
+            [loading]="chatModerationChain.isLoading()"
+            [failed]="chatModerationFailed()"
+            [choices]="choices()"
+            [saved]="chatModerationSaved()"
+            [busy]="chatModerationBusy()"
+            [tests]="tests()"
+            (moveRequested)="moveCard(index, $event)"
+            (saveRequested)="saveChatModeration($event)"
+            (testRequested)="test($event)"
+            (retry)="chatModerationChain.reload()"
+          />
+        }
+      }
+    </div>
+  }
+</section>
+
+<generic-confirm-modal
+  destructive
+  [(open)]="confirmingAgentRemoval"
+  [title]="'admin.llm.functions.removeAgentTitle' | t"
+  [message]="'admin.llm.functions.removeAgentBody' | t"
+  [confirmLabel]="'admin.llm.functions.removeAgent' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  (confirmed)="removeAgentModel()"
+/>

@@ -1,0 +1,197 @@
+/* Shared layout of the student shop cards (auction and goal). */
+:host {
+  /* Corner pills of the design: black at 38 % over the coloured header, same in every theme. */
+  --shop-card-pill-bg: rgb(0 0 0 / 38%);
+
+  display: block;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  block-size: 100%;
+  border: var(--border-width) solid var(--border-subtle);
+  /* Sizes measured on the Figma card (567 × 330): radius 20, header 150 with its bar. */
+  min-block-size: var(--shop-card-min-height, 330px);
+  border-radius: 20px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  min-block-size: 9rem;
+  padding: var(--space-3);
+  background: var(--bg-surface-alt);
+}
+
+/*
+ * Header gradients copied from the Figma cards (Dev Mode, 143deg). They are fixed colours on purpose:
+ * the design keeps the same item colours in every theme, and the kit accents change per theme.
+ */
+.art.tone-primary {
+  background: linear-gradient(143deg, #1d4ed8 0%, #60a5fa 71.43%);
+}
+
+.art.tone-secondary {
+  background: linear-gradient(143deg, #6d28d9 0%, #c084fc 71.43%);
+}
+
+.art.tone-danger {
+  background: linear-gradient(143deg, #be123c 0%, #fb7185 71.43%);
+}
+
+.art.tone-gold {
+  background: linear-gradient(143deg, #b45309 0%, #fcd34d 71.43%);
+}
+
+.art.tone-success {
+  background: linear-gradient(143deg, #0f766e 0%, #5eead4 71.43%);
+}
+
+/* Closed and paused cards: not measured in Figma; a slate gradient on the same pattern. */
+.art.tone-neutral {
+  background: linear-gradient(143deg, #475569 0%, #94a3b8 71.43%);
+}
+
+/* Decorative circles of the design: white at 12 %, 200 px, partly outside the header. */
+.art::before,
+.art::after {
+  position: absolute;
+  z-index: -1;
+  inline-size: 200px;
+  block-size: 200px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  content: '';
+}
+
+.art::before {
+  inset-block-start: -60px;
+  inset-inline-end: 35px;
+}
+
+.art::after {
+  inset-block-end: -120px;
+  inset-inline-start: -60px;
+}
+
+/* The item sprite sits straight on the header, without a backdrop, as in the design. */
+.art-icon {
+  display: grid;
+  place-items: center;
+}
+
+.corner {
+  position: absolute;
+  inset-block-start: var(--space-2);
+}
+
+.corner-start {
+  inset-inline-start: var(--space-2);
+}
+
+.corner-end {
+  inset-inline-end: var(--space-2);
+}
+
+/* «Tu oferta» and «Tu aporte»: the same dark corner pill in both cards. */
+.own {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--shop-card-pill-bg);
+  color: var(--on-accent-primary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+}
+
+.timer,
+.closed-on {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--shop-card-pill-bg);
+  color: var(--on-accent-primary);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+/*
+ * Inside the card the timer sits on the dark corner pill of the design, so the kit chip drops its
+ * own surface, border and urgent colour; the stage badge already flags urgency.
+ */
+.timer ::ng-deep .tpi-countdown,
+.timer ::ng-deep .tpi-countdown[data-critical] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.bar {
+  display: block;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+/*
+ * As in the design, the footer sits 16 px below the title block (8 px body gap + 8 px here) and
+ * any extra card height stays below it.
+ */
+.foot {
+  display: flex;
+  padding-block-start: var(--space-2);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.amount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

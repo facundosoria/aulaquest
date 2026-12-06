@@ -1,0 +1,55 @@
+<div class="score" [attr.data-zone]="zone()" [class.score-large]="large()">
+  <div class="head">
+    @if (large()) {
+      <span class="big" aria-hidden="true">{{ value() ?? '—' }} %</span>
+    }
+    <span class="exact">
+      <generic-input
+        type="number"
+        [stepper]="false"
+        inputmode="numeric"
+        labelHidden
+        [label]="exactLabel()"
+        [min]="0"
+        [max]="100"
+        [step]="1"
+        [placeholder]="'—'"
+        [disabled]="disabled()"
+        [value]="text()"
+        [error]="error() ? ' ' : ''"
+        (valueChange)="onType($event)"
+      />
+      <span class="of">{{ 'calibrationFlow.score.of100' | t }}</span>
+    </span>
+  </div>
+  <generic-slider
+    [label]="label()"
+    [min]="0"
+    [max]="100"
+    [step]="1"
+    [value]="value() ?? 0"
+    [tone]="tone()"
+    [disabled]="disabled()"
+    (valueChange)="onSlide($event)"
+  />
+  <div class="zones" aria-hidden="true">
+    <span class="zone zone-low"></span>
+    <span class="zone zone-medium"></span>
+    <span class="zone zone-high"></span>
+  </div>
+  <div class="marks" aria-hidden="true">
+    @for (mark of marks; track mark) {
+      <span class="mark" [style.left.%]="mark">{{ mark }}</span>
+    }
+  </div>
+  <span class="zone-text" aria-live="polite">
+    @if (zone(); as current) {
+      {{ 'calibrationFlow.score.zone.' + current | t }}
+    } @else {
+      {{ 'calibrationFlow.score.none' | t }}
+    }
+  </span>
+  @if (error()) {
+    <span class="error" role="alert">{{ error() }}</span>
+  }
+</div>

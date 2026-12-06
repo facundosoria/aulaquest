@@ -1,0 +1,120 @@
+<section
+  class="bp-card"
+  aria-label="Mochila"
+  [class.is-offscreen]="!inViewport()"
+  [class.is-autorotate]="autoRotate()"
+  [attr.aria-busy]="loading() || null"
+>
+  @if (loading()) {
+  <div class="bp-skeleton" role="status" aria-label="Cargando mochila">
+    <span class="bp-skel-orb"></span>
+    <span class="bp-skel-line"></span>
+  </div>
+  } @else {
+  <header class="bp-header">
+    <div class="bp-heading">
+      <h2 class="t-widget-title bp-title">Mochila</h2>
+      @if (isEmpty()) {
+      <span class="t-label bp-muted">· Vacía</span>
+      } @else {
+      <span class="t-label bp-count-line">
+        <span class="bp-muted">·</span>
+        <span class="bp-count">{{ itemCount() }}</span>
+        <span>{{ itemUnit() }}</span>
+      </span>
+      }
+    </div>
+
+    @if (showMenu()) {
+    <button
+      type="button"
+      class="bp-menu"
+      aria-label="Opciones de Mochila"
+      (click)="onMenuClick($event)"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="12" cy="5" r="2" />
+        <circle cx="12" cy="12" r="2" />
+        <circle cx="12" cy="19" r="2" />
+      </svg>
+    </button>
+    }
+  </header>
+
+  <button
+    type="button"
+    class="bp-tile"
+    [class.is-empty]="isEmpty()"
+    [attr.aria-label]="shortcutAriaLabel()"
+    (click)="onOpenShortcut()"
+  >
+    <span class="bp-stage" [class.is-new]="hasNewItem()" aria-hidden="true">
+      <ng-content select="[backpack]">
+        <generic-icon class="bp-icon" name="backpack" [size]="52" />
+      </ng-content>
+    </span>
+
+    @if (isEmpty()) {
+    <span class="bp-empty-sub">Todavía vacía · Ganá comodines en tus desafíos</span>
+    }
+  </button>
+
+  @if (selectedCourse(); as active) {
+  <div class="bp-bottom">
+    <div class="bp-dd">
+      <button
+        type="button"
+        class="bp-dd-btn t-meta"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="dropdownOpen()"
+        [attr.aria-label]="'Materia: ' + active.name"
+        [disabled]="courses().length <= 1"
+        (click)="toggleDropdown($event)"
+      >
+        <span class="bp-dd-label" [attr.title]="active.name">{{ active.name }}</span>
+        @if (courses().length > 1) {
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+        }
+      </button>
+
+      @if (dropdownOpen()) {
+      <ul class="bp-dd-list" role="listbox" aria-label="Elegir materia">
+        @for (course of courses(); track course.id) {
+        <li role="none">
+          <button
+            type="button"
+            role="option"
+            class="bp-dd-opt t-meta"
+            [attr.aria-selected]="course.id === active.id"
+            (click)="selectCourse(course.id, $event)"
+          >
+            <span class="bp-dd-opt-name">{{ course.name }}</span>
+            <span class="bp-dd-opt-count t-label">{{ course.items }}</span>
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="bp-open-cue t-label"
+      [attr.aria-label]="'Abrir mochila de ' + active.name"
+      (click)="onOpenShortcut()"
+    >
+      Abrir ›
+    </button>
+  </div>
+  } }
+</section>

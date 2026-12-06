@@ -1,0 +1,372 @@
+<app-page
+  [title]="(nodeId() ? 'courseBuilder.editNodeHeading' : 'roadmapNodes.newContentHeading') | t"
+  [backLink]="backLink()"
+  [backLabel]="'challengeNodeCreate.backToCourse' | t"
+>
+  <!-- The steps of the editor sit beside the title, like the challenge page: each number goes to its step. -->
+  @if (!loading() && canWrite() && !unitMissing() && editor(); as ed) {
+    <nav actions class="cn-steps" [attr.aria-label]="'challengeNodeCreate.steps.label' | t">
+      <ol>
+        @for (item of ed.tabs(); track item.id; let i = $index; let last = $last) {
+          <li
+            class="cn-step-item"
+            [class.is-active]="item.id === ed.activeTab()"
+            [class.is-done]="i < activeIndex()"
+          >
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              [iconOnly]="true"
+              [variant]="
+                item.id === ed.activeTab() ? 'primary' : i < activeIndex() ? 'secondary' : 'ghost'
+              "
+              [disabled]="saving()"
+              [attr.aria-current]="item.id === ed.activeTab() ? 'step' : null"
+              [attr.aria-label]="
+                'challengeNodeCreate.steps.goTo' | t: { number: i + 1, name: item.label }
+              "
+              (click)="goToStep(item.id)"
+            >
+              {{ i + 1 }}
+            </button>
+            <span class="cn-step-label" aria-hidden="true">{{ item.label }}</span>
+          </li>
+          @if (!last) {
+            <li class="cn-step-line" aria-hidden="true"></li>
+          }
+        }
+      </ol>
+    </nav>
+  }
+
+  <!-- While it loads, the placeholder draws the strip and the cards of the editor. -->
+  @if (loading()) {
+    <app-form-steps-skeleton actions />
+  }
+  @if (loading()) {
+    <app-form-skeleton layout="form" [label]="'challengeNodeCreate.loading' | t" />
+  } @else {
+    @if (!canWrite()) {
+      <generic-callout tone="info" [title]="'challengeNodeCreate.readOnlyTitle' | t">
+        <p>{{ 'challengeNodeCreate.readOnly' | t }}</p>
+      </generic-callout>
+    } @else if (nodeMissing()) {
+      <app-error-state [description]="'challengeNodeCreate.errors.unitMissing' | t">
+        <generic-button stateAction variant="ghost" (click)="cancel()">
+          {{ 'challengeNodeCreate.backToCourse' | t }}
+        </generic-button>
+      </app-error-state>
+    } @else if (unitMissing()) {
+      <generic-callout tone="danger" [title]="'challengeNodeCreate.errors.unitMissingTitle' | t">
+        <p>{{ 'challengeNodeCreate.errors.unitMissing' | t }}</p>
+      </generic-callout>
+    } @else {
+      @if (saveError()) {
+        <generic-callout tone="danger">{{ saveError() }}</generic-callout>
+      }
+      @if (failure()) {
+        <generic-callout tone="danger" role="alert">
+          <p>{{ failureText() }}</p>
+          <button type="button" genericButton variant="ghost" size="sm" (click)="goToFailedTab()">
+            {{ 'contentNodeCreate.batch.goToTab' | t }}
+          </button>
+        </generic-callout>
+      }
+      @if (unlinkedNote()) {
+        <generic-callout tone="warning" role="alert">{{ unlinkedNote() }}</generic-callout>
+      }
+      @if (!nodeId() && onStep1()) {
+        @if (batch()) {
+          <!-- One tab per resource: each becomes a node. The first tab also keeps the shared steps. -->
+          <div
+            class="cn-batch-tabs"
+            role="tablist"
+            [attr.aria-label]="'contentNodeCreate.batch.tabsLabel' | t"
+          >
+            @for (slot of visibleSlots(); track slot.id; let i = $index) {
+              <span class="cn-batch-tab" [class.is-active]="slot.id === activeSlotId()">
+                <button
+                  type="button"
+                  role="tab"
+                  genericButton
+                  size="sm"
+                  class="cn-batch-tab-button"
+                  [variant]="slot.id === activeSlotId() ? 'secondary' : 'ghost'"
+                  [id]="'cn-tab-' + slot.id"
+                  [attr.aria-selected]="slot.id === activeSlotId()"
+                  [attr.aria-controls]="'cn-panel-' + slot.id"
+                  [attr.tabindex]="slot.id === activeSlotId() ? 0 : -1"
+                  [disabled]="saving()"
+                  (click)="selectSlot(slot.id)"
+                  (keydown)="onTabKeydown($event, i)"
+                >
+                  {{ labelOf(slot.id) }}
+                </button>
+                @if (closable(slot)) {
+                  <button
+                    type="button"
+                    genericButton
+                    size="sm"
+                    variant="ghost"
+                    [iconOnly]="true"
+                    class="cn-batch-close"
+                    [disabled]="saving()"
+                    [attr.aria-label]="
+                      'contentNodeCreate.batch.closeTab' | t: { name: labelOf(slot.id) }
+                    "
+                    (click)="askCloseSlot(slot.id)"
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                }
+              </span>
+            }
+            <button
+              type="button"
+              genericButton
+              variant="ghost"
+              size="sm"
+              [disabled]="!canAddSlot()"
+              [attr.aria-describedby]="slots().length >= maxBatchTabs ? 'cn-batch-max' : null"
+              (click)="addSlot()"
+            >
+              + {{ 'contentNodeCreate.batch.add' | t }}
+            </button>
+          </div>
+          @if (slots().length >= maxBatchTabs) {
+            <p id="cn-batch-max" class="cn-batch-note">
+              {{ 'contentNodeCreate.batch.addMax' | t: { max: maxBatchTabs } }}
+            </p>
+          }
+          @if (duplicateTitle()) {
+            <p class="cn-batch-note">{{ 'contentNodeCreate.batch.duplicateName' | t }}</p>
+          }
+          @if (activeSlotId() === 'slot-1') {
+            <p class="cn-batch-note">{{ 'contentNodeCreate.batch.firstTabHint' | t }}</p>
+          }
+        } @else {
+          <div class="cn-batch-add">
+            <button
+              type="button"
+              genericButton
+              variant="ghost"
+              size="sm"
+              [disabled]="!canAddSlot()"
+              (click)="addSlot()"
+            >
+              + {{ 'contentNodeCreate.batch.add' | t }}
+            </button>
+          </div>
+        }
+      } @else if (batch()) {
+        <generic-callout tone="info">
+          {{ 'contentNodeCreate.batch.sharedNote' | t: { count: visibleSlots().length } }}
+        </generic-callout>
+      }
+      <p class="cn-sr-only" aria-live="polite">{{ liveMessage() }}</p>
+      <!-- The same editor as the side panel, with every option it has, hosted in the page. -->
+      <app-entity-editor-dialog
+        class="cn-editor"
+        kind="node"
+        [hostedOnPage]="true"
+        [batchMode]="batch()"
+        [saveLabelOverride]="batch() ? createLabel() : null"
+        [hidden]="!isShown('slot-1')"
+        [attr.id]="batch() ? 'cn-panel-slot-1' : null"
+        [attr.role]="batch() ? 'group' : null"
+        [attr.aria-labelledby]="batch() && onStep1() ? 'cn-tab-slot-1' : null"
+        (stepRequested)="goToStep($event)"
+        [heading]="
+          (nodeId() ? 'courseBuilder.editNodeHeading' : 'roadmapNodes.newContentHeading') | t
+        "
+        [isNew]="!nodeId()"
+        [nodeId]="nodeId()"
+        [initialUrl]="node()?.resourceUrl ?? draft()?.form?.url ?? resourceUrl() ?? ''"
+        [initialChallengeId]="node()?.challengeId ?? ''"
+        [initialIsMandatory]="node()?.isMandatory ?? draft()?.form?.isMandatory ?? true"
+        [initialLivesPolicy]="node()?.livesPolicy ?? draft()?.form?.livesPolicy ?? 'STANDARD'"
+        [initialAvailable]="node()?.available ?? draft()?.form?.available ?? true"
+        [challengeUnavailable]="node()?.challengeUnavailable ?? false"
+        [initialIconKey]="node()?.iconKey"
+        [initialContentId]="node()?.contentId ?? resourceId()"
+        [repositoryContentId]="repositoryId()"
+        [initialResourceType]="resourceType() ?? null"
+        [initialResourceUrl]="resourceUrl() ?? null"
+        [initialResourceFormat]="resourceFormat() ?? null"
+        [openRichContentFormat]="openRichFormat() ?? null"
+        [initialDifficulty]="node()?.difficulty"
+        [initialAvailableFrom]="node()?.availableFrom ?? draft()?.form?.availableFrom"
+        [initialAvailableUntil]="node()?.availableUntil ?? draft()?.form?.availableUntil"
+        [initialAllowedRetries]="
+          node()?.allowedRetries ?? draft()?.form?.allowedRetries ?? undefined
+        "
+        [initialTimeLimitMinutes]="
+          node()?.timeLimitMinutes ?? draft()?.form?.timeLimitMinutes ?? undefined
+        "
+        [initialItemEffects]="
+          node()?.allowedItemEffects ?? draft()?.form?.allowedItemEffects ?? undefined
+        "
+        [initialUsesAi]="node()?.usesAi ?? draft()?.form?.usesAi ?? null"
+        [initialAiMode]="node()?.aiMode ?? draft()?.form?.aiMode ?? null"
+        [initialAgentLevel]="node()?.agentLevel ?? draft()?.form?.agentLevel ?? null"
+        [initialAiLocked]="node()?.aiLocked ?? false"
+        [initialAiRoles]="node()?.aiRoles ?? draft()?.form?.aiRoles ?? undefined"
+        [saving]="saving()"
+        [initialNodeType]="node()?.type ?? draft()?.form?.nodeType ?? 'theory'"
+        [initialTitle]="node()?.name ?? draft()?.form?.title ?? resourceTitle() ?? ''"
+        [initialDescription]="node()?.description ?? draft()?.form?.description ?? ''"
+        [currentUserId]="currentUserId()"
+        [isAdmin]="isAdmin()"
+        [itemOffers]="itemOffers()"
+        [aiEnabled]="aiEnabled()"
+        [materials]="materials()"
+        [courseCohortId]="store.courseCohortId()"
+        [courseSectionId]="courseSectionId()"
+        [canAddResource]="true"
+        [allowHtmlPage]="true"
+        [ruleCandidates]="ruleCandidates()"
+        [ruleOptions]="ruleOptions()"
+        [initialRule]="nodeRule()"
+        [rulesCombined]="!!nodeRule()"
+        [initialRuleIds]="
+          nodeId()
+            ? ruleIds()
+            : (draft()?.form?.ruleIds ?? (prerequisiteId() ? [prerequisiteId()!] : []))
+        "
+        [initialRuleMode]="nodeRule()?.op ?? draft()?.form?.ruleMode ?? 'AND'"
+        (cancelled)="cancel()"
+        (saveResult)="onSave($event)"
+        (retryMaterials)="store.loadMaterials()"
+        (resourceUploaded)="store.loadMaterials()"
+      />
+      @for (slot of extraSlots(); track slot.id) {
+        <!-- A tab added to the load: always a blank new reading; steps 2 and 3 are the first tab's. -->
+        <app-entity-editor-dialog
+          class="cn-editor"
+          kind="node"
+          role="group"
+          [hostedOnPage]="true"
+          [isNew]="true"
+          [batchMode]="true"
+          [hidden]="!isShown(slot.id)"
+          [attr.id]="'cn-panel-' + slot.id"
+          [attr.aria-labelledby]="'cn-tab-' + slot.id"
+          [heading]="'roadmapNodes.newContentHeading' | t"
+          [saving]="saving()"
+          [currentUserId]="currentUserId()"
+          [isAdmin]="isAdmin()"
+          [itemOffers]="itemOffers()"
+          [aiEnabled]="aiEnabled()"
+          [materials]="materials()"
+          [courseCohortId]="store.courseCohortId()"
+          [courseSectionId]="courseSectionId()"
+          [canAddResource]="true"
+          [allowHtmlPage]="true"
+          [ruleCandidates]="ruleCandidates()"
+          [ruleOptions]="ruleOptions()"
+          [initialRuleIds]="prerequisiteId() ? [prerequisiteId()!] : []"
+          (stepRequested)="goToStep($event)"
+          (cancelled)="cancel()"
+          (retryMaterials)="store.loadMaterials()"
+          (resourceUploaded)="store.loadMaterials()"
+        />
+      }
+    }
+  }
+</app-page>
+
+@if (pendingNavigation()) {
+  @if (sessionResources().length > 0) {
+    <!-- Publishing is immediate in Courses: a resource must not stay without a node, so it is saved or deleted. -->
+    <generic-modal
+      size="sm"
+      [open]="true"
+      [title]="'contentNodeCreate.leaveWithResources.title' | t"
+      [closeLabel]="'common.actions.close' | t"
+      (closed)="cancelLeave()"
+    >
+      <p>
+        {{
+          (sessionResources().length > 1
+            ? 'contentNodeCreate.batch.leaveMessage'
+            : 'contentNodeCreate.leaveWithResources.message'
+          ) | t: { names: sessionResourceNames(), count: sessionResources().length }
+        }}
+      </p>
+      @if (removalFailed()) {
+        <generic-callout tone="danger">
+          {{ 'contentNodeCreate.leaveWithResources.error' | t }}
+        </generic-callout>
+      }
+      <div footer class="cn-leave-actions">
+        <generic-button variant="ghost" [disabled]="removingResources()" (click)="cancelLeave()">
+          {{ 'contentNodeCreate.leaveWithResources.stay' | t }}
+        </generic-button>
+        <generic-button
+          variant="danger"
+          [disabled]="removingResources()"
+          (click)="removeResourcesAndLeave()"
+        >
+          {{
+            (removingResources()
+              ? 'contentNodeCreate.leaveWithResources.removing'
+              : 'contentNodeCreate.leaveWithResources.remove'
+            ) | t
+          }}
+        </generic-button>
+      </div>
+    </generic-modal>
+  } @else {
+    <generic-confirm-modal
+      destructive
+      [open]="true"
+      [title]="'challengeForm.unsavedLeave.title' | t"
+      [message]="'challengeForm.unsavedLeave.description' | t"
+      [confirmLabel]="'challengeForm.unsavedLeave.confirm' | t"
+      [cancelLabel]="'challengeForm.unsavedLeave.stay' | t"
+      (confirmed)="confirmLeave()"
+      (cancelled)="cancelLeave()"
+    />
+  }
+}
+
+@if (pendingClose(); as pending) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'contentNodeCreate.batch.closeTitle' | t"
+    [confirmLabel]="'contentNodeCreate.batch.closeConfirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    [message]="
+      (pending.kind === 'resource'
+        ? 'contentNodeCreate.batch.closeWithResource'
+        : 'contentNodeCreate.batch.closeWithText'
+      ) | t: { name: closeName(), resources: closeResourceNames() }
+    "
+    (confirmed)="confirmClose()"
+    (cancelled)="cancelClose()"
+  >
+    @if (closeFailed()) {
+      <generic-callout tone="danger">
+        {{ 'contentNodeCreate.batch.closeFailed' | t }}
+      </generic-callout>
+    }
+  </generic-confirm-modal>
+}
+
+@if (pendingTurnOff()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'roadmapNodes.turnOff.title' | t: { name: node()?.name ?? '' }"
+    [message]="'roadmapNodes.turnOff.lead' | t"
+    [confirmLabel]="'roadmapNodes.turnOff.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    (confirmed)="confirmTurnOff()"
+    (cancelled)="pendingTurnOff.set(null)"
+  >
+    <p>{{ turnOffMessage() }}</p>
+    <p>{{ 'roadmapNodes.turnOff.note' | t }}</p>
+  </generic-confirm-modal>
+}

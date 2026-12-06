@@ -1,0 +1,2731 @@
+asyncapi: 3.0.0
+info:
+  title: Mercado Events API (tpi-market)
+  version: 1.1.0
+  description: |
+    Especificación AsyncAPI de los eventos de dominio emitidos por el microservicio Mercado
+    (`tpi-market`) hacia el bus de mensajería Kafka en el tópico `market.events`.
+
+    ### Garantías de Entrega y Semántica
+    - **Captura Transaccional de Intención (Fase 1):** El registro de la intención de notificación
+      se ejecuta de forma síncrona dentro de la misma transacción de base de datos que efectúa
+      la mutación de negocio en la meta colectiva (`goal`). Si la transacción del cambio de estado
+      aborta o se revierte, la intención en `goal_notification` no persiste jamás.
+    - **Despacho Asíncrono (Fase 2):** El job de despacho (`GoalNotificationDispatchJob`) procesa
+      periódicamente las intenciones pendientes en lotes aislados. Cada notificación se despacha
+      en su propia transacción desacoplada de la sesión del usuario.
+    - **Consistencia de Destinatarios (Sin Listas Parciales):** Si la resolución remota de destinatarios
+      contra el microservicio Cursos falla o se degrada, la transacción de inserción en el outbox
+      se revierte íntegramente. No se emite jamás un evento con un subconjunto parcial o incompleto
+      de destinatarios.
+    - **Reintentos y Manejo de Envenenamiento:** Fallas transitorias reintentan hasta un máximo
+      configurable (`market.goals.notifications.dispatch.max-attempts`, por defecto 20). Tras superar
+      dicho límite o ante errores irrecuperables (fracciones de moneda, metas inexistentes), la intención
+      transiciona a `FAILED` y se loguea como `ERROR`, evitando el bloqueo del lote.
+    - **Garantía At-Least-Once y Deduplicación Obligatoria:** La entrega hacia Kafka garantiza al menos
+      una vez (at-least-once). Ante reinicios de servicio, fallos de red o reintentos en el relay pueden
+      producirse mensajes duplicados. Los consumidores DEBEN ser idempotentes y deduplicar utilizando
+      el identificador universal `event_id` provisto en el sobre `EventEnvelope`.
+    - **Publicación al Confirmar la Transacción (tpi-market#358):** Cuando se confirma una transacción
+      que escribió en `outbox_events`, el relay se despierta y publica en ese momento, sin esperar el
+      ciclo de polling. El polling (`market.messaging.relay.interval-ms`, 250 ms) queda como respaldo
+      para lo que no salió en ese primer envío, por ejemplo si el broker estaba caído. Se puede apagar
+      con `market.messaging.relay.wake-on-commit=false`. Corre una sola ejecución del relay a la vez,
+      también entre varias instancias sobre la misma base: en PostgreSQL cada ejecución toma un advisory
+      lock de sesión (clave `35814249`), y la instancia que no lo consigue reintenta unas pocas veces y
+      se lo deja a la que lo tiene. Requiere conexión directa o un pooler en modo sesión, no en modo
+      transacción. Sobre otras bases (H2) la exclusión es solo dentro de la instancia.
+
+    ### Particionamiento y Alcance de las Garantías de Orden
+    - **Clave de Particionamiento:** Todos los eventos emitidos en `market.events` utilizan como clave
+      de mensaje (`key`) de Kafka el identificador de la cohorte/curso (`course_id`), agrupando los
+      eventos de un mismo curso en la misma partición. La única excepción es
+      `PARAMETER_CATALOG_DECLARED` (tpi-market#273), cuya clave es `T09_MARKET`: el agregado es el propio
+      microservicio, no un curso. Los consumidores filtran por `event_type` antes de leer la clave.
+    - **Eventos de una orden:** `ITEM_CONFIRMED`, `LIFE_PURCHASE_CONFIRMED`, `CHEST_REWARD_CREDIT` y
+      `CHEST_XP_CREDIT` se escriben sin clave propia, y el relay los manda con el `student_id` de la orden (KD5,
+      `OutboxRelayServiceImpl`), igual que los comandos de su saga. Así quedan en orden con el resto de los eventos
+      del alumno. Ningún consumidor debe depender de que esa clave sea el `course_id`: la deduplicación va por
+      `event_id` y `order_id`.
+
+    ### Parámetros de Backoffice
+    - Mercado ya no consume `administration.events`: la caché en memoria de `PARAMETER_DEFINITION_CREATED` y
+      `GLOBAL_CONFIGURATION_CHANGED` no tenía ningún lector y se retiró (plan de parámetros por organización V4).
+      Cuando exista un lector de un parámetro, se vuelve a consumir con la caché por `(organization_id, param_key)`.
+    - **Orden a Nivel de Partición Kafka:** La clave `course_id` garantiza el orden de llegada a Kafka
+      estrictamente sobre las filas que ya fueron insertadas en la tabla `outbox_events` y despachadas
+      por el relay.
+    - **Sin Garantía de Orden en Transiciones de Negocio:** El sistema NO garantiza que los eventos se
+      publiquen en el orden cronológico de las transiciones de negocio del curso. Debido al despacho
+      asíncrono desacoplado, si una intención inicial (por ejemplo, `COLLECTIVE_GOAL_PUBLISHED`) falla
+      transitoriamente al consultar Cursos (`listCohortStudents`) y queda en reintento, una intención
+      posterior del mismo curso (por ejemplo, `COLLECTIVE_GOAL_CANCELLED`) que resuelva sus destinatarios
+      localmente puede persistirse en el outbox y llegar a Kafka antes. Del mismo modo, múltiples workers
+      o ejecuciones concurrentes del dispatcher pueden alterar el orden de publicación respecto al orden
+      en que se originaron las transiciones de dominio.
+
+    ### Avisos de subastas (US-8395 / Task-11471) — PROPUESTA PENDIENTE DE ACUERDO con Notificaciones
+    `AUCTION_OPENED`, `AUCTION_OUTBID`, `AUCTION_CLOSED` y `AUCTION_CANCELLED` siguen el patrón y el
+    sobre de `COLLECTIVE_GOAL_*`, en el mismo tópico `market.events` y con la misma clave `course_id`
+    (contratos-kafka §4.12: no se crea tópico ni clave nueva). Nombres, payloads, destinatarios y
+    política de visibilidad están propuestos por Mercado y **no acordados** con Notificaciones (T11):
+    cada mensaje lleva `x-contract-status: PROPOSED_PENDING_AGREEMENT`.
+    - **Misma transacción:** cada aviso inserta su fila en `auction_notices` en la transacción del cambio
+      confirmado (apertura, confirmación de la puja que toma el liderazgo, cancelación).
+      `AUCTION_OUTBID`, `AUCTION_CLOSED` y `AUCTION_CANCELLED` escriben además su fila de `outbox_events`
+      en esa misma transacción; `AUCTION_OPENED` espera al despacho que resuelve los alumnos del curso.
+    - **ID estable y deduplicación:** `dedupe_key` nombra el hecho de negocio (por ejemplo
+      `AUCTION_OUTBID:<auction_id>:<revision_id>`) y es único; `event_id` es un UUID v3 derivado de él.
+      Repetir una respuesta, correr de nuevo el barrido o reiniciar no escribe un segundo aviso, y el relay
+      reenvía la misma fila con el mismo `event_id`.
+    - **Líder confirmado:** `AUCTION_OUTBID` sale solo cuando la retención (o su aumento) de la nueva puja
+      está confirmada; una creación o un aumento pendiente no anuncia líder.
+    - **Privacidad por fase:** se usa la misma política de fases que oculta la comparación (#8415): en modo
+      `BLIND` y en la fase final sellada no hay `AUCTION_OUTBID`. Ningún aviso lleva montos, revisiones,
+      holds ni la identidad de otros postores.
+    - **Resultado final:** `AUCTION_CLOSED` sale para `MARKED_DESERTED` o para `CLOSED` con todos los pasos
+      de cobro, entrega y liberación confirmados, nunca mientras alguno siga pendiente. El aviso y su outbox
+      se escriben en la misma transacción que el estado terminal, bajo lock de la subasta. El barrido recupera
+      estados terminales anteriores; su ventana no limita la entrega de los outbox ya persistidos.
+    - **Último estado:** el aviso no reemplaza la consulta; el estado vigente se recupera por
+      `GET /api/market/courses/{courseId}/auctions/{auctionId}/detail` (detalle y resultado) y
+      `GET /api/market/courses/{courseId}/auctions/{auctionId}/bids/mine` (puja propia).
+
+    ### Avisos de ofertas de catálogo (US-1052, DEC-018) — ACORDADO CON NOTIFICACIONES (tpi-notifications#374)
+    `CATALOG_OFFER_PUBLISHED` y `CATALOG_OFFER_REACTIVATED` avisan al curso que hay una oferta nueva o que una
+    oferta pausada volvió a estar activa. No siguen el patrón de intención y despacho de `COLLECTIVE_GOAL_*`.
+    - **Misma transacción:** la fila de `outbox_events` se escribe en la transacción que crea o reactiva la
+      oferta, sin consultar a Cursos.
+    - **Destinatario: el curso.** El payload no lleva `recipient_user_ids` ni `student_user_ids`. El
+      consumidor resuelve los alumnos del curso a partir de `course_id`, el UUID de la cohorte en Cursos
+      (DEC-018). Un consumidor que exija una lista de destinatarios en el payload descarta todos estos avisos.
+    - **Quién avisa:** solo la acción de un usuario con rol `PROFESSOR` sobre una oferta activa y no vencida.
+      Cambiar precio, stock, nombre o descripción, o pausar, no avisa.
+    - **Deduplicación:** el relay reenvía la misma fila con el mismo `event_id`.
+
+    ### Crédito de monedas de cofres (DEC-034) — NOMBRE Y PAYLOAD PROVISORIOS
+    `CHEST_REWARD_CREDIT` pide a Accounting que acredite las monedas que sorteó una orden de cofre. El nombre y
+    el payload los confirma Accounting al implementar el movimiento (`x-contract-status: PROVISIONAL`).
+    - **Momento:** se escribe en el outbox en la misma transacción que pasa la orden a `CONFIRMED`, es decir
+      después de `HOLD_CONFIRMED` (el débito del precio del cofre). Nunca se publica si el hold se rechaza,
+      se libera o vence.
+    - **Sin respuesta:** Mercado no espera ni consume la respuesta; Accounting publica su `BALANCE_CREDITED`
+      de siempre. Si Accounting no conoce el evento, lo ignora y lo confirma sin DLT: el único registro del
+      pedido es la fila de `outbox_events` de Mercado, desde donde hay que reenviarlo.
+    - **Idempotencia:** `order_id` es el mismo id externo del hold; Accounting deduplica por cuenta y `order_id`.
+    - **Flag:** `market.chests.coin-prizes.enabled` (habilitado por defecto solo en dev; prod y base apagados) controla
+      si el profesor puede cargar premios de monedas; Accounting consume este evento (`ChestCoinPrizeInboundHandler`).
+
+    ### Crédito de XP de cofres (DEC-033)
+    `CHEST_XP_CREDIT` pide a Roadmap que acredite el XP que sorteó una orden de cofre, como fuente de XP
+    `MARKET_CHEST`. Roadmap aceptó el nombre y el payload tal cual (`x-contract-status: AGREED`).
+    - **Momento:** igual que `CHEST_REWARD_CREDIT`: en la misma transacción que pasa la orden a `CONFIRMED`,
+      después del débito del precio del cofre, con cualquiera de los dos transportes del hold. Nunca se publica
+      si el hold se rechaza, se libera o vence.
+    - **Sin respuesta:** Mercado no espera ni consume respuesta. Roadmap exige `organization_id` (en el sobre
+      o en el header) e ignora el resto de los tipos del tópico.
+    - **DLT de Roadmap:** sin reintentos, a `market.events.DLT`, si `student_id` o `course_id` no son UUID,
+      `order_id` está vacío o pasa los 36 caracteres, `amount` no es un entero de 1 a 1.000.000, o el alumno
+      no está matriculado en la cohorte. Un fallo transitorio de Roadmap se reintenta. Un pedido en la DLT
+      deja el cofre cobrado sin el XP y se recupera a mano.
+    - **Ids en UUID:** Mercado rechaza con 400, antes del sorteo, la compra de un cofre con algún premio de
+      XP si el curso o el alumno no son UUID.
+    - **Valor nominal:** Roadmap asienta la cantidad tal cual, sin multiplicadores (un `BOOST_XP` activo no la
+      afecta), en la cohorte de la orden.
+    - **Idempotencia:** `order_id` es el mismo id externo del hold; Roadmap deduplica por `event_id` y por
+      `order_id`: la misma orden republicada con otro `event_id` no suma de nuevo.
+    - **En Roadmap:** el XP de cofre no desbloquea nodos (las reglas de XP mínimo lo descuentan), no cuenta
+      como actividad ni racha, sí cuenta para el desempate RF-RNK-11, y el historial lo muestra con
+      `source_type` y `reference_id`.
+    - **Flag:** `market.chests.xp-prizes.enabled` (habilitado por defecto solo en dev; prod y base apagados) controla
+      si el profesor puede cargar premios de XP; Roadmap consume este evento (tpi-roadmap#484).
+defaultContentType: application/json
+
+servers:
+  kafkaBroker:
+    host: localhost:9092
+    protocol: kafka
+    description: Cluster Kafka de la plataforma gamificada.
+
+channels:
+  marketEvents:
+    address: market.events
+    description: Tópico de eventos de dominio de Mercado (notificaciones de metas colectivas, avisos de subastas, ciclo de vida de catálogo y crédito de monedas y XP de cofres).
+    bindings:
+      kafka:
+        topic: market.events
+    messages:
+      collectiveGoalPublished:
+        $ref: '#/components/messages/CollectiveGoalPublished'
+      collectiveGoalClosingSoon:
+        $ref: '#/components/messages/CollectiveGoalClosingSoon'
+      collectiveGoalFunded:
+        $ref: '#/components/messages/CollectiveGoalFunded'
+      collectiveGoalFailed:
+        $ref: '#/components/messages/CollectiveGoalFailed'
+      collectiveGoalCancelled:
+        $ref: '#/components/messages/CollectiveGoalCancelled'
+      parameterCatalogDeclared:
+        $ref: '#/components/messages/ParameterCatalogDeclared'
+      auctionOpened:
+        $ref: '#/components/messages/AuctionOpened'
+      auctionOutbid:
+        $ref: '#/components/messages/AuctionOutbid'
+      auctionClosed:
+        $ref: '#/components/messages/AuctionClosed'
+      auctionCancelled:
+        $ref: '#/components/messages/AuctionCancelled'
+      chestRewardCredit:
+        $ref: '#/components/messages/ChestRewardCredit'
+      chestXpCredit:
+        $ref: '#/components/messages/ChestXpCredit'
+      catalogOfferPublished:
+        $ref: '#/components/messages/CatalogOfferPublished'
+      catalogOfferReactivated:
+        $ref: '#/components/messages/CatalogOfferReactivated'
+      itemConfirmed:
+        $ref: '#/components/messages/ItemConfirmed'
+  accountingHoldCommands:
+    address: accounting.events
+    description: |
+      Tópico de comandos de holds y saga hacia Accounting (`market.messaging.topics.accounting-holds-commands`).
+      Documenta todos los comandos emitidos por Mercado hacia Accounting: `HOLD_CREATE_REQUESTED`,
+      `HOLD_CONFIRM_REQUESTED`, `HOLD_RELEASE_REQUESTED`, `HOLD_INCREASE_REQUESTED`,
+      `HOLD_EXPIRY_EXTEND_REQUESTED`, `COLLECTIVE_PURCHASE_CONFIRM_REQUESTED`,
+      `ITEM_REVOKE_REQUESTED` y `PURCHASE_REFUND_REQUESTED`.
+      Nota sobre órdenes: `HOLD_CREATE_REQUESTED` y `HOLD_CONFIRM_REQUESTED` se emiten para órdenes solo
+      cuando `market.holds.orders.transport=kafka` (por defecto). Con transporte sincrónico (`http` o `mock`),
+      las órdenes usan llamadas REST a Accounting; subastas, metas colectivas y liberaciones continúan usando Kafka.
+    bindings:
+      kafka:
+        topic: accounting.events
+    messages:
+      holdCreateRequested:
+        $ref: '#/components/messages/HoldCreateRequested'
+      holdConfirmRequested:
+        $ref: '#/components/messages/HoldConfirmRequested'
+      holdReleaseRequested:
+        $ref: '#/components/messages/HoldReleaseRequested'
+      holdIncreaseRequested:
+        $ref: '#/components/messages/HoldIncreaseRequested'
+      holdExpiryExtendRequested:
+        $ref: '#/components/messages/HoldExpiryExtendRequested'
+      collectivePurchaseConfirmRequested:
+        $ref: '#/components/messages/CollectivePurchaseConfirmRequested'
+      itemRevokeRequested:
+        $ref: '#/components/messages/ItemRevokeRequested'
+      purchaseRefundRequested:
+        $ref: '#/components/messages/PurchaseRefundRequested'
+  coursesEvents:
+    address: courses.events
+    description: |
+      Tópico de eventos de dominio de Cursos consumidos por Mercado (`market.messaging.topics.courses-events`).
+      Grupo de consumo: `market-service-courses-events`.
+    bindings:
+      kafka:
+        topic: courses.events
+    messages:
+      studentUnenrolled:
+        $ref: '#/components/messages/StudentUnenrolled'
+      courseCohortArchived:
+        $ref: '#/components/messages/CourseCohortArchived'
+  accountingEventsInbound:
+    address: accounting.events
+    description: |
+      Tópico de eventos y respuestas de Accounting consumidos por Mercado (`market.messaging.topics.accounting-holds-events`).
+      Grupo de consumo: `market-service`.
+    bindings:
+      kafka:
+        topic: accounting.events
+    messages:
+      holdCreated:
+        $ref: '#/components/messages/HoldCreated'
+      holdRejected:
+        $ref: '#/components/messages/HoldRejected'
+      holdExpired:
+        $ref: '#/components/messages/HoldExpired'
+      holdConfirmed:
+        $ref: '#/components/messages/HoldConfirmed'
+      holdReleased:
+        $ref: '#/components/messages/HoldReleased'
+      holdIncreased:
+        $ref: '#/components/messages/HoldIncreased'
+      holdsExpiryExtended:
+        $ref: '#/components/messages/HoldsExpiryExtended'
+      itemCredited:
+        $ref: '#/components/messages/ItemCredited'
+      itemCreditFailed:
+        $ref: '#/components/messages/ItemCreditFailed'
+      itemRevoked:
+        $ref: '#/components/messages/ItemRevoked'
+      itemRevokeFailed:
+        $ref: '#/components/messages/ItemRevokeFailed'
+      lifeCredited:
+        $ref: '#/components/messages/LifeCredited'
+      lifePurchaseRejected:
+        $ref: '#/components/messages/LifePurchaseRejected'
+      purchaseRefunded:
+        $ref: '#/components/messages/PurchaseRefunded'
+      purchaseRefundRejected:
+        $ref: '#/components/messages/PurchaseRefundRejected'
+      collectivePurchaseConfirmed:
+        $ref: '#/components/messages/CollectivePurchaseConfirmed'
+      collectivePurchaseRejected:
+        $ref: '#/components/messages/CollectivePurchaseRejected'
+
+operations:
+  sendMarketEvents:
+    action: send
+    channel:
+      $ref: '#/channels/marketEvents'
+    summary: Publicación de eventos de dominio de Mercado hacia Kafka
+    description: |
+      Operación mediante la cual el microservicio Mercado publica eventos de dominio en el tópico
+      `market.events`. La clave de mensaje de Kafka (`message_key`) corresponde al `course_id`.
+    messages:
+      - $ref: '#/channels/marketEvents/messages/collectiveGoalPublished'
+      - $ref: '#/channels/marketEvents/messages/collectiveGoalClosingSoon'
+      - $ref: '#/channels/marketEvents/messages/collectiveGoalFunded'
+      - $ref: '#/channels/marketEvents/messages/collectiveGoalFailed'
+      - $ref: '#/channels/marketEvents/messages/collectiveGoalCancelled'
+      - $ref: '#/channels/marketEvents/messages/parameterCatalogDeclared'
+      - $ref: '#/channels/marketEvents/messages/auctionOpened'
+      - $ref: '#/channels/marketEvents/messages/auctionOutbid'
+      - $ref: '#/channels/marketEvents/messages/auctionClosed'
+      - $ref: '#/channels/marketEvents/messages/auctionCancelled'
+      - $ref: '#/channels/marketEvents/messages/chestRewardCredit'
+      - $ref: '#/channels/marketEvents/messages/chestXpCredit'
+      - $ref: '#/channels/marketEvents/messages/catalogOfferPublished'
+      - $ref: '#/channels/marketEvents/messages/catalogOfferReactivated'
+      - $ref: '#/channels/marketEvents/messages/itemConfirmed'
+  sendAccountingHoldCommands:
+    action: send
+    channel:
+      $ref: '#/channels/accountingHoldCommands'
+    summary: Pedido de holds de monedas, confirmaciones, liberaciones y devoluciones a Accounting
+    messages:
+      - $ref: '#/channels/accountingHoldCommands/messages/holdCreateRequested'
+      - $ref: '#/channels/accountingHoldCommands/messages/holdConfirmRequested'
+      - $ref: '#/channels/accountingHoldCommands/messages/holdReleaseRequested'
+      - $ref: '#/channels/accountingHoldCommands/messages/holdIncreaseRequested'
+      - $ref: '#/channels/accountingHoldCommands/messages/holdExpiryExtendRequested'
+      - $ref: '#/channels/accountingHoldCommands/messages/collectivePurchaseConfirmRequested'
+      - $ref: '#/channels/accountingHoldCommands/messages/itemRevokeRequested'
+      - $ref: '#/channels/accountingHoldCommands/messages/purchaseRefundRequested'
+  receiveCoursesEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/coursesEvents'
+    summary: Consumo de eventos de desmatriculación y archivado de cursos
+    messages:
+      - $ref: '#/channels/coursesEvents/messages/studentUnenrolled'
+      - $ref: '#/channels/coursesEvents/messages/courseCohortArchived'
+  receiveAccountingEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/accountingEventsInbound'
+    summary: Consumo de respuestas y eventos de Accounting (holds, créditos de ítems, devoluciones)
+    messages:
+      - $ref: '#/channels/accountingEventsInbound/messages/holdCreated'
+      - $ref: '#/channels/accountingEventsInbound/messages/holdRejected'
+      - $ref: '#/channels/accountingEventsInbound/messages/holdExpired'
+      - $ref: '#/channels/accountingEventsInbound/messages/holdConfirmed'
+      - $ref: '#/channels/accountingEventsInbound/messages/holdReleased'
+      - $ref: '#/channels/accountingEventsInbound/messages/holdIncreased'
+      - $ref: '#/channels/accountingEventsInbound/messages/holdsExpiryExtended'
+      - $ref: '#/channels/accountingEventsInbound/messages/itemCredited'
+      - $ref: '#/channels/accountingEventsInbound/messages/itemCreditFailed'
+      - $ref: '#/channels/accountingEventsInbound/messages/itemRevoked'
+      - $ref: '#/channels/accountingEventsInbound/messages/itemRevokeFailed'
+      - $ref: '#/channels/accountingEventsInbound/messages/lifeCredited'
+      - $ref: '#/channels/accountingEventsInbound/messages/lifePurchaseRejected'
+      - $ref: '#/channels/accountingEventsInbound/messages/purchaseRefunded'
+      - $ref: '#/channels/accountingEventsInbound/messages/purchaseRefundRejected'
+      - $ref: '#/channels/accountingEventsInbound/messages/collectivePurchaseConfirmed'
+      - $ref: '#/channels/accountingEventsInbound/messages/collectivePurchaseRejected'
+
+components:
+  messages:
+    ItemConfirmed:
+      name: ITEM_CONFIRMED
+      title: Ítem confirmado para Accounting
+      summary: Mercado acredita una unidad de ítem al alumno.
+      description: Payload plano en snake_case. Para escudos, alcance y habilitación para exámenes son reglas independientes.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeItemConfirmed'
+      examples:
+        - name: ShieldItemConfirmed
+          summary: Escudo teórico permitido también en exámenes
+          payload:
+            event_id: 6c25fc54-4d26-4a98-bdad-9389eb5a78a4
+            event_type: ITEM_CONFIRMED
+            event_version: 1
+            timestamp: '2026-11-06T12:00:00Z'
+            producer: market-service
+            organization_id: 0b9d1e3c-5a7f-4c2e-9d8b-1a2b3c4d5e6f
+            payload:
+              student_id: student-01
+              course_id: 3f6b2c1a-8d4e-4f7a-9b2c-5e1d0a7c9f42
+              order_id: c90f85d5-825f-45dd-9b90-1d97d189f5b9
+              catalog_item_id: '42'
+              item_name: Escudo teórico
+              item_type: SHIELD
+              effect: ABSORB_FAILURE
+              max_charges: 2
+              applicable_challenge_scope: THEORETICAL_ONLY
+              usable_in_exams: true
+              multiplier: null
+              duration_minutes: null
+              consumption_rule: null
+    CollectiveGoalPublished:
+      name: COLLECTIVE_GOAL_PUBLISHED
+      title: Meta Colectiva Publicada
+      summary: Emitido cuando una meta colectiva pasa al estado OPEN y queda disponible para aportes.
+      description: |
+        **Disparador:** Invocado cuando un profesor publica una meta colectiva (sea directamente al
+        crearla con `publish = true` o al publicar un borrador existente).
+        **Destinatarios:** Todos los estudiantes regulares activos del curso reportados por el
+        microservicio Cursos (`listCohortStudents`), excluyendo explícitamente al profesor creador.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeGoalPublished'
+      examples:
+        - name: EjemploPublicacionMeta
+          summary: Notificación de publicación de meta con beneficio ITEM
+          payload:
+            event_id: 11111111-1111-1111-1111-111111111111
+            event_type: COLLECTIVE_GOAL_PUBLISHED
+            event_version: 1
+            timestamp: '2026-10-17T12:00:00Z'
+            producer: market-service
+            organization_id: 6f1d9c2e-4b7a-4f3e-9d21-5a8c0b7e1f34
+            payload:
+              goal_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+              course_id: COURSE_PROG4_2026
+              title: Meta Examen Parcial
+              benefit_type: ITEM
+              benefit_title: Escudo Protector
+              target_amount: 500
+              confirmed_amount: 0
+              closes_at: '2026-11-01T23:59:59Z'
+              professor_id: prof-smith
+              recipient_user_ids:
+                - student-01
+                - student-02
+
+    CollectiveGoalClosingSoon:
+      name: COLLECTIVE_GOAL_CLOSING_SOON
+      title: Aviso de Cierre Próximo de Meta Colectiva (24 Horas)
+      summary: Emitido cuando una meta colectiva abierta se encuentra a menos de 24 horas de vencer.
+      description: |
+        **Disparador:** Detectado periódicamente por `GoalClosingSoonJob` para metas `OPEN` cuya
+        fecha de cierre (`closes_at`) está dentro de la ventana de aviso configurada (por defecto 24h).
+        Se emite una única vez por meta, a menos que el profesor extienda la fecha de cierre.
+        **Destinatarios:** Todos los estudiantes regulares activos del curso reportados por el
+        microservicio Cursos (`listCohortStudents`), excluyendo al profesor creador.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeGoalClosingSoon'
+      examples:
+        - name: EjemploAvisoCierreProximo
+          summary: Notificación de aviso previo al cierre
+          payload:
+            event_id: 22222222-2222-2222-2222-222222222222
+            event_type: COLLECTIVE_GOAL_CLOSING_SOON
+            event_version: 1
+            timestamp: '2026-10-31T23:59:59Z'
+            producer: market-service
+            organization_id: 6f1d9c2e-4b7a-4f3e-9d21-5a8c0b7e1f34
+            payload:
+              goal_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+              course_id: COURSE_PROG4_2026
+              title: Meta Examen Parcial
+              benefit_type: ITEM
+              benefit_title: Escudo Protector
+              target_amount: 500
+              confirmed_amount: 420
+              closes_at: '2026-11-01T23:59:59Z'
+              professor_id: prof-smith
+              recipient_user_ids:
+                - student-01
+                - student-02
+
+    CollectiveGoalFunded:
+      name: COLLECTIVE_GOAL_FUNDED
+      title: Meta Colectiva Financiada Exitosamente
+      summary: Emitido cuando los aportes confirmados alcanzan o superan el objetivo de la meta.
+      description: |
+        **Disparador:** Disparado por la liquidación de la meta al completarse el 100% del financiamiento.
+        **Destinatarios:**
+        - Si el beneficio es `ITEM`: Todos los estudiantes que aportaron fondos (`HELD`), más el profesor creador.
+        - Si el beneficio es `EXTERNAL`: Todos los estudiantes aportantes, más todos los estudiantes de la
+          cohorte (para que disfruten del beneficio general), más el profesor creador.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeGoalFunded'
+      examples:
+        - name: EjemploMetaFinanciada
+          summary: Notificación de meta financiada exitosamente
+          payload:
+            event_id: 33333333-3333-3333-3333-333333333333
+            event_type: COLLECTIVE_GOAL_FUNDED
+            event_version: 1
+            timestamp: '2026-11-01T18:30:00Z'
+            producer: market-service
+            organization_id: 6f1d9c2e-4b7a-4f3e-9d21-5a8c0b7e1f34
+            payload:
+              goal_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+              course_id: COURSE_PROG4_2026
+              title: Meta Examen Parcial
+              benefit_type: ITEM
+              benefit_title: Escudo Protector
+              target_amount: 500
+              confirmed_amount: 500
+              closes_at: '2026-11-01T23:59:59Z'
+              professor_id: prof-smith
+              recipient_user_ids:
+                - prof-smith
+                - student-01
+                - student-02
+
+    CollectiveGoalFailed:
+      name: COLLECTIVE_GOAL_FAILED
+      title: Meta Colectiva Fallida
+      summary: Emitido cuando una meta colectiva alcanza su fecha límite sin lograr los fondos requeridos.
+      description: |
+        **Disparador:** Detectado por `GoalClosureJob` al procesar metas vencidas que no alcanzaron el objetivo.
+        Incluye obligatoriamente el atributo `coins_outcome` indicando si los fondos fueron devueltos (`REFUNDED`)
+        o confiscados (`FORFEITED`) según la política `on_failure`. Excepción (tpi-market#374): una meta con
+        `FORFEIT` cuyo cobro por pérdida Accounting rechazó sin reintento posible (`HOLD_SET_MISMATCH`,
+        `BATCH_TOO_LARGE`) o hasta agotar `market.goals.settlement-max-attempts` libera sus holds y se notifica
+        con `REFUNDED`, porque las monedas vuelven a los alumnos.
+        **Destinatarios:** Todos los estudiantes que hayan aportado a la meta, más el profesor creador.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeGoalFailed'
+      examples:
+        - name: EjemploMetaFallidaReembolsada
+          summary: Notificación de meta fallida con devolución de fondos
+          payload:
+            event_id: 44444444-4444-4444-4444-444444444444
+            event_type: COLLECTIVE_GOAL_FAILED
+            event_version: 1
+            timestamp: '2026-11-02T00:00:00Z'
+            producer: market-service
+            organization_id: 6f1d9c2e-4b7a-4f3e-9d21-5a8c0b7e1f34
+            payload:
+              goal_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+              course_id: COURSE_PROG4_2026
+              title: Meta Examen Parcial
+              benefit_type: ITEM
+              benefit_title: Escudo Protector
+              target_amount: 500
+              confirmed_amount: 350
+              closes_at: '2026-11-01T23:59:59Z'
+              professor_id: prof-smith
+              recipient_user_ids:
+                - prof-smith
+                - student-01
+              coins_outcome: REFUNDED
+
+    CollectiveGoalCancelled:
+      name: COLLECTIVE_GOAL_CANCELLED
+      title: Meta Colectiva Cancelada
+      summary: Emitido cuando una meta colectiva abierta es cancelada anticipadamente.
+      description: |
+        **Disparador:** Invocado cuando el profesor cancela la meta (`PROFESSOR`) o el curso es archivado
+        (`COURSE_ARCHIVED`). Se liberan todos los aportes retenidos con política de devolución total (`REFUNDED`).
+        Incluye obligatoriamente `coins_outcome = REFUNDED` y `cancel_reason`.
+        **Destinatarios:**
+        - Si la cancelación es por `PROFESSOR`: Todos los estudiantes aportantes (el profesor se excluye).
+        - Si la cancelación es por `COURSE_ARCHIVED`: Todos los estudiantes aportantes, más el profesor creador.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeGoalCancelled'
+      examples:
+        - name: EjemploMetaCanceladaPorProfesor
+          summary: Notificación de meta cancelada por el profesor
+          payload:
+            event_id: 55555555-5555-5555-5555-555555555555
+            event_type: COLLECTIVE_GOAL_CANCELLED
+            event_version: 1
+            timestamp: '2026-10-25T15:00:00Z'
+            producer: market-service
+            organization_id: 6f1d9c2e-4b7a-4f3e-9d21-5a8c0b7e1f34
+            payload:
+              goal_id: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
+              course_id: COURSE_PROG4_2026
+              title: Meta Examen Parcial
+              benefit_type: ITEM
+              benefit_title: Escudo Protector
+              target_amount: 500
+              confirmed_amount: 200
+              closes_at: '2026-11-01T23:59:59Z'
+              professor_id: prof-smith
+              recipient_user_ids:
+                - student-01
+              coins_outcome: REFUNDED
+              cancel_reason: PROFESSOR
+
+    ParameterCatalogDeclared:
+      name: PARAMETER_CATALOG_DECLARED
+      title: Catálogo de parámetros dinámicos declarado
+      summary: Foto completa de los parámetros dinámicos que Mercado sabe leer, para que Backoffice los ofrezca al ADMIN.
+      description: |
+        **Disparador:** Cada arranque del servicio (con el transporte `kafka`), a través del outbox. Es una foto
+        completa, no un delta, con un `event_id` nuevo en cada publicación. Backoffice ignora una
+        `catalog_version` menor o igual a la última que procesó.
+        **Contrato:** tpi-market#273. Va en `market.events` con la clave `T09_MARKET` y sin `organization_id`.
+        Una lista `parameters` vacía significa que Mercado no ofrece ningún parámetro.
+      bindings:
+        kafka:
+          key:
+            type: string
+            enum: [T09_MARKET]
+            description: Dueño del catálogo; no es un course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeParameterCatalogDeclared'
+      examples:
+        - name: EjemploCatalogoVacio
+          summary: Catálogo inicial, sin parámetros declarados
+          payload:
+            event_id: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+            event_type: PARAMETER_CATALOG_DECLARED
+            event_version: 1
+            timestamp: '2026-10-24T12:00:00Z'
+            producer: market-service
+            payload:
+              owner_microservice: T09_MARKET
+              catalog_version: 1
+              parameters: []
+
+    AuctionOpened:
+      name: AUCTION_OPENED
+      title: Subasta Abierta
+      summary: Emitido cuando una subasta pasa a OPEN y empieza a recibir pujas.
+      x-contract-status: PROPOSED_PENDING_AGREEMENT
+      description: |
+        **Disparador:** la publicación directa de una subasta o la apertura programada (`AuctionOpeningJob`).
+        La intención se registra en la transacción de la apertura y el despacho resuelve los alumnos del curso.
+        **Destinatarios:** alumnos activos del curso según Cursos (`listCohortStudents`), sin el docente creador.
+        **Visibilidad:** solo datos públicos de la subasta; ningún monto ni postor.
+        **Estado del contrato:** propuesta de Mercado (US-8395 / Task-11471), pendiente de acuerdo con Notificaciones.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeAuctionOpened'
+      examples:
+        - name: EjemploAperturaSubasta
+          summary: Apertura de una subasta visible
+          payload:
+            event_id: 3b241101-e2bb-3255-8caf-4136c566a962
+            event_type: AUCTION_OPENED
+            event_version: 1
+            timestamp: '2026-10-24T12:00:00Z'
+            producer: market-service
+            payload:
+              auction_id: 7d3c5c4e-8a3b-4c1f-9a51-0f4f3b8d2a10
+              course_id: COURSE_PROG4_2026
+              item_name: Escudo Protector
+              mode: VISIBLE
+              starts_at: '2026-10-24T12:00:00Z'
+              ends_at: '2026-10-24T14:00:00Z'
+              recipient_user_ids:
+                - student-01
+                - student-02
+
+    AuctionOutbid:
+      name: AUCTION_OUTBID
+      title: Oferta Superada
+      summary: Emitido cuando una puja confirmada deja de liderar porque otra puja confirmada pasó a ser la mejor.
+      x-contract-status: PROPOSED_PENDING_AGREEMENT
+      description: |
+        **Disparador:** la respuesta de Contabilidad que confirma la retención (o su aumento) de la puja que toma
+        el liderazgo, en la misma transacción. Una creación o un aumento pendiente nunca anuncia líder.
+        **Destinatarios:** los postores cuya puja confirmada pasó de liderar a superada.
+        **Visibilidad:** solo en modo VISIBLE y fuera de la fase final sellada (política única de fases, #8415).
+        No incluye montos, revisiones ni la identidad del nuevo líder; el estado vigente se consulta por HTTP.
+        **Deduplicación:** un aviso por revisión confirmada (`AUCTION_OUTBID:<auction_id>:<revision_id>`).
+        **Estado del contrato:** propuesta de Mercado (US-8395 / Task-11471), pendiente de acuerdo con Notificaciones.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeAuctionOutbid'
+      examples:
+        - name: EjemploOfertaSuperada
+          summary: Un postor deja de liderar
+          payload:
+            event_id: 5f0c7e39-0a3b-3c2f-9e7a-1d2b3c4d5e6f
+            event_type: AUCTION_OUTBID
+            event_version: 1
+            timestamp: '2026-10-24T12:30:00Z'
+            producer: market-service
+            payload:
+              auction_id: 7d3c5c4e-8a3b-4c1f-9a51-0f4f3b8d2a10
+              course_id: COURSE_PROG4_2026
+              item_name: Escudo Protector
+              ends_at: '2026-10-24T14:00:00Z'
+              recipient_user_ids:
+                - student-01
+
+    AuctionClosed:
+      name: AUCTION_CLOSED
+      title: Resultado de Subasta
+      summary: Emitido cuando la subasta llega a su resultado final, desierta o vendida con la liquidación completa.
+      x-contract-status: PROPOSED_PENDING_AGREEMENT
+      description: |
+        **Disparador:** la transacción del cierre: `MARKED_DESERTED` (cierre sin
+        pujas confirmadas) o `CLOSED` solo cuando cobro, entrega y liberaciones están todos confirmados. Nunca se
+        anuncia mientras alguno siga pendiente; la subasta se bloquea y relee antes de escribir.
+        El aviso y su outbox se confirman con el estado terminal. El barrido recupera cierres anteriores.
+        **Destinatarios:** los postores de la subasta (salvo pujas rechazadas y alumnos excluidos).
+        **Visibilidad:** `winner_user_id` permite al template distinguir ganador y perdedores; no incluye montos.
+        **Estado del contrato:** propuesta de Mercado (US-8395 / Task-11471), pendiente de acuerdo con Notificaciones.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeAuctionClosed'
+      examples:
+        - name: EjemploSubastaVendida
+          summary: Subasta vendida con la liquidación completa
+          payload:
+            event_id: 9a8b7c6d-5e4f-3a2b-8c1d-0e9f8a7b6c5d
+            event_type: AUCTION_CLOSED
+            event_version: 1
+            timestamp: '2026-10-24T14:05:00Z'
+            producer: market-service
+            payload:
+              auction_id: 7d3c5c4e-8a3b-4c1f-9a51-0f4f3b8d2a10
+              course_id: COURSE_PROG4_2026
+              item_name: Escudo Protector
+              outcome: SOLD
+              winner_user_id: student-02
+              recipient_user_ids:
+                - student-01
+                - student-02
+
+    AuctionCancelled:
+      name: AUCTION_CANCELLED
+      title: Subasta Cancelada
+      summary: Emitido cuando se cancela una subasta que llegó a abrir.
+      x-contract-status: PROPOSED_PENDING_AGREEMENT
+      description: |
+        **Disparador:** la cancelación del docente o el archivo de la cohorte, en la misma transacción; cualquier
+        cancelación administrativa se anuncia en la transacción que confirma sus liberaciones y el estado
+        `CANCELLED`. El barrido recupera cancelaciones anteriores. Un borrador o una subasta programada que nunca
+        abrió no se anuncia.
+        **Destinatarios:** los postores de la subasta (salvo pujas rechazadas y alumnos excluidos).
+        **Estado del contrato:** propuesta de Mercado (US-8395 / Task-11471), pendiente de acuerdo con Notificaciones.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeAuctionCancelled'
+      examples:
+        - name: EjemploSubastaCancelada
+          summary: Subasta cancelada por el docente
+          payload:
+            event_id: 1c2d3e4f-5a6b-3c7d-8e9f-0a1b2c3d4e5f
+            event_type: AUCTION_CANCELLED
+            event_version: 1
+            timestamp: '2026-10-24T13:00:00Z'
+            producer: market-service
+            payload:
+              auction_id: 7d3c5c4e-8a3b-4c1f-9a51-0f4f3b8d2a10
+              course_id: COURSE_PROG4_2026
+              item_name: Escudo Protector
+              cancel_cause: STAFF
+              recipient_user_ids:
+                - student-01
+
+    ChestRewardCredit:
+      name: CHEST_REWARD_CREDIT
+      title: Crédito de Monedas de Cofre
+      summary: Pide a Accounting acreditar las monedas que sorteó una orden de cofre, después de cobrarla.
+      x-contract-status: PROVISIONAL
+      description: |
+        **Disparador:** una orden de cofre cuyo premio sorteado es `COINS` pasa a `CONFIRMED` tras `HOLD_CONFIRMED`.
+        **Consumidor:** Accounting (movimiento de crédito nuevo, DEC-034). Mercado no espera respuesta.
+        **Estado del contrato:** nombre y payload provisorios hasta que Accounting implemente el crédito.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente al student_id de la orden (KD5), no al course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeChestRewardCredit'
+      examples:
+        - name: EjemploCreditoMonedasCofre
+          summary: Un cofre que dio 150 monedas
+          payload:
+            event_id: 9a7b4c1e-2f3d-4e5a-8b6c-7d8e9f0a1b2c
+            event_type: CHEST_REWARD_CREDIT
+            event_version: 1
+            timestamp: '2026-11-01T12:00:00Z'
+            producer: market-service
+            organization_id: 0b9d1e3c-5a7f-4c2e-9d8b-1a2b3c4d5e6f
+            payload:
+              student_id: student-01
+              course_id: COURSE_PROG4_2026
+              order_id: c73e1c66-419b-4b21-b0db-6e65b7f1165d
+              amount: 150
+
+    ChestXpCredit:
+      name: CHEST_XP_CREDIT
+      title: Crédito de XP de Cofre
+      summary: Pide a Roadmap acreditar el XP que sorteó una orden de cofre, después de cobrarla.
+      x-contract-status: AGREED
+      description: |
+        **Disparador:** una orden de cofre cuyo premio sorteado es `XP` pasa a `CONFIRMED` tras el débito del precio.
+        **Consumidor:** Roadmap (fuente de XP `MARKET_CHEST`, DEC-033). Mercado no espera respuesta.
+        **Estado del contrato:** acordado con Roadmap. Un payload inválido o un alumno sin matrícula en la
+        cohorte va a `market.events.DLT` sin reintentos.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente al student_id de la orden (KD5), no al course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeChestXpCredit'
+      examples:
+        - name: EjemploCreditoXpCofre
+          summary: Un cofre que dio 300 XP
+          payload:
+            event_id: 5f0c2a9e-8d1b-4c3a-9e7f-2b6d4a8c1e3f
+            event_type: CHEST_XP_CREDIT
+            event_version: 1
+            timestamp: '2026-11-16T12:00:00Z'
+            producer: market-service
+            organization_id: 0b9d1e3c-5a7f-4c2e-9d8b-1a2b3c4d5e6f
+            payload:
+              student_id: 3b9e7d21-0c6a-4f58-8e2b-5d1a9c7f4e60
+              course_id: 8a1f3c52-6d4e-4b7a-9c0d-2e5f7a9b1c3d
+              order_id: c73e1c66-419b-4b21-b0db-6e65b7f1165d
+              amount: 300
+
+    HoldCreateRequested:
+      name: HOLD_CREATE_REQUESTED
+      title: Pedido de Hold de Monedas
+      summary: Pide a Accounting retener las monedas de una compra, una puja o un aporte.
+      description: |
+        **Disparador:** una orden de compra directa o de cofre, una puja o un aporte a una meta colectiva.
+        **Consumidor:** Accounting, que responde con `HOLD_CREATED` o el rechazo correspondiente.
+        **Transporte para órdenes:** este comando por Kafka se utiliza para órdenes de compra directa y de cofre
+        únicamente cuando `market.holds.orders.transport=kafka` (por defecto). Si `market.holds.orders.transport`
+        es `http` o `mock`, los holds de órdenes se crean de forma sincrónica vía REST (`POST /api/accounting/courses/{courseId}/coin-holds`).
+        Subastas (`AUCTION_BID`), metas colectivas (`GOAL_CONTRIBUTION`) y liberaciones (`HOLD_RELEASE_REQUESTED`)
+        permanecen siempre por Kafka.
+        **Referencia de compra (B8, tpi-llm#416):** solo los holds de créditos de IA llevan `offer_id` y
+        `credits_quantity`. Con `order_type` `DIRECT_PURCHASE` (compra en tienda o premio de cofre) se toman de
+        la orden de créditos de IA persistida. Con `order_type` `AUCTION_BID` (tpi-market#375) van en el hold
+        de cada entrada a una subasta de un lote de créditos de IA (primera puja y re-entrada, nunca en
+        `HOLD_INCREASE_REQUESTED`): `offer_id` es la oferta de origen del lote y `credits_quantity` los
+        créditos del snapshot del lote. Accounting los guarda de forma opaca y los devuelve
+        (tpi-accounting#436) para que LLM (G03) verifique el pago, y solo devuelve una compra no entregada
+        (`PURCHASE_REFUND_REQUESTED`) cuyo hold tenga `offer_id` (tpi-accounting#467). Los demás holds no
+        los envían.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: "Clave de particionamiento: el `student_id` en las órdenes; la clave de la meta en los aportes."
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldCreateRequested'
+      examples:
+        - name: EjemploHoldCreditosIa
+          summary: Hold de una compra de 500 créditos de IA de la oferta 42
+          payload:
+            event_id: 3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b
+            event_type: HOLD_CREATE_REQUESTED
+            event_version: 1
+            timestamp: '2026-11-06T12:00:00Z'
+            producer: market-service
+            organization_id: 0b9d1e3c-5a7f-4c2e-9d8b-1a2b3c4d5e6f
+            payload:
+              order_id: c73e1c66-419b-4b21-b0db-6e65b7f1165d
+              student_id: student-01
+              course_id: COURSE_PROG4_2026
+              order_type: DIRECT_PURCHASE
+              amount: 200
+              offer_id: '42'
+              credits_quantity: 500
+
+    PurchaseRefundRequested:
+      name: PURCHASE_REFUND_REQUESTED
+      title: Pedido de devolución de una compra de créditos de IA no entregada
+      summary: Pide a Accounting devolver las monedas de una orden de créditos de IA que LLM cerró sin entregar.
+      description: |
+        **Disparador:** LLM (G03) confirmó el cierre definitivo sin entrega de una orden de créditos de IA ya
+        cobrada (tpi-llm#434). Un `FAILED` por reintentos agotados no alcanza: si se devuelve antes del cierre,
+        una entrega tardía deja al alumno con las monedas y con los créditos. Detrás de
+        `market.ai-credits.refund.enabled` (apagado) (tpi-market#375).
+        **Consumidor:** Accounting (tpi-accounting#467, AsyncAPI 2.29.0), detrás de
+        `app.coins.purchase-refund.enabled`. Responde en `accounting.events` con `PURCHASE_REFUNDED` (las monedas
+        volvieron con un asiento `COINS_REVERSAL`; el hold sigue `COMMITTED`) o `PURCHASE_REFUND_REJECTED` (nada
+        se escribió; los diez motivos son definitivos), con `correlation_id` = `event_id` de este comando.
+        **Idempotencia:** el mismo `event_id` recibe la misma respuesta; otro `event_id` de la misma orden recibe
+        `PURCHASE_REFUNDED` con la devolución ya hecha, sin devolver dos veces. Mercado reenvía con un `event_id`
+        nuevo si no recibe respuesta en `market.ai-credits.refund.reply-timeout`.
+        **`order_id`:** el del hold cobrado. En una subasta es el `hold_order_id` de la puja ganadora: el id de la
+        subasta en la primera entrada, un UUID propio en una re-entrada (tpi-market#373).
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: "Clave de particionamiento: la cuenta del alumno, `student_id:course_id`."
+      payload:
+        $ref: '#/components/schemas/EventEnvelopePurchaseRefundRequested'
+      examples:
+        - name: EjemploDevolucionCreditosIa
+          summary: Devolución de 250 monedas de una orden que LLM cerró sin entregar
+          payload:
+            event_id: 44444444-4444-4444-8444-444444444444
+            event_type: PURCHASE_REFUND_REQUESTED
+            event_version: 1
+            timestamp: '2026-11-07T12:00:00Z'
+            producer: market-service
+            organization_id: 0b9d1e3c-5a7f-4c2e-9d8b-1a2b3c4d5e6f
+            payload:
+              order_id: c73e1c66-419b-4b21-b0db-6e65b7f1165d
+              student_id: student-01
+              course_id: COURSE_PROG4_2026
+              hold_id: 5b0b5f8e-35a3-4a43-bf63-3a3c1f0e4b11
+              amount: 250.00
+              reason: AI_CREDITS_NOT_DELIVERED
+              llm_order_status: CLOSED_UNDELIVERED
+
+    CatalogOfferPublished:
+      name: CATALOG_OFFER_PUBLISHED
+      title: Oferta de Catálogo Publicada
+      summary: Emitido cuando un profesor crea una oferta activa en la tienda del curso.
+      x-contract-status: AGREED
+      description: |
+        **Disparador:** un usuario con rol `PROFESSOR` crea una oferta, que queda activa al crearse y no está vencida.
+        **Destinatarios:** los alumnos del curso. El payload no los lista: el consumidor los resuelve por `course_id` (DEC-018).
+        **Estado del contrato:** acordado con Notificaciones en tpi-notifications#374, que resuelve los alumnos por `course_id` en su proyección del roster.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeCatalogOfferPublished'
+      examples:
+        - name: EjemploOfertaPublicada
+          summary: Un profesor publica un escudo en la tienda del curso
+          payload:
+            event_id: 5f0c6a2e-1d4b-4c8e-9a3f-2b7d6e1c0a94
+            event_type: CATALOG_OFFER_PUBLISHED
+            event_version: 1
+            timestamp: '2026-11-03T12:00:00Z'
+            producer: market-service
+            organization_id: 0b9d1e3c-5a7f-4c2e-9d8b-1a2b3c4d5e6f
+            payload:
+              offer_id: '42'
+              course_id: 3f6b2c1a-8d4e-4f7a-9b2c-5e1d0a7c9f42
+              template_id: tpl-shield
+              offer_name: Escudo Protector
+              item_type: SHIELD
+              price: 150
+              published_at: '2026-11-03T12:00:00Z'
+
+    CatalogOfferReactivated:
+      name: CATALOG_OFFER_REACTIVATED
+      title: Oferta de Catálogo Reactivada
+      summary: Emitido cuando un profesor vuelve a activar una oferta pausada de la tienda del curso.
+      x-contract-status: AGREED
+      description: |
+        **Disparador:** un usuario con rol `PROFESSOR` pasa una oferta no vencida de `active = false` a `active = true`.
+        Reactivar una oferta que ya estaba activa no avisa.
+        **Destinatarios:** los alumnos del curso. El payload no los lista: el consumidor los resuelve por `course_id` (DEC-018).
+        **Estado del contrato:** acordado con Notificaciones en tpi-notifications#374, que resuelve los alumnos por `course_id` en su proyección del roster.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento correspondiente a course_id.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeCatalogOfferReactivated'
+      examples:
+        - name: EjemploOfertaReactivada
+          summary: Un profesor reactiva un boost pausado
+          payload:
+            event_id: 8e2d4b6a-3c1f-4a7e-b5d9-0f6c2a8e4b13
+            event_type: CATALOG_OFFER_REACTIVATED
+            event_version: 1
+            timestamp: '2026-11-03T15:30:00Z'
+            producer: market-service
+            organization_id: 0b9d1e3c-5a7f-4c2e-9d8b-1a2b3c4d5e6f
+            payload:
+              offer_id: '57'
+              course_id: 3f6b2c1a-8d4e-4f7a-9b2c-5e1d0a7c9f42
+              template_id: tpl-boost-xp
+              offer_name: Boost de XP
+              item_type: BOOST_XP
+              price: 300
+              published_at: '2026-11-03T15:30:00Z'
+
+    HoldConfirmRequested:
+      name: HOLD_CONFIRM_REQUESTED
+      title: Confirmación de Hold de Monedas
+      summary: Pide a Accounting confirmar el débito definitivo de un hold previamente retenido.
+      description: |
+        **Emisor:** `OutboxBankHoldClient` (línea 219).
+        **Tópico:** `accounting.events` (`MessagingProperties#accountingHoldsCommands`).
+        **Transporte para órdenes:** este comando por Kafka se utiliza para órdenes de compra directa y de cofre
+        únicamente cuando `market.holds.orders.transport=kafka` (por defecto). Si `market.holds.orders.transport`
+        es `http` o `mock`, la confirmación se ejecuta de forma sincrónica vía REST (`POST /api/accounting/holds/{holdId}/confirm`).
+        Subastas, metas colectivas y liberaciones no se ven afectadas.
+        **Payload DTO:** `BankHoldConfirmRequestDto`.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento `student_id` o `student_id:course_id`.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldConfirmRequested'
+
+    HoldReleaseRequested:
+      name: HOLD_RELEASE_REQUESTED
+      title: Liberación de Hold de Monedas
+      summary: Pide a Accounting liberar un hold retenido sin debitar fondos.
+      description: |
+        **Emisor:** `OutboxBankHoldClient` (línea 255).
+        **Tópico:** `accounting.events` (`MessagingProperties#accountingHoldsCommands`).
+        **Payload DTO:** `BankHoldReleaseRequestDto`.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento `student_id` o `student_id:course_id`.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldReleaseRequested'
+
+    HoldIncreaseRequested:
+      name: HOLD_INCREASE_REQUESTED
+      title: Incremento de Monto de Hold
+      summary: Pide a Accounting incrementar el monto total retenido de un hold existente (puja mayor o aumento de aporte).
+      description: |
+        **Emisor:** `OutboxBankHoldClient` (línea 273).
+        **Tópico:** `accounting.events` (`MessagingProperties#accountingHoldsCommands`).
+        **Payload DTO:** `BankHoldIncreaseRequestDto`.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento `student_id` o `student_id:course_id`.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldIncreaseRequested'
+
+    HoldExpiryExtendRequested:
+      name: HOLD_EXPIRY_EXTEND_REQUESTED
+      title: Extensión de Vencimiento de Holds
+      summary: Pide a Accounting extender la fecha límite de retención de los holds asociados a una orden o meta.
+      description: |
+        **Emisor:** `OutboxBankHoldClient` (línea 306).
+        **Tópico:** `accounting.events` (`MessagingProperties#accountingHoldsCommands`).
+        **Payload DTO:** `HoldExpiryExtendRequestDto`.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento de la meta o del alumno.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldExpiryExtendRequested'
+
+    CollectivePurchaseConfirmRequested:
+      name: COLLECTIVE_PURCHASE_CONFIRM_REQUESTED
+      title: Confirmación de Compra Colectiva
+      summary: Pide a Accounting confirmar y debitar el conjunto de holds de una meta colectiva financiada con éxito.
+      description: |
+        **Emisor:** `OutboxBankHoldClient` (línea 340).
+        **Tópico:** `accounting.events` (`MessagingProperties#accountingHoldsCommands`).
+        **Payload DTO:** `BankCollectivePurchaseConfirmRequestDto`.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento de la meta (`course_id:goal_id`).
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeCollectivePurchaseConfirmRequested'
+
+    ItemRevokeRequested:
+      name: ITEM_REVOKE_REQUESTED
+      title: Solicitud de Revocación de Ítem
+      summary: Pide a Accounting registrar la orden de revocación de un ítem adquirido cuando la confirmación posterior falla.
+      description: |
+        **Emisor:** `OutboxItemRevokeClient` (línea 63).
+        **Tópico:** `accounting.events` (`MessagingProperties#accountingHoldsCommands`).
+        **Payload DTO:** `ItemRevokeRequestedPayloadDto`.
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: Clave de particionamiento `student_id:course_id`.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeItemRevokeRequested'
+
+    StudentUnenrolled:
+      name: STUDENT_UNENROLLED
+      title: Desmatriculación de Alumno de Curso
+      summary: Notificación emitida por Cursos cuando un estudiante es desmatriculado de una cohorte.
+      description: |
+        **Consumidor:** `CoursesEventsKafkaListener` -> `CoursesEventHandler` (grupo `market-service-courses-events`).
+        **Tópico:** `courses.events` (`MessagingProperties#coursesEvents`).
+        **Payload DTO:** `StudentUnenrolledDto`.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeStudentUnenrolled'
+
+    CourseCohortArchived:
+      name: COURSE_COHORT_ARCHIVED
+      title: Cohorte de Curso Archivada
+      summary: Notificación emitida por Cursos cuando una cohorte finaliza y es archivada.
+      description: |
+        **Consumidor:** `CoursesEventsKafkaListener` -> `CoursesEventHandler` (grupo `market-service-courses-events`).
+        **Tópico:** `courses.events` (`MessagingProperties#coursesEvents`).
+        **Payload DTO:** `CourseCohortArchivedDto`.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeCourseCohortArchived'
+
+    HoldCreated:
+      name: HOLD_CREATED
+      title: Hold Creado Exitosamente
+      summary: Respuesta de Accounting informando que la retención de monedas fue concedida.
+      description: |
+        Para órdenes de compra directa y cofres, esta respuesta por Kafka se consume únicamente cuando
+        `market.holds.orders.transport=kafka`. Con transporte sincrónico (`http` o `mock`), la concesión
+        del hold se resuelve directamente en la respuesta HTTP inmediata. Subastas y metas colectivas
+        continúan consumiendo este evento en todos los casos.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldEvent'
+
+    HoldRejected:
+      name: HOLD_REJECTED
+      title: Hold Rechazado
+      summary: Respuesta de Accounting informando que la retención fue rechazada (fondos insuficientes u otros).
+      description: |
+        Para órdenes de compra directa y cofres, este evento por Kafka se consume únicamente cuando
+        `market.holds.orders.transport=kafka`. Con transporte sincrónico (`http` o `mock`), el rechazo
+        se resuelve en la respuesta HTTP inmediata. Subastas y metas colectivas continúan consumiendo
+        este evento en todos los casos.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldEvent'
+
+    HoldExpired:
+      name: HOLD_EXPIRED
+      title: Hold Expirado
+      summary: Notificación de Accounting indicando que el hold expiró por TTL.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldEvent'
+
+    HoldConfirmed:
+      name: HOLD_CONFIRMED
+      title: Hold Confirmado
+      summary: Respuesta de Accounting indicando que el débito sobre el hold fue completado.
+      description: |
+        Para órdenes de compra directa y cofres, este evento por Kafka se consume únicamente cuando
+        `market.holds.orders.transport=kafka`. Con transporte sincrónico (`http` o `mock`), la confirmación
+        se resuelve directamente en la llamada REST a Accounting. Subastas y metas colectivas continúan
+        consumiendo este evento en todos los casos.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldEvent'
+
+    HoldReleased:
+      name: HOLD_RELEASED
+      title: Hold Liberado
+      summary: Respuesta de Accounting indicando que las monedas retenidas fueron liberadas.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldEvent'
+
+    HoldIncreased:
+      name: HOLD_INCREASED
+      title: Hold Incrementado
+      summary: Respuesta de Accounting indicando que el monto retenido fue incrementado con éxito.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldEvent'
+
+    HoldsExpiryExtended:
+      name: HOLDS_EXPIRY_EXTENDED
+      title: Vencimiento de Holds Extendido
+      summary: Respuesta de Accounting indicando que el vencimiento fue extendido.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeHoldsExpiryExtended'
+
+    ItemCredited:
+      name: ITEM_CREDITED
+      title: Ítem Acreditado en Inventario
+      summary: Notificación de Accounting indicando que el ítem comprado fue acreditado en el inventario del alumno.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeItemCredited'
+
+    ItemCreditFailed:
+      name: ITEM_CREDIT_FAILED
+      title: Falla de Acreditación de Ítem
+      summary: Notificación de Accounting indicando que falló la acreditación del ítem.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeItemCreditFailed'
+
+    ItemRevoked:
+      name: ITEM_REVOKED
+      title: Ítem Revocado
+      summary: Notificación de Accounting indicando que la revocación del ítem fue completada.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeItemRevoked'
+
+    ItemRevokeFailed:
+      name: ITEM_REVOKE_FAILED
+      title: Falla de Revocación de Ítem
+      summary: Notificación de Accounting indicando que falló la revocación del ítem.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeItemRevokeFailed'
+
+    LifeCredited:
+      name: LIFE_CREDITED
+      title: Vida Acreditada
+      summary: Notificación de Accounting indicando que la vida comprada fue acreditada.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeLifeCredited'
+
+    LifePurchaseRejected:
+      name: LIFE_PURCHASE_REJECTED
+      title: Compra de Vida Rechazada
+      summary: Notificación de Accounting indicando rechazo en la compra de vidas.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeLifePurchaseRejected'
+
+    PurchaseRefunded:
+      name: PURCHASE_REFUNDED
+      title: Compra Reembolsada
+      summary: Respuesta de Accounting indicando reembolso exitoso de las monedas.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopePurchaseRefunded'
+
+    PurchaseRefundRejected:
+      name: PURCHASE_REFUND_REJECTED
+      title: Reembolso de Compra Rechazado
+      summary: Respuesta de Accounting indicando rechazo de la solicitud de reembolso.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopePurchaseRefundRejected'
+
+    CollectivePurchaseConfirmed:
+      name: COLLECTIVE_PURCHASE_CONFIRMED
+      title: Compra Colectiva Confirmada
+      summary: Respuesta de Accounting confirmando la ejecución de la compra colectiva.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeCollectivePurchaseEvent'
+
+    CollectivePurchaseRejected:
+      name: COLLECTIVE_PURCHASE_REJECTED
+      title: Compra Colectiva Rechazada
+      summary: Respuesta de Accounting rechazando la compra colectiva.
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeCollectivePurchaseEvent'
+
+  schemas:
+    EventEnvelopeItemConfirmed:
+      type: object
+      required: [event_id, event_type, event_version, timestamp, producer, organization_id, payload]
+      properties:
+        event_id: {type: string, format: uuid}
+        event_type: {type: string, const: ITEM_CONFIRMED}
+        event_version: {type: integer, const: 1}
+        timestamp: {type: string, format: date-time}
+        producer: {type: string}
+        organization_id: {type: string, format: uuid}
+        payload:
+          type: object
+          required: [student_id, course_id, order_id, catalog_item_id, item_name, item_type, effect, applicable_challenge_scope, usable_in_exams]
+          properties:
+            student_id: {type: string}
+            course_id: {type: string}
+            order_id: {type: string, format: uuid}
+            catalog_item_id: {type: string}
+            item_name: {type: string}
+            item_type: {type: string}
+            effect: {type: string}
+            max_charges: {type: integer, nullable: true}
+            applicable_challenge_scope:
+              type: string
+              enum: [ALL, THEORETICAL_ONLY, PRACTICAL_ONLY]
+              description: Challenges the item applies to, as the professor configured it for a SHIELD or a boost. Required for every item; a boost configured before this was choosable sends ALL.
+            usable_in_exams:
+              type: boolean
+              description: Required by the contract; whether a SHIELD or a boost also applies to exams. A boost configured before this was choosable sends true.
+            multiplier: {type: number, nullable: true}
+            duration_minutes: {type: integer, nullable: true}
+            consumption_rule: {type: string, nullable: true}
+            icon_shape: {type: integer, nullable: true}
+            icon_variant: {type: string, nullable: true}
+    EventEnvelope:
+      type: object
+      description: Sobre canónico universal para todos los eventos emitidos por Mercado hacia Kafka.
+      required:
+        - event_id
+        - event_type
+        - event_version
+        - timestamp
+        - producer
+        - organization_id
+        - payload
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          description: Identificador universal único del evento (UUID v4) utilizado para deduplicación.
+        event_type:
+          type: string
+          description: Nombre canónico del evento en UPPERCASE_SNAKE_CASE.
+        event_version:
+          type: integer
+          default: 1
+          minimum: 1
+          description: Versión del contrato del evento.
+        timestamp:
+          type: string
+          format: date-time
+          description: Marca temporal en UTC de ocurrencia del evento.
+        producer:
+          type: string
+          default: market-service
+          description: Identificador del microservicio emisor.
+        organization_id:
+          type: string
+          format: uuid
+          description: >-
+            Organización a la que pertenece el evento (la de la fila de Mercado que lo originó). Viaja también
+            como header Kafka `organization_id`. Es un campo agregado al sobre: los consumidores deben tolerar
+            campos desconocidos (Accounting lee el sobre como árbol JSON y lo tolera; Notifications y los demás
+            lectores de `market.events` están por confirmar, pregunta 15 de `docs/identity-questions.md`).
+        payload:
+          type: object
+          description: Payload específico de dominio.
+
+    EventEnvelopeChestRewardCredit:
+      type: object
+      description: Sobre canónico para el evento CHEST_REWARD_CREDIT.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [CHEST_REWARD_CREDIT]
+            payload:
+              $ref: '#/components/schemas/ChestRewardCreditPayload'
+
+    ChestRewardCreditPayload:
+      type: object
+      description: Payload de CHEST_REWARD_CREDIT (provisorio, DEC-034).
+      required: [student_id, course_id, order_id, amount]
+      properties:
+        student_id:
+          type: string
+          maxLength: 36
+          description: Alumno que compró el cofre.
+        course_id:
+          type: string
+          maxLength: 36
+          description: Cohorte del cofre, la misma del hold.
+        order_id:
+          type: string
+          maxLength: 36
+          description: Id externo de la orden, el mismo del hold y de su DIRECT_PURCHASE_DEBIT.
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 999999
+          description: Monedas a acreditar.
+
+    EventEnvelopeChestXpCredit:
+      type: object
+      description: Sobre canónico para el evento CHEST_XP_CREDIT.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [CHEST_XP_CREDIT]
+            payload:
+              $ref: '#/components/schemas/ChestXpCreditPayload'
+
+    ChestXpCreditPayload:
+      type: object
+      description: Payload de CHEST_XP_CREDIT (acordado con Roadmap, DEC-033).
+      required: [student_id, course_id, order_id, amount]
+      properties:
+        student_id:
+          type: string
+          format: uuid
+          maxLength: 36
+          description: Alumno que compró el cofre; Roadmap lo parsea como UUID.
+        course_id:
+          type: string
+          format: uuid
+          maxLength: 36
+          description: Cohorte del cofre, la misma del hold; el XP va a esta cohorte. Roadmap la parsea como UUID.
+        order_id:
+          type: string
+          maxLength: 36
+          description: Id externo de la orden, el mismo del hold; Roadmap lo guarda como reference_id.
+        amount:
+          type: integer
+          minimum: 1
+          maximum: 999999
+          description: XP a acreditar, nominal y sin multiplicadores.
+
+    EventEnvelopeHoldCreateRequested:
+      type: object
+      description: Sobre canónico para el comando HOLD_CREATE_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [HOLD_CREATE_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/HoldCreateRequestedPayload'
+
+    EventEnvelopePurchaseRefundRequested:
+      type: object
+      description: Sobre canónico para el comando PURCHASE_REFUND_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [PURCHASE_REFUND_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/PurchaseRefundRequestedPayload'
+
+    PurchaseRefundRequestedPayload:
+      type: object
+      description: Payload de PURCHASE_REFUND_REQUESTED (tpi-accounting#467).
+      required: [order_id, student_id, course_id, hold_id, amount, reason]
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          description: El `order_id` del hold cobrado.
+        student_id:
+          type: string
+          maxLength: 36
+          description: Alumno al que se le cobró.
+        course_id:
+          type: string
+          maxLength: 36
+          description: Cohorte del cobro.
+        hold_id:
+          type: string
+          format: uuid
+          description: El hold `COMMITTED` de esa orden.
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          multipleOf: 0.01
+          description: Monedas cobradas; tiene que coincidir con el débito (si no, `AMOUNT_MISMATCH`).
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Motivo corto que Accounting guarda en el asiento sin truncar. Mercado manda `AI_CREDITS_NOT_DELIVERED`.
+        llm_order_status:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: >-
+            Opcional. Estado terminal que informó LLM al cerrar la orden sin entregar. Accounting no lo interpreta;
+            solo queda en la auditoría.
+
+    HoldCreateRequestedPayload:
+      type: object
+      description: Payload de HOLD_CREATE_REQUESTED.
+      required: [order_id, student_id, course_id, order_type, amount]
+      properties:
+        order_id:
+          type: string
+          maxLength: 36
+          description: Id externo de la orden (el `order_ref` UUID en compras directas y de cofre).
+        student_id:
+          type: string
+          maxLength: 36
+          description: Alumno cuyas monedas se retienen.
+        course_id:
+          type: string
+          maxLength: 36
+          description: Cohorte de la orden.
+        order_type:
+          type: string
+          enum: [DIRECT_PURCHASE, AUCTION_BID, COLLECTIVE_PURCHASE]
+          description: Tipo de orden de Accounting.
+        amount:
+          type: number
+          description: Monedas a retener.
+        ttl_seconds:
+          type: integer
+          description: Vida del hold en segundos. Se omite en las compras directas (el TTL lo define Accounting).
+        offer_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: >-
+            Solo en holds de créditos de IA: id de la oferta en decimal canónico positivo (`"42"`, contrato
+            `b8-candidate-2`). Se envía junto con `credits_quantity` o no se envía. Accounting lo guarda de forma
+            opaca (tpi-accounting#436).
+        credits_quantity:
+          type: integer
+          minimum: 1
+          description: >-
+            Solo en holds de créditos de IA: créditos comprados, tomados de la orden de créditos de IA
+            persistida (o, en una puja, del snapshot del lote). Se envía junto con `offer_id` o no se envía. Accounting lo guarda de forma opaca
+            (tpi-accounting#436).
+
+    EventEnvelopeGoalPublished:
+      type: object
+      description: Sobre canónico para el evento COLLECTIVE_GOAL_PUBLISHED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COLLECTIVE_GOAL_PUBLISHED]
+            payload:
+              $ref: '#/components/schemas/GoalNotificationPayloadPublished'
+
+    EventEnvelopeGoalClosingSoon:
+      type: object
+      description: Sobre canónico para el evento COLLECTIVE_GOAL_CLOSING_SOON.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COLLECTIVE_GOAL_CLOSING_SOON]
+            payload:
+              $ref: '#/components/schemas/GoalNotificationPayloadClosingSoon'
+
+    EventEnvelopeGoalFunded:
+      type: object
+      description: Sobre canónico para el evento COLLECTIVE_GOAL_FUNDED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COLLECTIVE_GOAL_FUNDED]
+            payload:
+              $ref: '#/components/schemas/GoalNotificationPayloadFunded'
+
+    EventEnvelopeGoalFailed:
+      type: object
+      description: Sobre canónico para el evento COLLECTIVE_GOAL_FAILED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COLLECTIVE_GOAL_FAILED]
+            payload:
+              $ref: '#/components/schemas/GoalNotificationPayloadFailed'
+
+    EventEnvelopeGoalCancelled:
+      type: object
+      description: Sobre canónico para el evento COLLECTIVE_GOAL_CANCELLED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COLLECTIVE_GOAL_CANCELLED]
+            payload:
+              $ref: '#/components/schemas/GoalNotificationPayloadCancelled'
+
+    EventEnvelopeParameterCatalogDeclared:
+      type: object
+      description: Sobre canónico para el evento PARAMETER_CATALOG_DECLARED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [PARAMETER_CATALOG_DECLARED]
+            payload:
+              $ref: '#/components/schemas/ParameterCatalogDeclaredPayload'
+
+    ParameterCatalogDeclaredPayload:
+      type: object
+      description: Foto completa del catálogo de parámetros dinámicos de Mercado.
+      required:
+        - owner_microservice
+        - catalog_version
+        - parameters
+      properties:
+        owner_microservice:
+          type: string
+          enum: [T09_MARKET]
+          description: Dueño del catálogo; igual a la clave Kafka.
+        catalog_version:
+          type: integer
+          minimum: 1
+          description: Versión creciente de la lista. Nunca baja, ni al revertir un despliegue.
+        parameters:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/DeclaredParameter'
+
+    DeclaredParameter:
+      type: object
+      description: Un parámetro que Mercado lee (READY) o tiene comprometido (PLANNED).
+      required:
+        - param_key
+        - name
+        - parameter_type
+        - value_type
+        - default_value
+        - readiness
+      properties:
+        param_key:
+          type: string
+          maxLength: 50
+          pattern: '^t09\.[a-zA-Z0-9_.-]+$'
+          description: Clave estable con el prefijo t09.; nunca PAR- ni SYS-.
+        name:
+          type: string
+          maxLength: 100
+          description: Nombre legible en español.
+        description:
+          type: string
+          maxLength: 500
+          description: Qué controla y qué pasa si se cambia, en español.
+        parameter_type:
+          type: string
+          enum: [COURSE, SYSTEM]
+        value_type:
+          type: string
+          enum: [INTEGER, DECIMAL, BOOLEAN, STRING, OBJECT, ARRAY]
+        default_value:
+          description: Valor de fábrica; el mismo que Mercado usa si no recibe nada.
+        validation_rules:
+          type: object
+          description: Reglas declarativas en snake_case (min, max, min_length, required_keys...).
+        readiness:
+          type: string
+          enum: [READY, PLANNED]
+
+    GoalNotificationPayloadPublished:
+      type: object
+      description: Payload de notificación para COLLECTIVE_GOAL_PUBLISHED.
+      required:
+        - goal_id
+        - course_id
+        - title
+        - benefit_type
+        - benefit_title
+        - target_amount
+        - confirmed_amount
+        - closes_at
+        - professor_id
+        - recipient_user_ids
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+          description: Referencia única de la meta colectiva (goalRef).
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        title:
+          type: string
+          description: Título descriptivo de la meta colectiva.
+        benefit_type:
+          type: string
+          enum: [ITEM, EXTERNAL]
+          description: Tipo de beneficio otorgado ante el cumplimiento de la meta.
+        benefit_title:
+          type: string
+          description: Nombre del ítem de catálogo o título del beneficio externo acordado.
+        target_amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Cantidad total de monedas requeridas para financiar la meta.
+        confirmed_amount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Snapshot de las monedas confirmadas en el momento del evento.
+        closes_at:
+          type: string
+          format: date-time
+          description: Fecha límite de cierre en UTC.
+        professor_id:
+          type: string
+          description: Identificador del profesor que creó la meta colectiva.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Lista deduplicada y ordenada de destinatarios de la notificación.
+
+    GoalNotificationPayloadClosingSoon:
+      type: object
+      description: Payload de notificación para COLLECTIVE_GOAL_CLOSING_SOON.
+      required:
+        - goal_id
+        - course_id
+        - title
+        - benefit_type
+        - benefit_title
+        - target_amount
+        - confirmed_amount
+        - closes_at
+        - professor_id
+        - recipient_user_ids
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+          description: Referencia única de la meta colectiva (goalRef).
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        title:
+          type: string
+          description: Título descriptivo de la meta colectiva.
+        benefit_type:
+          type: string
+          enum: [ITEM, EXTERNAL]
+          description: Tipo de beneficio otorgado ante el cumplimiento de la meta.
+        benefit_title:
+          type: string
+          description: Nombre del ítem de catálogo o título del beneficio externo acordado.
+        target_amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Cantidad total de monedas requeridas para financiar la meta.
+        confirmed_amount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Snapshot de las monedas confirmadas en el momento del evento.
+        closes_at:
+          type: string
+          format: date-time
+          description: Fecha límite de cierre en UTC.
+        professor_id:
+          type: string
+          description: Identificador del profesor que creó la meta colectiva.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Lista deduplicada y ordenada de destinatarios de la notificación.
+
+    GoalNotificationPayloadFunded:
+      type: object
+      description: Payload de notificación para COLLECTIVE_GOAL_FUNDED.
+      required:
+        - goal_id
+        - course_id
+        - title
+        - benefit_type
+        - benefit_title
+        - target_amount
+        - confirmed_amount
+        - closes_at
+        - professor_id
+        - recipient_user_ids
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+          description: Referencia única de la meta colectiva (goalRef).
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        title:
+          type: string
+          description: Título descriptivo de la meta colectiva.
+        benefit_type:
+          type: string
+          enum: [ITEM, EXTERNAL]
+          description: Tipo de beneficio otorgado ante el cumplimiento de la meta.
+        benefit_title:
+          type: string
+          description: Nombre del ítem de catálogo o título del beneficio externo acordado.
+        target_amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Cantidad total de monedas requeridas para financiar la meta.
+        confirmed_amount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Snapshot de las monedas confirmadas en el momento del evento.
+        closes_at:
+          type: string
+          format: date-time
+          description: Fecha límite de cierre en UTC.
+        professor_id:
+          type: string
+          description: Identificador del profesor que creó la meta colectiva.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Lista deduplicada y ordenada de destinatarios de la notificación.
+
+    GoalNotificationPayloadFailed:
+      type: object
+      description: Payload de notificación para COLLECTIVE_GOAL_FAILED.
+      required:
+        - goal_id
+        - course_id
+        - title
+        - benefit_type
+        - benefit_title
+        - target_amount
+        - confirmed_amount
+        - closes_at
+        - professor_id
+        - recipient_user_ids
+        - coins_outcome
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+          description: Referencia única de la meta colectiva (goalRef).
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        title:
+          type: string
+          description: Título descriptivo de la meta colectiva.
+        benefit_type:
+          type: string
+          enum: [ITEM, EXTERNAL]
+          description: Tipo de beneficio otorgado ante el cumplimiento de la meta.
+        benefit_title:
+          type: string
+          description: Nombre del ítem de catálogo o título del beneficio externo acordado.
+        target_amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Cantidad total de monedas requeridas para financiar la meta.
+        confirmed_amount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Snapshot de las monedas confirmadas en el momento del evento.
+        closes_at:
+          type: string
+          format: date-time
+          description: Fecha límite de cierre en UTC.
+        professor_id:
+          type: string
+          description: Identificador del profesor que creó la meta colectiva.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Lista deduplicada y ordenada de destinatarios de la notificación.
+        coins_outcome:
+          type: string
+          enum: [REFUNDED, FORFEITED]
+          description: Destino final de las monedas aportadas ante el fallo de la meta.
+
+    GoalNotificationPayloadCancelled:
+      type: object
+      description: Payload de notificación para COLLECTIVE_GOAL_CANCELLED.
+      required:
+        - goal_id
+        - course_id
+        - title
+        - benefit_type
+        - benefit_title
+        - target_amount
+        - confirmed_amount
+        - closes_at
+        - professor_id
+        - recipient_user_ids
+        - coins_outcome
+        - cancel_reason
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+          description: Referencia única de la meta colectiva (goalRef).
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        title:
+          type: string
+          description: Título descriptivo de la meta colectiva.
+        benefit_type:
+          type: string
+          enum: [ITEM, EXTERNAL]
+          description: Tipo de beneficio otorgado ante el cumplimiento de la meta.
+        benefit_title:
+          type: string
+          description: Nombre del ítem de catálogo o título del beneficio externo acordado.
+        target_amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Cantidad total de monedas requeridas para financiar la meta.
+        confirmed_amount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Snapshot de las monedas confirmadas en el momento del evento.
+        closes_at:
+          type: string
+          format: date-time
+          description: Fecha límite de cierre en UTC.
+        professor_id:
+          type: string
+          description: Identificador del profesor que creó la meta colectiva.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Lista deduplicada y ordenada de destinatarios de la notificación.
+        coins_outcome:
+          type: string
+          enum: [REFUNDED, FORFEITED]
+          description: Destino final de las monedas aportadas ante la cancelación (siempre REFUNDED).
+        cancel_reason:
+          type: string
+          enum: [PROFESSOR, COURSE_ARCHIVED]
+          description: Causa por la cual la meta colectiva fue cancelada.
+
+    EventEnvelopeAuctionOpened:
+      type: object
+      description: Sobre canónico para el evento AUCTION_OPENED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [AUCTION_OPENED]
+            payload:
+              $ref: '#/components/schemas/AuctionNoticePayloadOpened'
+
+    EventEnvelopeAuctionOutbid:
+      type: object
+      description: Sobre canónico para el evento AUCTION_OUTBID.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [AUCTION_OUTBID]
+            payload:
+              $ref: '#/components/schemas/AuctionNoticePayloadOutbid'
+
+    EventEnvelopeAuctionClosed:
+      type: object
+      description: Sobre canónico para el evento AUCTION_CLOSED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [AUCTION_CLOSED]
+            payload:
+              $ref: '#/components/schemas/AuctionNoticePayloadClosed'
+
+    EventEnvelopeAuctionCancelled:
+      type: object
+      description: Sobre canónico para el evento AUCTION_CANCELLED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [AUCTION_CANCELLED]
+            payload:
+              $ref: '#/components/schemas/AuctionNoticePayloadCancelled'
+
+    AuctionNoticePayloadOpened:
+      type: object
+      description: Payload de AUCTION_OPENED.
+      required: [auction_id, course_id, item_name, mode, starts_at, ends_at, recipient_user_ids]
+      properties:
+        auction_id:
+          type: string
+          format: uuid
+          description: Identificador de la subasta.
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        item_name:
+          type: string
+          description: Nombre del ítem subastado.
+        mode:
+          type: string
+          enum: [VISIBLE, BLIND]
+          description: Modalidad de la subasta.
+        starts_at:
+          type: string
+          format: date-time
+          description: Apertura en UTC.
+        ends_at:
+          type: string
+          format: date-time
+          description: Cierre en UTC.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Lista deduplicada y ordenada de destinatarios.
+
+    AuctionNoticePayloadOutbid:
+      type: object
+      description: Payload de AUCTION_OUTBID. Sin montos ni identidad del nuevo líder.
+      required: [auction_id, course_id, item_name, ends_at, recipient_user_ids]
+      properties:
+        auction_id:
+          type: string
+          format: uuid
+          description: Identificador de la subasta.
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        item_name:
+          type: string
+          description: Nombre del ítem subastado.
+        ends_at:
+          type: string
+          format: date-time
+          description: Cierre en UTC, para invitar a mejorar la oferta a tiempo.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Postores desplazados, deduplicados y ordenados.
+
+    AuctionNoticePayloadClosed:
+      type: object
+      description: Payload de AUCTION_CLOSED. Sin montos.
+      required: [auction_id, course_id, item_name, outcome, recipient_user_ids]
+      properties:
+        auction_id:
+          type: string
+          format: uuid
+          description: Identificador de la subasta.
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        item_name:
+          type: string
+          description: Nombre del ítem subastado.
+        outcome:
+          type: string
+          enum: [SOLD, DESERTED]
+          description: Resultado final de la subasta.
+        winner_user_id:
+          type: string
+          description: Ganador; presente solo cuando outcome es SOLD.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Postores de la subasta, deduplicados y ordenados.
+
+    AuctionNoticePayloadCancelled:
+      type: object
+      description: Payload de AUCTION_CANCELLED. Sin montos.
+      required: [auction_id, course_id, item_name, cancel_cause, recipient_user_ids]
+      properties:
+        auction_id:
+          type: string
+          format: uuid
+          description: Identificador de la subasta.
+        course_id:
+          type: string
+          description: Identificador de la cohorte/curso.
+        item_name:
+          type: string
+          description: Nombre del ítem subastado.
+        cancel_cause:
+          type: string
+          enum: [STAFF, COURSE_ARCHIVED, ADMINISTRATIVE]
+          description: Causa de la cancelación.
+        recipient_user_ids:
+          type: array
+          items:
+            type: string
+          description: Postores de la subasta, deduplicados y ordenados.
+
+    EventEnvelopeCatalogOfferPublished:
+      type: object
+      description: Sobre canónico para el evento CATALOG_OFFER_PUBLISHED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [CATALOG_OFFER_PUBLISHED]
+            payload:
+              $ref: '#/components/schemas/CatalogOfferNoticePayload'
+
+    EventEnvelopeCatalogOfferReactivated:
+      type: object
+      description: Sobre canónico para el evento CATALOG_OFFER_REACTIVATED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [CATALOG_OFFER_REACTIVATED]
+            payload:
+              $ref: '#/components/schemas/CatalogOfferNoticePayload'
+
+    CatalogOfferNoticePayload:
+      type: object
+      description: >-
+        Payload compartido por CATALOG_OFFER_PUBLISHED y CATALOG_OFFER_REACTIVATED (DEC-018). Va dirigido al
+        curso: no lleva lista de destinatarios ni stock.
+      required: [offer_id, course_id, template_id, offer_name, item_type, price, published_at]
+      properties:
+        offer_id:
+          type: string
+          description: Identificador de la oferta, como texto.
+        course_id:
+          type: string
+          format: uuid
+          description: >-
+            UUID de la cohorte en Cursos, el mismo que Mercado usa en `/course-cohorts/{id}`. El consumidor
+            resuelve los alumnos a partir de este valor; Notificaciones descarta el aviso si no es un UUID válido.
+        template_id:
+          type: string
+          description: Plantilla base del ítem.
+        offer_name:
+          type: string
+          description: Nombre de la oferta que ven los alumnos.
+        item_type:
+          type: string
+          enum: [SHIELD, BOOST_XP, BOOST_COINS, LIFE, AI_CREDITS, ROBOT_SKIN]
+          description: Tipo de ítem de la oferta.
+        price:
+          type: integer
+          description: Precio en monedas.
+        published_at:
+          type: string
+          format: date-time
+          description: Momento en que la oferta quedó disponible (creación o reactivación).
+
+    EventEnvelopeHoldConfirmRequested:
+      type: object
+      description: Sobre canónico para el comando HOLD_CONFIRM_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [HOLD_CONFIRM_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/BankHoldConfirmRequestPayload'
+
+    BankHoldConfirmRequestPayload:
+      type: object
+      description: Payload de HOLD_CONFIRM_REQUESTED (`BankHoldConfirmRequestDto`).
+      properties:
+        correlation_id:
+          type: string
+          description: Identificador de correlación de la saga / hold.
+        hold_id:
+          type: string
+          format: uuid
+          description: Identificador único del hold a confirmar.
+        settlement:
+          type: string
+          enum: [WINNER_CHARGE, LOSER_CHARGE]
+          description: Tipo opcional de liquidación en subastas.
+
+    EventEnvelopeHoldReleaseRequested:
+      type: object
+      description: Sobre canónico para el comando HOLD_RELEASE_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [HOLD_RELEASE_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/BankHoldReleaseRequestPayload'
+
+    BankHoldReleaseRequestPayload:
+      type: object
+      description: Payload de HOLD_RELEASE_REQUESTED (`BankHoldReleaseRequestDto`).
+      properties:
+        correlation_id:
+          type: string
+          description: Identificador de correlación.
+        hold_id:
+          type: string
+          format: uuid
+          description: Identificador del hold a liberar.
+        release_reason:
+          type: string
+          description: Motivo de la liberación.
+
+    EventEnvelopeHoldIncreaseRequested:
+      type: object
+      description: Sobre canónico para el comando HOLD_INCREASE_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [HOLD_INCREASE_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/BankHoldIncreaseRequestPayload'
+
+    BankHoldIncreaseRequestPayload:
+      type: object
+      description: Payload de HOLD_INCREASE_REQUESTED (`BankHoldIncreaseRequestDto`).
+      properties:
+        hold_id:
+          type: string
+          format: uuid
+          description: Identificador del hold a incrementar.
+        new_total_amount:
+          type: number
+          description: Nuevo monto total acumulado de la retención.
+
+    EventEnvelopeHoldExpiryExtendRequested:
+      type: object
+      description: Sobre canónico para el comando HOLD_EXPIRY_EXTEND_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [HOLD_EXPIRY_EXTEND_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/HoldExpiryExtendRequestPayload'
+
+    HoldExpiryExtendRequestPayload:
+      type: object
+      description: Payload de HOLD_EXPIRY_EXTEND_REQUESTED (`HoldExpiryExtendRequestDto`).
+      properties:
+        order_id:
+          type: string
+          description: Identificador de la orden o meta.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        new_expires_at:
+          type: string
+          format: date-time
+          description: Nueva fecha y hora límite de expiración.
+
+    EventEnvelopeCollectivePurchaseConfirmRequested:
+      type: object
+      description: Sobre canónico para el comando COLLECTIVE_PURCHASE_CONFIRM_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COLLECTIVE_PURCHASE_CONFIRM_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/BankCollectivePurchaseConfirmRequestPayload'
+
+    BankCollectivePurchaseConfirmRequestPayload:
+      type: object
+      description: Payload de COLLECTIVE_PURCHASE_CONFIRM_REQUESTED (`BankCollectivePurchaseConfirmRequestDto`).
+      properties:
+        order_id:
+          type: string
+          description: Identificador de la meta colectiva.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        expected_hold_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Lista de IDs de holds a debitar colectivamente.
+        expected_total_amount:
+          type: number
+          description: Monto total esperado a recaudar y debitar.
+        settlement:
+          type: string
+          description: Tipo de liquidación.
+
+    EventEnvelopeItemRevokeRequested:
+      type: object
+      description: Sobre canónico para el comando ITEM_REVOKE_REQUESTED.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [ITEM_REVOKE_REQUESTED]
+            payload:
+              $ref: '#/components/schemas/ItemRevokeRequestedPayload'
+
+    ItemRevokeRequestedPayload:
+      type: object
+      description: Payload de ITEM_REVOKE_REQUESTED (`ItemRevokeRequestedPayloadDto`).
+      required: [correlation_id, order_id, student_id, course_id, revoke_reason]
+      properties:
+        correlation_id:
+          type: string
+          description: Identificador de correlación para asociar respuesta de revocación.
+        order_id:
+          type: string
+          description: Identificador de la orden afectada.
+        student_id:
+          type: string
+          description: Alumno al que se le revoca el ítem.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        revoke_reason:
+          type: string
+          description: Motivo explícito de la revocación del ítem.
+
+    EventEnvelopeStudentUnenrolled:
+      type: object
+      description: Sobre canónico para el evento STUDENT_UNENROLLED emitido por Cursos.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [STUDENT_UNENROLLED]
+            payload:
+              $ref: '#/components/schemas/StudentUnenrolledPayload'
+
+    StudentUnenrolledPayload:
+      type: object
+      description: Payload de STUDENT_UNENROLLED (`StudentUnenrolledDto`).
+      properties:
+        student_id:
+          type: string
+          description: Alumno desmatriculado.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        unenrolled_at:
+          type: string
+          format: date-time
+          description: Momento de desmatriculación.
+
+    EventEnvelopeCourseCohortArchived:
+      type: object
+      description: Sobre canónico para el evento COURSE_COHORT_ARCHIVED emitido por Cursos.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COURSE_COHORT_ARCHIVED]
+            payload:
+              $ref: '#/components/schemas/CourseCohortArchivedPayload'
+
+    CourseCohortArchivedPayload:
+      type: object
+      description: Payload de COURSE_COHORT_ARCHIVED (`CourseCohortArchivedDto`).
+      properties:
+        course_id:
+          type: string
+          description: Cohorte archivada.
+        archived_at:
+          type: string
+          format: date-time
+          description: Momento de archivado de la cohorte.
+
+    EventEnvelopeHoldEvent:
+      type: object
+      description: Sobre canónico para respuestas de hold de Accounting (`HoldEventDto`).
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/HoldEventPayload'
+
+    HoldEventPayload:
+      type: object
+      description: Payload de eventos de respuesta de hold emitidos por Accounting (`HoldEventDto`).
+      properties:
+        hold_id:
+          type: string
+          format: uuid
+          description: Identificador del hold.
+        order_id:
+          type: string
+          description: Identificador de la orden.
+        student_id:
+          type: string
+          description: Identificador del alumno.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        amount:
+          type: number
+          description: Monto del hold.
+        status:
+          type: string
+          description: Estado del hold en Accounting.
+        rejection_reason:
+          type: string
+          description: Motivo de rechazo en caso de HOLD_REJECTED.
+        expires_at:
+          type: string
+          format: date-time
+          description: Momento de expiración del hold.
+
+    EventEnvelopeHoldsExpiryExtended:
+      type: object
+      description: Sobre canónico para HOLDS_EXPIRY_EXTENDED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/HoldsExpiryExtendedPayload'
+
+    HoldsExpiryExtendedPayload:
+      type: object
+      description: Payload de HOLDS_EXPIRY_EXTENDED (`HoldsExpiryExtendedDto`).
+      properties:
+        order_id:
+          type: string
+          description: Identificador de la orden o meta.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        new_expires_at:
+          type: string
+          format: date-time
+          description: Nueva fecha de vencimiento acordada.
+
+    EventEnvelopeItemCredited:
+      type: object
+      description: Sobre canónico para ITEM_CREDITED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/ItemCreditedPayload'
+
+    ItemCreditedPayload:
+      type: object
+      description: Payload de ITEM_CREDITED (`ItemCreditedPayloadDto`).
+      properties:
+        order_id:
+          type: string
+          description: Identificador de la orden.
+        student_id:
+          type: string
+          description: Alumno destinatario.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        catalog_item_id:
+          type: string
+          description: Identificador del ítem de catálogo.
+
+    EventEnvelopeItemCreditFailed:
+      type: object
+      description: Sobre canónico para ITEM_CREDIT_FAILED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/ItemCreditFailedPayload'
+
+    ItemCreditFailedPayload:
+      type: object
+      description: Payload de ITEM_CREDIT_FAILED (`ItemCreditFailedPayloadDto`).
+      properties:
+        student_id:
+          type: string
+          description: Alumno afectado.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        source_reference_id:
+          type: string
+          description: Referencia externa de la orden (`orderRef`) o el id numérico como respaldo.
+        reason:
+          type: string
+          description: >-
+            Causa por la cual falló el crédito del ítem (`ItemCreditFailureReason`). `TECHNICAL_FAILURE` es
+            transitorio (tpi-market#427): Accounting no acreditó nada, Mercado deja la orden en
+            `ITEM_PROVISION_REQUESTED` con su hold y stock y reenvía el mismo `ITEM_CONFIRMED` con un `event_id`
+            nuevo (`market.credit-retry.item-delays`, 1 y 2 minutos por defecto). Cancela solo al agotar los
+            reenvíos; si vence antes el plazo de confirmación, la orden se revierte como siempre. En una subasta,
+            el paso de entrega se reintenta con un `ITEM_CONFIRMED` nuevo (`market.auctions.settlement.*`, como
+            cuando no llega respuesta). En una meta colectiva, la entrega queda `ITEM_FAILED` para resolución
+            manual. Cualquier otro motivo es definitivo.
+          enum: [ACCOUNT_NOT_FOUND, ACCOUNT_INACTIVE, INVALID_ITEM, UNSUPPORTED_ITEM_MODE, ORDER_REVOKED,
+                 ORDER_ITEM_MISMATCH, TECHNICAL_FAILURE]
+        message:
+          type: string
+          description: Detalle informativo de la falla.
+
+    EventEnvelopeItemRevoked:
+      type: object
+      description: Sobre canónico para ITEM_REVOKED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/ItemRevokedPayload'
+
+    ItemRevokedPayload:
+      type: object
+      description: Payload de ITEM_REVOKED (`ItemRevokedPayloadDto`).
+      properties:
+        correlation_id:
+          type: string
+          description: Identificador de correlación devuelto.
+        order_id:
+          type: string
+          description: Identificador de la orden revocada.
+
+    EventEnvelopeItemRevokeFailed:
+      type: object
+      description: Sobre canónico para ITEM_REVOKE_FAILED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/ItemRevokeFailedPayload'
+
+    ItemRevokeFailedPayload:
+      type: object
+      description: Payload de ITEM_REVOKE_FAILED (`ItemRevokeFailedPayloadDto`).
+      properties:
+        correlation_id:
+          type: string
+          description: Identificador de correlación.
+        order_id:
+          type: string
+          description: Identificador de la orden.
+        failure_reason:
+          type: string
+          description: Causa por la que falló la revocación.
+
+    EventEnvelopeLifeCredited:
+      type: object
+      description: Sobre canónico para LIFE_CREDITED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/LifeCreditedPayload'
+
+    LifeCreditedPayload:
+      type: object
+      description: Payload de LIFE_CREDITED (`LifeCreditedPayloadDto`).
+      properties:
+        student_id:
+          type: string
+          description: Alumno que recibió la vida.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        order_id:
+          type: string
+          description: Identificador de la orden.
+        quantity:
+          type: integer
+          description: Cantidad de vidas acreditadas.
+
+    EventEnvelopeLifePurchaseRejected:
+      type: object
+      description: Sobre canónico para LIFE_PURCHASE_REJECTED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/LifePurchaseRejectedPayload'
+
+    LifePurchaseRejectedPayload:
+      type: object
+      description: Payload de LIFE_PURCHASE_REJECTED (`LifePurchaseRejectedPayloadDto`).
+      properties:
+        student_id:
+          type: string
+          description: Alumno cuya compra de vida fue rechazada.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        order_id:
+          type: string
+          description: Identificador de la orden.
+        quantity:
+          type: integer
+          description: Cantidad de vidas no acreditadas.
+        reason:
+          type: string
+          description: >-
+            Motivo de rechazo de la compra de vida (`LifeCreditRejectionReason`). `TECHNICAL_FAILURE` es
+            transitorio (tpi-market#427): Accounting no acreditó nada, Mercado no marca la orden y reenvía el
+            mismo `LIFE_PURCHASE_CONFIRMED` con un `event_id` nuevo (`market.credit-retry.life-delays`, 1, 5 y
+            15 minutos por defecto). Solo al agotar los reenvíos la marca `SETTLED_UNCREDITED` con ese motivo y
+            la alerta de revisión manual. Los demás motivos la marcan en el acto.
+          enum: [ACCOUNT_NOT_FOUND, ACCOUNT_INACTIVE, TECHNICAL_FAILURE]
+        message:
+          type: string
+          description: Detalle legible enviado por Accounting.
+
+    EventEnvelopePurchaseRefunded:
+      type: object
+      description: Sobre canónico para PURCHASE_REFUNDED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/PurchaseRefundedPayload'
+
+    PurchaseRefundedPayload:
+      type: object
+      description: Payload de PURCHASE_REFUNDED (`PurchaseRefundedPayloadDto`).
+      properties:
+        correlation_id:
+          type: string
+          description: Identificador de correlación del comando de reembolso.
+        order_id:
+          type: string
+          description: Identificador de la orden.
+        refunded_amount:
+          type: number
+          description: Monto reintegrado al balance de monedas.
+
+    EventEnvelopePurchaseRefundRejected:
+      type: object
+      description: Sobre canónico para PURCHASE_REFUND_REJECTED de Accounting.
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/PurchaseRefundRejectedPayload'
+
+    PurchaseRefundRejectedPayload:
+      type: object
+      description: Payload de PURCHASE_REFUND_REJECTED (`PurchaseRefundRejectedPayloadDto`).
+      properties:
+        correlation_id:
+          type: string
+          description: Identificador de correlación del comando.
+        order_id:
+          type: string
+          description: Identificador de la orden.
+        rejection_reason:
+          type: string
+          description: Motivo definitivo de rechazo del reembolso.
+
+    EventEnvelopeCollectivePurchaseEvent:
+      type: object
+      description: Sobre canónico para respuestas colectivas de Accounting (`CollectivePurchaseEventDto`).
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/CollectivePurchasePayload'
+
+    CollectivePurchasePayload:
+      type: object
+      description: Payload de COLLECTIVE_PURCHASE_CONFIRMED y COLLECTIVE_PURCHASE_REJECTED (`CollectivePurchaseEventDto`).
+      properties:
+        order_id:
+          type: string
+          description: Identificador de la meta colectiva.
+        course_id:
+          type: string
+          description: Cohorte del curso.
+        settlement:
+          type: string
+          description: Tipo de liquidación.
+        status:
+          type: string
+          description: Estado resultante en Accounting.
+
+x-consumers:
+  - name: tpi-notifications
+    status: PENDING_SUPPORT
+    description: |
+      Microservicio de notificaciones de la plataforma. Desde tpi-notifications#374 (hallazgo MKT-001,
+      propuesto en Taiga Task-9559) consume los avisos de metas colectivas (COLLECTIVE_GOAL_*) y de ofertas de catálogo
+      (CATALOG_OFFER_PUBLISHED, CATALOG_OFFER_REACTIVATED), y retiró `TRADE_ITEM_PUBLISHED`, que Mercado no
+      publica. Los avisos de ofertas los entrega resolviendo los alumnos por `course_id` en su proyección del
+      roster, sin exigir `recipient_user_ids`. La prueba integrada en docker-compose sigue PENDIENTE de
+      soporte: no hay E2E.
+      Los avisos de subastas (AUCTION_OPENED, AUCTION_OUTBID, AUCTION_CLOSED, AUCTION_CANCELLED) son una
+      propuesta de Mercado (US-8395 / Task-11471) pendiente de acuerdo con Notificaciones: no hay E2E.

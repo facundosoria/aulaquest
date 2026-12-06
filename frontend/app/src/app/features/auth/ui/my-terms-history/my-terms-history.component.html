@@ -1,0 +1,74 @@
+<div class="srow" [class.stacked]="stacked()">
+  <div class="srow-label">
+    <h3>{{ 'myTermsHistory.title' | t }}</h3>
+    <app-help-hint
+      [title]="'myTermsHistory.help.title' | t"
+      [steps]="['myTermsHistory.help.step1' | t]"
+    />
+  </div>
+  <div class="srow-body history">
+    @if (historyResource.isLoading() && !historyResource.value()) {
+      <generic-spinner size="sm" [label]="'myTermsHistory.loading' | t" />
+    } @else if (historyResource.error()) {
+      <generic-callout tone="danger">
+        {{ 'myTermsHistory.loadError' | t }}
+        <generic-button action variant="ghost" size="sm" (click)="historyResource.reload()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (historyResource.value(); as historyPage) {
+      @if (historyPage.content.length === 0) {
+        <p class="count">{{ 'myTermsHistory.empty' | t }}</p>
+      } @else {
+        <ul class="events">
+          @for (event of historyPage.content; track event.versionCode + event.occurredAt) {
+            <li class="event">
+              {{ 'myTermsHistory.events.' + event.eventType | t }} ·
+              {{ 'myTermsHistory.entryVersion' | t: { version: event.versionCode } }} ·
+              <time [attr.datetime]="event.occurredAt">{{ event.occurredAt | localDateTime }}</time>
+            </li>
+          }
+        </ul>
+        <!-- The pager only shows once there is more than a page: until then, just the count. -->
+        @if (historyPage.totalElements > pageSizeOptions[0]) {
+          <generic-pagination
+            appAnnouncePagination
+            [page]="page()"
+            (pageChange)="page.set($event)"
+            (pageSizeChange)="setPageSize($event)"
+            [total]="historyPage.totalElements"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            [noun]="'myTermsHistory.noun' | t"
+            [summaryText]="
+              'myTermsHistory.showingRange'
+                | t
+                  : {
+                      from: rangeFrom(),
+                      to: rangeTo(historyPage.totalElements),
+                      total: historyPage.totalElements,
+                    }
+            "
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+          />
+        } @else {
+          <p class="count">
+            {{
+              (historyPage.totalElements === 1
+                ? 'myTermsHistory.showingOne'
+                : 'myTermsHistory.showingAll'
+              ) | t: { count: historyPage.totalElements }
+            }}
+          </p>
+        }
+      }
+    }
+  </div>
+</div>

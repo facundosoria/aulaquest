@@ -1,0 +1,96 @@
+<div
+  class="shell tpi-disclosure"
+  [class.tpi-card]="!flush()"
+  [class.tpi-studs]="!flush()"
+  [class.flush]="flush()"
+  [class.is-open]="expanded()"
+  [class.is-shown]="expanded() || previewLines() > 0"
+  [class.is-preview]="previewLines() > 0"
+  [class.is-static]="!collapsible()"
+  [class.chevron-start]="chevron() === 'start' || appearance() === 'section'"
+  [class.is-section]="appearance() === 'section'"
+  [class.is-compact]="density() === 'compact'"
+  [class.has-accent]="accent()"
+  [class.has-accent-header]="accent() && accentHeader()"
+  [style.--disclosure-accent]="accent() || null"
+>
+  <div class="head">
+    <span class="slot slot-lead"><ng-content select="[disclosureLead]" /></span>
+    @if (order() !== undefined) {
+    <span class="order tpi-num">{{ order() }}</span>
+    } @if (icon(); as name) {
+    <span class="tile" aria-hidden="true"><generic-icon [name]="name" [size]="20" /></span>
+    }
+    <h2 class="title" [class.title-heading]="titleVariant() === 'heading'">
+      @if (collapsible()) {
+      <button
+        type="button"
+        class="toggle"
+        [id]="buttonId"
+        [attr.aria-labelledby]="titleId"
+        [attr.aria-describedby]="summary() && !expanded() ? summaryId : null"
+        [attr.aria-expanded]="expanded()"
+        [attr.aria-controls]="bodyId"
+        [attr.aria-keyshortcuts]="ariaKeyshortcuts() || null"
+        (click)="open.set(!open())"
+      >
+        <ng-container *ngTemplateOutlet="label" />
+      </button>
+      } @else {
+      <span class="static-title"><ng-container *ngTemplateOutlet="label" /></span>
+      }
+    </h2>
+    <span class="slot slot-meta"
+      ><ng-content select="[disclosureBadges]" /><ng-content select="[disclosureStats]"
+    /></span>
+    @if (count() !== undefined) {
+    <span class="tpi-count tpi-num">{{ count() }}</span>
+    }
+    <span class="slot slot-actions"><ng-content select="[disclosureActions]" /></span>
+    @if (collapsible()) {
+    <span class="chevron" aria-hidden="true" (click)="open.set(!open())"
+      ><generic-icon name="chevron" [size]="16"
+    /></span>
+    }
+  </div>
+  <div
+    class="body"
+    [id]="bodyId"
+    [attr.hidden]="expanded() || previewLines() > 0 ? null : 'until-found'"
+    (beforematch)="open.set(true)"
+  >
+    <div
+      #clip
+      class="clip"
+      [class.is-clipped]="previewLines() > 0 && !expanded()"
+      [style.--preview-lines]="previewLines()"
+    >
+      <div #content><ng-content /></div>
+    </div>
+    @if (previewLines() > 0 && overflows() && collapsible()) {
+    <button
+      type="button"
+      class="preview-toggle"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="bodyId"
+      (click)="open.set(!open())"
+    >
+      {{ open() ? previewLessLabel() : previewMoreLabel() }}
+    </button>
+    }
+  </div>
+</div>
+
+<ng-template #label>
+  <span class="title-text" [id]="titleId" [attr.title]="density() === 'compact' ? title() : null"
+    >{{ title() }}</span
+  >
+  @if (summary() && collapsible()) {
+  <span
+    class="tpi-disc-sum"
+    [id]="summaryId"
+    [attr.title]="density() === 'compact' ? summary() : null"
+    >{{ summary() }}</span
+  >
+  }
+</ng-template>

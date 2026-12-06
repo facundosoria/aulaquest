@@ -1,0 +1,735 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.num {
+  font-family: var(--font-mono);
+}
+
+.hint,
+.muted,
+.preview-note-muted {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ui-kit#270: the table of the mock, drawn here until GenericTable covers it. */
+.breakdown,
+.preview-figures,
+.component,
+.facts {
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-head {
+  padding: var(--space-2) var(--space-5);
+}
+
+.table-fill {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+  scroll-margin-top: 5.5rem;
+}
+
+.w-weight {
+  width: 7rem;
+}
+
+.w-score {
+  width: 14rem;
+}
+
+.w-contrib {
+  width: 11rem;
+}
+
+.table th {
+  height: 2.25rem;
+  padding: 0 var(--space-3);
+  border-block: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  height: 2.75rem;
+  padding: var(--space-1) var(--space-3);
+  vertical-align: middle;
+}
+
+.row td,
+.detail-row td {
+  border-top: 1px solid var(--tpi-border);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-5);
+}
+
+/* The opened detail spans the row edge to edge; its own box carries the padding. */
+.table td.detail-cell {
+  height: auto;
+  padding: 0;
+}
+
+.table .foot {
+  height: 2.5rem;
+  border-top: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+  color: var(--tpi-text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-align: left;
+}
+
+.table .r {
+  text-align: right;
+}
+
+.sort-button,
+.row-toggle {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
+
+/* Same look as the sortable headers of the kit tables: a faint ↕, a full ↑ / ↓ on the sorted one. */
+.table th[aria-sort] {
+  color: var(--tpi-text);
+}
+
+.table th[aria-sort] .tpi-sort-icon {
+  opacity: 1;
+  color: var(--tpi-primary);
+}
+
+.table th:has(.sort-button):hover {
+  background: color-mix(in srgb, var(--tpi-primary) 8%, var(--tpi-bg));
+  cursor: pointer;
+}
+
+.table th:has(.sort-button):hover .tpi-sort-icon {
+  opacity: 0.75;
+}
+
+.th-content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The whole row can be clicked; the name is the real control for keyboard and screen readers. */
+.row {
+  cursor: pointer;
+  scroll-margin-top: 5.5rem;
+}
+
+.row:hover {
+  background: color-mix(in srgb, var(--tpi-text) 4%, transparent);
+}
+
+.row.is-linked {
+  background: color-mix(in srgb, var(--tpi-primary) 8%, transparent);
+}
+
+/* The outline of the row says how it did against its minimum: red under it, green over it. */
+.row[data-tone='danger'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--tpi-danger);
+}
+
+.row[data-tone='success'] td:first-child {
+  box-shadow: inset 3px 0 0 var(--tpi-success);
+}
+
+.row.is-open:not([data-tone]) td:first-child {
+  box-shadow: inset 3px 0 0 var(--tpi-primary);
+}
+
+.name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.row-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.875rem;
+  margin: -5px -6px;
+  padding: 5px 6px;
+  text-align: left;
+}
+
+.sort-button:focus-visible,
+.row-toggle:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--tpi-primary));
+  outline-offset: 2px;
+}
+
+/* No animation: the detail opens in place, as everywhere else in the app. */
+.chev {
+  color: var(--tpi-text-secondary);
+}
+
+.row.is-open .chev {
+  transform: rotate(90deg);
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+
+.eval-name {
+  font-weight: 600;
+}
+
+.score {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  max-width: 10.5rem;
+}
+
+.score .num {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.score .of {
+  color: var(--tpi-text-secondary);
+  font-weight: 400;
+}
+
+.score.fail .num {
+  color: var(--tpi-danger);
+}
+
+.mini {
+  position: relative;
+  height: 4px;
+  overflow: visible;
+  border-radius: 9999px;
+  background: var(--tpi-bg);
+}
+
+.mini i {
+  display: block;
+  max-width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.mini-min {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: calc(100% + 4px);
+  background: var(--tpi-text);
+  border-radius: 1px;
+  transform: translateX(-1px);
+}
+
+.score.fail .mini i {
+  background: var(--tpi-danger);
+}
+
+.note {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.note.pending {
+  color: var(--tpi-warning);
+  font-weight: 500;
+}
+
+.note.next-attempt {
+  display: block;
+}
+
+.contrib {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+}
+
+/* Keep the criterion weight easy to distinguish from supporting values. */
+.cell-weight {
+  color: var(--tpi-text);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.contrib.zero {
+  color: var(--tpi-text-secondary);
+  font-weight: 500;
+}
+
+/*
+ * The opened detail takes the colour of its minimum: green when it met it, red when it did not.
+ * The explanation comes first and the figures right below it as a compact box: no empty column.
+ */
+.eval-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  background: var(--tpi-bg);
+}
+
+.criterion-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 17.5rem);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.criterion-preview:not(:has(.preview-figures)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.preview-text,
+.preview-aside {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.preview-figures {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.preview-figure-slider {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.preview-figure-rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.preview-figure-input {
+  justify-self: end;
+  width: 9rem;
+  max-width: 100%;
+}
+
+.preview-strip-label,
+.evidence-title {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.preview-student-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.preview-student-toggle-text {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.preview-student-toggle-btn.is-active {
+  color: var(--tpi-primary);
+}
+
+.preview-context {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.preview-context-block {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.preview-context-block h5 {
+  margin: 0;
+}
+
+@media (width <= 768px) {
+  .criterion-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.criterion-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.criterion-preview p {
+  margin: 0;
+}
+
+.preview-heading {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* What the student reads. While the row is edited it is framed as a live preview of that reading. */
+.student-view {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.student-view.is-preview {
+  padding: var(--space-3);
+  border: 1px dashed var(--tpi-primary);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+}
+
+.student-preview-head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.student-preview-title {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+/* The figures of the table row, so the preview reads like the row the student sees. */
+.student-preview-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.student-figure {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 8rem;
+}
+
+.student-figure-label {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.preview-of {
+  color: var(--tpi-text-secondary);
+  white-space: nowrap;
+}
+
+.eval-detail.is-pass {
+  background: color-mix(in srgb, var(--tpi-success) 12%, var(--tpi-bg));
+}
+
+.eval-detail.is-fail {
+  background: color-mix(in srgb, var(--tpi-danger) 12%, var(--tpi-bg));
+}
+
+.evidence {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 78ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Components of a run graded in parts: one row each, its state beside its name and its points. */
+.components {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.component-list {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 78ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.component {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+}
+
+.component-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.component-name {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.component-points {
+  margin-left: auto;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.component-lines {
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  line-height: 1.55;
+}
+
+.line-body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.preview-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.comment-code {
+  justify-self: start;
+}
+
+/* Keeps the line breaks the teacher typed in the explanation. */
+.line-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.location {
+  color: var(--tpi-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+/* The facts span the whole detail, one column per fact; a lone fact stays a compact box. */
+.facts {
+  width: 100%;
+  padding: var(--space-3);
+}
+
+.table .foot-total {
+  text-align: right;
+}
+
+.total {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+}
+
+.facts.facts-compact {
+  justify-self: start;
+  width: fit-content;
+  min-width: min(18rem, 100%);
+  max-width: 100%;
+}
+
+.guidance {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+.points {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.guidance-text {
+  max-width: 78ch;
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.language-note {
+  color: var(--tpi-text-secondary);
+}
+
+.rectified-origin {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  margin-inline-end: var(--space-1);
+}
+
+.rectification-notice {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--tpi-border);
+}
+
+.rectification-footer {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+}
+
+.rectification-publish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.final-grade {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 8rem;
+}
+
+.mini.is-editable {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Expands pointer hit area vertically without changing the 4px bar height. */
+.mini.is-editable::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.mini-thumb {
+  position: absolute;
+  top: 50%;
+  width: 0.625rem;
+  height: 0.625rem;
+  border: 2px solid var(--tpi-primary);
+  border-radius: 50%;
+  background: var(--tpi-surface);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.score.fail .mini-thumb {
+  border-color: var(--tpi-danger);
+}
+
+.mini.is-editable:hover .mini-thumb,
+.mini.is-editable:focus-visible .mini-thumb,
+.mini.is-editable.is-dragging .mini-thumb {
+  opacity: 1;
+}
+
+.mini.is-editable.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.mini.is-editable.is-disabled .mini-thumb {
+  display: none;
+}
+
+.table:focus-visible,
+.sort-button:focus-visible,
+.row-toggle:focus-visible,
+.mini.is-editable:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--tpi-primary));
+  outline-offset: 2px;
+}
+
+.table:focus-visible {
+  outline-offset: -2px;
+}
+
+.mini.is-editable:focus-visible {
+  outline-offset: 4px;
+}

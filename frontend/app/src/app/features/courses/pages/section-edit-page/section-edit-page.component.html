@@ -1,0 +1,95 @@
+<app-page
+  [title]="title()"
+  [subtitle]="section()?.title ?? ''"
+  [backLink]="backLink()"
+  [backLabel]="'challengeNodeCreate.backToCourse' | t"
+>
+  <!-- The tabs of the editor are the steps: each number goes to its step, like the creation page. -->
+  @if (!loading() && canWrite() && section() && editor(); as e) {
+    <nav actions class="cn-steps" [attr.aria-label]="'challengeNodeCreate.steps.label' | t">
+      <ol>
+        @for (item of e.tabs(); track item.id; let i = $index; let last = $last) {
+          <li
+            class="cn-step-item"
+            [class.is-active]="i === activeIndex()"
+            [class.is-done]="i < activeIndex()"
+          >
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              [iconOnly]="true"
+              [variant]="
+                i === activeIndex() ? 'primary' : i < activeIndex() ? 'secondary' : 'ghost'
+              "
+              [disabled]="e.saving()"
+              [attr.aria-current]="i === activeIndex() ? 'step' : null"
+              [attr.aria-label]="
+                'challengeNodeCreate.steps.goTo' | t: { number: i + 1, name: item.label }
+              "
+              (click)="goToStep(item.id)"
+            >
+              {{ i + 1 }}
+            </button>
+            <span class="cn-step-label" aria-hidden="true">{{ item.label }}</span>
+          </li>
+          @if (!last) {
+            <li class="cn-step-line" aria-hidden="true"></li>
+          }
+        }
+      </ol>
+    </nav>
+  }
+
+  @if (loading()) {
+    <app-form-steps-skeleton actions [count]="3" />
+  }
+  @if (loading()) {
+    <app-form-skeleton layout="form" showActions [label]="'challengeNodeCreate.loading' | t" />
+  } @else if (!canWrite()) {
+    <generic-callout tone="info" [title]="'challengeNodeCreate.readOnlyTitle' | t">
+      <p>{{ 'challengeNodeCreate.readOnly' | t }}</p>
+    </generic-callout>
+  } @else if (section(); as current) {
+    <generic-card class="cn-card" padding="md">
+      <app-section-editor-drawer
+        presentation="inline"
+        [initialTab]="initialTab()"
+        [section]="current"
+        [subsections]="subsections()"
+        [roadmapGroupIds]="roadmapGroupIds()"
+        (saved)="onSaved()"
+      />
+    </generic-card>
+
+    <footer class="cn-actions" appStickyActions>
+      <generic-button variant="ghost" [disabled]="editor()?.saving()" (click)="leave()">
+        {{ 'courses.common.cancel' | t }}
+      </generic-button>
+      @if (activeIndex() > 0) {
+        <generic-button variant="ghost" [disabled]="editor()?.saving()" (click)="step(-1)">
+          {{ 'entityEditor.wizard.previous' | t }}
+        </generic-button>
+      }
+      @if (isLastStep()) {
+        <generic-button
+          variant="primary"
+          [disabled]="editor()?.saving()"
+          (click)="editor()?.save()"
+        >
+          {{
+            (editor()?.saving() ? 'courses.common.saving' : 'courses.sectionForm.saveChanges') | t
+          }}
+        </generic-button>
+      } @else {
+        <generic-button variant="primary" [disabled]="editor()?.saving()" (click)="step(1)">
+          {{ 'entityEditor.wizard.next' | t }}
+        </generic-button>
+      }
+    </footer>
+  } @else {
+    <generic-callout tone="danger" [title]="'courses.sectionSettings.loadErrorTitle' | t">
+      <p>{{ 'courses.sectionErrors.notFound' | t }}</p>
+    </generic-callout>
+  }
+</app-page>

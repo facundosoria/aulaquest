@@ -1,0 +1,124 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <app-back-link [to]="backTree()" [label]="'profile.sessions.back' | t" />
+      <div class="title-row">
+        <generic-title #heading tabindex="-1" [level]="1">
+          {{ 'profile.sessions.title' | t }}
+        </generic-title>
+        <app-help-hint [topic]="help.sessions" />
+      </div>
+    </div>
+
+    @if (otherSessions().length > 0) {
+      <generic-button
+        variant="danger"
+        size="md"
+        [disabled]="closing()"
+        (click)="requestCloseOthers()"
+      >
+        {{ 'profile.sessions.closeOthers' | t }}
+      </generic-button>
+    }
+  </header>
+
+  @if (sessionsResource.isLoading() && !sessionsResource.hasValue()) {
+    <div class="loading" aria-busy="true">
+      <span class="tpi-sr-only" role="status">{{ 'profile.sessions.loading' | t }}</span>
+      <generic-skeleton variant="card" />
+      @for (row of skeletonRows; track row) {
+        <generic-skeleton variant="text" [lines]="1" />
+      }
+    </div>
+  } @else if (sessionsResource.error()) {
+    <generic-callout tone="danger" [title]="'profile.sessions.loadErrorTitle' | t">
+      <p>{{ 'profile.sessions.loadErrorDescription' | t }}</p>
+      <generic-button variant="ghost" size="sm" (click)="sessionsResource.reload()">
+        {{ 'profile.sessions.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (sessions().length === 0) {
+    <generic-empty-state
+      [title]="'profile.sessions.emptyTitle' | t"
+      [description]="'profile.sessions.emptyDescription' | t"
+    />
+  } @else {
+    @if (currentSession(); as current) {
+      <div class="current-card">
+        <div class="current-head">
+          <h2>{{ sessionLabel(current) }}</h2>
+          <generic-badge tone="success">{{ 'profile.sessions.current' | t }}</generic-badge>
+          <app-help-hint
+            [title]="'profile.sessions.current' | t"
+            [steps]="['profile.sessions.currentHint' | t]"
+          />
+        </div>
+        <dl class="current-facts">
+          <div class="fact fact-location">
+            <dt>{{ 'profile.sessions.location' | t }}</dt>
+            <dd>{{ locationLabel(current) }}</dd>
+          </div>
+          <div class="fact fact-started">
+            <dt>{{ 'profile.sessions.startedAt' | t }}</dt>
+            <dd>{{ formatDateTime(current.startedAt) }}</dd>
+          </div>
+        </dl>
+      </div>
+    }
+
+    <section class="others" aria-labelledby="other-sessions-title">
+      <div class="others-head">
+        <h2 id="other-sessions-title">{{ 'profile.sessions.othersTitle' | t }}</h2>
+        <span class="others-count tpi-num">
+          {{ 'profile.sessions.othersCount' | t: { count: otherSessions().length } }}
+        </span>
+        @if (otherSessions().length > 0) {
+          <generic-search-field
+            class="others-search"
+            [value]="search()"
+            [placeholder]="'profile.sessions.searchPlaceholder' | t"
+            (valueChange)="onSearch($event)"
+          />
+        }
+      </div>
+
+      @if (otherSessions().length === 0) {
+        <p class="current-hint">{{ 'profile.sessions.othersEmpty' | t }}</p>
+      } @else {
+        <generic-table
+          [caption]="'profile.sessions.listLabel' | t"
+          [searchable]="false"
+          [columns]="columns()"
+          [rows]="rows()"
+          [actions]="rowActions()"
+          actionsMode="menu"
+          actionsLabelKey="device"
+          [actionsHeader]="actionsHeader()"
+          [paginationLabels]="paginationLabels()"
+          (actionClick)="onRowAction($event)"
+          [(pageSize)]="pageSize"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          rowKey="id"
+        >
+          <ng-template genericTableCell="lastUsed" let-row>
+            <time [attr.datetime]="row.lastUsed" [title]="row.lastUsedExact">
+              {{ row.lastUsedRelative }}
+            </time>
+          </ng-template>
+        </generic-table>
+      }
+    </section>
+  }
+
+  <generic-confirm-modal
+    [(open)]="closeConfirmOpen"
+    [title]="closeDialogTitle()"
+    [message]="closeDialogMessage()"
+    [confirmLabel]="'profile.sessions.confirm' | t"
+    [cancelLabel]="'profile.sessions.cancel' | t"
+    destructive
+    (confirmed)="confirmClose()"
+    (cancelled)="cancelClose()"
+  />
+</div>

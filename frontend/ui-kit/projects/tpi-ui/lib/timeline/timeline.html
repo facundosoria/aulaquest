@@ -1,0 +1,80 @@
+<ng-template #itemsTpl let-group>
+  @for (item of group.items; track item.id; let last = $last) {
+  <li class="tpi-timeline-item" [attr.data-tone]="item.tone ?? 'neutral'">
+    <div class="tpi-timeline-track">
+      <div
+        class="tpi-timeline-indicator"
+        [class]="'tpi-indicator-' + (item.tone ?? 'neutral')"
+        aria-hidden="true"
+      >
+        @if (indicatorIcon(item); as icon) {
+        <generic-icon [name]="icon" [size]="14" />
+        } @else {
+        <span class="tpi-indicator-dot"></span>
+        }
+      </div>
+      @if (!last) {
+      <div class="tpi-timeline-connector" aria-hidden="true"></div>
+      }
+    </div>
+
+    <div
+      class="tpi-timeline-content"
+      [attr.tabindex]="selectable() ? 0 : null"
+      [attr.role]="selectable() ? 'button' : null"
+      (click)="selectItem(item)"
+      (keydown.enter)="selectItem(item)"
+      (keydown.space)="$event.preventDefault(); selectItem(item)"
+    >
+      <div class="tpi-timeline-header">
+        <div class="tpi-timeline-title-row">
+          <h4 class="tpi-timeline-title">{{ item.title }}</h4>
+          @if (item.statusText) {
+          <generic-badge [tone]="item.tone ?? 'neutral'" size="sm">
+            {{ item.statusText }}
+          </generic-badge>
+          }
+        </div>
+        <time class="tpi-timeline-time" [attr.datetime]="isoDate(item.timestamp)">
+          {{ displayDate(item.timestamp) }}
+        </time>
+      </div>
+
+      @if (item.description) {
+      <p class="tpi-timeline-desc">{{ item.description }}</p>
+      }
+    </div>
+  </li>
+  }
+</ng-template>
+@if (groupBy() === 'none') {
+<ol
+  class="tpi-timeline"
+  [attr.aria-label]="ariaLabel()"
+  [attr.data-orientation]="orientation()"
+  [attr.data-density]="density()"
+>
+  <ng-container *ngTemplateOutlet="itemsTpl; context: { $implicit: groups()[0] }" />
+</ol>
+} @else {
+<ol
+  class="tpi-timeline-groups"
+  [attr.aria-label]="ariaLabel()"
+  [attr.data-orientation]="orientation()"
+  [attr.data-density]="density()"
+>
+  @for (group of groups(); track group.key; let g = $index) {
+  <li class="tpi-timeline-group">
+    <h3 class="tpi-timeline-group-title" [id]="groupId(g)">{{ group.label }}</h3>
+    <ol
+      class="tpi-timeline"
+      [attr.aria-labelledby]="groupId(g)"
+      [attr.data-orientation]="orientation()"
+      [attr.data-density]="density()"
+    >
+      <ng-container *ngTemplateOutlet="itemsTpl; context: { $implicit: group }" />
+    </ol>
+  </li>
+  }
+</ol>
+}

@@ -1,0 +1,37 @@
+<generic-drawer
+  [(open)]="open"
+  size="md"
+  [dismissable]="!busy()"
+  [title]="heading()"
+  [subtitle]="description()"
+  [closeLabel]="'courses.calibration.reason.close' | t"
+>
+  <form class="body" novalidate (submit)="submit($event)">
+    <generic-textarea
+      [label]="'courses.calibration.reason.label' | t"
+      [hint]="'courses.calibration.reason.hint' | t: { max: maxLength }"
+      [rows]="4"
+      [error]="reasonError() ? (reasonError() | t: { max: maxLength }) : ''"
+      [formField]="reasonForm.reason"
+    />
+
+    @if (error(); as message) {
+      <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+    }
+
+    <div class="actions">
+      <generic-button
+        type="button"
+        variant="ghost"
+        cdkFocusInitial
+        [disabled]="busy()"
+        (click)="open.set(false)"
+      >
+        {{ 'courses.calibration.reason.cancel' | t }}
+      </generic-button>
+      <generic-button type="submit" variant="primary" [disabled]="busy()">
+        {{ busy() ? ('courses.calibration.reason.working' | t) : confirmLabel() }}
+      </generic-button>
+    </div>
+  </form>
+</generic-drawer>

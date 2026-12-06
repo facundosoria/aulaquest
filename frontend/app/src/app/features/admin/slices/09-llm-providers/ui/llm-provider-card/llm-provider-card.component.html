@@ -1,0 +1,97 @@
+<!-- ui-review: @let declaration, not visible text -->
+@let provider = card();
+<article
+  class="provider"
+  [class.row]="layout() === 'row'"
+  [attr.aria-labelledby]="'provider-' + provider.id"
+>
+  <div class="identity-row">
+    <generic-avatar
+      class="logo"
+      aria-hidden="true"
+      [name]="provider.displayName"
+      [size]="layout() === 'row' ? 'sm' : 'md'"
+    />
+    <div class="identity">
+      <h3 class="name" [id]="'provider-' + provider.id">
+        <button
+          #openButton
+          genericButton
+          variant="link"
+          type="button"
+          class="open"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="detailOpen()"
+          (click)="openDetail($event)"
+        >
+          {{ provider.displayName }}
+        </button>
+      </h3>
+      <span class="meta">
+        {{ protocolName() }} ·
+        <span class="mono">{{ destination() }}</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="side">
+    <app-llm-provider-status
+      [state]="provider.state"
+      [test]="test()"
+      [live]="!detailOpen()"
+      [compact]="true"
+    />
+    @if (sortable()) {
+      <!-- Six dots, shown on hover or focus; the arrow keys move the card. -->
+      <button
+        genericButton
+        variant="quiet"
+        size="sm"
+        iconOnly
+        type="button"
+        class="card-handle"
+        cdkDragHandle
+        [attr.aria-label]="'admin.llm.providers.card.move' | t: { name: provider.displayName }"
+        (keydown.arrowup)="onMoveKey($event, -1)"
+        (keydown.arrowleft)="onMoveKey($event, -1)"
+        (keydown.arrowdown)="onMoveKey($event, 1)"
+        (keydown.arrowright)="onMoveKey($event, 1)"
+      >
+        <span class="grip" aria-hidden="true"></span>
+      </button>
+    }
+    <generic-dropdown
+      align="right"
+      iconOnly
+      [label]="('admin.llm.providers.card.actions' | t) + ': ' + provider.displayName"
+      [items]="menuItems()"
+      (itemSelect)="pick($event)"
+    />
+  </div>
+
+  <div class="usage" [class.consumption]="spent() !== null">
+    @if (spent() !== null) {
+      <!-- Own keys: what it spent this month and what is left; who uses it is in the detail. -->
+      <p class="spent-line">
+        <span class="label">{{ 'courses.aiSettings.consumption.spent' | t }}</span>
+        <b class="amount">{{ spent() }}</b>
+      </p>
+    } @else {
+      <p class="usage-line">{{ usageText() ?? defaultUsageText() }}</p>
+    }
+    @if (balance(); as line) {
+      <p class="balance" [class.spent]="line.spent || !!meter()?.depleted">{{ line.text }}</p>
+    }
+    @if (spent() !== null && meter(); as bar) {
+      <!-- The balance line above says the same in words, so the bar is only a picture. -->
+      <generic-progress
+        class="meter"
+        aria-hidden="true"
+        size="sm"
+        [tone]="bar.tone"
+        [value]="bar.percent"
+        [max]="100"
+      />
+    }
+  </div>
+</article>

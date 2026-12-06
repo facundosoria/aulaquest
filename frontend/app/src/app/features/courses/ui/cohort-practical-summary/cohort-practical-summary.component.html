@@ -1,0 +1,124 @@
+@if (state() === 'error') {
+  @if (forbidden()) {
+    <app-error-state
+      [title]="'dashboards.course.summary.practical.forbidden.title' | t"
+      [description]="'dashboards.course.summary.practical.forbidden.description' | t"
+    />
+  } @else {
+    <app-error-state
+      [title]="'dashboards.course.summary.practical.error.title' | t"
+      [description]="'dashboards.course.summary.practical.error.description' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retry.emit()"
+    />
+  }
+} @else {
+  <app-cohort-summary-section
+    [attr.aria-busy]="state() === 'loading'"
+    icon="folder"
+    [title]="'dashboards.course.summary.practical.title' | t"
+    [summary]="summaryLine()"
+    [(open)]="open"
+  >
+    @if (stats(); as numbers) {
+      @if (hasData()) {
+        <div class="stats">
+          <generic-stat
+            [label]="'dashboards.course.summary.practical.submitted' | t"
+            [value]="numbers.submitted"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.practical.inProgress' | t"
+            [value]="numbers.inProgress"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.practical.late' | t"
+            [value]="numbers.late"
+            [hint]="'dashboards.course.summary.practical.lateHint' | t"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.practical.pendingReview' | t"
+            [value]="numbers.pendingReview"
+          />
+        </div>
+
+        <section class="group">
+          <generic-title [level]="3">
+            {{ 'dashboards.course.summary.practical.timeTitle' | t }}
+          </generic-title>
+          <div class="stats">
+            <generic-stat
+              [label]="'dashboards.course.summary.practical.timeAverage' | t"
+              [value]="numbers.timeAverage"
+            />
+            <generic-stat
+              [label]="'dashboards.course.summary.practical.timeMedian' | t"
+              [value]="numbers.timeMedian"
+            />
+          </div>
+        </section>
+
+        <section class="group">
+          <generic-title [level]="3">
+            {{ 'dashboards.course.summary.practical.tutorTitle' | t }}
+          </generic-title>
+          <div class="stats">
+            <generic-stat
+              [label]="'dashboards.course.summary.practical.tutorStudents' | t"
+              [value]="numbers.tutorStudents"
+            />
+            <generic-stat
+              [label]="'dashboards.course.summary.practical.tutorInteractions' | t"
+              [value]="numbers.tutorInteractions"
+            />
+            <generic-stat
+              [label]="'dashboards.course.summary.practical.tutorAverage' | t"
+              [value]="numbers.tutorAverage"
+              [hint]="'dashboards.course.summary.practical.tutorHint' | t"
+            />
+          </div>
+        </section>
+
+        @if (challengeRows().length) {
+          <section class="group">
+            <generic-title [level]="3">
+              {{ 'dashboards.course.summary.practical.challenges.title' | t }}
+            </generic-title>
+            <generic-table
+              [caption]="'dashboards.course.summary.practical.challenges.caption' | t"
+              [columns]="challengeColumns()"
+              [rows]="challengeRows()"
+              [searchable]="false"
+              [(pageSize)]="challengesPageSize"
+              [pageSizeOptions]="challengesPageSizeOptions"
+              [paginationLabels]="challengesPagination()"
+              rowKey="id"
+            />
+          </section>
+        }
+
+        @if (generatedAt(); as updated) {
+          <p class="note">
+            {{ 'dashboards.course.summary.practical.updatedAt' | t: { date: updated } }}
+          </p>
+        }
+      } @else {
+        <generic-empty-state
+          [title]="'dashboards.course.summary.practical.noData.title' | t"
+          [description]="'dashboards.course.summary.practical.noData.description' | t"
+        />
+      }
+    } @else {
+      <div class="stats">
+        @for (stat of [0, 1, 2, 3]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    }
+  </app-cohort-summary-section>
+  @if (state() === 'loading') {
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.practical.loading' | t }}
+    </span>
+  }
+}

@@ -1,0 +1,119 @@
+:host {
+  --sem: var(--good);
+
+  display: block;
+}
+
+:host([data-stage='yellow']) {
+  --sem: var(--stage-yellow);
+}
+
+:host([data-stage='red']) {
+  --sem: var(--urgent);
+}
+
+:host([data-stage='bordo']) {
+  --sem: color-mix(in srgb, var(--urgent) 58%, black);
+}
+
+:host([data-stage='closed']) {
+  --sem: var(--text-muted);
+}
+
+.time {
+  display: grid;
+
+  /* One shrinkable track: the default `auto` track grows to the content and pushes it past the box. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid color-mix(in srgb, var(--sem) 60%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--sem) 13%, transparent);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+/* The stage badge drops to its own line when the countdown ("NN d NN h NN min") leaves no room. */
+.row.has-stage {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.stage {
+  flex: none;
+}
+
+.row.has-stage .stage {
+  margin-left: auto;
+}
+
+.term {
+  flex: none;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.elapsed {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.ended {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+}
+
+/* Detail clock: centered, a heavier border and the stage glow in the last stretch. */
+:host([data-variant='clock']) .time {
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--sem) 70%, transparent);
+  background: color-mix(in srgb, var(--sem) 14%, var(--tpi-surface));
+  font-weight: 400;
+  text-align: center;
+}
+
+:host([data-variant='clock']) .row {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+:host([data-variant='clock']) .term {
+  color: var(--text-secondary);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:host([data-variant='clock']) .elapsed {
+  max-width: 16.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host([data-stage='bordo']) .time {
+    animation: urgent-glow 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes urgent-glow {
+  50% {
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--urgent) 55%, transparent));
+  }
+}

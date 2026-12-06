@@ -1,0 +1,636 @@
+:host {
+  display: block;
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+/* On a desktop screen the overview fills the viewport: the panel grid takes the height left
+   under the stat band, so a page with little data has no empty strip below the panels.
+   ponytail: 9.5rem is the shell around this page (topbar + content padding); the layout chain
+   has no definite height to inherit. Revisit if the topbar or the content padding change. */
+@media (width >= 1100px) and (height >= 700px) {
+  .overview:not(.manager) {
+    min-height: calc(100dvh - 9.5rem);
+  }
+
+  .overview:not(.manager) > .grid {
+    flex: 1 1 auto;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 600;
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.lede {
+  margin: var(--space-1) 0 0;
+  color: var(--tpi-text-secondary);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.course {
+  width: 16rem;
+}
+
+/* One column per card: the data card is only drawn with `followSourcesFreshness`, and a fixed
+   count of four would leave the band short of the panels below it. */
+.band {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.stat {
+  display: block;
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The four cards of the band are as tall as the tallest one: the link fills its grid cell and the
+   kit's stat fills the link, whether or not a card has a hint under its number. */
+.stat > generic-stat {
+  height: 100%;
+}
+
+.stat:hover {
+  filter: brightness(1.08);
+}
+
+/* Panels side by side share one height: the left card is as tall as the right column, and
+   the bottom pair grows to fill it, so every panel edge lines up whatever each one holds. */
+.grid {
+  display: grid;
+
+  /* The right column is as wide as the risk donut needs, so it fills its card with no empty sides. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Satisfaction and freshness side by side only when each card has room for its rows: in the narrow
+   right column of the two-column layout they stack, and a lone card (freshness is optional) takes
+   the whole row instead of half of it. */
+.pair {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+}
+
+/* The lower pair fills the space under the risk card; the left stack shares it between its panels.
+   Each card is a container, so its rows follow the width of the card, not the one of the screen. */
+.pair > generic-card {
+  display: block;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.left-stack > generic-card:last-child {
+  flex: 1 1 auto;
+}
+
+.grid ::ng-deep .tpi-card {
+  height: 100%;
+}
+
+/* Inside a panel an empty or no-data state is a quiet note, not the kit's tall dashed box:
+   a panel without data must not look bigger than one with data. */
+.grid ::ng-deep .tpi-empty {
+  padding: var(--space-3) 0 0;
+  border: 0;
+  text-align: left;
+  font-size: var(--fs-ui);
+}
+
+.title-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.dashboard-subtitle {
+  margin: var(--space-1) 0 0;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-grid li,
+.dashboard-shortcut,
+.dashboard-tile {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+.dashboard-shortcut {
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.dashboard-shortcut:hover {
+  filter: brightness(1.08);
+}
+
+.dashboard-tile-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: var(--space-3);
+}
+
+.dashboard-tile-head {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.dashboard-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+  color: var(--tpi-primary);
+}
+
+.dashboard-tile-title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.dashboard-name {
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.meta,
+.muted {
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+}
+
+.dashboard-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5.5rem, 0.9fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.dashboard-preview generic-chart {
+  display: block;
+  min-width: 0;
+}
+
+.dashboard-preview-chart-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.preview-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.dashboard-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--tpi-border);
+  color: var(--tpi-primary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.sub {
+  flex-basis: 100%;
+}
+
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The switch between the donut and the cards, above the view it picks. */
+.risk-view {
+  margin-bottom: var(--space-3);
+}
+
+/* The donut fills the width of its card: the column is sized for it, so no space is left at its sides. */
+.risk-donut {
+  display: block;
+}
+
+.risk-levels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A risk card is a link: the whole row opens its students, the arrow says it goes somewhere. */
+.risk-level {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.risk-level > generic-stat {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.risk-level > generic-icon {
+  color: var(--tpi-text-secondary);
+}
+
+.risk-level:hover > generic-icon {
+  color: var(--tpi-primary);
+}
+
+/* Evolution and reasons of the risk: secondary lines under the bars, never louder than them. */
+.risk-trend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-small);
+}
+
+.risk-trend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.worse {
+  color: var(--tpi-danger);
+}
+
+.better {
+  color: var(--tpi-success);
+}
+
+.risk-reasons {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--tpi-border);
+}
+
+.risk-reasons h4 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+}
+
+.risk-reasons ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+}
+
+.reason-count {
+  display: inline-block;
+  min-width: 2ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  margin: 0;
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.feed li {
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.feed time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--tpi-text-secondary);
+}
+
+.feed span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--tpi-text);
+}
+
+.fresh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fresh-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  font-size: var(--fs-small);
+}
+
+.source {
+  color: var(--tpi-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--tpi-text-secondary);
+}
+
+/* In a narrow card the source and its state share the first line and the last event goes under
+   them, instead of squeezing the three into one line. */
+@container (width < 22rem) {
+  .fresh-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .fresh-row > .reading {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quick-links a {
+  display: inline-block;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  color: var(--tpi-text);
+  text-decoration: none;
+}
+
+.quick-links a:hover {
+  background: var(--tpi-surface);
+}
+
+.stat:focus-visible,
+.risk-level:focus-visible,
+.quick-links a:focus-visible,
+.dashboard-shortcut:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+@media (height <= 820px) {
+  .overview {
+    gap: var(--space-3);
+  }
+
+  .changes {
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
+  }
+}
+
+@media (width < 1100px) {
+  .band {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The pair follows the width it gets (see `.pair`): side by side on a tablet, stacked on a phone. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 700px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 480px) {
+  .controls {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .course {
+    flex: 1 1 100%;
+  }
+}
+
+.attention-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.attention-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.attention-row:last-child {
+  border-bottom: 0;
+}
+
+.attention-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.attention-title {
+  font-weight: 600;
+}
+
+.attention-meta {
+  color: var(--tpi-text-secondary);
+}
+
+.attention-btn {
+  min-width: 148px;
+  justify-content: center;
+}
+
+.dashboard-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 112px;
+  color: var(--tpi-text-secondary);
+  padding: var(--space-3) 0;
+  text-align: center;
+}
+
+section[aria-labelledby='fresh-title'] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+section[aria-labelledby='fresh-title'] > ul {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+section[aria-labelledby='fresh-title'] > .panel-head {
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+section[aria-labelledby='fresh-title'] > ul > li {
+  display: grid;
+  grid-template-columns: 1fr auto 130px;
+  place-items: center start;
+  text-align: left;
+  gap: var(--space-3);
+}
+
+.attention-ok {
+  color: var(--tpi-success);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.attention-error {
+  color: var(--tpi-danger);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

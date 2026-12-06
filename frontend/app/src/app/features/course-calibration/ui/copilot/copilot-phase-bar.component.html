@@ -1,0 +1,40 @@
+<nav class="phase-bar" [attr.aria-label]="'calibrationCopilot.phase.label' | t">
+  <ol class="phase-list">
+    @for (phase of phases(); track phase.key; let i = $index) {
+      <li class="phase-item">
+        <button
+          genericButton
+          variant="ghost"
+          type="button"
+          class="phase"
+          [class.is-current]="phase.current"
+          [class.is-complete]="phase.complete"
+          [disabled]="phase.locked"
+          [attr.aria-current]="phase.current ? 'step' : null"
+          (click)="phaseSelect.emit(phase.key)"
+        >
+          <span class="phase-head">
+            <span class="phase-name">{{ position(i) }}. {{ groupKeys[phase.key] | t }}</span>
+            <span class="phase-count">
+              {{
+                phase.complete
+                  ? ('calibrationCopilot.phase.complete' | t)
+                  : ('calibrationCopilot.phase.progress'
+                    | t: { done: phase.done, total: phase.total })
+              }}
+            </span>
+          </span>
+          <span class="segments" aria-hidden="true">
+            @for (state of phase.segments; track $index) {
+              <i
+                class="segment"
+                [class.is-done]="state === 'done'"
+                [class.is-current]="state === 'current'"
+              ></i>
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ol>
+</nav>

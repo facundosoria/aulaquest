@@ -1,0 +1,183 @@
+<section class="alerts-page" aria-labelledby="alerts-page-title">
+  <header class="page-head">
+    <!-- Title and help, with one line of what the screen is for under them; actions on the right. -->
+    <div class="page-title">
+      <div class="title-row">
+        <generic-title id="alerts-page-title" [level]="1">
+          {{ 'admin.alerts.title' | t }}
+        </generic-title>
+        <app-help-hint [topic]="help.alertsAndThresholds" />
+      </div>
+      <generic-subtitle>{{ 'admin.alerts.subtitle' | t }}</generic-subtitle>
+    </div>
+
+    <div class="header-actions">
+      @if (activeTab() === 'thresholds' && canManageThresholds) {
+        <generic-button variant="primary" size="md" (click)="openCreateModal()">
+          {{ 'admin.alerts.createThreshold' | t }}
+        </generic-button>
+      } @else if (activeTab() === 'manual') {
+        <generic-button variant="primary" size="md" (click)="openManualAlert()">
+          {{ 'admin.alerts.manual.create' | t }}
+        </generic-button>
+      }
+    </div>
+  </header>
+
+  <p class="tpi-sr-only" role="status" aria-live="polite" aria-atomic="true">
+    {{ isDeletingAlert() || isDeletingManualAlert() ? ('common.actions.deleting' | t) : '' }}
+  </p>
+
+  @if (feedbackSuccess(); as success) {
+    <generic-callout tone="success">
+      {{ success }}
+    </generic-callout>
+  }
+
+  <!-- With the threshold drawer or the notify modal open the error shows inside it; this one would
+       sit behind it. -->
+  @if (!isModalOpen() && !isNotifyModalOpen() && feedbackError(); as error) {
+    <generic-callout tone="danger">
+      {{ error }}
+    </generic-callout>
+  }
+
+  <generic-tabs
+    idPrefix="alerts-tabs"
+    [tabs]="tabs()"
+    [activeId]="activeTab()"
+    (activeIdChange)="selectTab($event)"
+  />
+
+  <section
+    class="tab-panel"
+    role="tabpanel"
+    [id]="'alerts-tabs-panel-' + activeTab()"
+    [attr.aria-labelledby]="'alerts-tabs-tab-' + activeTab()"
+    [attr.aria-busy]="
+      isDeletingAlert() ||
+      isLoading() ||
+      (activeTab() === 'alerts' && alertsResource.isLoading()) ||
+      (activeTab() === 'manual' && (isDeletingManualAlert() || manualAlertsResource.isLoading()))
+    "
+  >
+    @if (isLoading()) {
+      <div class="loading-state" role="status">
+        <span class="tpi-sr-only">{{ 'admin.alerts.loading' | t }}</span>
+        <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+      </div>
+    } @else {
+      @if (activeTab() === 'thresholds') {
+        <app-alert-threshold-table
+          [thresholds]="thresholds()"
+          [courseNames]="courses.names()"
+          (create)="openCreateModal()"
+          (edit)="openEditModal($event)"
+          (delete)="requestDeleteThreshold($event)"
+        />
+        <!-- Create and edit open the same drawer over the table. -->
+        <app-alert-threshold-modal
+          [isOpen]="isModalOpen()"
+          [isSaving]="isMutating()"
+          [saveError]="isModalOpen() ? feedbackError() : null"
+          [initialThreshold]="selectedThreshold()"
+          [existingThresholds]="thresholds()"
+          [courseNames]="courses.names()"
+          (save)="saveThreshold($event)"
+          (modalClosed)="closeModal()"
+        />
+      } @else if (activeTab() === 'alerts') {
+        <app-active-alerts-list
+          [alerts]="alerts()"
+          [total]="alertsTotal()"
+          [loading]="alertsResource.isLoading()"
+          [(cardsPageSize)]="activeCardsPageSize"
+          [(listPageSize)]="activeListPageSize"
+          (queryChange)="alertQuery.set($event)"
+          [courseNames]="courses.names()"
+          (notify)="openNotifyModal($event)"
+          [deleting]="isDeletingAlert()"
+          (delete)="requestDeleteAlert($event)"
+        />
+      } @else if (manualAlertsResource.error()) {
+        <generic-callout tone="danger" [title]="'admin.alerts.manual.list.loadErrorTitle' | t">
+          <p>{{ 'admin.alerts.manual.list.loadErrorBody' | t }}</p>
+          <generic-button action variant="ghost" size="sm" (click)="retryManualAlerts()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else {
+        <app-manual-alerts-list
+          [alerts]="manualAlerts()"
+          [total]="manualTotal()"
+          [loading]="manualAlertsResource.isLoading()"
+          [(page)]="manualPage"
+          [(pageSize)]="manualPageSize"
+          [courseNames]="courses.names()"
+          [authorNames]="manualAlertAuthors()"
+          (create)="openManualAlert()"
+          (sortChange)="setManualSort($event)"
+          (delete)="requestDeleteManualAlert($event)"
+        />
+      }
+    }
+  </section>
+
+  <generic-confirm-modal
+    destructive
+    [title]="'admin.alerts.deleteDialog.title' | t"
+    [message]="'admin.alerts.deleteDialog.message' | t"
+    [confirmLabel]="'admin.alerts.deleteDialog.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    [(open)]="isDeleteModalOpen"
+    (confirmed)="confirmDeleteThreshold()"
+    (cancelled)="cancelDeleteThreshold()"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [title]="'admin.alerts.removeDialog.title' | t"
+    [message]="'admin.alerts.removeDialog.message' | t"
+    [confirmLabel]="'admin.alerts.list.delete' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    [(open)]="isDeleteAlertOpen"
+    (confirmed)="confirmDeleteAlert()"
+    (cancelled)="cancelDeleteAlert()"
+  />
+
+  <!-- Deleting a manual alert takes it out of the list and the counter; the notices stay sent. -->
+  <generic-confirm-modal
+    destructive
+    [title]="'admin.alerts.manual.removeDialog.title' | t"
+    [message]="'admin.alerts.manual.removeDialog.message' | t"
+    [confirmLabel]="'admin.alerts.list.delete' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    [(open)]="isDeleteManualAlertOpen"
+    (confirmed)="confirmDeleteManualAlert()"
+    (cancelled)="cancelDeleteManualAlert()"
+  />
+
+  <!-- A manual alert (#11865): a notice the admin writes, with no threshold behind it. -->
+  <app-manual-alert-drawer
+    [open]="isManualAlertOpen()"
+    [sending]="isSendingManualAlert()"
+    [error]="manualAlertError()"
+    [students]="manualAlertStudents()"
+    [loadingStudents]="courseStudentsResource.isLoading()"
+    [studentsLoadFailed]="courseStudentsResource.error() !== undefined"
+    (courseChange)="manualAlertCourse.set($event)"
+    (retryStudents)="courseStudentsResource.reload()"
+    (submitted)="sendManualAlert($event)"
+    (closed)="closeManualAlert()"
+  />
+
+  <app-alert-notify-modal
+    [open]="isNotifyModalOpen()"
+    [alert]="alertToNotify()"
+    [courseNames]="courses.names()"
+    [sending]="isNotifying()"
+    [error]="isNotifyModalOpen() ? feedbackError() : null"
+    (confirmed)="confirmNotification($event)"
+    (closed)="closeNotifyModal()"
+  />
+</section>

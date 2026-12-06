@@ -1,0 +1,341 @@
+<generic-card padding="md" class="loader">
+  <section class="block" aria-labelledby="bundle-loader-title">
+    <h3 id="bundle-loader-title">{{ 'calibrationFlow.bundle.title' | t }}</h3>
+    <p class="muted">{{ 'calibrationFlow.bundle.intro' | t }}</p>
+
+    @if (choosesTarget()) {
+      <div class="target">
+        <generic-select
+          variant="listbox"
+          [label]="'calibrationFlow.bundle.target.label' | t"
+          [options]="targetOptions()"
+          [value]="choice()"
+          [disabled]="!canWrite() || checking() || creating() || downloading()"
+          (valueChange)="pickTarget($event)"
+        />
+        <p class="muted">{{ 'calibrationFlow.bundle.target.hint' | t }}</p>
+        <p class="target-current" role="status">
+          <generic-icon name="map" [size]="16" />
+          <strong>{{ targetSummary() }}</strong>
+        </p>
+      </div>
+    }
+
+    <ol class="steps" [attr.aria-label]="'calibrationFlow.bundle.stepsLabel' | t">
+      @for (n of steps; track n) {
+        <li
+          class="step"
+          [class.step-current]="step() === n"
+          [class.step-done]="step() > n"
+          [attr.aria-current]="step() === n ? 'step' : null"
+        >
+          <span class="step-mark" aria-hidden="true">
+            @if (step() > n) {
+              <generic-icon name="check" [size]="14" />
+            } @else {
+              {{ n }}
+            }
+          </span>
+          <span class="step-text">
+            <span class="step-title">
+              <strong>{{ 'calibrationFlow.bundle.step' + n + '.title' | t }}</strong>
+              @if (stepTerm(n); as term) {
+                <app-glossary-hint [term]="term" />
+              }
+            </span>
+            <span class="muted">{{ 'calibrationFlow.bundle.step' + n + '.body' | t }}</span>
+            @if (step() > n) {
+              <span class="tpi-sr-only">{{ 'calibrationFlow.bundle.stepDone' | t }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ol>
+
+    <div class="actions">
+      <generic-button variant="secondary" size="sm" [disabled]="downloading()" (click)="download()">
+        {{
+          (downloading() ? 'calibrationFlow.bundle.downloading' : 'calibrationFlow.bundle.download')
+            | t
+        }}
+      </generic-button>
+    </div>
+    <p class="muted" role="status">
+      @if (downloaded()) {
+        {{ 'calibrationFlow.bundle.downloaded' | t }}
+      }
+    </p>
+
+    @if (downloadFailed()) {
+      <generic-callout tone="danger" [live]="true">
+        {{ 'calibrationFlow.bundle.downloadError' | t }}
+      </generic-callout>
+    }
+
+    <div
+      class="zone"
+      [class.zone-drag]="dragging()"
+      role="group"
+      [attr.aria-label]="'calibrationFlow.bundle.zoneLabel' | t"
+      (dragover)="dragOver($event)"
+      (dragleave)="dragging.set(false)"
+      (drop)="drop($event)"
+      (paste)="paste($event)"
+    >
+      <generic-icon name="upload" [size]="24" />
+      <strong>{{ 'calibrationFlow.bundle.zoneTitle' | t }}</strong>
+      <p class="muted">{{ 'calibrationFlow.bundle.zoneHint' | t }}</p>
+      <generic-import-button
+        accept=".json,.zip,application/json,application/zip"
+        variant="primary"
+        size="sm"
+        [disabled]="!canWrite() || checking() || creating()"
+        [label]="'calibrationFlow.bundle.upload' | t"
+        (filesSelected)="pick($event)"
+      />
+    </div>
+    @if (!canWrite()) {
+      <p class="muted">{{ 'calibrationFlow.hub.needsWrite' | t }}</p>
+    }
+  </section>
+
+  @if (hasFile()) {
+    <section class="block result" aria-labelledby="bundle-file-title">
+      <div class="file-row">
+        <h4 id="bundle-file-title">
+          {{ 'calibrationFlow.bundle.file' | t: { name: fileName() } }}
+        </h4>
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [disabled]="checking() || creating()"
+          (click)="clear()"
+        >
+          {{ 'calibrationFlow.bundle.remove' | t }}
+        </generic-button>
+      </div>
+
+      @if (checking()) {
+        <p class="muted" role="status">{{ 'calibrationFlow.bundle.checking' | t }}</p>
+      }
+
+      @switch (problem()) {
+        @case ('read') {
+          <generic-callout tone="danger" [live]="true">
+            <p>{{ 'calibrationFlow.bundle.readError' | t }}</p>
+            <generic-button variant="secondary" size="sm" (click)="chooseAgain()">
+              {{ 'calibrationFlow.bundle.chooseAnother' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @case ('zip') {
+          <generic-callout
+            tone="danger"
+            [live]="true"
+            [title]="'calibrationFlow.bundle.zipTitle' | t"
+          >
+            <p>{{ 'calibrationFlow.bundle.zipBody' | t }}</p>
+            <generic-button variant="secondary" size="sm" (click)="chooseAgain()">
+              {{ 'calibrationFlow.bundle.chooseAnother' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @case ('notJson') {
+          <generic-callout
+            tone="danger"
+            [live]="true"
+            [title]="'calibrationFlow.bundle.notJsonTitle' | t"
+          >
+            <p>{{ 'calibrationFlow.bundle.notJson' | t }}</p>
+            <div class="actions">
+              <generic-button variant="secondary" size="sm" (click)="chooseAgain()">
+                {{ 'calibrationFlow.bundle.chooseAnother' | t }}
+              </generic-button>
+              <generic-button variant="secondary" size="sm" (click)="copyRegenerate()">
+                {{ 'calibrationFlow.bundle.copyRequest' | t }}
+              </generic-button>
+            </div>
+            <generic-disclosure flush [title]="'calibrationFlow.bundle.technical' | t">
+              <code class="path">{{ 'calibrationFlow.bundle.notJsonTechnical' | t }}</code>
+            </generic-disclosure>
+          </generic-callout>
+        }
+        @case ('check') {
+          <generic-callout tone="danger" [live]="true">
+            <p>{{ problemText() || ('calibrationFlow.bundle.checkError' | t) }}</p>
+            <generic-button variant="ghost" size="sm" (click)="recheck()">
+              {{ 'calibrationFlow.bundle.retryCheck' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @case ('create') {
+          <generic-callout tone="danger" [live]="true">
+            <p>{{ problemText() || ('calibrationFlow.bundle.createError' | t) }}</p>
+            <generic-button variant="secondary" size="sm" (click)="retry()">
+              {{ 'calibrationFlow.bundle.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @case ('unavailable') {
+          <generic-callout
+            tone="danger"
+            [live]="true"
+            [title]="'calibrationFlow.bundle.unavailableTitle' | t"
+          >
+            <p>{{ 'calibrationFlow.bundle.unavailable' | t }}</p>
+            <generic-button variant="secondary" size="sm" (click)="retry()">
+              {{ 'calibrationFlow.bundle.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @case ('platform') {
+          <generic-callout
+            tone="danger"
+            [live]="true"
+            [title]="'calibrationFlow.bundle.platformTitle' | t"
+          >
+            <p>{{ 'calibrationFlow.bundle.platform' | t }}</p>
+            @if (requestId()) {
+              <p class="muted">
+                {{ 'calibrationFlow.bundle.requestNumber' | t: { id: requestId() } }}
+              </p>
+            }
+            <generic-button variant="secondary" size="sm" (click)="retry()">
+              {{ 'calibrationFlow.bundle.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @case ('conflict') {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'calibrationFlow.bundle.createConflict' | t }}
+          </generic-callout>
+        }
+        @case ('forbidden') {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'calibrationFlow.bundle.forbidden' | t }}
+          </generic-callout>
+        }
+      }
+
+      @if (errorGroups().length > 0) {
+        <generic-callout
+          tone="danger"
+          [live]="true"
+          [title]="'calibrationFlow.bundle.errorsTitle' | t: { count: errors().length }"
+        >
+          <p>{{ 'calibrationFlow.bundle.errorsHint' | t }}</p>
+          <ul class="groups">
+            @for (group of errorGroups(); track group.id) {
+              <li class="group">
+                <h5>{{ group.label }}</h5>
+                <ul class="issues">
+                  @for (item of group.items; track $index) {
+                    <li>
+                      <strong>{{ item.title }}</strong>
+                      <span>
+                        <strong>{{ 'calibrationFlow.bundle.howToFix' | t }}</strong>
+                        {{ item.fix }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+                <generic-disclosure flush [title]="'calibrationFlow.bundle.technical' | t">
+                  @for (line of group.technical; track $index) {
+                    <p class="technical">
+                      <code class="path">{{ line.path }}</code>
+                      <span class="muted">{{ line.message }}</span>
+                    </p>
+                  }
+                </generic-disclosure>
+              </li>
+            }
+          </ul>
+          <generic-button variant="secondary" size="sm" (click)="copyErrors()">
+            {{ 'calibrationFlow.bundle.copyErrors' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+
+      @if (warningGroups().length > 0) {
+        <generic-callout
+          tone="warning"
+          [title]="'calibrationFlow.bundle.warningsTitle' | t: { count: warnings().length }"
+        >
+          <ul class="groups">
+            @for (group of warningGroups(); track group.id) {
+              <li class="group">
+                <h5>{{ group.label }}</h5>
+                <ul class="issues">
+                  @for (item of group.items; track $index) {
+                    <li>
+                      <span>{{ item.title }}</span>
+                      @if (item.fix) {
+                        <span>{{ item.fix }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+                <generic-disclosure flush [title]="'calibrationFlow.bundle.technical' | t">
+                  @for (line of group.technical; track $index) {
+                    <p class="technical">
+                      <code class="path">{{ line.path }}</code>
+                      <span class="muted">{{ line.message }}</span>
+                    </p>
+                  }
+                </generic-disclosure>
+              </li>
+            }
+          </ul>
+        </generic-callout>
+      }
+
+      @if (valid()) {
+        <generic-callout tone="success" [title]="'calibrationFlow.bundle.validTitle' | t">
+          <p>{{ 'calibrationFlow.bundle.validBody' | t }}</p>
+        </generic-callout>
+        <div class="summary">
+          <div class="summary-head">
+            <h5>{{ 'calibrationFlow.bundle.summaryTitle' | t }}</h5>
+            <app-glossary-hint term="borrador" />
+          </div>
+          <ul>
+            <li>
+              <strong>
+                {{
+                  'calibrationFlow.bundle.summaryCriteria' | t: { count: summary().criteria.length }
+                }}
+              </strong>
+              <app-glossary-hint term="criterio" />
+              @if (criteriaNames(); as names) {
+                <span class="muted">{{ names }}</span>
+              }
+            </li>
+            <li>
+              <strong>
+                {{ 'calibrationFlow.bundle.summaryCases' | t: { count: summary().cases } }}
+              </strong>
+              <app-glossary-hint term="caso_de_referencia" />
+            </li>
+            @if (summary().skills > 0) {
+              <li>
+                <strong>
+                  {{ 'calibrationFlow.bundle.summarySkills' | t: { count: summary().skills } }}
+                </strong>
+                <app-glossary-hint term="pauta" />
+              </li>
+            }
+          </ul>
+        </div>
+        <div class="actions">
+          <generic-button variant="primary" size="sm" [disabled]="creating()" (click)="create()">
+            {{
+              (creating() ? 'calibrationFlow.bundle.creating' : 'calibrationFlow.bundle.create') | t
+            }}
+          </generic-button>
+        </div>
+      } @else if (hasFile() && !checking() && problem() === null) {
+        <p class="muted">{{ 'calibrationFlow.bundle.createBlocked' | t }}</p>
+      }
+    </section>
+  }
+</generic-card>

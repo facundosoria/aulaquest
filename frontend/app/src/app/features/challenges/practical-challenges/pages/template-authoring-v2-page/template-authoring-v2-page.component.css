@@ -1,0 +1,652 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ide-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-1) var(--space-4) var(--space-3);
+  background: var(--tpi-bg);
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--space-2);
+}
+
+.tab-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  min-width: 0;
+}
+
+.tab-panel[hidden],
+.challenge-actions[hidden] {
+  display: none;
+}
+
+.rubric-panel,
+.execution-panel {
+  overflow: auto;
+}
+
+/*
+ * The rubric panel is the scroller of its tab, so it also contains whatever is absolutely positioned
+ * inside it (the visually hidden labels and the tick marks of the sliders). Without a positioned
+ * ancestor those escape this scroller, make the whole document scrollable, and a wheel that reaches the
+ * end of the panel drags the shell away from the viewport.
+ */
+.rubric-panel {
+  position: relative;
+}
+
+/*
+ * Where the editor fills the viewport (the shell opts out under the same conditions), the panel is a
+ * size container: sticky children can size themselves to the visible height of the scroller (cqh)
+ * instead of guessing it from the viewport.
+ */
+@media (width > 70rem) and (height > 44rem) {
+  .rubric-panel {
+    container-type: size;
+  }
+}
+
+.challenge-header {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.challenge-top {
+  position: relative;
+  inset-block-start: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+
+  /* Air above and at the sides, so the title and the actions do not touch the edges. */
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+/* One row: back button and title on the left, the status and the actions on the right. */
+.challenge-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.challenge-heading generic-title {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-h3);
+}
+
+/* The save status sits right after the title and wraps under it when the title is long. */
+.title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+
+.header-tabs {
+  min-width: 0;
+}
+
+.challenge-actions {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+/* Save actions sit at the right edge of the header row. */
+.save-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.action-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* The exit is held by the pending prompt: still interactive to explain why, visually muted. */
+.exit-blocked {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.exit-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 38px;
+  padding: 0 var(--space-4);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.exit-trigger-blocked {
+  color: var(--tpi-text-secondary);
+  background: transparent;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.exit-help {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  max-width: 360px;
+}
+
+.exit-help p {
+  margin: 0;
+}
+
+.save-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.save-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.action-group-tests {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bug-fix-tests {
+  display: block;
+  flex: none;
+}
+
+.bug-fix-tests h3 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--fs-small);
+}
+
+.bug-fix-tests ul {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
+.bug-fix-tests code {
+  overflow-wrap: anywhere;
+}
+
+.refactoring-validation {
+  display: block;
+  flex: none;
+}
+
+.refactoring-validation-body {
+  max-height: 40dvh;
+  overflow: auto;
+}
+
+.action-group-save {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.action-group-status {
+  justify-content: flex-start;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tpi-success);
+}
+
+.status-dirty .status-dot {
+  background: var(--tpi-warning);
+}
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, var(--explorer-width, 18rem)) 0.75rem minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--tpi-border);
+  background: var(--tpi-surface);
+}
+
+.editor-layout.explorer-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor-layout.copilot-open {
+  grid-template-columns:
+    minmax(14rem, var(--explorer-width, 18rem)) 0.75rem minmax(0, 1fr) 0.75rem
+    minmax(18rem, var(--copilot-width, 26rem));
+}
+
+.editor-layout.explorer-collapsed.copilot-open {
+  grid-template-columns: minmax(0, 1fr) 0.75rem minmax(18rem, var(--copilot-width, 26rem));
+}
+
+.explorer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 0.9rem 0;
+}
+
+.explorer-resizer,
+.copilot-resizer {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.explorer-resizer::before,
+.copilot-resizer::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--tpi-border);
+  content: '';
+  transform: translateX(-50%);
+}
+
+.explorer-resizer:is(:hover, :focus-visible)::before,
+.copilot-resizer:is(:hover, :focus-visible)::before {
+  width: 2px;
+  background: var(--tpi-warning);
+}
+
+.copilot-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-inline-start: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+}
+
+.copilot-panel[hidden] {
+  display: none;
+}
+
+.copilot-panel app-practical-authoring-panel {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+.panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.9rem 0.9rem;
+}
+
+.panel-heading h2 {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 650;
+}
+
+.group-note {
+  margin: 0.2rem 0.9rem;
+  font-size: var(--fs-micro);
+  line-height: 1.5;
+}
+
+.tree-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.editor {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.editor-toolbar app-authoring-open-files {
+  flex: 1;
+  min-width: 0;
+}
+
+.copilot-toggle {
+  flex: none;
+  margin-inline-end: var(--space-1);
+}
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.group-note,
+.state p {
+  color: var(--tpi-text-secondary);
+}
+
+.state p {
+  margin: 0;
+  max-width: 50ch;
+  color: var(--tpi-text-secondary);
+  line-height: 1.5;
+}
+
+.sr-status,
+.preview-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tpi-warning);
+  outline-offset: 2px;
+}
+
+.risk-banner {
+  flex: none;
+  margin: var(--space-1) var(--space-2);
+}
+
+.code-editor {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Holds the place of Monaco while the repository is not ready. */
+.editor-wait {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  color: var(--tpi-text-secondary);
+  text-align: center;
+}
+
+.diff-review {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.diff-review-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.diff-review-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.diff-review-path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-small);
+}
+
+.diff-review-file {
+  font-family: var(--font-mono);
+}
+
+.diff-review-editor {
+  border-top: 1px solid var(--tpi-border);
+}
+
+@media (width <= 64rem) {
+  .ide-shell {
+    overflow: auto;
+  }
+
+  .workspace {
+    flex: none;
+    height: auto;
+  }
+
+  .editor-layout {
+    flex: none;
+    min-height: 36rem;
+  }
+
+  .editor-layout.copilot-open,
+  .editor-layout.explorer-collapsed.copilot-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-layout.copilot-open .explorer {
+    border-bottom: 1px solid var(--tpi-border);
+  }
+
+  .editor-layout.copilot-open .explorer .tree-wrap {
+    flex: none;
+    max-height: 12rem;
+  }
+
+  .editor-layout.copilot-open .explorer-resizer,
+  .editor-layout.copilot-open .copilot-resizer {
+    display: none;
+  }
+
+  .editor-layout.copilot-open .editor {
+    height: 26rem;
+  }
+
+  .editor-layout.copilot-open .copilot-panel {
+    max-height: 50vh;
+    border-inline-start: 0;
+    border-top: 1px solid var(--tpi-border);
+  }
+}
+
+@media (width <= 51.25rem) {
+  .ide-shell {
+    padding-bottom: calc(5.25rem + var(--space-3));
+  }
+}
+
+@media (width <= 52rem) {
+  .challenge-top {
+    align-items: stretch;
+  }
+
+  .challenge-actions {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .editor-layout,
+  .editor-layout.explorer-collapsed,
+  .editor-layout.copilot-open,
+  .editor-layout.explorer-collapsed.copilot-open {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .explorer {
+    border-bottom: 1px solid var(--tpi-border);
+  }
+
+  .explorer-resizer,
+  .copilot-resizer {
+    display: none;
+  }
+
+  .tree-wrap {
+    flex: none;
+    max-height: 12rem;
+  }
+
+  .editor {
+    height: 26rem;
+  }
+
+  .copilot-panel {
+    max-height: 60vh;
+    border-inline-start: 0;
+    border-top: 1px solid var(--tpi-border);
+  }
+}
+
+@media (width <= 35rem) {
+  .challenge-actions {
+    gap: 0.25rem;
+  }
+
+  .action-group {
+    flex-wrap: wrap;
+  }
+
+  .ide-shell {
+    padding-inline: var(--space-2);
+  }
+}
+
+.explorer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.creation-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.creation-directory-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.creation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 100;
+}
+
+app-authoring-worktree {
+  flex: 1;
+  min-height: 0;
+}
+
+.statement-preview {
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.statement-preview-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+/* The question a landed commit asks: the safe action first, both at the dialog's footer end. */
+.after-commit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}

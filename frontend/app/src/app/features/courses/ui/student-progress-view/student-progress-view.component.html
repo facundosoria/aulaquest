@@ -1,0 +1,413 @@
+<section
+  class="student-progress"
+  [attr.aria-labelledby]="isStaff() ? null : 'student-progress-heading'"
+>
+  @if (!isStaff()) {
+    <!--
+      The course header and the active tab already say where the student is, so the title is only
+      for screen readers and keyboard focus. Staff read this inside <app-page>, which draws its own.
+    -->
+    <generic-title id="student-progress-heading" class="tpi-sr-only" [level]="1" tabindex="-1">
+      {{ 'dashboard.studentProgress.title' | t }}
+    </generic-title>
+  }
+
+  <!-- 1. The game of the course: level and experience, and the map. Coins and lives live in the course header. -->
+  <generic-section-card
+    [title]="'dashboard.studentProgress.game.title' | t"
+    icon="map"
+    [headingLevel]="2"
+  >
+    <div class="game" [class.with-economy]="isStaff()">
+      <section class="game-part" aria-labelledby="student-progress-level">
+        <generic-title id="student-progress-level" class="part-title" [level]="3">
+          {{ 'dashboard.studentProgress.level.title' | t }}
+        </generic-title>
+        @switch (view().states.level) {
+          @case ('loading') {
+            <generic-skeleton variant="text" [lines]="2" />
+          }
+          @case ('error') {
+            <ng-container [ngTemplateOutlet]="failed" />
+          }
+          @case ('forbidden') {
+            <ng-container [ngTemplateOutlet]="forbidden" />
+          }
+          @case ('empty') {
+            <p class="hint">{{ 'dashboard.studentProgress.level.empty' | t }}</p>
+          }
+          @default {
+            @if (view().level; as level) {
+              @if (level.levelXp > 0) {
+                <div class="level-xp">
+                  <generic-xp-bar
+                    tone="primary"
+                    [currentXp]="level.currentXp"
+                    [levelXp]="level.levelXp"
+                    [level]="level.level"
+                    [levelLabel]="'dashboard.studentProgress.level.label' | t"
+                    [caption]="'dashboard.studentProgress.level.xpUnit' | t"
+                    [xpLabel]="xpLabel"
+                  />
+                </div>
+              }
+              @if (level.maxLevel) {
+                <!-- At the maximum level there is no XP bar, so the level number is shown here. -->
+                <div class="level-max">
+                  <span class="level-max-number">
+                    {{ 'dashboard.studentProgress.level.label' | t }} {{ level.level }}
+                  </span>
+                  <generic-badge tone="gold" size="sm">
+                    {{ 'dashboard.studentProgress.level.max' | t }}
+                  </generic-badge>
+                </div>
+              } @else if (level.xpToNextLevel !== null) {
+                <p class="hint">
+                  {{ 'dashboard.studentProgress.level.next' | t: { xp: level.xpToNextLevel } }}
+                </p>
+              }
+            }
+          }
+        }
+        <!-- Week XP and the streak come from other reads: they show whatever the level read did. -->
+        @if (levelFacts().length > 0) {
+          <ng-container
+            [ngTemplateOutlet]="facts"
+            [ngTemplateOutletContext]="{ $implicit: levelFacts() }"
+          />
+        }
+      </section>
+
+      @if (isStaff()) {
+        <!-- A student reads their coins and lives in the course header; staff need this student's. -->
+        <section class="game-part" aria-labelledby="student-progress-account">
+          <generic-title id="student-progress-account" class="part-title" [level]="3">
+            {{ 'dashboard.studentProgress.account.title' | t }}
+          </generic-title>
+          @switch (view().states.account) {
+            @case ('loading') {
+              <generic-skeleton variant="text" [lines]="2" />
+            }
+            @case ('error') {
+              <ng-container [ngTemplateOutlet]="failed" />
+            }
+            @case ('forbidden') {
+              <ng-container [ngTemplateOutlet]="forbidden" />
+            }
+            @case ('empty') {
+              <p class="hint">{{ 'dashboard.studentProgress.account.empty' | t }}</p>
+            }
+            @default {
+              @if (view().account; as account) {
+                <div class="economy">
+                  <generic-coin-counter
+                    [count]="account.coins"
+                    [coinsLabel]="'dashboard.studentProgress.account.coinsLabel' | t"
+                    [unitLabel]="'dashboard.studentProgress.account.coinsUnit' | t"
+                    [locale]="locale()"
+                  />
+                  <generic-progress
+                    [value]="account.lives"
+                    [max]="account.maxLives"
+                    [hearts]="true"
+                    [ariaLabel]="livesLabel()"
+                    tone="danger"
+                  />
+                  <p class="hint">{{ livesLabel() }}</p>
+                </div>
+              }
+            }
+          }
+        </section>
+      }
+
+      <section class="game-part" aria-labelledby="student-progress-map">
+        <generic-title id="student-progress-map" class="part-title" [level]="3">
+          {{ 'dashboard.studentProgress.roadmap.title' | t }}
+        </generic-title>
+        @switch (view().states.roadmap) {
+          @case ('loading') {
+            <generic-skeleton variant="text" [lines]="2" />
+          }
+          @case ('error') {
+            <ng-container [ngTemplateOutlet]="failed" />
+          }
+          @case ('forbidden') {
+            <ng-container [ngTemplateOutlet]="forbidden" />
+          }
+          @case ('empty') {
+            <p class="hint">
+              {{
+                (awaitingGroup()
+                  ? 'dashboard.studentProgress.staff.group.waiting'
+                  : 'dashboard.studentProgress.roadmap.empty'
+                ) | t
+              }}
+            </p>
+          }
+          @default {
+            @if (view().roadmap; as roadmap) {
+              @if (roadmap.completionPercent !== null) {
+                <generic-progress
+                  [value]="roadmap.completedNodes"
+                  [max]="roadmap.totalNodes"
+                  tone="primary"
+                  [label]="
+                    'dashboard.studentProgress.roadmap.nodesOf'
+                      | t: { done: roadmap.completedNodes, total: roadmap.totalNodes }
+                  "
+                  [showPercent]="true"
+                />
+              } @else {
+                <p class="hint">
+                  {{
+                    'dashboard.studentProgress.roadmap.nodesOf'
+                      | t: { done: roadmap.completedNodes, total: roadmap.totalNodes }
+                  }}
+                </p>
+              }
+              @if (roadmap.lockedNodes > 0) {
+                <p class="hint">
+                  {{
+                    'dashboard.studentProgress.roadmap.locked' | t: { count: roadmap.lockedNodes }
+                  }}
+                </p>
+              }
+              @if (!isStaff()) {
+                <a
+                  class="card-link"
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  [routerLink]="['/roadmap/play', cohortId()]"
+                >
+                  {{ 'dashboard.studentProgress.roadmap.open' | t }}
+                </a>
+              }
+            }
+          }
+        }
+      </section>
+    </div>
+  </generic-section-card>
+
+  <ng-content select="[progressStreaks]" />
+
+  <!-- 3. How the last weeks went: the weekly XP the page projects, under its own title. -->
+  <div class="activity">
+    <ng-content select="[progressActivity]" />
+  </div>
+
+  <!--
+    4. Where the student stands to pass, as a brief summary: one row per area with its numbers in
+    line and the way to the tab that holds the detail.
+  -->
+  <generic-section-card
+    [title]="'dashboard.studentProgress.standing.title' | t"
+    icon="quiz"
+    [headingLevel]="2"
+  >
+    <div class="standing">
+      <section class="standing-row" aria-labelledby="student-progress-grade">
+        <div class="row-head">
+          <generic-title id="student-progress-grade" class="part-title" [level]="3">
+            {{ 'dashboard.studentProgress.grade.title' | t }}
+          </generic-title>
+          @if (view().states.grade === 'ready' && view().grade; as grade) {
+            <generic-badge [tone]="gradeStatusTone(grade.status)" size="sm">
+              {{ gradeStatusKey(grade.status) | t }}
+            </generic-badge>
+          }
+        </div>
+        <div class="row-body">
+          @switch (view().states.grade) {
+            @case ('loading') {
+              <generic-skeleton variant="text" [lines]="1" />
+            }
+            @case ('error') {
+              <ng-container [ngTemplateOutlet]="failed" />
+            }
+            @case ('forbidden') {
+              <ng-container [ngTemplateOutlet]="forbidden" />
+            }
+            @case ('empty') {
+              <p class="hint">{{ 'dashboard.studentProgress.grade.empty' | t }}</p>
+            }
+            @default {
+              @if (view().grade; as grade) {
+                <ng-container
+                  [ngTemplateOutlet]="facts"
+                  [ngTemplateOutletContext]="{ $implicit: gradeFacts() }"
+                />
+                @if (grade.challenges.length === 0) {
+                  <p class="hint">{{ 'dashboard.studentProgress.grade.noChallenges' | t }}</p>
+                }
+              }
+            }
+          }
+        </div>
+        <div class="row-action">
+          @if (isStaff()) {
+            @if (view().grade; as grade) {
+              @if (view().states.grade === 'ready' && grade.challenges.length > 0) {
+                <app-student-grade-challenges [challenges]="grade.challenges" />
+              }
+            }
+          } @else {
+            <a
+              genericButton
+              variant="ghost"
+              size="sm"
+              [routerLink]="['/courses', cohortId(), 'progress', 'attempts']"
+            >
+              {{ 'dashboard.studentProgress.grade.open' | t }}
+            </a>
+          }
+        </div>
+      </section>
+
+      <section class="standing-row" aria-labelledby="student-progress-attendance">
+        <div class="row-head">
+          <generic-title id="student-progress-attendance" class="part-title" [level]="3">
+            {{ 'dashboard.studentProgress.attendance.title' | t }}
+          </generic-title>
+        </div>
+        <div class="row-body">
+          @switch (view().states.attendance) {
+            @case ('loading') {
+              <generic-skeleton variant="text" [lines]="1" />
+            }
+            @case ('error') {
+              <ng-container [ngTemplateOutlet]="failed" />
+            }
+            @case ('forbidden') {
+              <ng-container [ngTemplateOutlet]="forbidden" />
+            }
+            @case ('empty') {
+              <p class="hint">{{ 'dashboard.studentProgress.attendance.empty' | t }}</p>
+            }
+            @default {
+              @if (view().attendance; as attendance) {
+                <ng-container
+                  [ngTemplateOutlet]="facts"
+                  [ngTemplateOutletContext]="{ $implicit: attendanceFacts() }"
+                />
+                @if (attendance.flagged) {
+                  <generic-callout tone="warning" density="compact">
+                    {{
+                      (isStaff()
+                        ? 'dashboard.studentProgress.attendance.flaggedStaff'
+                        : 'dashboard.studentProgress.attendance.flagged'
+                      ) | t
+                    }}
+                  </generic-callout>
+                }
+                @if (isStaff() && attendance.observation) {
+                  <p class="hint">{{ attendance.observation }}</p>
+                }
+              }
+            }
+          }
+        </div>
+        <div class="row-action">
+          @if (!isStaff()) {
+            <a
+              genericButton
+              variant="ghost"
+              size="sm"
+              [routerLink]="['/courses', cohortId(), 'progress', 'attendance']"
+            >
+              {{ 'dashboard.studentProgress.attendance.open' | t }}
+            </a>
+          }
+        </div>
+      </section>
+
+      <section class="standing-row" aria-labelledby="student-progress-ranking">
+        <div class="row-head">
+          <generic-title id="student-progress-ranking" class="part-title" [level]="3">
+            {{ 'dashboard.studentProgress.ranking.title' | t }}
+          </generic-title>
+          @if (view().states.ranking === 'ready' && view().ranking; as ranking) {
+            @if (ranking.zone !== 'none') {
+              <generic-badge [tone]="zoneTone(ranking.zone)" size="sm">
+                {{ zoneKey(ranking.zone) | t }}
+              </generic-badge>
+            }
+          }
+        </div>
+        <div class="row-body">
+          @switch (view().states.ranking) {
+            @case ('loading') {
+              <generic-skeleton variant="text" [lines]="1" />
+            }
+            @case ('error') {
+              <ng-container [ngTemplateOutlet]="failed" />
+            }
+            @case ('forbidden') {
+              <ng-container [ngTemplateOutlet]="forbidden" />
+            }
+            @case ('empty') {
+              <p class="hint">{{ 'dashboard.studentProgress.ranking.empty' | t }}</p>
+            }
+            @default {
+              @if (view().ranking; as ranking) {
+                <ng-container
+                  [ngTemplateOutlet]="facts"
+                  [ngTemplateOutletContext]="{ $implicit: rankingFacts() }"
+                />
+              }
+            }
+          }
+        </div>
+        <div class="row-action">
+          @if (!isStaff()) {
+            <a
+              genericButton
+              variant="ghost"
+              size="sm"
+              [routerLink]="['/courses', cohortId(), 'progress', 'attendance', 'ranking']"
+            >
+              {{ 'dashboard.studentProgress.ranking.open' | t }}
+            </a>
+          }
+        </div>
+      </section>
+    </div>
+  </generic-section-card>
+</section>
+
+<!-- One way to fail for every block: what happened and the way to try again. -->
+<ng-template #failed>
+  <generic-callout
+    tone="danger"
+    density="compact"
+    [title]="'dashboard.studentProgress.errorTitle' | t"
+  >
+    <p>{{ 'dashboard.studentProgress.errorHint' | t }}</p>
+    <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+      {{ 'dashboard.studentProgress.retry' | t }}
+    </generic-button>
+  </generic-callout>
+</ng-template>
+
+<!-- A 403 is not a failure: the reader may not read this section, so it says so and offers no
+     retry (the same request would be refused again). -->
+<ng-template #forbidden>
+  <app-error-state
+    [title]="'dashboard.studentProgress.forbidden.title' | t"
+    [description]="'dashboard.studentProgress.forbidden.description' | t"
+  />
+</ng-template>
+
+<!-- Numbers in one line, each with its name above it: the summary grammar of the whole screen. -->
+<ng-template #facts let-items>
+  <dl class="facts">
+    @for (item of items; track item.key) {
+      <div class="fact">
+        <dt>{{ item.label }}</dt>
+        <dd>{{ item.value }}</dd>
+      </div>
+    }
+  </dl>
+</ng-template>

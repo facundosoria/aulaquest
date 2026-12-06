@@ -1,0 +1,157 @@
+<div class="editor">
+  <aside class="master" [attr.aria-label]="'calibrationFlow.criteria.listLabel' | t">
+    <div class="master-head">
+      <h3>{{ 'calibrationFlow.criteria.listTitle' | t }}</h3>
+      @if (!fixed()) {
+        <span class="count">
+          {{
+            'calibrationFlow.criteria.count' | t: { n: criteria().length, max: limits.maxCriteria }
+          }}
+        </span>
+      }
+    </div>
+    <app-plan-total [total]="total()" [adjustable]="!disabled()" (adjust)="adjust.emit()" />
+    <ul class="list">
+      @for (item of criteria(); track $index) {
+        <li>
+          <button
+            genericButton
+            variant="quiet"
+            type="button"
+            class="row"
+            [attr.aria-current]="$index === index() ? 'true' : null"
+            (click)="selectCriterion.emit($index)"
+          >
+            <span class="dot" [class.dot-bad]="hasIssues(item, $index)" aria-hidden="true"></span>
+            <span class="name">
+              {{ item.name.trim() || ('calibrationFlow.criteria.unnamed' | t) }}
+            </span>
+            <span class="weight">{{ item.weight }} %</span>
+            @if (hasIssues(item, $index)) {
+              <span class="tpi-sr-only">{{ 'calibrationFlow.criteria.needsFix' | t }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+    @if (!fixed()) {
+      <div class="master-actions">
+        <generic-button variant="ghost" [disabled]="disabled() || full()" (click)="add.emit()">
+          <generic-icon name="plus" [size]="16" />
+          {{ 'calibrationFlow.criteria.add' | t }}
+        </generic-button>
+        <generic-button
+          variant="ghost"
+          [disabled]="disabled() || !canUndo()"
+          [ariaLabel]="undoTitle() || ('calibrationFlow.criteria.nothingToUndo' | t)"
+          (click)="undo.emit()"
+        >
+          <generic-icon name="undo" [size]="16" />
+          {{ 'calibrationFlow.criteria.undo' | t }}
+        </generic-button>
+      </div>
+    }
+  </aside>
+
+  <section class="detail" aria-labelledby="criterion-title">
+    <div class="detail-head">
+      <h3 id="criterion-title">
+        {{ current().name.trim() || ('calibrationFlow.criteria.newCriterion' | t) }}
+      </h3>
+      @if (!fixed()) {
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [disabled]="disabled() || single()"
+          (click)="remove.emit(index())"
+        >
+          {{ 'calibrationFlow.criteria.remove' | t }}
+        </generic-button>
+      }
+    </div>
+
+    @if (!fixed()) {
+      <generic-input
+        [label]="'calibrationFlow.criteria.name' | t"
+        [placeholder]="'calibrationFlow.criteria.namePlaceholder' | t"
+        [maxlength]="limits.criterionNameMax"
+        [disabled]="disabled()"
+        [error]="current().name.trim() ? '' : ('calibrationFlow.criteria.nameRequired' | t)"
+        [value]="current().name"
+        (valueChange)="change('name', $event)"
+      />
+    }
+
+    <div class="weight-field" data-field="weight">
+      <div class="label-row">
+        <span class="label">{{ 'calibrationFlow.criteria.weight' | t }}</span>
+        <app-help-hint [topic]="help.weight" />
+      </div>
+      <div class="weight-row">
+        <generic-slider
+          class="weight-slider"
+          [label]="'calibrationFlow.criteria.weightBar' | t: { name: current().name }"
+          [min]="0"
+          [max]="maxWeight"
+          [step]="1"
+          [value]="current().weight"
+          [disabled]="disabled()"
+          (valueChange)="change('weight', $event)"
+        />
+        <generic-input
+          class="weight-exact"
+          type="number"
+          [stepper]="false"
+          inputmode="decimal"
+          labelHidden
+          unit="%"
+          [label]="'calibrationFlow.criteria.weightExact' | t"
+          [min]="0"
+          [max]="maxWeight"
+          [step]="weightStep()"
+          [disabled]="disabled()"
+          [value]="'' + current().weight"
+          (valueChange)="typedWeight($event)"
+        />
+      </div>
+      @if (weightError()) {
+        <p class="field-error" role="alert">{{ weightError() }}</p>
+      }
+    </div>
+
+    <div class="description-field" data-field="description">
+      <div class="label-row">
+        <span class="label" id="criterion-description-label">
+          {{ 'calibrationFlow.criteria.description' | t }}
+        </span>
+        <app-help-hint [topic]="help.description" />
+      </div>
+      @if (lockDescription()) {
+        <p class="description-locked" data-testid="criterion-description-locked">
+          {{ current().description }}
+        </p>
+      } @else {
+        <generic-textarea
+          [label]="'calibrationFlow.criteria.descriptionField' | t"
+          [placeholder]="'calibrationFlow.criteria.descriptionPlaceholder' | t"
+          [hint]="
+            descriptionMin()
+              ? ('calibrationFlow.criteria.descriptionHint' | t: { min: descriptionMin() })
+              : ''
+          "
+          [maxLength]="limits.descriptionMax"
+          [showCount]="true"
+          [rows]="5"
+          [disabled]="disabled()"
+          [error]="
+            short()
+              ? ('calibrationFlow.criteria.descriptionShort' | t: { min: descriptionMin() })
+              : ''
+          "
+          [value]="current().description"
+          (valueChange)="change('description', $event)"
+        />
+      }
+    </div>
+  </section>
+</div>

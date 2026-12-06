@@ -1,0 +1,221 @@
+<app-page
+  focusTitle
+  [title]="'courses.subjects.title' | t"
+  [subtitle]="'courses.subjects.subtitle' | t"
+>
+  <generic-button actions variant="primary" [disabled]="!institutionId()" (click)="openForm()">
+    {{ 'courses.subjects.create' | t }}
+  </generic-button>
+
+  <div class="content">
+    @if (feedback(); as message) {
+      <generic-callout [tone]="message.tone" [title]="message.title">
+        <p>{{ message.message }}</p>
+      </generic-callout>
+    }
+
+    <div class="toolbar">
+      <generic-search-field
+        class="search"
+        [label]="'courses.subjects.searchLabel' | t"
+        [placeholder]="'courses.subjects.searchPlaceholder' | t"
+        [clearLabel]="'courses.subjects.clearSearch' | t"
+        [(value)]="query"
+      />
+      <div class="toolbar-sort">
+        <generic-select
+          [label]="'courses.subjects.sort.label' | t"
+          [options]="sortOptions()"
+          [value]="sort()"
+          (valueChange)="onSortChange($event)"
+        />
+      </div>
+      <generic-segmented
+        [label]="'courses.subjects.filters.label' | t"
+        [options]="statusOptions()"
+        [value]="status()"
+        (valueChange)="setStatus($event)"
+      />
+    </div>
+
+    <p class="tpi-sr-only" role="status">
+      @if (!loading() && !loadFailed()) {
+        {{ 'courses.subjects.count' | t: { shown: total(), active: activeCount() } }}
+      }
+    </p>
+
+    @if (loading()) {
+      <div class="list" aria-busy="true">
+        <p class="tpi-sr-only">{{ 'courses.subjects.loading' | t }}</p>
+        @for (placeholder of [1, 2, 3]; track placeholder) {
+          <generic-skeleton variant="title" />
+        }
+      </div>
+    } @else if (loadFailed()) {
+      <app-error-state
+        [title]="'courses.subjects.loadErrorTitle' | t"
+        [description]="'courses.subjects.loadError' | t"
+        [retryLabel]="'courses.subjects.retry' | t"
+        (retry)="subjectsResource.reload()"
+      />
+    } @else if (filteredOut()) {
+      <generic-empty-state
+        [title]="'courses.subjects.filteredOutTitle' | t"
+        [description]="'courses.subjects.filteredOut' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+          {{ 'courses.subjects.clearFilters' | t }}
+        </generic-button>
+      </generic-empty-state>
+    } @else if (total() === 0) {
+      <generic-empty-state
+        [title]="'courses.subjects.emptyTitle' | t"
+        [description]="'courses.subjects.empty' | t"
+      >
+        <generic-button action variant="primary" size="sm" (click)="openForm()">
+          {{ 'courses.subjects.create' | t }}
+        </generic-button>
+      </generic-empty-state>
+    } @else {
+      @if (coursesFailed()) {
+        <generic-callout tone="danger" [title]="'courses.subjects.courses.loadErrorTitle' | t">
+          <p>{{ 'courses.subjects.courses.loadError' | t }}</p>
+          <generic-button variant="ghost" size="sm" (click)="coursesResource.reload()">
+            {{ 'courses.subjects.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      <ul class="list" role="list">
+        @for (subject of visible(); track subject.id) {
+          <li>
+            <!-- The subject is a collapsed row; opening it lists its courses, which open from there. -->
+            <generic-disclosure
+              class="subject"
+              [class.inactive]="subject.active === false"
+              [title]="titleOf(subject)"
+              [summary]="subtitleOf(subject)"
+            >
+              <generic-badge
+                disclosureBadges
+                size="sm"
+                [tone]="subject.active === false ? 'neutral' : 'success'"
+              >
+                {{
+                  (subject.active === false
+                    ? 'courses.subjects.status.inactive'
+                    : 'courses.subjects.status.active'
+                  ) | t
+                }}
+              </generic-badge>
+              @if (coursesOf(subject)) {
+                <generic-badge disclosureBadges size="sm" tone="primary" appearance="soft">
+                  {{ courseCountLabel(subject) }}
+                </generic-badge>
+              }
+              <generic-dropdown
+                disclosureActions
+                iconOnly
+                align="right"
+                [label]="'courses.subjects.actionsLabel' | t: { name: subject.name }"
+                [items]="actionsOf(subject)"
+                (itemSelect)="onAction(subject, $event)"
+              />
+              <div class="courses">
+                @if (coursesOf(subject); as courses) {
+                  @if (courses.length === 0) {
+                    <p class="courses-note">{{ 'courses.subjects.courses.empty' | t }}</p>
+                  } @else {
+                    <ul
+                      class="course-list"
+                      role="list"
+                      [attr.aria-label]="
+                        'courses.subjects.courses.label' | t: { name: subject.name }
+                      "
+                    >
+                      @for (course of courses; track course.id) {
+                        <li>
+                          <generic-content-card
+                            class="course"
+                            layout="row"
+                            [headingLevel]="3"
+                            [title]="courseName(course)"
+                            [subtitle]="courseDates(course)"
+                            [href]="courseUrl(course)"
+                            [muted]="course.status === 'ARCHIVED'"
+                            (opened)="openCourse($event, course)"
+                          >
+                            <span detail>
+                              <generic-badge size="sm" [tone]="courseTone(course)">
+                                {{ 'courses.settings.status.' + course.status | t }}
+                              </generic-badge>
+                            </span>
+                          </generic-content-card>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else if (coursesFailedOf(subject)) {
+                  <p class="courses-note">{{ 'courses.subjects.courses.failed' | t }}</p>
+                } @else {
+                  <generic-skeleton variant="text" />
+                  <p class="tpi-sr-only">{{ 'courses.subjects.courses.loading' | t }}</p>
+                }
+              </div>
+            </generic-disclosure>
+          </li>
+        }
+      </ul>
+      @if (total() > pageSizeOptions[0]) {
+        <div class="pagination">
+          <generic-pagination
+            appAnnouncePagination
+            [(page)]="page"
+            [(pageSize)]="pageSize"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            [total]="total()"
+            [noun]="'courses.subjects.noun' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+          />
+        </div>
+      }
+    }
+  </div>
+
+  @if (form() !== null && institutionId(); as institution) {
+    <app-course-base-form-modal
+      [institutionId]="institution"
+      [courseBase]="editing()"
+      [submitting]="saving()"
+      [requestError]="formError()"
+      [nameTakenError]="nameTakenError()"
+      [shortNameTakenError]="shortNameTakenError()"
+      (submitted)="create($event)"
+      (updated)="update($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+
+  <generic-confirm-modal
+    destructive
+    [open]="confirmOpen()"
+    [closeOnConfirm]="false"
+    [title]="'courses.subjects.deactivate.title' | t"
+    [message]="'courses.subjects.deactivate.message' | t: { name: toDeactivate()?.name ?? '' }"
+    [confirmLabel]="
+      (busyId() ? 'courses.subjects.deactivate.confirming' : 'courses.subjects.deactivate.confirm')
+        | t
+    "
+    [cancelLabel]="'courses.subjects.deactivate.cancel' | t"
+    [confirmDisabled]="!!busyId()"
+    [cancelDisabled]="!!busyId()"
+    (confirmed)="confirmDeactivate()"
+    (cancelled)="cancelDeactivate()"
+  />
+</app-page>

@@ -1,0 +1,62 @@
+:host {
+  display: inline-flex;
+}
+
+:host:has(.tpi-full-width) {
+  display: flex;
+  width: 100%;
+}
+
+.tpi-full-width {
+  display: flex;
+  width: 100%;
+}
+
+.tpi-full-width button {
+  flex: 1 1 0;
+  /* The buttons are inline-flex: without this the label stays at the start of the stretched box. */
+  justify-content: center;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* Options share the width of the widest one; the control keeps its natural size. */
+.tpi-equal-width {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.tpi-equal-width button {
+  justify-content: center;
+}
+
+/* With fullWidth too, the grid fills the width (it must win over the inline-grid above). */
+.tpi-full-width.tpi-equal-width {
+  display: grid;
+  width: 100%;
+}
+
+.tpi-seg-primary button[aria-pressed='true'] {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+/* Same outer height as `.tpi-control` (38px): border-box keeps the outer box at --control-height
+   while the option buttons fill its interior in both flex and grid layouts. */
+.tpi-seg-control {
+  box-sizing: border-box;
+  height: var(--control-height, 38px);
+}
+
+.tpi-seg-control button {
+  height: 100%;
+}

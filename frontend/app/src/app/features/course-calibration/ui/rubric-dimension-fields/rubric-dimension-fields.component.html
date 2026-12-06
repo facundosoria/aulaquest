@@ -1,0 +1,76 @@
+<generic-disclosure [title]="heading()" [summary]="summary()" [(open)]="open">
+  <div class="dimension">
+    <div class="field" [attr.data-field]="fieldOf('criterion')">
+      <generic-textarea
+        [label]="'courses.calibration.rubricEditor.criterion' | t"
+        [rows]="3"
+        [disabled]="!editable()"
+        [value]="dimension().criterion ?? ''"
+        (valueChange)="criterionChange.emit($event)"
+      />
+    </div>
+    <div class="field weight" [attr.data-field]="fieldOf('weight')">
+      <generic-input
+        type="number"
+        inputmode="numeric"
+        [min]="minWeight"
+        [max]="maxWeight"
+        [step]="1"
+        [label]="'courses.calibration.rubricEditor.weight' | t"
+        [hint]="'courses.calibration.rubricEditor.weightHint' | t"
+        [required]="true"
+        [disabled]="!editable()"
+        [value]="numberText(dimension().weight)"
+        (valueChange)="weightChange.emit($event)"
+        [error]="errorOf('weight')"
+      />
+    </div>
+
+    <fieldset class="anchors">
+      <legend>{{ 'courses.calibration.rubricEditor.anchors' | t }}</legend>
+      @for (level of levels; track level) {
+        <!-- ui-review: a template @let, not visible text -->
+        @let anchor = anchorOf(level);
+        <div class="anchor">
+          <h4>{{ levelKey(level) | t }}</h4>
+          <div class="field" [attr.data-field]="fieldOf(level + '.behavior')">
+            <generic-textarea
+              [label]="'courses.calibration.rubricEditor.behavior' | t"
+              [rows]="2"
+              [required]="true"
+              [disabled]="!editable()"
+              [value]="anchor.behavior ?? ''"
+              (valueChange)="setAnchor(level, 'behavior', $event)"
+              [error]="errorOf(level + '.behavior')"
+            />
+          </div>
+          <div class="field score" [attr.data-field]="fieldOf(level + '.reference_score')">
+            <generic-input
+              type="number"
+              [stepper]="false"
+              inputmode="numeric"
+              [min]="0"
+              [max]="100"
+              [step]="1"
+              [label]="'courses.calibration.rubricEditor.referenceScore' | t"
+              [required]="true"
+              [disabled]="!editable()"
+              [value]="numberText(anchor.reference_score)"
+              (valueChange)="setAnchor(level, 'reference_score', $event)"
+              [error]="errorOf(level + '.reference_score')"
+            />
+          </div>
+          <div class="field" [attr.data-field]="fieldOf(level + '.example')">
+            <generic-textarea
+              [label]="'courses.calibration.rubricEditor.example' | t"
+              [rows]="2"
+              [disabled]="!editable()"
+              [value]="anchor.example ?? ''"
+              (valueChange)="setAnchor(level, 'example', $event)"
+            />
+          </div>
+        </div>
+      }
+    </fieldset>
+  </div>
+</generic-disclosure>

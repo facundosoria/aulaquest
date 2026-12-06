@@ -1,0 +1,723 @@
+# API Gateway integration scaffold (new file; does not replace application.properties).
+
+spring:
+  application:
+    name: practical-challenge-service
+  cloud:
+    inetutils:
+      preferred-networks: ["100."]
+  http:
+    clients:
+      # Bounded timeouts applied to every outgoing HTTP client, the gateway client included, so a
+      # hung gateway or downstream always degrades to a failed call instead of blocking the caller's
+      # thread (the sandbox dispatch runs inside the student's submit).
+      connect-timeout: ${HTTP_CONNECT_TIMEOUT:2s}
+      read-timeout: ${HTTP_READ_TIMEOUT:10s}
+  kafka:
+    # Platform event bus. The engine consumes the sandbox result and publishes the final correction to Motor;
+    # it is used in app.engine.sandbox.mode=kafka.
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:event-bus:29092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # Plain JSON text, no Java type headers (contratos-kafka Â§2/Â§6). The platform template serializes the
+      # outbox body with StringSerializer; the sandbox dead-letter template sets its own serializers.
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        # OUR package (the bus contract's example says com.example.*, which would make the deserialization fail)
+        spring.json.trusted.packages: ar.edu.utn.frc.tup.p4.*
+server:
+  port: ${SERVER_PORT:8094}
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8087}   # convention: app+1 (DEC-28)
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      # DEGRADED (stuck SQL executions, SqlExecutionHealthIndicator) is worse than UP and better than DOWN, and
+      # still answers 200: the instance keeps serving the rest of the service.
+      status:
+        order: down,out-of-service,degraded,up,unknown
+        http-mapping:
+          degraded: 200
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: false         # ONLY the gateway sets this to true (it is the only one resolving lb://)
+    healthcheck:
+      enabled: true               # Eureka publishes Actuator readiness, not the heartbeat
+  instance:
+    prefer-ip-address: true
+    instance-id: ${APP_INSTANCE_ID:${spring.application.name}:${server.port}}
+    metadata-map:
+      management.port: ${management.server.port}
+app:
+  grade-adjustments:
+    criteria:
+      enabled: ${GRADE_ADJUSTMENTS_CRITERIA_ENABLED:true}
+  # Automatic 0.00 for an attempt whose capture was proven disabled (origin INTEGRITY).
+  integrity-sanction:
+    # enabled defaults to spring.flyway.enabled; set app.integrity-sanction.enabled to override it.
+    interval: PT60S
+    initial-delay: PT30S
+    batch-size: 50
+  # Each frontend uses its own pinned composite template. Deployment can
+  # override the repository and commit together when a newer template is released.
+  toolchain:
+    java:
+      frontend:
+        angular:
+          base-template-repository: ${GIT_GITHUB_JAVA_FRONTEND_ANGULAR_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-java-angular}
+          base-template-commit-sha: ${GIT_GITHUB_JAVA_FRONTEND_ANGULAR_BASE_TEMPLATE_COMMIT_SHA:adf8a365d58dfd577eb287cebcd34d536cfd3e3f}
+        typescript:
+          base-template-repository: ${GIT_GITHUB_JAVA_FRONTEND_TYPESCRIPT_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-java-typescript}
+          base-template-commit-sha: ${GIT_GITHUB_JAVA_FRONTEND_TYPESCRIPT_BASE_TEMPLATE_COMMIT_SHA:40e347eef51ab4354c9acd2f845599819856655b}
+        javascript:
+          base-template-repository: ${GIT_GITHUB_JAVA_FRONTEND_JAVASCRIPT_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-java-javascript}
+          base-template-commit-sha: ${GIT_GITHUB_JAVA_FRONTEND_JAVASCRIPT_BASE_TEMPLATE_COMMIT_SHA:1094227e80e73eb9fbd4d2eed1ed0150ab61b63c}
+        static:
+          base-template-repository: ${GIT_GITHUB_JAVA_FRONTEND_STATIC_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-java-static}
+          base-template-commit-sha: ${GIT_GITHUB_JAVA_FRONTEND_STATIC_BASE_TEMPLATE_COMMIT_SHA:135da4d6991eaeccb8fb350082090f8722d9056a}
+    # A C# backend with a frontend needs its own pinned composite template, and no .NET one exists
+    # yet. No default is shipped on purpose: naming a Java composite here would give a C# challenge a
+    # pom.xml and a src/main/java, which the .NET toolchain cannot build. A deployment overrides the pair by
+    # naming another repository and commit, exactly as the H2 pin does; the pins below ship the four composite
+    # templates the platform already verifies, so the catalog advertises a C# frontend and creation accepts it.
+    csharp:
+      frontend:
+        angular:
+          base-template-repository: ${GIT_GITHUB_CSHARP_FRONTEND_ANGULAR_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-csharp-angular}
+          base-template-commit-sha: ${GIT_GITHUB_CSHARP_FRONTEND_ANGULAR_BASE_TEMPLATE_COMMIT_SHA:550369b6bd6fd2c7e591908509abcd8d7eb16a3f}
+        typescript:
+          base-template-repository: ${GIT_GITHUB_CSHARP_FRONTEND_TYPESCRIPT_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-csharp-typescript}
+          base-template-commit-sha: ${GIT_GITHUB_CSHARP_FRONTEND_TYPESCRIPT_BASE_TEMPLATE_COMMIT_SHA:6ba2b78aac97774c75bd7b3ca4fb2c7c56c3184f}
+        javascript:
+          base-template-repository: ${GIT_GITHUB_CSHARP_FRONTEND_JAVASCRIPT_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-csharp-javascript}
+          base-template-commit-sha: ${GIT_GITHUB_CSHARP_FRONTEND_JAVASCRIPT_BASE_TEMPLATE_COMMIT_SHA:c6651482efc522b2a1439d9d5f5047f105d0dbac}
+        static:
+          base-template-repository: ${GIT_GITHUB_CSHARP_FRONTEND_STATIC_BASE_TEMPLATE_REPOSITORY:Plataforma-Unificada-TPI/base-template-csharp-static}
+          base-template-commit-sha: ${GIT_GITHUB_CSHARP_FRONTEND_STATIC_BASE_TEMPLATE_COMMIT_SHA:c6276a78a74edfb0ea65642ae7fde8a4903ce178}
+  bug-fix:
+    max-run-age: ${BUG_FIX_MAX_RUN_AGE:PT10M}
+  # Composition v2 execution budget. CompositionProperties has the same default; it is a conservative
+  # placeholder until operations and Desktop approve an aggregate budget, not a pedagogical ceiling.
+  composition:
+    max-components: ${COMPOSITION_MAX_COMPONENTS:6}
+    # Two HTTP services need the Sandbox per-component grading (sandbox.composition.per-component.enabled) and the
+    # runbook in docs/app_doc/composition-v2.md. Operators lower it with COMPOSITION_MAX_HTTP_SERVICES=1.
+    max-http-services: ${COMPOSITION_MAX_HTTP_SERVICES:2}
+    # Keep it equal to the Sandbox's sandbox.composition.max-graded-components.
+    max-selected-components: ${COMPOSITION_MAX_SELECTED_COMPONENTS:4}
+  # Identity of the one-off commit UnpublishedCompositionMigrationService writes on a tests branch. There is no
+  # professor behind it, so the commit says which operation produced it.
+  composition-migration:
+    author-name: ${COMPOSITION_MIGRATION_AUTHOR_NAME:Practical Challenge Migration}
+    author-email: ${COMPOSITION_MIGRATION_AUTHOR_EMAIL:practical-challenge-migration@localhost}
+  # LLM authoring copilot (module authoring). AuthoringProperties has the same
+  # defaults. The service still fails closed on the course authoring policy until
+  # Cursos delivers ai_enabled && authoring_enabled per cohort.
+  authoring:
+    max-active-operations-per-teacher-challenge: ${AUTHORING_MAX_ACTIVE_OPERATIONS_PER_TEACHER_CHALLENGE:1}
+    max-pending-proposals-per-teacher-challenge: ${AUTHORING_MAX_PENDING_PROPOSALS_PER_TEACHER_CHALLENGE:1}
+    max-file-bytes: ${AUTHORING_MAX_FILE_BYTES:65536}
+    # A complete draft mirrors the editor, generated files included: a frontend
+    # lockfile alone is far larger than the model output cap. The aggregate
+    # draft limit (262144 bytes) stays the real bound.
+    max-draft-file-bytes: ${AUTHORING_MAX_DRAFT_FILE_BYTES:262144}
+    operation-ttl: ${AUTHORING_OPERATION_TTL:PT10M}
+    proposal-ttl: ${AUTHORING_PROPOSAL_TTL:P7D}
+    require-base-revision: ${AUTHORING_REQUIRE_BASE_REVISION:true}
+    repository-path-policy: ${AUTHORING_REPOSITORY_PATH_POLICY:ALL_REPOSITORY_EXCEPT_GIT}
+    llm:
+      audience: ${AUTHORING_LLM_AUDIENCE:llm-service}
+      scope: ${AUTHORING_LLM_SCOPE:llm.generator.manage}
+      dispatch-enabled: ${AUTHORING_LLM_DISPATCH_ENABLED:true}
+      dispatch-interval: ${AUTHORING_LLM_DISPATCH_INTERVAL:2s}
+      poll-interval: ${AUTHORING_LLM_POLL_INTERVAL:3s}
+      dispatch-lease: ${AUTHORING_LLM_DISPATCH_LEASE:30s}
+      max-dispatch-attempts: ${AUTHORING_LLM_MAX_DISPATCH_ATTEMPTS:5}
+      # true: the terminal status arrives as an llm.events notification (needs app.llm.kafka.enabled and
+      # the topic provisioned) and polling only runs as a slow safety sweep.
+      events-enabled: ${AUTHORING_LLM_EVENTS_ENABLED:false}
+      event-sweep-interval: ${AUTHORING_LLM_EVENT_SWEEP_INTERVAL:60s}
+  tutor:
+    # Fake remains the safe local default; set TUTOR_CLIENT=http after the
+    # service client and delegated identity have been provisioned.
+    client: ${TUTOR_CLIENT:fake}
+    http:
+      interactions-path: ${TUTOR_INTERACTIONS_PATH:/api/llm/tutor/interactions}
+      conversations-path: ${TUTOR_CONVERSATIONS_PATH:/api/llm/tutor/conversations}
+      materials-path: ${TUTOR_MATERIALS_PATH:/api/llm/tutor/materials}
+      audience: ${TUTOR_AUDIENCE:llm-service}
+      scope: ${TUTOR_SCOPE:llm.tutor.interact}
+      connect-timeout: ${TUTOR_CONNECT_TIMEOUT:3s}
+      read-timeout: ${TUTOR_READ_TIMEOUT:30s}
+    fake:
+      # Simulates the usage allowance owned by the future external AI domain.
+      max-interactions-per-session: ${TUTOR_FAKE_MAX_INTERACTIONS_PER_SESSION:3}
+    hint:
+      # Progressive unlock of the tutor hint ladder (1 idea .. 4 skeleton with gaps).
+      unlock-after: ${TUTOR_HINT_UNLOCK_AFTER:10m}
+      failed-runs-per-step: ${TUTOR_HINT_FAILED_RUNS_PER_STEP:3}
+      max-step: ${TUTOR_HINT_MAX_STEP:4}
+  assistant:
+    # The single ai/completions endpoint. SOCRATIC_TUTOR is implemented but rejected until the tutor is unified.
+    allow-socratic: ${ASSISTANT_ALLOW_SOCRATIC:false}
+    # stream=true answers 400 ai-stream-not-available while this is false (phase 3 switch).
+    streaming-enabled: ${ASSISTANT_STREAMING_ENABLED:false}
+    model: ${ASSISTANT_MODEL:tpi-assistant}
+    max-request-bytes: ${ASSISTANT_MAX_REQUEST_BYTES:524288}
+    max-tokens-per-turn: ${ASSISTANT_MAX_TOKENS_PER_TURN:60000}
+    max-turn-duration: ${ASSISTANT_MAX_TURN_DURATION:5m}
+    # Own caps of ASSISTED and AGENT. Without the level variable the shared one above applies
+    # (ASSISTANT_MAX_TOKENS_PER_TURN, ...), and without that the level default. The steps of a turn are counted
+    # but not capped: its tokens and its time stop a turn that loops. SOCRATIC_TUTOR keeps the shared
+    # values. The controller reads up to the largest max-request-bytes; the level's own limit is checked once
+    # the attempt is known.
+    levels:
+      assisted:
+        max-tokens-per-turn: ${ASSISTANT_ASSISTED_MAX_TOKENS_PER_TURN:${ASSISTANT_MAX_TOKENS_PER_TURN:80000}}
+        max-turn-duration: ${ASSISTANT_ASSISTED_MAX_TURN_DURATION:${ASSISTANT_MAX_TURN_DURATION:5m}}
+        max-request-bytes: ${ASSISTANT_ASSISTED_MAX_REQUEST_BYTES:${ASSISTANT_MAX_REQUEST_BYTES:524288}}
+      agent:
+        max-tokens-per-turn: ${ASSISTANT_AGENT_MAX_TOKENS_PER_TURN:${ASSISTANT_MAX_TOKENS_PER_TURN:200000}}
+        max-turn-duration: ${ASSISTANT_AGENT_MAX_TURN_DURATION:${ASSISTANT_MAX_TURN_DURATION:10m}}
+        max-request-bytes: ${ASSISTANT_AGENT_MAX_REQUEST_BYTES:${ASSISTANT_MAX_REQUEST_BYTES:1048576}}
+    http:
+      steps-path: ${ASSISTANT_STEPS_PATH:/api/llm/assistant/steps}
+      audience: ${ASSISTANT_AUDIENCE:llm-service}
+      scope: ${ASSISTANT_SCOPE:llm.assistant.step}
+      connect-timeout: ${ASSISTANT_CONNECT_TIMEOUT:3s}
+      read-timeout: ${ASSISTANT_READ_TIMEOUT:300s}
+  llm:
+    motor:
+      # Opt in only after Gateway/Users provision Motor's service audience and scope.
+      enabled: ${LLM_MOTOR_ENABLED:false}
+      interval: ${LLM_MOTOR_INTERVAL:2s}
+      # With Motor delivery enabled, derive SCORE_NOT_EVALUATED (NO_CHAT) locally when the student never
+      # opened the tutor, so Motor does not wait for a result nobody will produce. Needs no T07 or Kafka.
+      no-chat-terminal-enabled: ${LLM_MOTOR_NO_CHAT_TERMINAL_ENABLED:false}
+    outbox-recovery:
+      # Explicit opt-in: may discover attempts closed before deployment.
+      enabled: ${LLM_OUTBOX_RECOVERY_ENABLED:false}
+      initial-delay: ${LLM_OUTBOX_RECOVERY_INITIAL_DELAY:10s}
+      interval: ${LLM_OUTBOX_RECOVERY_INTERVAL:1m}
+      batch-size: ${LLM_OUTBOX_RECOVERY_BATCH_SIZE:25}
+      max-batches-per-run: ${LLM_OUTBOX_RECOVERY_MAX_BATCHES:4}
+    evaluation-snapshot:
+      # Activate together with T07 outcome-aware evaluation, never independently.
+      enabled: ${LLM_EVALUATION_SNAPSHOT_ENABLED:false}
+    evaluation-delivery:
+      # Enable only after T07 publishes and jointly verifies terminal no-evidence results.
+      not-evaluated-ready: ${LLM_NOT_EVALUATED_READY:false}
+    kafka:
+      # llm.events is assigned but not provisioned on the shared broker yet.
+      # With this false, closures still create durable outbox rows.
+      enabled: ${LLM_KAFKA_ENABLED:false}
+      topic: ${LLM_KAFKA_TOPIC:llm.events}
+      group-id: ${LLM_KAFKA_GROUP_ID:tema-05-practice-service-group}
+      producer: ${LLM_KAFKA_PRODUCER:tema-05-practice-service}
+      outbox-interval: ${LLM_OUTBOX_INTERVAL:2s}
+      send-timeout: ${LLM_KAFKA_SEND_TIMEOUT:10s}
+      outbox-initial-backoff: ${LLM_OUTBOX_INITIAL_BACKOFF:5s}
+      outbox-max-backoff: ${LLM_OUTBOX_MAX_BACKOFF:5m}
+      outbox-max-attempts: ${LLM_OUTBOX_MAX_ATTEMPTS:10}
+      dead-letter-topic: ${LLM_KAFKA_DLT_TOPIC:llm.events.DLT}
+      consumer-retry-backoff: ${LLM_KAFKA_CONSUMER_RETRY_BACKOFF:1s}
+      consumer-max-attempts: ${LLM_KAFKA_CONSUMER_MAX_ATTEMPTS:3}
+  engine:
+    # How the engine consumes the sandbox's EXECUTION_COMPLETED notice (EngineKafkaProperties has the same defaults).
+    kafka:
+      result-topic: ${ENGINE_KAFKA_RESULT_TOPIC:sandbox.events}
+      result-event-type: ${ENGINE_KAFKA_RESULT_EVENT_TYPE:EXECUTION_COMPLETED}
+      group-id: ${ENGINE_KAFKA_GROUP_ID:practical-challenge-service}
+      dead-letter-topic: ${ENGINE_KAFKA_DEAD_LETTER_TOPIC:sandbox.events.DLT}
+      retries: ${ENGINE_KAFKA_RETRIES:2}
+      retry-interval-ms: ${ENGINE_KAFKA_RETRY_INTERVAL_MS:1000}
+    # Retry queue of the corrections still waiting for the sandbox (only in kafka mode).
+    sweeper:
+      interval-ms: ${ENGINE_SWEEPER_INTERVAL_MS:60000}
+      batch-size: ${ENGINE_SWEEPER_BATCH_SIZE:50}
+      max-retries: ${ENGINE_SWEEPER_MAX_RETRIES:11}
+      min-age: ${ENGINE_SWEEPER_MIN_AGE:2m}
+      max-age: ${ENGINE_SWEEPER_MAX_AGE:180m}
+      retry-backoff-multiplier: ${ENGINE_SWEEPER_RETRY_BACKOFF_MULTIPLIER:2.0}
+      max-retry-interval: ${ENGINE_SWEEPER_MAX_RETRY_INTERVAL:15m}
+    # Claim check: the notice carries no result, which is read with GET /api/sandbox/executions/{id} through the
+    # gateway, with a service token.
+    sandbox-client:
+      result-path: ${ENGINE_SANDBOX_RESULT_PATH:/api/sandbox/executions/{executionId}}
+      audience: ${ENGINE_SANDBOX_AUDIENCE:sandbox-service}
+      scope: ${ENGINE_SANDBOX_SCOPE:sandbox.executions.use}
+      max-response-bytes: ${ENGINE_SANDBOX_MAX_RESPONSE_BYTES:4194304}
+      # Real dispatch of an execution. Path is still to be confirmed with the sandbox.
+      submit-path: ${ENGINE_SANDBOX_SUBMIT_PATH:/api/sandbox/executions}
+      submit-scope: ${ENGINE_SANDBOX_SUBMIT_SCOPE:sandbox.executions.use}
+      tests-path: ${ENGINE_SANDBOX_TESTS_PATH:tests}
+    # What one grading inference is shown (GradingInferenceSourcePolicy, docs/app_doc/llm-grading-routing.md).
+    # Every value is required: a missing one fails the start. A file longer than max-file-chars keeps its head and a
+    # truncation marker; a rendered prompt (system text + input JSON + output schema) above max-prompt-chars is never
+    # sent and the plan item goes to teacher review with REQUEST_TOO_LARGE. Each stack lists its own noise: names in
+    # excluded-* are hidden anywhere, generated-directories only directly under a module root of that stack (a
+    # directory with one of its markers, or the repository root once the stack is detected). Add a stack by adding a
+    # section; "*.ext" markers match by extension.
+    grading:
+      input:
+        max-file-chars: ${GRADING_INPUT_MAX_FILE_CHARS:24000}
+        max-prompt-chars: ${GRADING_INPUT_MAX_PROMPT_CHARS:64000}
+        stacks:
+          common:
+            excluded-files: [.ds_store, thumbs.db]
+            excluded-suffixes: [.lock, .class, .jar, .war, .zip, .tar, .gz, .7z, .png, .jpg, .jpeg, .gif, .ico,
+                                .bmp, .webp, .pdf, .woff, .woff2, .ttf, .eot, .so, .dylib]
+            excluded-directories: [.git, .idea, .vs, .vscode]
+          maven:
+            markers: [pom.xml]
+            generated-directories: [target]
+          gradle:
+            markers: [build.gradle, build.gradle.kts, settings.gradle, settings.gradle.kts]
+            excluded-files: [gradle.lockfile]
+            excluded-directories: [.gradle]
+            generated-directories: [build, out]
+          node:
+            markers: [package.json]
+            excluded-files: [package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lockb]
+            excluded-suffixes: [.min.js, .min.css, .map]
+            excluded-directories: [node_modules, .angular, .next, .nuxt, .parcel-cache]
+            generated-directories: [dist, build, out, coverage]
+          dotnet:
+            markers: ["*.csproj", "*.fsproj", "*.vbproj", "*.sln", "*.slnx"]
+            excluded-files: [packages.lock.json, project.assets.json]
+            excluded-suffixes: [.dll, .pdb, .exe, .nupkg, .snupkg]
+            generated-directories: [bin, obj, testresults]
+          python:
+            markers: [pyproject.toml, requirements.txt, setup.py, setup.cfg, pipfile]
+            excluded-files: [poetry.lock, pipfile.lock, uv.lock]
+            excluded-suffixes: [.pyc, .pyo]
+            excluded-directories: [__pycache__, venv, .venv, .pytest_cache, .mypy_cache]
+            generated-directories: [dist, build]
+          go:
+            markers: [go.mod]
+            excluded-files: [go.sum]
+            generated-directories: [vendor]
+          rust:
+            markers: [cargo.toml]
+            excluded-files: [cargo.lock]
+            generated-directories: [target]
+          php:
+            markers: [composer.json]
+            excluded-files: [composer.lock]
+            generated-directories: [vendor]
+          ruby:
+            markers: [gemfile]
+            excluded-files: [gemfile.lock]
+            generated-directories: [vendor]
+  # Events this service publishes to the platform bus (shared EventPublisher: ATTEMPT_FINALIZED,
+  # PRACTICAL_CONTENT_PERSISTED and CHALLENGE_CORRECTED, the final correction for Motor). PlatformEventBusProperties
+  # has the same defaults.
+  events:
+    kafka:
+      # Independent from app.engine.sandbox.mode on purpose (see
+      # PlatformEventBusProperties#enabled): lets local evaluation and real
+      # events to Motor run at the same time.
+      enabled: ${EVENTS_KAFKA_ENABLED:false}
+      topic: ${EVENTS_KAFKA_TOPIC:challenges.events}
+      challenge-corrected-event-type: ${EVENTS_KAFKA_CHALLENGE_CORRECTED_EVENT_TYPE:CHALLENGE_CORRECTED}
+      grade-rectified-event-type: ${EVENTS_KAFKA_GRADE_RECTIFIED_EVENT_TYPE:CHALLENGE_GRADE_RECTIFIED}
+      producer: ${EVENTS_KAFKA_PRODUCER:tema-05-practical-challenge-service}
+      # Bound on each outbox send attempt, so a broker outage keeps a dispatcher cycle short
+      # instead of waiting on the producer's delivery.timeout.ms.
+      send-timeout-ms: ${EVENTS_KAFKA_SEND_TIMEOUT_MS:5000}
+      # Durable delivery of every platform event; pending rows survive broker outages, restarts
+      # and a disabled bus (they are sent when it is enabled).
+      outbox-interval: ${EVENTS_KAFKA_OUTBOX_INTERVAL:2s}
+      # A failed event is retried without limit: it waits the initial time after the first failure,
+      # doubles it after each one up to the maximum, and from the alert attempt on every failure is
+      # logged as an error and counted (platform.events.outbox.stuck). It stays pending.
+      outbox-initial-backoff: ${EVENTS_KAFKA_OUTBOX_INITIAL_BACKOFF:5s}
+      outbox-max-backoff: ${EVENTS_KAFKA_OUTBOX_MAX_BACKOFF:5m}
+      outbox-alert-attempts: ${EVENTS_KAFKA_OUTBOX_ALERT_ATTEMPTS:10}
+  # Dynamic parameters of the Backoffice. Values are read over HTTP through the Gateway; the Kafka listener
+  # stays available for event-driven fixtures but the inline autosave never depends on it.
+  parameters:
+    http:
+      # Gateway path of the individual effective-value endpoint; the organization travels signed in the token.
+      path: ${BACKOFFICE_PARAMETERS_PATH:/api/backoffice/parameters}
+      audience: ${BACKOFFICE_PARAMETERS_AUDIENCE:backoffice-service}
+      scope: ${BACKOFFICE_PARAMETERS_SCOPE:backoffice.parameters.read}
+      # Platform default feedback language (SYS-01): cached so closing an attempt never waits for Backoffice.
+      platform-language-ttl: ${BACKOFFICE_PLATFORM_LANGUAGE_TTL:5m}
+      platform-language-retry: ${BACKOFFICE_PLATFORM_LANGUAGE_RETRY:30s}
+      platform-language-timeout: ${BACKOFFICE_PLATFORM_LANGUAGE_TIMEOUT:2s}
+    kafka:
+      # Off until the administration topic is reachable; the factory defaults apply meanwhile.
+      enabled: ${PARAMETERS_KAFKA_ENABLED:false}
+      topic: ${PARAMETERS_KAFKA_TOPIC:administration.events}
+      group-id: ${PARAMETERS_KAFKA_GROUP_ID:tema-05-practical-challenge-parameter-group}
+      dead-letter-topic: ${PARAMETERS_KAFKA_DLT_TOPIC:administration.events.DLT}
+  # Authoring metadata is always read through app.gateway-url with a service token.
+  # Local/demo defaults remain noop; the prod profile activates http by default.
+  motor:
+    # This existing catalogue scope must be granted to the Practical service client.
+    scope: ${MOTOR_SCOPE:challenges.catalog.read}
+    verification:
+      mode: ${MOTOR_VERIFICATION_MODE:noop}
+  api:
+    public-path: /api/practical-challenge/public
+    private-path: /api/practical-challenge
+  teacher-git:
+    # Approved default; expiration requires manual authorization again, without refresh.
+    credential-ttl: ${TEACHER_GIT_CREDENTIAL_TTL:P180D}
+    bootstrap-ttl: ${TEACHER_GIT_BOOTSTRAP_TTL:PT5M}
+    # Canonical desktop-reachable HTTPS origin, supplied by the Gateway operator.
+    base-url: ${TEACHER_GIT_BASE_URL:}
+  # Assessment environment (module assessment.session). AssessmentProperties has the same
+  # defaults. The pepper is never here: only the secret store reference that resolves it.
+  assessment:
+    # Master switch of the assessment environment (SES-012/SES-017). When false, evidence reads
+    # answer assessment-disabled for attempts not pinned in environment mode (TML-026).
+    # AssessmentProperties.enabled has the same default.
+    enabled: ${ASSESSMENT_ENABLED:false}
+    pairing-code-ttl: ${ASSESSMENT_PAIRING_CODE_TTL:PT5M}
+    launch-scheme: ${ASSESSMENT_LAUNCH_SCHEME:tpi-assessment}
+    pairing-pepper-ref: ${ASSESSMENT_PAIRING_PEPPER_REF:env:ASSESSMENT_PAIRING_PEPPER}
+    max-codes-per-attempt: ${ASSESSMENT_MAX_CODES_PER_ATTEMPT:10}
+    code-limit-window: ${ASSESSMENT_CODE_LIMIT_WINDOW:PT1H}
+    # Activation of a desktop attempt (Engine asynchronous opening). With require-desktop-ready, the
+    # desktop must also say it finished preparing (POST .../assessment/sessions/{id}/ready, sent by the
+    # app once its images and workspace are ready) before the Motor sees it connected and the activation
+    # is accepted, so the clock starts right before the clone instead of during the image download.
+    # On by default. It only acts on attempts that asked for activation (the Engine's asynchronous
+    # opening): with the Engine flag off it changes nothing. With the Engine flag on, the desktop image
+    # the web launches (desktop.image-ref) must be one that sends the signal, or the attempts of older
+    # apps would wait until their technical lifetime; set it to false to go back to "connected" alone.
+    activation:
+      require-desktop-ready: ${ASSESSMENT_ACTIVATION_REQUIRE_DESKTOP_READY:true}
+    # Image of the desktop assessment app the student starts with docker run (container mode). The web
+    # builds that command with the pairing code, so the image travels in the pairing-codes answer
+    # (desktop_image_ref). Pinned only: <repository>@sha256:<64 hex>, or sha256:<64 hex> for a local
+    # image id in demos. Empty until the team publishes the image: the web then shows the code alone.
+    desktop:
+      image-ref: ${ASSESSMENT_DESKTOP_IMAGE_REF:}
+      # Public https origin that serves the launch scripts (optionally with a path prefix, no query or
+      # fragment). When set, the pairing-codes answer also carries windows_launch_command and
+      # unix_launch_command (irm '<url>' | iex, curl -fsSL '<url>' | sh). Never derived from the request.
+      launch-script-base-url: ${ASSESSMENT_DESKTOP_LAUNCH_SCRIPT_BASE_URL:}
+      # Public origin the desktop app uses to reach the API. Blank falls back to app.gateway-url.
+      git-remote-base-url: ${ASSESSMENT_DESKTOP_GIT_REMOTE_BASE_URL:}
+      # Scheme of the launch link of the macOS microVM app, which registers tpi-assessment-vm. It is not the
+      # container app's scheme, so a machine that has both desktop apps installed opens each link in its own.
+      vm-uri-scheme: ${ASSESSMENT_DESKTOP_VM_URI_SCHEME:tpi-assessment-vm}
+      # Where the macOS microVM app is published. The installer served at launch/install-vm.sh downloads
+      # <base-url>/<file> over https and installs it only if its SHA-256 equals sha256. All empty while the
+      # app is not published: the pairing-codes answer then carries no installer command.
+      vm-release:
+        base-url: ${ASSESSMENT_DESKTOP_VM_RELEASE_BASE_URL:}
+        file: ${ASSESSMENT_DESKTOP_VM_RELEASE_FILE:tpi-assessment-macos-arm64.tar.gz}
+        sha256: ${ASSESSMENT_DESKTOP_VM_RELEASE_SHA256:}
+        version: ${ASSESSMENT_DESKTOP_VM_RELEASE_VERSION:}
+        intel-file: ${ASSESSMENT_DESKTOP_VM_RELEASE_INTEL_FILE:tpi-assessment-macos-x64.tar.gz}
+        intel-sha256: ${ASSESSMENT_DESKTOP_VM_RELEASE_INTEL_SHA256:}
+      # Hardware and software the install script checks before downloading the IDE image (Windows and
+      # Linux). Below a minimum the script stops with an APP-Exx code; below a recommended value it only
+      # warns. The web reads the same values from the public environment answer.
+      requirements:
+        min-ram-gb: ${ASSESSMENT_DESKTOP_REQUIREMENTS_MIN_RAM_GB:8}
+        min-disk-gb: ${ASSESSMENT_DESKTOP_REQUIREMENTS_MIN_DISK_GB:4}
+        min-cpu-cores: ${ASSESSMENT_DESKTOP_REQUIREMENTS_MIN_CPU_CORES:2}
+        recommended-ram-gb: ${ASSESSMENT_DESKTOP_REQUIREMENTS_RECOMMENDED_RAM_GB:16}
+        recommended-disk-gb: ${ASSESSMENT_DESKTOP_REQUIREMENTS_RECOMMENDED_DISK_GB:15}
+        recommended-cpu-cores: ${ASSESSMENT_DESKTOP_REQUIREMENTS_RECOMMENDED_CPU_CORES:4}
+        min-docker-version: ${ASSESSMENT_DESKTOP_REQUIREMENTS_MIN_DOCKER_VERSION:24.0}
+        min-windows-build: ${ASSESSMENT_DESKTOP_REQUIREMENTS_MIN_WINDOWS_BUILD:19044}
+    # Launch script routes (public/assessment/launch/run.ps1 and run.sh). Per-source limit, counted apart
+    # from the exchange route; the source IP is read like the exchange route does (session.rate-limit).
+    # The default is generous (120 per minute) because a whole classroom may sit behind one NAT address.
+    launch-script:
+      rate-limit:
+        max-requests: ${ASSESSMENT_LAUNCH_SCRIPT_MAX_REQUESTS:120}
+        window: ${ASSESSMENT_LAUNCH_SCRIPT_WINDOW:PT1M}
+    # Mocks of dependencies that are not built yet: eligibility (HU-24, M1), the attempt deadline
+    # (T03, M2), the activity record (HU-11, M3), the stack and AI policy (T02, M4), the Git proxy
+    # (E04, M5), and the attempt close (HU-25/HU-26, M8).
+    # Off by default: only the dev profile turns them on (application-dev.properties).
+    # With them off, pairing answers 503 until the real adapters replace the mocks.
+    mock:
+      enabled: ${ASSESSMENT_MOCK_ENABLED:false}
+      ineligible-attempts: ${ASSESSMENT_MOCK_INELIGIBLE_ATTEMPTS:}
+      attempt-duration: ${ASSESSMENT_MOCK_ATTEMPT_DURATION:PT2H}
+      # With the mocks on, keep the session events in memory (M3) instead of the PostgreSQL event
+      # store (HU-11). True suits the dev profile on H2; set it to false when the mocks run against
+      # PostgreSQL (docker compose), so the session events reach the real activity record.
+      in-memory-events: ${ASSESSMENT_MOCK_IN_MEMORY_EVENTS:true}
+    # Toolchain stack delivered to the desktop app (CON-400) while the mocks are off, until T02 is the
+    # source of the stack: one toolchain for every challenge. toolchain-alias and image are REQUIRED
+    # and have no default on purpose: image must be pinned as <name>@sha256:<64 hex> (the real digest
+    # of the announced image, never a placeholder). If either is missing or any value is invalid, the
+    # session exchange answers 503 with the setting named; the service still starts.
+    # Optional (defaults in parentheses): workdir (/workspace), kinds (BUILD,RUN,TEST),
+    # limits.cpus (2, max 8), limits.memory-mb (1536 for maven, 1024 for node, 1280 for dotnet;
+    # max 16384), limits.timeout-sec (600, max 3600),
+    # limits.pids (512, max 4096; a value above its maximum answers 503 naming the setting),
+    # network.egress (ALLOWLIST, or NONE), network.hosts (none; added to the platform baseline; plain
+    # hostnames only: an IP address or a host whose last label is a number, whitespace, scheme, port or
+    # wildcard answers 503).
+    # Languages other than Java, and the frontend of a Java challenge (S3-HU23-A), read their own section
+    # app.assessment.stack.languages.<language>.* with the same keys and the same rules, and toolchain-alias
+    # must be node. JavaScript and static frontends use the javascript section; Angular and TypeScript
+    # frontends use the typescript section. When no dedicated TypeScript Node image is configured,
+    # that section shares the configured JavaScript Node image and network for Java frontends.
+    # A missing or invalid Node image still answers 503 naming the setting. This does not enable
+    # standalone TypeScript challenges through app.toolchain.typescript.
+    # A Java challenge with a frontend (S3-HU23-B) delivers both toolchains (maven, then node) with one
+    # network block: the union of both hosts lists, and egress NONE only if both sections declare NONE.
+    stack:
+      toolchain-alias: ${ASSESSMENT_STACK_TOOLCHAIN_ALIAS:}
+      image: ${ASSESSMENT_STACK_IMAGE:}
+      # Container port reported for HTTP_SERVICE by the toolchain catalog.
+      http-port: ${ASSESSMENT_STACK_HTTP_PORT:8080}
+      workdir: ${ASSESSMENT_STACK_WORKDIR:/workspace}
+      kinds: ${ASSESSMENT_STACK_KINDS:BUILD,RUN,TEST}
+      limits:
+        cpus: ${ASSESSMENT_STACK_LIMITS_CPUS:2}
+        memory-mb: ${ASSESSMENT_STACK_LIMITS_MEMORY_MB:1536}
+        timeout-sec: ${ASSESSMENT_STACK_LIMITS_TIMEOUT_SEC:600}
+        pids: ${ASSESSMENT_STACK_LIMITS_PIDS:512}
+      network:
+        egress: ${ASSESSMENT_STACK_NETWORK_EGRESS:ALLOWLIST}
+        hosts: ${ASSESSMENT_STACK_NETWORK_HOSTS:}
+      languages:
+        typescript:
+          toolchain-alias: ${APP_ASSESSMENT_STACK_LANGUAGES_TYPESCRIPT_TOOLCHAINALIAS:${app.assessment.stack.languages.javascript.toolchain-alias:}}
+          image: ${APP_ASSESSMENT_STACK_LANGUAGES_TYPESCRIPT_IMAGE:${app.assessment.stack.languages.javascript.image:}}
+          network:
+            egress: ${APP_ASSESSMENT_STACK_LANGUAGES_TYPESCRIPT_NETWORK_EGRESS:${app.assessment.stack.languages.javascript.network.egress:ALLOWLIST}}
+    # Distribution of VM stack layers and signed manifests.
+    stack-layer:
+      root: ${ASSESSMENT_STACK_LAYER_ROOT:}
+      max-bytes: ${ASSESSMENT_STACK_LAYER_MAX_BYTES:2147483648}
+    challenge-stacks: {}
+    # Session credential and exchange of a pairing code (HU-02). AssessmentProperties.Session has the
+    # same defaults.
+    session:
+      token-ttl: ${ASSESSMENT_SESSION_TOKEN_TTL:PT30M}
+      flush-grace: ${ASSESSMENT_SESSION_FLUSH_GRACE:PT10M}
+      heartbeat-interval-sec: ${ASSESSMENT_SESSION_HEARTBEAT_INTERVAL_SEC:20}
+      refresh-max-skew: ${ASSESSMENT_SESSION_REFRESH_MAX_SKEW:PT2M}
+      supported-contract-majors: ${ASSESSMENT_SESSION_CONTRACT_MAJORS:1}
+      # Per-source limit of FAILED exchanges (S3-HU16): every request is counted when it arrives and a
+      # successful exchange is given back, so a lab behind NAT pairing with valid codes never runs
+      # out, while guessing stays at most max-requests per window per address (30 a minute against a
+      # 40-bit code that lives 5 minutes). The source IP is the rightmost value of the header, which
+      # the gateway sets (CallerAddressHeadersFilter).
+      rate-limit:
+        max-requests: ${ASSESSMENT_EXCHANGE_MAX_REQUESTS:30}
+        window: ${ASSESSMENT_EXCHANGE_WINDOW:PT1M}
+        source-ip-header: ${ASSESSMENT_SOURCE_IP_HEADER:X-Forwarded-For}
+    # Periodic jobs of the sessions (connection state every 10 s, ending closed sessions every 30 s).
+    sweep:
+      initial-delay: ${ASSESSMENT_SWEEP_INITIAL_DELAY:PT10S}
+      liveness-interval: ${ASSESSMENT_LIVENESS_SWEEP_INTERVAL:PT10S}
+      close-interval: ${ASSESSMENT_CLOSE_SWEEP_INTERVAL:PT30S}
+    # Memory-only scrape gauges are refreshed independently from database aggregates.
+    # Overdue is diagnostic; it does not change dispatch retry eligibility.
+    observability:
+      population-interval: ${ASSESSMENT_OBSERVABILITY_POPULATION_INTERVAL:PT10S}
+      dispatch-overdue-after: ${ASSESSMENT_OBSERVABILITY_DISPATCH_OVERDUE_AFTER:PT10M}
+    # Deadline freeze job (SES-015, SES-016): freezes the attempts whose deadline passed without a submit.
+    # The job is on by default and independent of app.assessment.enabled (SES-012: attempts already in
+    # environment mode keep being frozen, and the startup catch-up runs, with the flag off). Only an explicit
+    # enabled=false switches it off. The first run, initial-delay after the start, catches up whatever
+    # became overdue while no instance was running; each run walks the backlog in batches of batch-size, at
+    # most max-batches-per-run. A single instance sweeps at a time (PostgreSQL advisory lock; in-process on H2).
+    # DeadlineFreezeProperties has the same defaults.
+    deadline-freeze:
+      enabled: ${ASSESSMENT_DEADLINE_FREEZE_ENABLED:true}
+      initial-delay: ${ASSESSMENT_DEADLINE_FREEZE_INITIAL_DELAY:PT10S}
+      interval: ${ASSESSMENT_DEADLINE_FREEZE_INTERVAL:PT30S}
+      batch-size: ${ASSESSMENT_DEADLINE_FREEZE_BATCH_SIZE:50}
+      max-batches-per-run: ${ASSESSMENT_DEADLINE_FREEZE_MAX_BATCHES:20}
+      max-dispatch-age: ${ASSESSMENT_DEADLINE_FREEZE_MAX_DISPATCH_AGE:PT1H}
+    # Evidence gaps (module assessment.gap, ING-006). With accept-sequence-gaps off (default) a batch that
+    # jumps ahead of the stored seq is rejected as CHAIN_BREAK and one with an old seq as REPLAY. On, a
+    # forward jump is accepted and recorded as an UNEXPLAINED SEQ_GAP, and a batch that fills an open gap
+    # is stored and reconciled. SequenceGapIngestion has the same default.
+    gap:
+      accept-sequence-gaps: ${ASSESSMENT_GAP_ACCEPT_SEQUENCE_GAPS:false}
+    # Roles allowed to revoke a session of another person (mock M6, names pending T01).
+    revoke-roles: ${ASSESSMENT_REVOKE_ROLES:ADMIN,GESTOR}
+    # Consent texts (HU-03): assessment/consent/<version>.<locale>.md on the classpath. A released version
+    # never changes; a new text is a new version. ConsentProperties has the same defaults.
+    # Version 2 adds the copy/paste and focus disclosures; version 3 adds the preview window disclosures
+    # (window, developer tools, console summary, blocked addresses); version 4 adds the large insertions, the
+    # device fingerprint and the comparison between students; version 5 adds the console messages of the
+    # preview; version 6 adds the use of the AI assistant (requests, returned code, tool calls, proposed edits and
+    # their resolution, who launched a run, IDE AI settings); version 7 adds what the student types in the console
+    # of the preview's developer tools. Versions 2 to 6 stay accepted so a session paired before the release keeps
+    # working, without the newer client events; version 1 is no longer accepted.
+    consent:
+      current-version: ${ASSESSMENT_CONSENT_CURRENT_VERSION:7}
+      locale: ${ASSESSMENT_CONSENT_LOCALE:es}
+      accepted-versions: ${ASSESSMENT_CONSENT_ACCEPTED_VERSIONS:2,3,4,5,6}
+      max-future-skew: ${ASSESSMENT_CONSENT_MAX_FUTURE_SKEW:PT2M}
+    # Evidence read model (module assessment.evidence). EvidenceProperties has the same defaults.
+    # Thresholds are configurable parameters (TML open point 1); offline-heartbeat-intervals reuses
+    # the CON-204 offline threshold instead of redefining it.
+    evidence:
+      # When true (default), every read writes an append-only audit row with actor, action and
+      # time and no content (TML-023). Turning it off keeps reads working and writes no rows:
+      # the audit stays recommended, never a hidden mandatory requirement (US 262, CA3).
+      audit-enabled: ${ASSESSMENT_EVIDENCE_AUDIT_ENABLED:true}
+      thresholds:
+        clock-skew-ms: ${ASSESSMENT_EVIDENCE_CLOCK_SKEW_MS:5000}
+        paste-size-chars: ${ASSESSMENT_EVIDENCE_PASTE_SIZE_CHARS:2000}
+        offline-heartbeat-intervals: ${ASSESSMENT_EVIDENCE_OFFLINE_INTERVALS:3}
+        git-correlation-window: ${ASSESSMENT_EVIDENCE_GIT_CORRELATION_WINDOW:PT5M}
+        silent-push-window: ${ASSESSMENT_EVIDENCE_SILENT_PUSH_WINDOW:PT5M}
+        paste-ai-window: ${ASSESSMENT_EVIDENCE_PASTE_AI_WINDOW:PT5M}
+        paste-ai-similarity: ${ASSESSMENT_EVIDENCE_PASTE_AI_SIMILARITY:0.6}
+        paste-min-tokens: ${ASSESSMENT_EVIDENCE_PASTE_MIN_TOKENS:25}
+      default-limit: ${ASSESSMENT_EVIDENCE_DEFAULT_LIMIT:100}
+      max-limit: ${ASSESSMENT_EVIDENCE_MAX_LIMIT:500}
+      # Independent local read budgets; remote authorization and audit retain their timeouts.
+      telemetry:
+        max-series: ${ASSESSMENT_TELEMETRY_MAX_SERIES:64}
+        max-lanes: ${ASSESSMENT_TELEMETRY_MAX_LANES:50}
+        max-spans: ${ASSESSMENT_TELEMETRY_MAX_SPANS:2000}
+        max-markers: ${ASSESSMENT_TELEMETRY_MAX_MARKERS:1000}
+        max-response-bytes: ${ASSESSMENT_TELEMETRY_MAX_RESPONSE_BYTES:1048576}
+        max-history-batches: ${ASSESSMENT_TELEMETRY_MAX_HISTORY_BATCHES:20000}
+        max-history-transitions: ${ASSESSMENT_TELEMETRY_MAX_HISTORY_TRANSITIONS:6000}
+        per-actor-concurrency: ${ASSESSMENT_TELEMETRY_PER_ACTOR_CONCURRENCY:2}
+        global-concurrency: ${ASSESSMENT_TELEMETRY_GLOBAL_CONCURRENCY:8}
+        query-timeout-seconds: ${ASSESSMENT_TELEMETRY_QUERY_TIMEOUT_SECONDS:2}
+        endpoint-timeout-seconds: ${ASSESSMENT_TELEMETRY_ENDPOINT_TIMEOUT_SECONDS:5}
+        clock-join-window: ${ASSESSMENT_TELEMETRY_CLOCK_JOIN_WINDOW:PT2M}
+    # Course (T02) teaching-membership validation of the evidence reads (TML-021, issue #76).
+    # TeachingMembershipProperties has the same defaults; every answer that is not a validated
+    # active teaching membership denies, and an outage is never a permission.
+    course:
+      memberships-path: ${COURSE_TEACHING_MEMBERSHIP_PATH:/api/course/course-cohorts/{courseCohortId}/teaching-memberships/{userId}}
+      audience: ${COURSE_AUDIENCE:course-service}
+      scope: ${COURSE_TEACHING_MEMBERSHIP_SCOPE:course.teaching-membership.read}
+      connect-timeout: ${COURSE_CONNECT_TIMEOUT:PT2S}
+      read-timeout: ${COURSE_READ_TIMEOUT:PT3S}
+    # A grade adjustment is refused when the cohort of the attempt is ARCHIVED. Off until the
+    # gateway grants the scope below (course.cohorts.read in the needs of practical-challenge-service).
+    course-cohort:
+      enabled: ${COURSE_COHORT_CLOSED_CHECK_ENABLED:false}
+      cohort-path: ${COURSE_COHORT_PATH:/api/course/course-cohorts/{courseCohortId}}
+      audience: ${COURSE_AUDIENCE:course-service}
+      scope: ${COURSE_COHORT_SCOPE:course.cohorts.read}
+    # Robot skins of the desktop: Practical bridges the desktop (assessment token) to the Roadmap and the Market
+    # with service tokens. The organization travels signed in the token. Users/authz must grant
+    # practical-challenge-service the three scopes below, and Roadmap and Market must accept them.
+    robot-skin:
+      roadmap-path: ${ROBOT_SKIN_ROADMAP_PATH:/api/roadmap/students/{studentId}/robot-skin}
+      roadmap-audience: ${ROBOT_SKIN_ROADMAP_AUDIENCE:roadmap-service}
+      roadmap-read-scope: ${ROBOT_SKIN_ROADMAP_READ_SCOPE:roadmap.robot-skins.read}
+      roadmap-write-scope: ${ROBOT_SKIN_ROADMAP_WRITE_SCOPE:roadmap.robot-skins.write}
+      market-path: ${ROBOT_SKIN_MARKET_PATH:/api/market/students/{studentId}/robot-skins}
+      market-audience: ${ROBOT_SKIN_MARKET_AUDIENCE:market-service}
+      market-scope: ${ROBOT_SKIN_MARKET_SCOPE:market.robot-skins.read}
+      connect-timeout: ${ROBOT_SKIN_CONNECT_TIMEOUT:PT2S}
+      read-timeout: ${ROBOT_SKIN_READ_TIMEOUT:PT3S}
+    # Batch ingestion limits (CON-204, ING-007, ING-008). AssessmentIngestionProperties has the
+    # same defaults.
+    ingestion:
+      max-batch-bytes: ${ASSESSMENT_INGESTION_MAX_BATCH_BYTES:1048576}
+      max-events: ${ASSESSMENT_INGESTION_MAX_EVENTS:500}
+      max-event-bytes: ${ASSESSMENT_INGESTION_MAX_EVENT_BYTES:262144}
+      # Per-session limit of the batch route: one batch per ten seconds is the normal cadence.
+      rate-limit:
+        max-requests: ${ASSESSMENT_INGESTION_RATE_MAX_REQUESTS:30}
+        window: ${ASSESSMENT_INGESTION_RATE_WINDOW:PT1M}
+      # Per-session cap of the BATCH_REJECTED evidence (ING-013). 0 is OPEN, the contract default.
+      rejection-evidence:
+        max-per-session: ${ASSESSMENT_INGESTION_REJECTION_MAX_PER_SESSION:0}
+    # Local Git Smart HTTP proxy (GIT-001, GIT-022). The upstream credential is minted server-side by the
+    # GitHub App token provider; the proxy only relays and never keeps a repository on disk.
+    # AssessmentGitProperties has the same defaults; the pack limit is enforced while streaming.
+    git:
+      upstream-base-url: ${ASSESSMENT_GIT_UPSTREAM_BASE_URL:https://github.com}
+      challenge-ttl: ${ASSESSMENT_GIT_CHALLENGE_TTL:PT60S}
+      max-pack-bytes: ${ASSESSMENT_GIT_MAX_PACK_BYTES:20971520}
+      observation-bytes: ${ASSESSMENT_GIT_OBSERVATION_BYTES:65536}
+      connect-timeout: ${ASSESSMENT_GIT_CONNECT_TIMEOUT:PT2S}
+      request-timeout: ${ASSESSMENT_GIT_REQUEST_TIMEOUT:PT120S}
+      evidence-recovery-interval: ${ASSESSMENT_GIT_EVIDENCE_RECOVERY_INTERVAL:PT1S}
+  client-id: ${APP_CLIENT_ID:practical-challenge-service}
+  client-secret: ${APP_CLIENT_SECRET:}
+  # Gateway base URL used for service calls and the desktop-facing session Git remote.
+  # Deployments must set GATEWAY_URL to the gateway address reachable from desktop clients;
+  # the in-cluster default does not establish external reachability.
+  gateway-url: ${GATEWAY_URL:http://api-gateway:8080}
+  # JWKS (job rev 11): PUBLIC keys, infrastructure bootstrap â€” the ONLY call
+  # that does NOT go through the gateway (documented exception to R2, see SPEC Â§7b).
+  jwks-url: ${JWKS_URL:http://api-gateway:8080/.well-known/jwks.json}
+  jwks-refresh-ms: ${JWKS_REFRESH_MS:300000}
+  # Git workspace versioning (module Tema 05). Keys and defaults mirror
+  # WorkspaceGitProperties; the private key comes from the secret store or the
+  # environment and is never committed.
+  git:
+    default-provider: ${GIT_PROVIDER:github}
+    editor-root: ${GIT_EDITOR_ROOT:}
+    secret-store: ${GIT_SECRET_STORE:env}
+    course-source: courses
+    # Normal and production resolve cohort Git from Courses. The properties adapter is an explicit
+    # local/demo/test fixture and is disabled under the prod profile.
+    identity-source: ${GIT_IDENTITY_SOURCE:users}
+    request-timeout-ms: ${GIT_REQUEST_TIMEOUT_MS:10000}
+    max-retries: ${GIT_MAX_RETRIES:2}
+    lock-timeout-ms: ${GIT_LOCK_TIMEOUT_MS:3000}
+    installation-cache-ms: ${GIT_INSTALLATION_CACHE_MS:600000}
+    commit-author-email-domain: ${GIT_COMMIT_AUTHOR_EMAIL_DOMAIN:students.local}
+    # Gateway endpoint and M2M selectors of the institutional template
+    # organization owned by Backoffice. Production resolves the organization
+    # from the persisted tenant, never from the properties below.
+    organization-repository:
+      path: ${BACKOFFICE_ORGANIZATION_REPOSITORY_PATH:/api/backoffice/git-integrations/organization-repository/resolved}
+      audience: ${BACKOFFICE_ORGANIZATION_REPOSITORY_AUDIENCE:backoffice-service}
+      scope: ${BACKOFFICE_ORGANIZATION_REPOSITORY_SCOPE:backoffice.git.organization-repository.read}
+    github:
+      app-id: ${GIT_GITHUB_APP_ID:}
+      private-key: ${GIT_GITHUB_PRIVATE_KEY:}
+      private-key-path: ${GIT_GITHUB_PRIVATE_KEY_PATH:}
+      private-key-ref: ${GIT_GITHUB_PRIVATE_KEY_REF:}
+      installation-id: ${GIT_GITHUB_INSTALLATION_ID:}
+      # Organization used only by explicit dev/demo/test fixtures. Production
+      # uses Courses for attempt cohorts and Backoffice for global templates;
+      # this key is never an operational fallback.
+      organization: ${GIT_GITHUB_ORGANIZATION:}
+      base-template-repository: ${GIT_GITHUB_BASE_TEMPLATE_REPOSITORY:}
+      base-template-commit-sha: ${GIT_GITHUB_BASE_TEMPLATE_COMMIT_SHA:}
+      base-url: ${GIT_GITHUB_BASE_URL:https://api.github.com}
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-},%X{requestId:-}]"
+  level:
+    # The root level is WARN, so the module and the correlation filters opt in to INFO.
+    ar.edu.utn.frc.tup.p4.workspace: INFO
+    ar.edu.utn.frc.tup.p4.web: INFO
+    # The retest batch logs its lifecycle (queued, claimed, dispatched, finished, authorized, confirmed) at
+    # INFO with the batch, item, attempt and organization, so a batch is followed with a grep of its id.
+    ar.edu.utn.frc.tup.p4.assessment.retest: INFO
+authz:
+  mode: "${AUTHZ_MODE:off}"
+  # Outbound service calls use the same Users client-credentials flow in normal and
+  # development profiles. The production profile binds these values to its deployment env.
+  service-token:
+    url: ${USERS_TOKEN_URL:${app.gateway-url}/api/users/public/auth/token}
+    client-id: ${APP_CLIENT_ID:practical-challenge-service}
+    client-secret: ${APP_CLIENT_SECRET}

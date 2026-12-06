@@ -1,0 +1,70 @@
+<div
+  class="machine"
+  role="group"
+  [attr.aria-label]="'theoretical.arcade.typewriter.label' | t"
+  (mousedown)="onPointerDown($event)"
+>
+  <div
+    class="tw-stage"
+    [style.--paper]="palette().paper"
+    [style.--ps]="palette().ps"
+    [style.--metal]="palette().metal"
+  >
+    <img class="layer" [src]="dir() + 'body.png'" alt="" aria-hidden="true" />
+
+    <div
+      class="carro"
+      [style.transform]="carriage().transform"
+      [style.transition]="carriage().transition"
+    >
+      <div class="sheet-ext"></div>
+      <div class="holder-ext"></div>
+      <img class="layer" [src]="dir() + 'paper.png'" alt="" aria-hidden="true" />
+      <div class="tw-text">
+        @for (g of glyphs(); track g.id) {
+          <span
+            class="ch"
+            [class.erase]="g.erasing"
+            [style.opacity]="g.opacity"
+            [style.transform]="'translateY(' + g.dy + 'px)'"
+            [textContent]="g.ch"
+          ></span>
+        }
+      </div>
+      <img class="layer" [src]="carriageFile()" alt="" aria-hidden="true" />
+    </div>
+
+    @if (barSrc(); as bar) {
+      <img class="layer" [src]="bar" alt="" aria-hidden="true" />
+    }
+
+    @if (keyPress(); as key) {
+      <img
+        class="kp"
+        [src]="dir() + 'key-pressed.png'"
+        [style.left.px]="key.left"
+        [style.top.px]="key.top"
+        alt=""
+        aria-hidden="true"
+      />
+    }
+  </div>
+
+  <input
+    #field
+    class="sr"
+    type="text"
+    autocomplete="off"
+    [attr.aria-label]="'theoretical.arcade.typewriter.answer' | t"
+    [value]="typedText()"
+    [readOnly]="locked()"
+    (keydown)="onKeydown($event)"
+    (input)="onInput($event)"
+  />
+
+  <p class="saved" role="status">{{ saved() }}</p>
+  <button type="button" class="btn back-btn" (click)="dismissed.emit()">
+    {{ 'pads.back' | t }}
+  </button>
+  <span class="hint">{{ 'pads.hintTyping' | t }}</span>
+</div>

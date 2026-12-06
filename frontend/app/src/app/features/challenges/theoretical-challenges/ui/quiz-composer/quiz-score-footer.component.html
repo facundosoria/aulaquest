@@ -1,0 +1,139 @@
+@if (wizard()) {
+  <div class="wizard-footer">
+    <!-- Without questions there is nothing to score yet (Figma 2.8a): the bar comes with the first. -->
+    @if (hasQuestions()) {
+      <div class="score-row">
+        <span class="score-caption" aria-hidden="true">{{ 'myQuiz.wizard.scoreLabel' | t }}</span>
+        <generic-progress
+          class="score-progress"
+          [value]="totalCents()"
+          [max]="fullScore()"
+          [tone]="tone()"
+          [label]="'myQuiz.composer.scoreLabel' | t: { total: fullScoreLabel() }"
+        />
+        <span class="score-total" [class.is-danger]="tone() === 'danger'" aria-live="polite">
+          {{ 'myQuiz.composer.scoreValue' | t: { sum: totalLabel(), total: fullScoreLabel() } }}
+        </span>
+      </div>
+      @if (blockedReason(); as reason) {
+        <p class="score-error" role="status">{{ reason }}</p>
+      }
+    }
+    <h3 class="answer-title">{{ 'myQuiz.wizard.answer.title' | t }}</h3>
+    <div class="answer-grid">
+      @for (field of answerFields(); track field.id) {
+        <generic-select
+          [label]="field.label"
+          [options]="field.options"
+          [value]="field.value"
+          [hint]="field.hint"
+          [disabled]="field.disabled"
+          (valueChange)="onAnswerChange(field.id, $event)"
+        />
+      }
+    </div>
+    <ng-content />
+  </div>
+} @else {
+  <footer class="page-footer">
+    <!-- The message line exists only while there is something to say: the list keeps that height. -->
+    @if (submitError() || blockedReason()) {
+      <div class="footer-message">
+        @if (submitError(); as message) {
+          <p class="submit-error" role="alert">{{ message }}</p>
+        } @else if (blockedReason(); as reason) {
+          <p class="blocked-reason" aria-live="polite">
+            @if (blockedPosition(); as position) {
+              <generic-button variant="quiet" size="sm" (click)="jump.emit(position)">
+                {{ reason }}
+              </generic-button>
+            } @else {
+              {{ reason }}
+            }
+          </p>
+        }
+      </div>
+    }
+    <div class="footer-row">
+      <!-- Same slot as Cancel on creation: leaving is always the leftmost action of the bar. -->
+      @if (!exitHidden()) {
+        <generic-button class="exit-button" variant="ghost" (click)="exit.emit()">
+          {{ 'myQuiz.composer.exit' | t }}
+        </generic-button>
+      }
+      <div class="footer-control-with-help">
+        <generic-segmented
+          class="navigation-field"
+          size="sm"
+          [label]="'myQuiz.mode.navigation' | t"
+          [options]="navigationOptions()"
+          [value]="navigation()"
+          (valueChange)="navigationChange.emit($event)"
+        />
+        <app-help-hint [topic]="helpTopics.quizNavigationMode" />
+      </div>
+      @if (drawAvailable()) {
+        <!-- Question pool, beside the other ways the student gets the quiz; the detail lives in the "?". -->
+        <span class="draw-field">
+          <generic-switch
+            [label]="'myQuiz.draw.label' | t"
+            [checked]="drawMode()"
+            [disabled]="drawDisabled()"
+            (checkedChange)="drawModeChange.emit($event)"
+          />
+          <generic-tooltip [text]="drawHelp()" position="top">
+            <button
+              genericButton
+              variant="quiet"
+              size="sm"
+              iconOnly
+              type="button"
+              class="help-dot"
+              [attr.aria-label]="'myQuiz.draw.helpLabel' | t"
+            >
+              ?
+            </button>
+          </generic-tooltip>
+        </span>
+      }
+      <!-- The order and the correction switches wrap together on a narrow window, never shrink. -->
+      <div class="switch-group">
+        @if (!drawMode()) {
+          <!-- HU100: the switch announces its own state; its hint is its description, read by screen readers. -->
+          <div class="random-order-field">
+            <generic-switch
+              #randomOrderSwitch
+              [label]="'myQuiz.mode.randomOrder' | t"
+              [checked]="randomOrder()"
+              (checkedChange)="randomOrderChange.emit($event)"
+            />
+            <app-help-hint [topic]="helpTopics.quizRandomOrder" />
+            <span id="random-order-hint" class="tpi-sr-only">{{ randomOrderHint() }}</span>
+          </div>
+        }
+      </div>
+      <div class="score-meter">
+        <generic-progress
+          class="score-progress"
+          [value]="totalCents()"
+          [max]="fullScore()"
+          [tone]="tone()"
+          [label]="'myQuiz.composer.scoreLabel' | t: { total: fullScoreLabel() }"
+        />
+        <span class="score-total" aria-live="polite">
+          {{ 'myQuiz.composer.scoreValue' | t: { sum: totalLabel(), total: fullScoreLabel() } }}
+        </span>
+      </div>
+      @if (!reviewHidden()) {
+        <generic-button
+          class="save-button"
+          variant="primary"
+          [disabled]="!canSave()"
+          (click)="review.emit()"
+        >
+          {{ 'myQuiz.composer.review.go' | t }}
+        </generic-button>
+      }
+    </div>
+  </footer>
+}

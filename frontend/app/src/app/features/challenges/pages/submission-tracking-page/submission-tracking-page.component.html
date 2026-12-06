@@ -1,0 +1,392 @@
+<section class="tracking" aria-labelledby="tracking-title" [attr.aria-busy]="loadingInFront()">
+  <div class="breadcrumb">
+    <app-back-link [to]="backTree()" [label]="backLinkLabel()" [ariaLabel]="backLinkAriaLabel()" />
+  </div>
+  <header>
+    <generic-title id="tracking-title" #heading tabindex="-1" [level]="1">
+      {{ 'submissionTracking.title' | t }}
+    </generic-title>
+    @if (header(); as data) {
+      <div class="context">
+        <span>{{ data.challenge.title || ('submissionTracking.unknownTitle' | t) }}</span>
+        <generic-badge tone="neutral" appearance="outline">
+          {{ 'teacherCatalog.version' | t: { version: data.challenge.currentVersion ?? '—' } }}
+        </generic-badge>
+        <generic-badge [tone]="data.challenge.type === 'THEORETICAL' ? 'secondary' : 'primary'">
+          {{ 'submissionTracking.types.' + data.challenge.type | t }}
+        </generic-badge>
+      </div>
+      <p class="cohort">
+        {{ 'submissionTracking.cohort' | t }}:
+        <generic-tooltip [text]="data.context.cohortId">
+          <span>{{ data.cohort.courseBaseName }}</span>
+        </generic-tooltip>
+      </p>
+    }
+  </header>
+  @if (!context()) {
+    <generic-callout tone="warning" [title]="'submissionTracking.missingContextTitle' | t">
+      {{ 'submissionTracking.missingContext' | t }}
+    </generic-callout>
+  } @else if (loadingInFront()) {
+    <generic-skeleton variant="card" />
+  } @else if (hasFatalError()) {
+    <!-- ui-review: [title] is an input of app-error-state, not a native title attribute -->
+    <app-error-state
+      [title]="'submissionTracking.loadErrorTitle' | t"
+      [description]="errorMessage()"
+      [retryLabel]="'submissionTracking.retry' | t"
+      (retry)="reloadAll()"
+    />
+  } @else if (header()) {
+    <div class="data">
+      <div class="stats" role="group" [attr.aria-label]="'submissionTracking.summary' | t">
+        <generic-stat
+          [label]="'submissionTracking.total' | t"
+          [value]="summary().total"
+          tone="neutral"
+        />
+        <generic-stat
+          [label]="'submissionTracking.solving' | t"
+          [value]="summary().solving"
+          tone="primary"
+        />
+        <generic-stat
+          [label]="'submissionTracking.pending' | t"
+          [value]="summary().pending"
+          tone="gold"
+        />
+        <generic-stat
+          [label]="'submissionTracking.finished' | t"
+          [value]="summary().finished"
+          [hint]="'submissionTracking.finishedHint' | t"
+          tone="success"
+        />
+        <generic-stat
+          [label]="'submissionTracking.notStarted' | t"
+          [value]="summary().notStarted"
+          tone="neutral"
+        />
+      </div>
+      <p class="summary-note">
+        {{ 'submissionTracking.summaryNote' | t }}
+        @if (summary().other) {
+          {{ 'submissionTracking.otherCount' | t: { count: summary().other } }}
+        }
+      </p>
+      <app-list-filter-bar
+        [label]="'submissionTracking.filters.bar' | t"
+        [activeCount]="activeFilterCount()"
+        [total]="barTotal()"
+        (cleared)="clearFilters()"
+      >
+        <generic-search-field
+          search
+          size="sm"
+          [(value)]="search"
+          [placeholder]="'submissionTracking.filters.searchPlaceholder' | t"
+          [label]="'submissionTracking.filters.searchLabel' | t"
+          [clearLabel]="'submissionTracking.filters.clearSearch' | t"
+          (keydown.enter)="applySearchNow()"
+        />
+        <generic-select
+          end
+          class="sort"
+          variant="listbox"
+          [ariaLabel]="'submissionTracking.sort.label' | t"
+          [options]="sortOptions()"
+          [value]="effectiveSort()"
+          (valueChange)="setSort($event)"
+        />
+      </app-list-filter-bar>
+      @if (isPageError()) {
+        <generic-callout tone="danger" [title]="'submissionTracking.loadErrorTitle' | t">
+          <p>{{ errorMessage() }}</p>
+          <generic-button variant="ghost" size="sm" (click)="pageResource.reload()">
+            {{ 'submissionTracking.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      <div class="results" #results tabindex="-1" [attr.aria-busy]="isRefreshing()">
+        @if (isTooBroadSearch()) {
+          <generic-callout tone="info">
+            <p>{{ 'submissionTracking.filters.refine' | t }}</p>
+          </generic-callout>
+        } @else if (rows().length) {
+          <div
+            class="table-scroll"
+            role="region"
+            tabindex="0"
+            [attr.aria-label]="'submissionTracking.title' | t"
+          >
+            <generic-table
+              [caption]="'submissionTracking.title' | t"
+              [columns]="columns()"
+              [rows]="tableRows()"
+              rowKey="id"
+              [searchable]="false"
+              [pageSize]="tableRows().length || 1"
+              [emptyMessage]="'submissionTracking.empty' | t"
+              [expandToggle]="true"
+              [rowExpandable]="canExpandRow"
+              [expandLabel]="'submissionTracking.history.expand' | t"
+              [collapseLabel]="'submissionTracking.history.collapse' | t"
+              [expandHeader]="'submissionTracking.history.column' | t"
+              [(expandedRowKeys)]="expandedRowKeys"
+            >
+              <ng-template genericTableCell="student" let-value>
+                <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                @let row = rowFor(value);
+                <!-- ui-review: preserving [attr.title] for raw identifier accessibility while tooltip provides visual overlay -->
+                <generic-tooltip [text]="row.studentId">
+                  <app-user-mini-profile [userId]="row.studentId" [name]="studentLabel(row)">
+                    <span class="student-name" [attr.title]="row.studentId">
+                      {{ studentLabel(row) }}
+                    </span>
+                  </app-user-mini-profile>
+                </generic-tooltip>
+                @if (row.studentNumber) {
+                  <span class="student-detail">
+                    {{ 'submissionTracking.studentNumber' | t }}: {{ row.studentNumber }}
+                  </span>
+                }
+                @if (!row.enrolled) {
+                  <span class="student-detail">{{ 'submissionTracking.notEnrolled' | t }}</span>
+                }
+              </ng-template>
+              <ng-template genericTableCell="variant" let-value>
+                <span class="student-detail">{{ variantText(rowFor(value)) }}</span>
+              </ng-template>
+              <ng-template genericTableCell="state" let-value>
+                <div class="attempt-state">
+                  <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                  @let row = rowFor(value);
+                  <generic-badge
+                    size="sm"
+                    [tone]="stateTone(row)"
+                    [appearance]="stateAppearance(row)"
+                  >
+                    {{ stateLabel(row) }}
+                  </generic-badge>
+                </div>
+              </ng-template>
+              <ng-template genericTableCell="started" let-value>
+                <span class="numeric">{{ startedLabel(rowFor(value)) }}</span>
+              </ng-template>
+              <ng-template genericTableCell="score" let-value>
+                <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                @let row = rowFor(value);
+                <span class="numeric">{{ scoreLabel(row) }}</span>
+                @if (rawScoreLabel(row); as raw) {
+                  <span class="student-detail">{{ raw }}</span>
+                }
+                @if (row.attempt?.late) {
+                  <span class="student-detail">{{ 'submissionTracking.late' | t }}</span>
+                }
+              </ng-template>
+              <ng-template genericTableCell="attempts" let-value>
+                <span class="numeric">{{ attemptCountLabel(rowFor(value)) }}</span>
+              </ng-template>
+              <ng-template genericTableCell="signals" let-value>
+                <span class="numeric">{{ signalsLabel(rowFor(value)) }}</span>
+              </ng-template>
+              <ng-template genericTableCell="similarity" let-value>
+                <span class="numeric">{{ similarityLabel(rowFor(value)) }}</span>
+              </ng-template>
+              <ng-template genericTableCell="action" let-value>
+                <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                @let row = rowFor(value);
+                @if (showsEvidence()) {
+                  <!-- Without a challenge the review cannot read the attempt, so there is no button. -->
+                  @if (context(); as tracked) {
+                    @if (row.attempt; as attempt) {
+                      <app-evidence-entry-link
+                        [intentoId]="attempt.attemptId"
+                        [challengeId]="tracked.challengeId"
+                        [cohortId]="tracked.cohortId"
+                        [label]="studentLabel(row)"
+                      />
+                    }
+                  }
+                }
+                @if (annullable(row)) {
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    [destructive]="true"
+                    [ariaLabel]="annulLabel(row)"
+                    [disabled]="submitting()"
+                    (click)="openAnnulment(row)"
+                  >
+                    {{ 'submissionTracking.annul' | t }}
+                  </generic-button>
+                }
+              </ng-template>
+              <ng-template genericTableRowDetail let-value>
+                <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                @let row = rowFor(value);
+                <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                @let history = historyOf(row.studentId);
+                <div class="history-detail">
+                  <p class="history-title">{{ 'submissionTracking.history.title' | t }}</p>
+                  @if (!history || history.state === 'loading') {
+                    <generic-skeleton variant="text" [lines]="2" />
+                  } @else if (history.state === 'error') {
+                    <generic-callout tone="danger" density="compact">
+                      <p>{{ 'submissionTracking.history.error' | t }}</p>
+                      <generic-button
+                        variant="ghost"
+                        size="sm"
+                        (click)="retryStudentHistory(row.studentId)"
+                      >
+                        {{ 'submissionTracking.retry' | t }}
+                      </generic-button>
+                    </generic-callout>
+                  } @else if (!history.attempts.length) {
+                    <p class="history-empty">{{ 'submissionTracking.history.empty' | t }}</p>
+                  } @else {
+                    <ul class="history-list">
+                      @for (attempt of history.attempts; track attempt.attemptId) {
+                        <li class="history-item">
+                          <span class="history-number">
+                            {{ 'submissionTracking.attempt' | t }}
+                            {{ attempt.attemptNumber ?? '—' }}
+                          </span>
+                          <generic-badge
+                            size="sm"
+                            [tone]="attemptStateTone(attempt)"
+                            [appearance]="attemptStateAppearance(attempt)"
+                          >
+                            {{ attemptStateLabel(attempt) }}
+                          </generic-badge>
+                          <span class="numeric">{{ attemptStartedLabel(attempt) }}</span>
+                          <span class="numeric">
+                            {{ attemptScoreLabel(attempt) }}
+                            @if (attemptRawScoreLabel(attempt); as raw) {
+                              <span class="history-note">({{ raw }})</span>
+                            }
+                            @if (attempt.late) {
+                              <span class="history-note">{{ 'submissionTracking.late' | t }}</span>
+                            }
+                          </span>
+                          <div class="history-actions">
+                            @if (showsEvidence()) {
+                              @if (context(); as tracked) {
+                                <app-evidence-entry-link
+                                  [intentoId]="attempt.attemptId"
+                                  [challengeId]="tracked.challengeId"
+                                  [cohortId]="tracked.cohortId"
+                                  [label]="studentLabel(row)"
+                                />
+                              }
+                            }
+                            @if (canAnnulSpecificAttempt(attempt)) {
+                              <generic-button
+                                variant="ghost"
+                                size="sm"
+                                [destructive]="true"
+                                [ariaLabel]="annulAttemptLabel(row, attempt)"
+                                [disabled]="submitting()"
+                                (click)="openAnnulment(row, attempt)"
+                              >
+                                {{ 'submissionTracking.annul' | t }}
+                              </generic-button>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </ng-template>
+            </generic-table>
+            @if (showsEvidence() && boardState() !== 'idle') {
+              <p class="integrity-note" role="note">
+                {{ 'submissionTracking.integrity.' + boardState() | t }}
+              </p>
+            }
+          </div>
+        } @else if (activeFilterCount() > 0) {
+          <generic-empty-state
+            [title]="'common.states.filtered.title' | t"
+            [description]="'common.states.filtered.description' | t"
+          >
+            <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+              {{ 'common.actions.clearFilters' | t }}
+            </generic-button>
+          </generic-empty-state>
+        } @else {
+          <generic-empty-state
+            [title]="'submissionTracking.empty' | t"
+            [description]="'submissionTracking.emptyDetail' | t"
+          />
+        }
+      </div>
+      @if (!isTooBroadSearch() && totalRows() > pageSizeOptions[0]) {
+        <div class="pagination">
+          <generic-pagination
+            appAnnouncePagination
+            [page]="page()"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            [maxPageSize]="maxPageSize"
+            allowCustomPageSize
+            [total]="totalRows()"
+            [noun]="'submissionTracking.pagination.noun' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+            (pageChange)="onPageChange($event)"
+            (pageSizeChange)="onPageSizeChange($event)"
+          />
+        </div>
+      }
+    </div>
+  }
+</section>
+@if (selected(); as target) {
+  <!-- Kept as GenericModal (not GenericConfirmModal): the annulment needs a mandatory reason. -->
+  <generic-modal
+    [open]="true"
+    size="md"
+    [title]="'submissionTracking.annulConfirmTitle' | t: { name: studentLabel(target.row) }"
+    [dismissable]="!submitting()"
+    [closeLabel]="'submissionTracking.close' | t"
+    (closed)="closeAnnulment()"
+  >
+    <form class="annul-form" (submit)="submitAnnulment($event)">
+      <p>{{ 'submissionTracking.annulExplanation' | t }}</p>
+      @if (mutationError()) {
+        <generic-callout tone="danger" [title]="'submissionTracking.errorTitle' | t">
+          {{ mutationError() }}
+        </generic-callout>
+      }
+      <generic-textarea
+        [label]="'submissionTracking.reason' | t"
+        [required]="true"
+        [rows]="4"
+        [(value)]="reason"
+        [error]="reasonError()"
+        [disabled]="submitting()"
+      />
+      <div class="actions">
+        <generic-button
+          variant="ghost"
+          cdkFocusInitial
+          [disabled]="submitting()"
+          (click)="closeAnnulment()"
+        >
+          {{ 'submissionTracking.cancel' | t }}
+        </generic-button>
+        <!-- ui-review: annulling an attempt is a destructive moderation action -->
+        <generic-button type="submit" variant="danger" [disabled]="submitting()">
+          {{ (submitting() ? 'submissionTracking.saving' : 'submissionTracking.confirmAnnul') | t }}
+        </generic-button>
+      </div>
+    </form>
+  </generic-modal>
+}

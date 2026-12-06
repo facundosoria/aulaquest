@@ -1,0 +1,57 @@
+<div class="picker" [attr.aria-busy]="loading()">
+  @if (showSearch()) {
+    <generic-search-field
+      [value]="query()"
+      (valueChange)="onQuery($event)"
+      [label]="'profile.gitCredentials.groups.search.label' | t"
+      [placeholder]="'profile.gitCredentials.groups.search.placeholder' | t"
+      [clearLabel]="'profile.gitCredentials.filters.clear' | t"
+      [disabled]="disabled() || loading()"
+      size="sm"
+    />
+  }
+
+  @if (error(); as message) {
+    <generic-callout
+      tone="danger"
+      density="compact"
+      [title]="'profile.gitCredentials.credential.loadErrorTitle' | t"
+    >
+      <p class="hint">{{ message }}</p>
+      <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+        {{ 'profile.gitCredentials.credential.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+
+  <generic-select
+    [label]="label()"
+    [hint]="hint() ?? ''"
+    [options]="options()"
+    [value]="value()"
+    (valueChange)="onSelect($event)"
+    [disabled]="disabled()"
+  />
+  @if (loading()) {
+    <p class="hint" role="status">{{ 'profile.gitCredentials.feedback.loading' | t }}</p>
+  } @else if (showSearch() && groups().length === 0 && !error()) {
+    <p class="hint">{{ 'profile.gitCredentials.groups.emptyFilteredTitle' | t }}</p>
+  }
+  @if (showPager()) {
+    <div class="pagination">
+      <generic-pagination
+        [page]="page()"
+        (pageChange)="onPage($event)"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[]"
+        [total]="total()"
+        [showSummary]="false"
+        [noun]="'profile.gitCredentials.pagination.groups' | t"
+        [navLabel]="'common.pagination.nav' | t"
+        [previousLabel]="'common.pagination.previous' | t"
+        [nextLabel]="'common.pagination.next' | t"
+        [pageLabel]="'common.pagination.page' | t"
+      />
+    </div>
+  }
+</div>

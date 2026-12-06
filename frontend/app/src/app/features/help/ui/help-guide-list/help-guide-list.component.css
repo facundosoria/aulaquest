@@ -1,0 +1,149 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* List layout of the mock: one framed block, rows split by a hairline. */
+.rows {
+  border: 2px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.rows li {
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.rows li:hover,
+.rows li:focus-within {
+  background: var(--tpi-surface-subtle);
+}
+
+.rows li:last-child {
+  border-bottom: 0;
+}
+
+/* Every row takes the height of the tallest card, so all the cards match without clipping a title. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-5);
+}
+
+.guide-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-4);
+  color: var(--tpi-text);
+  text-decoration: none;
+}
+
+.rows .guide-link {
+  padding-block: var(--space-4);
+}
+
+.guide-link:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  font-weight: 600;
+}
+
+.purpose {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.guide-link:hover .title {
+  color: var(--tpi-primary);
+  text-decoration: underline;
+}
+
+/* Number and chapter of a manual guide: one quiet line over the title, cut when it is too long. */
+.eyebrow {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.number {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Thumbnail of a guide (app-help-guide-art): the row takes a small one, the card a wide header. */
+.rows .thumb {
+  --badge-size: 1.75rem;
+  --badge-gap: 0.25rem;
+
+  flex: 0 0 auto;
+  width: 9rem;
+  height: 6rem;
+  border-radius: var(--radius-control);
+}
+
+.cards .thumb {
+  --badge-gap: var(--space-3);
+
+  aspect-ratio: 372 / 200;
+  padding: var(--space-4);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+}
+
+@media (width <= 40rem) {
+  /* One column: matching heights adds nothing and a long title would stretch every card. */
+  .cards {
+    grid-auto-rows: auto;
+  }
+
+  .rows .thumb {
+    width: 6rem;
+    height: 4rem;
+  }
+}

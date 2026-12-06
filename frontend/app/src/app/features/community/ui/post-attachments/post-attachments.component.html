@@ -1,0 +1,250 @@
+@if (attachments().length > 0) {
+  <section class="attachments-section" [attr.aria-label]="'community.thread.attachments.title' | t">
+    <h3 class="attachments-heading">
+      {{ 'community.thread.attachments.title' | t }}
+    </h3>
+
+    @if (images().length > 0) {
+      <ul class="image-list" role="list">
+        @for (attachment of images(); track attachment.id) {
+          <li class="image-tile">
+            <button
+              type="button"
+              genericButton
+              variant="quiet"
+              class="thumb"
+              [attr.aria-label]="
+                'community.thread.attachments.preview.open'
+                  | t: { filename: displayName(attachment) }
+              "
+              (click)="openPreview(attachment)"
+            >
+              @if (isThumbnailBroken(attachment.id)) {
+                <span class="thumb-state">
+                  <generic-icon name="alert" [size]="20" aria-hidden="true" />
+                  <span>{{ 'community.thread.attachments.preview.thumbnailError' | t }}</span>
+                </span>
+              } @else {
+                <img
+                  class="full-image"
+                  loading="lazy"
+                  [src]="previewUrl(attachment)!"
+                  [alt]="displayName(attachment)"
+                  (error)="onImageError(attachment.id)"
+                />
+              }
+            </button>
+
+            <div class="tile-footer">
+              <generic-tooltip class="name-tip" [text]="displayName(attachment)">
+                <span class="item-name">{{ displayName(attachment) }}</span>
+              </generic-tooltip>
+              <span class="item-meta">{{ formatFileSize(attachment.fileSize) }}</span>
+              <div class="tile-actions">
+                <button
+                  type="button"
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  [attr.aria-label]="
+                    'community.thread.attachments.downloadAria'
+                      | t: { filename: displayName(attachment) }
+                  "
+                  (click)="onDownload(attachment)"
+                >
+                  <generic-icon name="arrow-down" [size]="14" aria-hidden="true" />
+                </button>
+                @if (canDelete(attachment)) {
+                  <button
+                    type="button"
+                    genericButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    [attr.aria-label]="
+                      'community.thread.attachments.deleteAria'
+                        | t: { filename: displayName(attachment) }
+                    "
+                    [attr.data-attachment-delete]="attachment.id"
+                    (click)="onAskDelete(attachment)"
+                  >
+                    <generic-icon name="trash" [size]="14" aria-hidden="true" />
+                  </button>
+                }
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (texts().length > 0) {
+      <ul class="text-list" role="list">
+        @for (attachment of texts(); track attachment.id) {
+          <li class="text-tile">
+            <app-attachment-text-preview
+              class="text-body"
+              [url]="previewUrl(attachment)!"
+              [filename]="displayName(attachment)"
+            />
+
+            <div class="tile-footer">
+              <generic-tooltip class="name-tip" [text]="displayName(attachment)">
+                <span class="item-name">{{ displayName(attachment) }}</span>
+              </generic-tooltip>
+              <span class="item-meta">{{ formatFileSize(attachment.fileSize) }}</span>
+              <div class="tile-actions">
+                <button
+                  type="button"
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  [attr.aria-label]="
+                    'community.thread.attachments.downloadAria'
+                      | t: { filename: displayName(attachment) }
+                  "
+                  (click)="onDownload(attachment)"
+                >
+                  <generic-icon name="arrow-down" [size]="14" aria-hidden="true" />
+                </button>
+                @if (canDelete(attachment)) {
+                  <button
+                    type="button"
+                    genericButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    [attr.aria-label]="
+                      'community.thread.attachments.deleteAria'
+                        | t: { filename: displayName(attachment) }
+                    "
+                    [attr.data-attachment-delete]="attachment.id"
+                    (click)="onAskDelete(attachment)"
+                  >
+                    <generic-icon name="trash" [size]="14" aria-hidden="true" />
+                  </button>
+                }
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (files().length > 0) {
+      <ul class="attachments-list" role="list">
+        @for (attachment of files(); track attachment.id) {
+          <li class="attachment-item">
+            <div class="item-main">
+              <div class="item-preview" aria-hidden="true">
+                <generic-icon [name]="iconNameFor(attachment)" [size]="20" />
+              </div>
+
+              <div class="item-info">
+                <generic-tooltip class="name-tip" [text]="displayName(attachment)">
+                  <span class="item-name">
+                    {{ displayName(attachment) }}
+                  </span>
+                </generic-tooltip>
+                <span class="item-meta">
+                  {{ formatFileSize(attachment.fileSize) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="item-actions">
+              @if (isPdf(attachment)) {
+                <generic-tooltip [text]="'community.thread.attachments.preview.viewPdf' | t">
+                  <button
+                    genericButton
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    type="button"
+                    (click)="openPdfPreview(attachment)"
+                    [attr.aria-label]="
+                      'community.thread.attachments.preview.viewPdfAria'
+                        | t: { filename: displayName(attachment) }
+                    "
+                  >
+                    <generic-icon name="eye" [size]="14" aria-hidden="true" />
+                  </button>
+                </generic-tooltip>
+              }
+              <generic-tooltip [text]="'community.thread.attachments.download' | t">
+                <button
+                  type="button"
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  (click)="onDownload(attachment)"
+                  [attr.aria-label]="
+                    'community.thread.attachments.downloadAria'
+                      | t: { filename: displayName(attachment) }
+                  "
+                >
+                  <generic-icon name="arrow-down" [size]="14" aria-hidden="true" />
+                </button>
+              </generic-tooltip>
+
+              @if (canDelete(attachment)) {
+                <generic-tooltip [text]="'community.thread.attachments.delete' | t">
+                  <button
+                    genericButton
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    [attr.data-attachment-delete]="attachment.id"
+                    (click)="onAskDelete(attachment)"
+                    [attr.aria-label]="
+                      'community.thread.attachments.deleteAria'
+                        | t: { filename: displayName(attachment) }
+                    "
+                  >
+                    <generic-icon name="trash" [size]="14" />
+                  </button>
+                </generic-tooltip>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <app-image-lightbox
+    [(open)]="previewOpen"
+    [(index)]="previewIndex"
+    [images]="lightboxImages()"
+    (downloadRequested)="onPreviewDownload($event)"
+  />
+
+  <app-pdf-viewer-modal
+    [(open)]="pdfModalOpen"
+    [title]="selectedPdf() ? displayName(selectedPdf()!) : ''"
+    [pdfUrl]="selectedPdf() ? previewUrl(selectedPdf()!) : null"
+    (downloadRequested)="onPdfModalDownload()"
+  />
+
+  <generic-confirm-modal
+    [(open)]="confirmingDelete"
+    [title]="'community.thread.attachments.deleteConfirmTitle' | t"
+    [message]="
+      'community.thread.attachments.deleteConfirmMessage'
+        | t
+          : {
+              filename: selectedAttachmentForDelete()
+                ? displayName(selectedAttachmentForDelete()!)
+                : '',
+            }
+    "
+    [confirmLabel]="'community.thread.attachments.deleteConfirm' | t"
+    [cancelLabel]="'community.thread.attachments.deleteCancel' | t"
+    destructive
+    (confirmed)="onConfirmDelete()"
+    (cancelled)="onCancelDelete()"
+  />
+}

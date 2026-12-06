@@ -1,0 +1,582 @@
+<section class="plan-tab" [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <div class="plan-layout">
+      <generic-skeleton variant="card" [lines]="6" />
+      <generic-skeleton variant="card" [lines]="6" />
+    </div>
+  } @else if (catalogFailed() && !draft()) {
+    <app-language-catalog-notice state="error" (retry)="reloadLanguageCatalog()" />
+  } @else if (loadFailed()) {
+    <generic-callout tone="danger" [title]="'rubricAuthoring.loadError' | t">
+      <p>{{ 'rubricAuthoring.loadErrorDescription' | t }}</p>
+      <generic-button action variant="secondary" size="sm" (click)="reload()">
+        {{ 'rubricAuthoring.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (draft(); as doc) {
+    <div class="plan-layout">
+      <div class="plan-main">
+        @if (languageLocked()) {
+          <!-- The saved plan stays on screen exactly as stored; it is only locked, never rewritten. -->
+          @if (catalogFailed()) {
+            <app-language-catalog-notice state="error" (retry)="reloadLanguageCatalog()" />
+          } @else {
+            <generic-callout
+              tone="warning"
+              [title]="'languageCatalog.metadataMissingTitle' | t: { name: languageName() }"
+            >
+              <p>{{ 'languageCatalog.metadataMissingBody' | t }}</p>
+            </generic-callout>
+          }
+        }
+
+        <header class="plan-heading">
+          <div class="plan-title">
+            <h2>{{ 'rubricAuthoring.gradingPlan.heading.title' | t }}</h2>
+            <app-help-hint
+              [title]="'rubricAuthoring.gradingPlan.heading.title' | t"
+              [steps]="[
+                (showFirstRun()
+                  ? 'rubricAuthoring.gradingPlan.heading.helpFirstRun'
+                  : 'rubricAuthoring.gradingPlan.heading.help'
+                ) | t,
+              ]"
+            />
+          </div>
+          <p class="versions">
+            @if (activeVersion(); as version) {
+              <generic-badge tone="success" size="sm">
+                {{ 'rubricAuthoring.gradingPlan.heading.active' | t: { version } }}
+              </generic-badge>
+            } @else {
+              <generic-badge tone="neutral" size="sm" appearance="outline">
+                {{ 'rubricAuthoring.gradingPlan.heading.noActive' | t }}
+              </generic-badge>
+            }
+            @if (waiting() && candidateVersion(); as version) {
+              <generic-badge tone="gold" size="sm">
+                {{ 'rubricAuthoring.gradingPlan.state.candidate' | t: { version } }}
+              </generic-badge>
+            }
+          </p>
+        </header>
+
+        @if (conflictNotice()) {
+          <generic-callout tone="warning" [title]="'rubricAuthoring.gradingPlan.conflictTitle' | t">
+            <p>{{ 'rubricAuthoring.gradingPlan.conflictBody' | t }}</p>
+            <div action class="inline-actions">
+              <generic-button variant="ghost" size="sm" (click)="keepEditing()">
+                {{ 'rubricAuthoring.gradingPlan.conflictKeep' | t }}
+              </generic-button>
+              <generic-button
+                variant="ghost"
+                size="sm"
+                [destructive]="true"
+                (click)="loadCurrent()"
+              >
+                {{ 'rubricAuthoring.gradingPlan.conflictLoad' | t }}
+              </generic-button>
+            </div>
+          </generic-callout>
+        }
+
+        @if (rejectedAsWhole()) {
+          <generic-callout tone="danger" [title]="'rubricAuthoring.invalid' | t">
+            <p>{{ 'rubricAuthoring.gradingPlan.invalidDetail' | t }}</p>
+          </generic-callout>
+        }
+
+        @if (automaticGradingNeeded()) {
+          <!-- An active plan is only honoured on the automatic path: the engine refuses to publish
+               the challenge in any other mode, so the warning comes with the way out. -->
+          <generic-callout
+            tone="warning"
+            [title]="'rubricAuthoring.gradingPlan.automaticGradingTitle' | t"
+          >
+            <p>
+              {{
+                'rubricAuthoring.gradingPlan.automaticGradingBody' | t: { mode: gradingModeLabel() }
+              }}
+            </p>
+            <div action class="inline-actions">
+              <generic-button
+                variant="secondary"
+                size="sm"
+                [disabled]="locked()"
+                (click)="applyAutomaticGrading()"
+              >
+                {{ 'rubricAuthoring.gradingPlan.automaticGradingAction' | t }}
+              </generic-button>
+            </div>
+          </generic-callout>
+        }
+
+        @if (showFirstRun()) {
+          <app-grading-plan-first-run
+            [levels]="levelCards()"
+            [hasTemplates]="templates.templates().length > 0 || templates.loadFailed()"
+            [disabled]="locked()"
+            (pickLevel)="pickFirstRunLevel($event)"
+            (useTemplates)="openStartDialog('mine')"
+            (startBlank)="startBlank()"
+          />
+          <ng-container [ngTemplateOutlet]="templateActions" />
+        } @else {
+          <div class="start">
+            <span class="start-icon" aria-hidden="true">
+              <generic-icon [name]="startIcon()" [size]="20" />
+            </span>
+            <div class="start-text">
+              <strong>
+                {{ 'rubricAuthoring.gradingPlan.start.label' | t: { name: startName() } }}
+              </strong>
+              @if (presetDescription(); as description) {
+                <!-- What the built-in level is for, in the backend's own words: a name alone says nothing. -->
+                <span class="preset-description">{{ description }}</span>
+              } @else {
+                <span class="template-note">{{ startNote() }}</span>
+              }
+            </div>
+            <generic-button
+              variant="secondary"
+              size="sm"
+              [disabled]="locked()"
+              (click)="openStartDialog()"
+            >
+              {{ 'rubricAuthoring.gradingPlan.start.change' | t }}
+            </generic-button>
+          </div>
+
+          <ng-container [ngTemplateOutlet]="templateActions" />
+
+          <section class="group" aria-labelledby="grading-plan-group-system">
+            <div class="group-head">
+              <h3 id="grading-plan-group-system">
+                {{ 'rubricAuthoring.gradingPlan.groups.system' | t }}
+              </h3>
+              <app-help-hint
+                [title]="'rubricAuthoring.gradingPlan.groups.system' | t"
+                [steps]="[
+                  'rubricAuthoring.gradingPlan.look.system' | t,
+                  'rubricAuthoring.gradingPlan.look.systemNote' | t,
+                ]"
+              />
+              <span class="sum">
+                {{
+                  'rubricAuthoring.gradingPlan.groups.sum'
+                    | t
+                      : {
+                          count: dimensionRows().length + qualityRows().length,
+                          weight: percent()(systemSum()),
+                        }
+                }}
+              </span>
+            </div>
+
+            @for (row of dimensionRows(); track row.key) {
+              <ng-container
+                [ngTemplateOutlet]="itemRow"
+                [ngTemplateOutletContext]="{ $implicit: row, nested: false }"
+              />
+            }
+
+            @if (qualityBundled()) {
+              <app-grading-plan-row
+                [attr.data-row-key]="qualityKey"
+                [name]="'rubricAuthoring.gradingPlan.quality.title' | t"
+                [description]="qualityDescription()"
+                [weight]="qualityWeight()"
+                [stack]="qualityTones()"
+                [tone]="qualityRows()[0].tone"
+                [flagged]="qualityFlagged()"
+                [disabled]="locked()"
+                [expanded]="isExpanded(qualityKey)"
+                (expandedChange)="setExpanded(qualityKey, $event)"
+                (weightChange)="changeQualityWeight($event)"
+              >
+                <span rowChips class="chips">
+                  <generic-badge size="sm" appearance="outline">
+                    {{
+                      'rubricAuthoring.gradingPlan.quality.count'
+                        | t: { count: qualityRows().length }
+                    }}
+                  </generic-badge>
+                  @if (qualityFlagged()) {
+                    <generic-badge size="sm" tone="danger">
+                      {{ 'rubricAuthoring.plan.review' | t }}
+                    </generic-badge>
+                  }
+                </span>
+                <p class="nested-note">
+                  {{
+                    'rubricAuthoring.gradingPlan.quality.note'
+                      | t: { weight: percent()(qualityWeight()) }
+                  }}
+                </p>
+                <div class="nested">
+                  @for (row of qualityRows(); track row.key) {
+                    <ng-container
+                      [ngTemplateOutlet]="itemRow"
+                      [ngTemplateOutletContext]="{ $implicit: row, nested: true }"
+                    />
+                  }
+                </div>
+              </app-grading-plan-row>
+            } @else {
+              @for (row of qualityRows(); track row.key) {
+                <ng-container
+                  [ngTemplateOutlet]="itemRow"
+                  [ngTemplateOutletContext]="{ $implicit: row, nested: false }"
+                />
+              }
+            }
+
+            <div class="group-add">
+              <generic-button
+                variant="ghost"
+                size="sm"
+                icon="plus"
+                [block]="true"
+                [disabled]="locked() || full()"
+                (click)="openAdd('system')"
+              >
+                {{ 'rubricAuthoring.gradingPlan.addSystem.title' | t }}
+              </generic-button>
+            </div>
+          </section>
+
+          @if (aiOffered() || aiRows().length > 0) {
+            <section class="group" aria-labelledby="grading-plan-group-ai">
+              <div class="group-head">
+                <h3 id="grading-plan-group-ai">
+                  {{ 'rubricAuthoring.gradingPlan.groups.ai' | t }}
+                </h3>
+                <app-help-hint
+                  [title]="'rubricAuthoring.gradingPlan.groups.ai' | t"
+                  [steps]="[
+                    'rubricAuthoring.gradingPlan.look.ai' | t,
+                    'rubricAuthoring.gradingPlan.groups.aiHelp' | t,
+                  ]"
+                />
+                <generic-badge size="sm" appearance="outline">
+                  {{ 'rubricAuthoring.gradingPlan.groups.optional' | t }}
+                </generic-badge>
+                <span class="sum">
+                  {{
+                    'rubricAuthoring.gradingPlan.groups.sum'
+                      | t: { count: aiRows().length, weight: percent()(aiSum()) }
+                  }}
+                </span>
+              </div>
+
+              @for (row of aiRows(); track row.key) {
+                <ng-container
+                  [ngTemplateOutlet]="itemRow"
+                  [ngTemplateOutletContext]="{ $implicit: row, nested: false }"
+                />
+              }
+
+              @if (courseId() && aiRows().length > 0) {
+                <app-grading-key-chip
+                  [key]="gradingKey()"
+                  [loading]="keyLoading()"
+                  [failed]="keyFailed()"
+                  [editable]="canManageKey()"
+                  (manage)="keyDrawerOpen.set(true)"
+                />
+              }
+              @if (keyCalloutOpen()) {
+                <generic-callout
+                  tone="info"
+                  [title]="'rubricAuthoring.gradingKey.callout.title' | t"
+                >
+                  <p>{{ 'rubricAuthoring.gradingKey.callout.body' | t }}</p>
+                  <generic-button
+                    action
+                    variant="secondary"
+                    size="sm"
+                    (click)="keyDrawerOpen.set(true)"
+                  >
+                    {{ 'rubricAuthoring.gradingKey.chip.useMine' | t }}
+                  </generic-button>
+                </generic-callout>
+              }
+
+              @if (aiOffered()) {
+                <div class="group-add">
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    icon="bot"
+                    [block]="true"
+                    [disabled]="locked() || full()"
+                    (click)="openAdd('ai')"
+                  >
+                    {{ 'rubricAuthoring.gradingPlan.addAi.title' | t }}
+                  </generic-button>
+                </div>
+              }
+            </section>
+          }
+        }
+      </div>
+
+      <div class="plan-side">
+        <app-grading-plan-summary
+          [threshold]="doc.passingThreshold"
+          [thresholdError]="thresholdError()"
+          [disabled]="locked()"
+          [parts]="splitParts()"
+          [legend]="splitLegend()"
+          [total]="total()"
+          [checks]="checks()"
+          [issues]="summaryIssues()"
+          [status]="statusText()"
+          [saveSentence]="saveSentence()"
+          [canSimulate]="canSimulate()"
+          [promptAction]="aiRows().length > 0"
+          [(autoBalance)]="autoBalance"
+          [(advanced)]="advanced"
+          (thresholdChange)="setThreshold($event)"
+          (jump)="jumpTo($event)"
+          (adjust)="adjustWeights()"
+          (simulate)="openSimulation()"
+          (openPrompt)="focusPromptReview()"
+        />
+      </div>
+    </div>
+
+    <!-- Template actions: right under the start point (or the first-run cards), above the groups. -->
+    <ng-template #templateActions>
+      <div class="template-actions">
+        <div class="template-actions-row">
+          <div class="template-action">
+            <generic-button
+              variant="secondary"
+              [block]="true"
+              [disabled]="templateSaveDisabled()"
+              [ariaDescribedBy]="planValid() ? null : 'grading-plan-template-reason'"
+              (click)="openTemplateDialog()"
+            >
+              {{ 'rubricAuthoring.gradingPlan.templates.save' | t }}
+            </generic-button>
+          </div>
+          <div class="template-action">
+            <generic-button
+              variant="ghost"
+              [block]="true"
+              [disabled]="templateManageDisabled()"
+              (click)="openManageTemplates()"
+            >
+              {{ 'rubricAuthoring.gradingPlan.templates.manage.title' | t }}
+            </generic-button>
+          </div>
+        </div>
+        @if (!planValid()) {
+          <p class="template-reason" id="grading-plan-template-reason">
+            {{ 'rubricAuthoring.gradingPlan.templates.invalidReason' | t }}
+          </p>
+        }
+      </div>
+    </ng-template>
+
+    <ng-template #itemRow let-row let-nested="nested">
+      <app-grading-plan-row
+        [attr.data-row-key]="row.key"
+        [name]="row.name"
+        [description]="row.description"
+        [weight]="row.item.weight"
+        [tone]="row.tone"
+        [nested]="nested"
+        [flagged]="row.hasIssues"
+        [weightError]="weightErrorOf(row.index)"
+        [disabled]="locked()"
+        [expanded]="isExpanded(row.key)"
+        (expandedChange)="setExpanded(row.key, $event)"
+        (weightChange)="changeWeight(row.index, $event)"
+      >
+        <span rowChips class="chips">
+          @if (row.item.minimum !== null) {
+            <generic-badge size="sm" tone="gold">
+              {{ 'rubricAuthoring.plan.minimumMeta' | t: { value: percent()(row.item.minimum) } }}
+            </generic-badge>
+          }
+          @if (row.prompt; as prompt) {
+            <generic-badge
+              size="sm"
+              [tone]="prompt === 'approved' ? 'success' : prompt === 'pending' ? 'gold' : 'neutral'"
+            >
+              {{ 'rubricAuthoring.gradingPlan.row.promptBadge.' + prompt | t }}
+            </generic-badge>
+          }
+          @if (row.hasIssues) {
+            <generic-badge size="sm" tone="danger">
+              {{ 'rubricAuthoring.plan.review' | t }}
+            </generic-badge>
+          }
+        </span>
+        <app-grading-plan-item-body
+          [item]="row.item"
+          [issues]="issuesOfItem(row.index)"
+          [disabled]="locked()"
+          [styleAvailable]="allStyleChecks()"
+          [styleDefaults]="defaultStyleChecks()"
+          [criterion]="criterionOf(row.item)"
+          [category]="categoryName(row.item)"
+          [support]="supportOf(row.item)"
+          [order]="order().get(row.item.itemId) ?? 1"
+          [advanced]="advanced()"
+          [promptState]="row.prompt"
+          (itemChange)="changeItem(row.index, $event)"
+          (paramChange)="changeParam(row.index, $event)"
+          (remove)="askRemoveItem(row.index)"
+          (styleChange)="applyStyleChecks($event)"
+          (openPrompt)="focusPromptReview()"
+        />
+      </app-grading-plan-row>
+    </ng-template>
+
+    <app-grading-plan-add-dialog
+      [open]="addMode() !== null"
+      [mode]="addDialogMode()"
+      [dimensions]="dimensionChoices()"
+      [catalog]="catalogChoices()"
+      [full]="full()"
+      [locked]="locked()"
+      (addDimension)="addDimension($event)"
+      (addCriterion)="addCriterion($event)"
+      (removeDimension)="removeDimension($event)"
+      (removeCriterion)="removeCriterion($event)"
+      (addAi)="addAi($event)"
+      (closed)="addMode.set(null)"
+    />
+
+    <app-grading-plan-template-dialog
+      [open]="templateDialogOpen()"
+      [mode]="templateDialogMode()"
+      [busy]="templates.saving()"
+      [overwriting]="overwritingTemplate()"
+      [clashLanguage]="nameClashLanguage()"
+      [capReached]="templateCapReached()"
+      [failure]="templates.saveFailure()"
+      [templates]="templates.templates()"
+      [loadFailed]="templates.loadFailed()"
+      [removingId]="templates.removingId()"
+      [deleteTarget]="deleteTarget()"
+      [levels]="levelCards()"
+      [pendingStart]="pendingPreset()"
+      [(startTab)]="startTab"
+      [(name)]="templateName"
+      (save)="saveTemplate($event)"
+      (closed)="closeTemplateDialog()"
+      (retry)="templates.reload()"
+      (askDelete)="askDeleteTemplate($event)"
+      (confirmDelete)="confirmDeleteTemplate()"
+      (cancelDelete)="cancelDeleteTemplate()"
+      (chooseStart)="requestPreset($event)"
+      (confirmStart)="confirmPreset()"
+      (cancelStart)="cancelPreset()"
+    />
+
+    <!-- One prompt for the whole plan: every AI row and the summary open this drawer. -->
+    <generic-drawer
+      side="right"
+      size="lg"
+      [open]="promptOpen()"
+      (openChange)="setPromptOpen($event)"
+      [title]="'rubricAuthoring.gradingPlan.prompt.title' | t"
+      [subtitle]="'rubricAuthoring.gradingPlan.promptDrawer.subtitle' | t"
+      [closeLabel]="'common.actions.close' | t"
+    >
+      @if (courseId() && aiRows().length > 0) {
+        <app-grading-key-chip
+          class="prompt-key"
+          [key]="gradingKey()"
+          [loading]="keyLoading()"
+          [failed]="keyFailed()"
+          [editable]="canManageKey()"
+          (manage)="keyDrawerOpen.set(true)"
+        />
+      }
+      @if (showReview() || showDraftPreview()) {
+        <app-grading-plan-prompt
+          [showTitle]="false"
+          [entries]="showReview() ? reviewEntries() : draftPrompts()"
+          [weights]="reviewWeights()"
+          [loading]="showReview() ? promptsLoading() : draftLoading()"
+          [failed]="showReview() ? promptsFailed() : draftFailed()"
+          [approving]="approving() !== null"
+          [draft]="!showReview()"
+          [instructions]="doc.promptInstructions ?? null"
+          [sections]="doc.instructionSections"
+          [issues]="promptIssues()"
+          [criteria]="promptCriteria()"
+          (sectionsChange)="changeInstructionSections($event)"
+          (criterionChange)="changeCriterionText($event)"
+          (approve)="approvePrompts($event)"
+          (retry)="showReview() ? retryPrompts() : refreshDraftPrompts()"
+        />
+      } @else {
+        <p class="drawer-note">{{ 'rubricAuthoring.gradingPlan.promptDrawer.empty' | t }}</p>
+      }
+    </generic-drawer>
+
+    @if (canManageKey()) {
+      <app-grading-key-drawer
+        [(open)]="keyDrawerOpen"
+        [courseId]="courseId()!"
+        (activated)="keyActivated()"
+      />
+    }
+
+    <!-- The simulation lives in its own drawer, mounted once: moving a score never rebuilds it. -->
+    <generic-drawer
+      side="right"
+      size="lg"
+      [open]="simulationOpen()"
+      (openChange)="simulationOpen.set($event)"
+      [title]="'rubricAuthoring.gradingPlan.summary.simulate' | t"
+      [subtitle]="'rubricAuthoring.gradingPlan.simulation.intro' | t"
+      [closeLabel]="'common.actions.close' | t"
+    >
+      <app-grading-plan-simulation
+        [showTitle]="false"
+        [document]="doc"
+        [result]="simulationResult()"
+        [busy]="simulationLoading()"
+        [failed]="simulationFailed()"
+        [planValid]="planValid()"
+        (simulate)="simulate($event)"
+        (invalidateResult)="clearSimulation()"
+      />
+    </generic-drawer>
+  }
+
+  <generic-confirm-modal
+    destructive
+    [open]="removalIndex() !== null"
+    [title]="'rubricAuthoring.gradingPlan.item.removeConfirm.title' | t"
+    [message]="
+      (autoBalance()
+        ? 'rubricAuthoring.gradingPlan.row.removeBalanced'
+        : 'rubricAuthoring.gradingPlan.item.removeConfirm.message'
+      ) | t
+    "
+    [confirmLabel]="'rubricAuthoring.gradingPlan.item.removeConfirm.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    (confirmed)="confirmRemoveItem()"
+    (cancelled)="cancelRemoveItem()"
+  />
+
+  <generic-confirm-modal
+    [open]="gradingModePrompt()"
+    [title]="'rubricAuthoring.gradingPlan.automaticGradingTitle' | t"
+    [message]="
+      'rubricAuthoring.gradingPlan.automaticGradingPrompt' | t: { mode: gradingModeLabel() }
+    "
+    [confirmLabel]="'rubricAuthoring.gradingPlan.automaticGradingConfirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    (confirmed)="confirmAutomaticGrading()"
+    (cancelled)="cancelAutomaticGrading()"
+  />
+</section>

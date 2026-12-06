@@ -1,0 +1,99 @@
+<div class="board">
+  @if (podium() && podiumPlaces().length) {
+  <div class="podium" aria-hidden="true">
+    @for (row of podiumPlaces(); track row.id) {
+    <div class="place place-{{ row.rank }}" [class.is-me]="isMe(row)">
+      <generic-avatar
+        [name]="row.name"
+        [src]="row.avatarUrl"
+        [size]="row.rank === 1 ? 'xl' : 'lg'"
+      />
+      <span class="place-name">{{ row.name }}</span>
+      <span class="place-xp tpi-num">{{ row.xp }} {{ text().xp }}</span>
+      <span class="step"><span class="medal medal-{{ row.rank }}">{{ row.rank }}</span></span>
+    </div>
+    }
+  </div>
+  }
+  <div class="tpi-table-wrap">
+    <table class="tpi-data">
+      <caption class="tpi-sr-only">
+        {{ caption() }}
+      </caption>
+      <thead>
+        <tr>
+          @for (col of columns(); track col.key) {
+          <th
+            scope="col"
+            class="tpi-sortable-th"
+            [class.tpi-r]="col.numeric && col.key !== 'rank'"
+            [attr.aria-sort]="ariaSort(col.key)"
+          >
+            <button type="button" class="tpi-th-content sort" (click)="sort(col.key, col.header)">
+              {{ col.header }}
+              <generic-icon class="tpi-sort-icon" [name]="sortIcon(col.key)" [size]="14" />
+            </button>
+          </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+        <tr [class.is-me]="isMe(row)" [attr.aria-current]="isMe(row) ? 'true' : null">
+          <td class="rank tpi-num">{{ row.rank }}</td>
+          <td>
+            <span class="student">
+              <generic-avatar [name]="row.name" [src]="row.avatarUrl" size="sm" />
+              <span class="student-name">{{ row.name }}</span>
+              @if (isMe(row)) {
+              <generic-badge tone="primary" size="sm">{{ text().you }}</generic-badge>
+              } @for (tag of row.tags ?? []; track tag.label) {
+              <generic-badge [tone]="tag.tone ?? 'primary'" size="sm"
+                >{{ tag.label }}</generic-badge
+              >
+              }
+            </span>
+          </td>
+          <td class="tpi-r">
+            <span class="meter">
+              <generic-progress
+                aria-hidden="true"
+                size="sm"
+                tone="gold"
+                [value]="xpPercent(row)"
+                [max]="100"
+              />
+              <span class="tpi-num">{{ row.xp }}</span>
+            </span>
+          </td>
+          @if (hasMandatory()) {
+          <td class="tpi-r">
+            @if (row.mandatoryProgress !== undefined) {
+            <span class="meter">
+              <generic-progress
+                aria-hidden="true"
+                size="sm"
+                tone="success"
+                [value]="row.mandatoryProgress"
+                [max]="100"
+              />
+              <span class="tpi-num">{{ row.mandatoryProgress }}%</span>
+            </span>
+            } @else {
+            <span class="tpi-empty-cell">—</span>
+            }
+          </td>
+          } @if (canManage()) {
+          <td class="tpi-r tpi-num">{{ row.livesLost ?? '—' }}</td>
+          }
+        </tr>
+        } @empty {
+        <tr>
+          <td class="empty" [attr.colspan]="columns().length">—</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="tpi-sr-only" role="status" aria-live="polite">{{ announcement() }}</div>
+</div>

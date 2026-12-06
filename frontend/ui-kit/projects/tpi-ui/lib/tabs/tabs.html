@@ -1,0 +1,32 @@
+<div
+  class="tpi-tabs"
+  [class.tpi-tabs-center]="align() === 'center'"
+  [class.tpi-tabs-buttons]="variant() === 'buttons'"
+  [class.tpi-tabs-sub]="level() === 'secondary'"
+  role="tablist"
+  [attr.aria-label]="label() || null"
+  (keydown)="onKeydown($event)"
+>
+  @for (tab of tabs(); track tab.id) {
+  <button
+    #tabButton
+    type="button"
+    class="tpi-tab"
+    [id]="tabId(tab.id)"
+    [attr.aria-controls]="panelId(tab.id)"
+    [attr.data-tab-id]="tab.id"
+    role="tab"
+    [attr.aria-selected]="tab.id === activeId()"
+    [attr.aria-disabled]="tab.disabled ? true : null"
+    [disabled]="tab.disabled"
+    [tabindex]="tab.id === focusableTabId() ? 0 : -1"
+    (click)="select(tab)"
+  >
+    @if (tab.icon) {
+    <generic-icon [name]="tab.icon" [size]="16" />
+    } {{ tab.label }} @if (tab.count !== undefined) {
+    <span class="tpi-count">{{ tab.count }}</span>
+    }
+  </button>
+  }
+</div>

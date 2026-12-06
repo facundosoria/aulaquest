@@ -1,0 +1,178 @@
+<generic-title id="student-home-greeting" [level]="1">
+  {{ greeting() }}
+</generic-title>
+
+<app-pending-survey-notice [survey]="surveyNotice()" />
+
+<section class="block" aria-labelledby="student-courses-title">
+  <header class="head">
+    <generic-title id="student-courses-title" [level]="2">
+      {{ 'homeSummary.student.coursesTitle' | t }}
+    </generic-title>
+  </header>
+
+  @if (courses().length === 0) {
+    <generic-empty-state
+      [title]="'homeSummary.student.courses.emptyTitle' | t"
+      [description]="'homeSummary.student.courses.emptyDescription' | t"
+    />
+  } @else {
+    <div class="courses">
+      @if (!(atStart() && atEnd())) {
+        <button
+          genericButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          iconOnly
+          class="arrow previous"
+          [attr.aria-disabled]="atStart()"
+          [attr.aria-label]="'homeSummary.student.courses.previous' | t"
+          (click)="scrollCourses(-1)"
+        >
+          <generic-icon name="chevron" [size]="16" />
+        </button>
+      }
+
+      <ul
+        #track
+        class="track"
+        [class.fade-start]="!atStart()"
+        [class.fade-end]="!atEnd()"
+        [attr.aria-label]="'homeSummary.student.courses.region' | t"
+        (scroll)="updateEdges()"
+        (wheel)="onTrackWheel($event)"
+      >
+        @for (course of courses(); track course.id) {
+          <!-- The course colour, or a kit category fixed by the course id (same as "Mis cursos").
+               A pending enrollment is not a link and shows no level, progress or lives (#2708):
+               the course reads would answer 403. Its state is the text under the title. -->
+          <li
+            [style.--accent-primary-fill]="
+              (course.color | visionColor) ?? 'var(--category-' + categoryOf(course.id) + ')'
+            "
+          >
+            @if (homeLoading() || (statsLoading() && !course.stats)) {
+              <generic-skeleton variant="card" />
+            } @else {
+              <generic-course-card
+                [title]="course.name"
+                [dates]="datesOf(course)"
+                [level]="isPending(course) ? null : (course.stats?.level ?? 0)"
+                [progress]="isPending(course) ? null : progressOf(course)"
+                [progressLabel]="progressLabelOf(course)"
+                [lives]="isPending(course) ? null : (course.stats?.lives ?? null)"
+                [maxLives]="course.stats?.maxLives ?? null"
+                [href]="isPending(course) ? null : courseHref(course)"
+                [levelLabel]="'homeSummary.student.courses.level' | t"
+                [progressAriaLabel]="
+                  'homeSummary.student.courses.progressAria' | t: { course: course.name }
+                "
+                [livesLabel]="'homeSummary.student.courses.lives' | t"
+                (opened)="openCourse($event, course)"
+              />
+            }
+          </li>
+        }
+      </ul>
+
+      @if (!(atStart() && atEnd())) {
+        <button
+          genericButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          iconOnly
+          class="arrow next"
+          [attr.aria-disabled]="atEnd()"
+          [attr.aria-label]="'homeSummary.student.courses.next' | t"
+          (click)="scrollCourses(1)"
+        >
+          <generic-icon name="chevron" [size]="16" />
+        </button>
+      }
+    </div>
+  }
+</section>
+
+<app-home-bento
+  role="student"
+  [layout]="layout()"
+  [loading]="homeLoading()"
+  (layoutChange)="saveLayout($event)"
+>
+  <ng-template appHomeWidget="calendar" let-size let-preview="preview" let-menu="menu">
+    <generic-calendar-widget
+      [size]="size"
+      [month]="calendarMonth()"
+      [today]="today"
+      [locale]="lang()"
+      [events]="calendarEvents()"
+      [loading]="calendarLoading()"
+      [showMenu]="!preview"
+      (monthChange)="calendarMonth.set($event)"
+      (menu)="menu()"
+    />
+  </ng-template>
+  <ng-template appHomeWidget="grades" let-size let-preview="preview" let-menu="menu">
+    <generic-graded-work-widget
+      [size]="size"
+      [title]="widgetTitle('grades')"
+      [actionLabel]="'homeSummary.student.widgets.grades.action' | t"
+      [courses]="gradesCourses()"
+      [selectedCourseId]="gradesCourseId()"
+      [grades]="grades()"
+      [loading]="gradesLoading()"
+      [locale]="lang()"
+      [showMenu]="!preview"
+      (courseChange)="gradesCourseId.set($event)"
+      (viewAll)="openGrades()"
+      (menu)="menu()"
+    />
+  </ng-template>
+  <ng-template appHomeWidget="attendance" let-size let-preview="preview" let-menu="menu">
+    <generic-attendance-widget
+      [size]="size"
+      [title]="widgetTitle('attendance')"
+      [minimum]="attendanceMinimum"
+      [courses]="attendance()"
+      [loading]="attendanceLoading()"
+      [showMenu]="!preview"
+      (openCourse)="openAttendance($event)"
+      (menu)="menu()"
+    />
+  </ng-template>
+  <ng-template appHomeWidget="surveys" let-preview="preview" let-menu="menu">
+    <generic-pending-surveys-widget
+      [title]="widgetTitle('surveys')"
+      [surveys]="surveys()"
+      [loading]="surveysLoading()"
+      [locale]="lang()"
+      [showMenu]="!preview"
+      (respond)="openSurvey($event)"
+      (menu)="menu()"
+    />
+  </ng-template>
+  <ng-template appHomeWidget="backpack" let-preview="preview" let-menu="menu">
+    <generic-backpack-widget
+      [courses]="backpack()"
+      [selectedCourseId]="backpackCourseId()"
+      [loading]="backpackLoading()"
+      [showMenu]="!preview"
+      (courseChange)="backpackCourseId.set($event)"
+      (open)="openBackpack($event)"
+      (menu)="menu()"
+    >
+      <!-- The 3D backpack of the inventory; Three.js loads only once the widget is on screen. -->
+      @if (backpackCourseName(); as courseName) {
+        <span backpack class="backpack-3d">
+          @defer (on viewport) {
+            <app-home-backpack-3d [courseName]="courseName" />
+          } @placeholder {
+            <span></span>
+          }
+        </span>
+      }
+    </generic-backpack-widget>
+  </ng-template>
+</app-home-bento>

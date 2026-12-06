@@ -1,0 +1,75 @@
+<div class="field-container tpi-field">
+  <span [id]="instanceId + '-label'">{{ label() }}</span>
+  <button
+    #trigger
+    type="button"
+    class="dropdown-trigger tpi-control"
+    [attr.aria-labelledby]="instanceId + '-label'"
+    [attr.aria-controls]="instanceId + '-panel'"
+    [attr.aria-expanded]="isOpen()"
+    aria-haspopup="menu"
+    (click)="toggleMenu()"
+  >
+    <span class="trigger-text">{{ triggerLabel() }}</span>
+    <svg
+      class="chevron-icon"
+      [class.open]="isOpen()"
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  </button>
+
+  @if (isOpen()) {
+    <div
+      class="dropdown-popover"
+      [id]="instanceId + '-panel'"
+      role="group"
+      [attr.aria-labelledby]="instanceId + '-label'"
+      (mousedown)="keepFocus($event)"
+    >
+      @if (!single()) {
+        <div class="popover-header">
+          <label class="checkbox-option select-all-label">
+            <input
+              type="checkbox"
+              class="tpi-checkbox"
+              [checked]="isAllSelected()"
+              (change)="toggleAll()"
+            />
+            <span class="option-title">{{ 'common.filters.selectAll' | t }}</span>
+          </label>
+          <button type="button" class="clear-link-btn" (click)="clear()">
+            {{ 'common.filters.clearSelection' | t }}
+          </button>
+        </div>
+      }
+
+      <div class="popover-body">
+        @for (group of viewGroups(); track group.name) {
+          @if (isGrouped()) {
+            <div class="category-header">── {{ group.name }} ──</div>
+          }
+          @for (item of group.options; track item.value) {
+            <label class="checkbox-option">
+              <input
+                [type]="single() ? 'radio' : 'checkbox'"
+                [attr.name]="instanceId"
+                class="tpi-checkbox"
+                [checked]="selected().includes(item.value)"
+                (change)="toggle(item.value)"
+              />
+              <span>{{ item.label }}</span>
+            </label>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

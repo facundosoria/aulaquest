@@ -1,0 +1,57 @@
+<img
+  class="sphinx"
+  [src]="art + (active() && frame().open ? '/sphinx_open_portal.png' : '/sphinx_closed.png')"
+  alt=""
+  [style.width.px]="width()"
+  [style.height.px]="height()"
+  [style.left.px]="entryX() - width() * 0.4"
+  [style.bottom.px]="(-height() * 2) / 192"
+  [style.translate]="(active() ? frame().shake * width() * 0.004 : 0) + 'px 0'"
+/>
+@if (active() || submitted()) {
+  @for (mummy of mummies(); track mummy.index) {
+    <img
+      class="mummy"
+      [src]="mummy.image"
+      alt=""
+      [style.width.px]="mummy.width"
+      [style.height.px]="mummy.height"
+      [style.left.px]="mummy.left"
+      [style.bottom.px]="mummy.bottom"
+    />
+    @if (active() && elapsed() < 2600) {
+      <img
+        class="foot-dust"
+        [src]="art + '/dust_0' + frame().dust + '.png'"
+        alt=""
+        [style.width.px]="mummy.width"
+        [style.left.px]="mummy.left - mummy.width * 0.3"
+      />
+    }
+  }
+}
+@if (active()) {
+  @if (frame().escape < 1) {
+    <div
+      arcadeActor
+      class="escaping-pet"
+      [mode]="'player'"
+      [spriteStyle]="frame().escape > 0 ? walkSprite() : idleSprite()"
+      [style.left.px]="petX()"
+      [style.bottom.px]="entryY() * frame().escape"
+      [style.z-index]="frame().escape > 0.65 ? 1 : 3"
+      [style.--sprite]="petSize() + 'px'"
+      [style.--ground]="ground()"
+    ></div>
+  }
+  @if (frame().portalDust) {
+    <img
+      class="portal-dust"
+      [src]="art + '/dust_0' + frame().dust + '.png'"
+      alt=""
+      [style.width.px]="width() * 0.45"
+      [style.left.px]="entryX()"
+      [style.bottom.px]="entryY()"
+    />
+  }
+}

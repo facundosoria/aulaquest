@@ -1,0 +1,61 @@
+<generic-card padding="md">
+  <section class="grader" aria-labelledby="practical-grader-title" [attr.aria-busy]="loading()">
+    <generic-title id="practical-grader-title" [level]="2">
+      {{ 'admin.llm.functions.practicalGrader.title' | t }}
+    </generic-title>
+    <p class="hint-text">{{ 'admin.llm.functions.practicalGrader.lede' | t }}</p>
+    <p class="hint-text" role="status">
+      {{ 'admin.llm.functions.practicalGrader.emptyMeansAny' | t }}
+    </p>
+    @if (loading()) {
+      <generic-skeleton variant="card" [lines]="2" />
+    } @else if (failed()) {
+      <generic-callout tone="danger" [title]="'admin.llm.functions.practicalGrader.loadError' | t">
+        <p>{{ 'admin.llm.functions.practicalGrader.loadErrorBody' | t }}</p>
+        <generic-button action variant="secondary" size="sm" (click)="retry()">
+          {{ 'admin.llm.functions.practicalGrader.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (candidates().length === 0) {
+      <generic-empty-state
+        role="status"
+        [title]="'admin.llm.functions.practicalGrader.empty.title' | t"
+        [description]="'admin.llm.functions.practicalGrader.empty.body' | t"
+      >
+        <a genericButton action variant="secondary" size="sm" routerLink="/admin/llm/providers">
+          {{ 'admin.llm.functions.practicalGrader.empty.action' | t }}
+        </a>
+      </generic-empty-state>
+    } @else {
+      @if (!canWrite()) {
+        <generic-callout tone="info" density="compact">
+          <p>{{ 'admin.llm.functions.practicalGrader.readOnly' | t }}</p>
+        </generic-callout>
+      }
+      <ul class="grader-list" [attr.aria-label]="'admin.llm.functions.practicalGrader.title' | t">
+        @for (model of candidates(); track model.key) {
+          <li class="grader-row">
+            <generic-checkbox
+              [label]="model.modelId"
+              [description]="model.providerName"
+              [disabled]="busy() || !canWrite()"
+              [checked]="selected().has(model.key)"
+              (checkedChange)="toggle(model.key, $event)"
+            />
+          </li>
+        }
+      </ul>
+      @if (admitsAny()) {
+        <p class="hint-text">{{ 'admin.llm.functions.practicalGrader.noneMarked' | t }}</p>
+      }
+      <generic-button
+        variant="primary"
+        size="sm"
+        [disabled]="!dirty() || busy() || !canWrite()"
+        (click)="save()"
+      >
+        {{ 'admin.llm.functions.practicalGrader.save' | t }}
+      </generic-button>
+    }
+  </section>
+</generic-card>

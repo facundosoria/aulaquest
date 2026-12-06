@@ -1,0 +1,139 @@
+<section
+  class="report-results"
+  aria-labelledby="report-results-title"
+  [attr.aria-busy]="loading() || null"
+>
+  <header class="results-head">
+    <!-- The help beside the heading, never inside it (it would rename the heading). -->
+    <div class="title-row">
+      <generic-title id="report-results-title" [level]="2">
+        {{ 'admin.reportBuilder.results.label' | t }}
+      </generic-title>
+      @if (hasSurvey()) {
+        <app-help-hint [topic]="help.surveyMetrics" />
+      }
+    </div>
+    <p class="subtitle">{{ subtitle() }}</p>
+  </header>
+
+  <ng-content />
+
+  @if (freshnessNotice(); as notice) {
+    <generic-callout [tone]="notice.tone" [title]="notice.title">
+      <!-- Every freshness problem (cut-off, late sources, unavailable metrics) lives in one
+           callout, so the admin reads one coherent warning instead of overlapping ones. -->
+      @for (paragraph of notice.paragraphs; track paragraph) {
+        <p>{{ paragraph }}</p>
+      }
+    </generic-callout>
+  }
+
+  @if (reportEmpty()) {
+    <generic-empty-state
+      [title]="'admin.reportBuilder.results.emptyTitle' | t"
+      [description]="'admin.reportBuilder.results.emptyBody' | t"
+    />
+  } @else {
+    <app-list-filter-bar
+      [label]="'admin.reportBuilder.results.filters.bar' | t"
+      [activeCount]="activeCount()"
+      [total]="total()"
+      [hasMore]="metricRanges().length > 0"
+      [moreCount]="activeRanges()"
+      [moreLabel]="'admin.reportBuilder.results.filters.moreLabel' | t"
+      (cleared)="clearFilters()"
+    >
+      <generic-search-field
+        search
+        [label]="'common.filters.search' | t"
+        [placeholder]="'admin.reportBuilder.results.filters.searchPlaceholder' | t"
+        [clearLabel]="'admin.reportBuilder.results.filters.clearSearch' | t"
+        [value]="filters().query"
+        (valueChange)="onQueryChange($event)"
+      />
+      @for (filter of dimensionFilters(); track filter.dimension) {
+        <generic-select
+          filters
+          [label]="filter.label"
+          [options]="filter.options"
+          [value]="filters().dimensions[filter.dimension] ?? ''"
+          (valueChange)="onDimensionChange(filter.dimension, $event)"
+        />
+      }
+      @for (range of metricRanges(); track range.metric) {
+        <div more class="range">
+          <generic-input
+            type="number"
+            [stepper]="false"
+            [label]="range.minLabel"
+            [value]="rangeOf(range.metric).min"
+            (valueChange)="onBoundChange(range.metric, 'min', $event)"
+          />
+          <generic-input
+            type="number"
+            [stepper]="false"
+            [label]="range.maxLabel"
+            [value]="rangeOf(range.metric).max"
+            (valueChange)="onBoundChange(range.metric, 'max', $event)"
+          />
+        </div>
+      }
+    </app-list-filter-bar>
+
+    <!-- The search leaves out a dimension whose values are unknown: say so, so no one reads it as
+         "no match". -->
+    @if (searchNotice(); as notice) {
+      <generic-callout tone="warning" [live]="false">
+        <p>{{ 'admin.reportBuilder.results.filters.searchValues.' + notice | t }}</p>
+        @if (notice === 'error') {
+          <generic-button variant="ghost" size="sm" (click)="retryOptions.emit()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        }
+      </generic-callout>
+    }
+
+    @if (total() === 0) {
+      <generic-empty-state
+        [title]="'common.states.filtered.title' | t"
+        [description]="'common.states.filtered.description' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+          {{ 'common.actions.clearFilters' | t }}
+        </generic-button>
+      </generic-empty-state>
+    } @else {
+      <generic-table
+        [columns]="columns()"
+        [rows]="rows()"
+        [pageSize]="rows().length"
+        [searchable]="false"
+        [caption]="'admin.reportBuilder.resultsCaption' | t"
+      />
+
+      @if (showPager()) {
+        <!-- Under the table, outside of it: the report is paged here, not by the kit table. -->
+        <div class="pager-row">
+          <generic-pagination
+            appAnnouncePagination
+            [page]="page()"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            [total]="total()"
+            [noun]="'admin.reportBuilder.rowsNoun' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            (pageChange)="onPageChange($event)"
+            (pageSizeChange)="onPageSizeChange($event)"
+          />
+        </div>
+      }
+    }
+  }
+</section>

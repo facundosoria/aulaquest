@@ -1,0 +1,159 @@
+:host {
+  display: contents;
+}
+
+.overlay {
+  /* Also resets the UA [popover] sheet (fit-content size, padding, overflow, border, Canvas). */
+  border: 0;
+  margin: 0;
+  padding: 16px;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tpi-overlay);
+  backdrop-filter: blur(3px);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
+  border: var(--border-width) solid
+    var(--modal-frame, var(--modal-tone-frame, var(--border-subtle)));
+  border-radius: var(--radius-card);
+  background-color: var(
+    --modal-surface-1,
+    var(--modal-surface, var(--modal-tone-surface-1, var(--bg-surface)))
+  );
+  color: var(--text-primary);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+  animation: modal-in var(--duration-base) var(--ease-out);
+  overflow: hidden;
+}
+
+:host-context([data-appearance='sober']) .panel {
+  animation-timing-function: var(--ease-out);
+}
+
+.panel {
+  animation-timing-function: steps(3, end);
+}
+
+.size-sm {
+  width: 400px;
+}
+
+.size-lg {
+  width: 760px;
+}
+
+.size-xl {
+  width: 960px;
+}
+
+.tpi-modal-head {
+  border-bottom: var(--border-width) solid
+    var(--modal-frame, var(--modal-tone-frame, var(--border-subtle)));
+}
+
+/* Font family, size and weight come from kit.css (pixel title in arcade, like the mock). */
+.tpi-modal-head h2 {
+  margin: 0;
+  line-height: 1.5;
+}
+
+:host-context([data-appearance='sober']) .tpi-modal-head h2 {
+  line-height: 1.25;
+}
+
+.tpi-modal-head p {
+  margin: 4px 0 0;
+}
+
+.tpi-icon-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.panel .tpi-icon-btn {
+  border-color: var(--modal-frame, var(--modal-tone-frame, var(--border-subtle)));
+}
+
+.tpi-modal-hero {
+  display: block;
+  flex: none;
+}
+
+.tpi-modal-hero:not(:has(*)) {
+  display: none;
+}
+
+.tpi-modal-foot {
+  border-top: var(--border-width) solid
+    var(--modal-frame, var(--modal-tone-frame, var(--border-subtle)));
+  background: var(--modal-surface-2, var(--modal-tone-surface-2, var(--bg-surface-alt)));
+}
+
+.tpi-modal-foot:not(:has(*)) {
+  display: none;
+}
+
+/* Restyle primary buttons inside the modal */
+.panel.toned ::ng-deep .tpi-btn-primary,
+.panel.toned .tpi-btn-primary {
+  background: var(--modal-accent, var(--modal-tone-accent, var(--accent-primary-fill)));
+  color: var(--modal-on-accent, var(--modal-tone-on-accent, var(--on-accent-primary)));
+  border-color: var(--modal-accent, var(--modal-tone-accent, transparent));
+}
+
+:root:not([data-appearance='sober']) .panel.toned ::ng-deep .tpi-btn-primary:not(:disabled):hover,
+:root:not([data-appearance='sober']) .panel.toned .tpi-btn-primary:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+/* Restyle secondary buttons inside the modal */
+.panel.toned ::ng-deep .tpi-btn-secondary,
+.panel.toned .tpi-btn-secondary {
+  background: var(--modal-surface-2, var(--modal-tone-surface-2, var(--bg-surface-alt)));
+  /* Stays neutral: a danger tone must not turn the safe action red. */
+  color: var(--text-primary);
+  border-color: var(--modal-frame, var(--modal-tone-frame, var(--border-subtle)));
+}
+
+.panel.toned ::ng-deep .tpi-btn-secondary:not(:disabled):hover,
+.panel.toned .tpi-btn-secondary:not(:disabled):hover {
+  background: var(--modal-surface-1, var(--modal-tone-surface-1, var(--bg-surface)));
+}
+
+@keyframes modal-in {
+  from {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

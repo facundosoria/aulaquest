@@ -1,0 +1,540 @@
+:host {
+  display: block;
+}
+
+/* ---- Header: back to the map and the one question this screen answers ---- */
+
+.page-head {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.page-title {
+  margin: var(--space-2) 0 0;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.section-label {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.section-label:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 400;
+}
+
+.note.is-error {
+  color: var(--tpi-danger);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--tpi-text-secondary);
+  text-align: center;
+}
+
+/* ---- Workspace: a selector on the left, access settings on the right ---- */
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+/* Biome accent, as on the map, kept secondary. */
+[data-accent] {
+  --accent: var(--tpi-text-secondary);
+}
+
+[data-accent='primary'] {
+  --accent: var(--tpi-primary);
+}
+
+[data-accent='secondary'] {
+  --accent: var(--tpi-secondary);
+}
+
+[data-accent='success'] {
+  --accent: var(--tpi-success);
+}
+
+[data-accent='gold'] {
+  --accent: var(--accent-gold);
+}
+
+[data-accent='warning'] {
+  --accent: var(--tpi-warning);
+}
+
+.candidates {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.candidate-search {
+  display: block;
+}
+
+.candidate-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* Compact rows: checking one only changes its state, never its size. */
+.rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tpi-border) 60%, transparent);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-end: var(--space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--tpi-border) 45%, transparent);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row.is-picked {
+  background: color-mix(in srgb, var(--tpi-primary) 8%, transparent);
+  box-shadow: inset 3px 0 0 var(--tpi-primary);
+}
+
+.row.is-refused {
+  color: var(--tpi-text-secondary);
+}
+
+/* Kit buttons are one fixed-height centred line: a row has an icon, a name and a count. */
+.row-main {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  justify-content: stretch;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: auto;
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 0;
+  color: inherit;
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
+}
+
+.row-main:disabled {
+  cursor: not-allowed;
+}
+
+.row-main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tpi-text) 5%, transparent);
+}
+
+.row-check {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tpi-text-secondary) 70%, transparent);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+}
+
+:where(.row.is-picked > .row-main) .row-check,
+:where(.content-row.is-picked) .row-check {
+  background: var(--tpi-primary);
+  box-shadow: none;
+  color: var(--tpi-surface);
+}
+
+:where(.row.is-refused > .row-main) .row-check,
+:where(.content-row.is-refused) .row-check {
+  box-shadow: none;
+}
+
+.row-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.row-text {
+  display: grid;
+  min-width: 0;
+}
+
+.row-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-sub {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.row-sub.is-refused {
+  color: var(--tpi-warning);
+}
+
+.row-count {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+}
+
+.row-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.row-chevron {
+  color: var(--tpi-text-secondary);
+}
+
+.row.is-open {
+  background: color-mix(in srgb, var(--tpi-text) 3%, transparent);
+}
+
+.row.is-open.is-picked {
+  background: color-mix(in srgb, var(--tpi-primary) 8%, transparent);
+}
+
+/* Unfolded contents: one plain line per node under the same row, no inner card. */
+.contents {
+  grid-column: 1 / -1;
+  display: grid;
+  max-height: 18rem;
+  margin: 0 var(--space-3) var(--space-2) calc(var(--space-3) + 4.25rem);
+  padding: var(--space-1) 0 0;
+  overflow-y: auto;
+  border-top: 1px solid color-mix(in srgb, var(--tpi-border) 45%, transparent);
+  list-style: none;
+}
+
+.content-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.25rem;
+  font-size: var(--fs-small);
+}
+
+.content-pick {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-height: 2.25rem;
+}
+
+.content-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.content-type,
+.content-lock {
+  flex-shrink: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+}
+
+/* ---- Access settings: sticky, short, with a fixed footer ---- */
+
+.access {
+  display: flex;
+  position: sticky;
+  top: var(--space-3);
+  flex-direction: column;
+  max-height: calc(100vh - 2 * var(--space-3));
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tpi-border) 60%, transparent);
+  font-size: var(--fs-small);
+}
+
+.access-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.picked-count {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+}
+
+.field {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.field-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+
+.field-optional {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 400;
+}
+
+.xp-field {
+  justify-items: stretch;
+}
+
+.xp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1);
+}
+
+.access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--tpi-border) 50%, transparent);
+}
+
+.summary-text {
+  display: grid;
+  min-width: 0;
+}
+
+.summary-title {
+  font-weight: 600;
+}
+
+.summary.is-locked .summary-title {
+  color: var(--accent-gold);
+}
+
+.summary-detail {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  overflow-wrap: anywhere;
+}
+
+.access-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--tpi-border) 60%, transparent);
+  white-space: nowrap;
+}
+
+.foot-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  text-overflow: ellipsis;
+}
+
+.foot-status.is-dirty {
+  color: var(--tpi-text);
+}
+
+/* An error takes its own row above the buttons: beside them the panel left it one word wide. */
+.foot-status.is-error {
+  flex-basis: 100%;
+  color: var(--tpi-danger);
+  white-space: normal;
+}
+
+.foot-dot {
+  color: var(--accent-gold);
+}
+
+/* ---- «Combinar condiciones» modal: edit on the left, the result as a tree on the right ---- */
+
+.combine-edit {
+  justify-self: start;
+  margin-top: var(--space-2);
+}
+
+.combine-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+  align-items: start;
+  gap: var(--space-5);
+  font-size: var(--fs-small);
+}
+
+.combine-edit-col {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.combine-section {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.group-row,
+.place-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-bottom: 1px solid color-mix(in srgb, var(--tpi-border) 45%, transparent);
+}
+
+.place-row {
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem);
+}
+
+.group-name,
+.place-name {
+  display: grid;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.add-group {
+  justify-self: start;
+  margin-top: var(--space-2);
+}
+
+.combine-preview {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--tpi-text) 4%, transparent);
+}
+
+.preview-root {
+  margin: 0;
+  font-weight: 700;
+}
+
+.preview-tree {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preview-row {
+  padding-inline-start: calc(var(--depth, 0) * var(--space-5));
+}
+
+.preview-row.is-group {
+  margin-top: var(--space-1);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.combine-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Narrow screens: the settings go under the list and stop being sticky. */
+@media (width <= 60rem) {
+  .workspace,
+  .combine-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .access {
+    position: static;
+    max-height: none;
+  }
+}
+
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.combine-btn-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

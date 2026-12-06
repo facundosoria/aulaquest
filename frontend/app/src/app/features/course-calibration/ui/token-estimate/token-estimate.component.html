@@ -1,0 +1,40 @@
+<section class="estimate" aria-labelledby="token-estimate-title">
+  <div class="head">
+    <h4 id="token-estimate-title">{{ 'courses.calibration.context.estimate.title' | t }}</h4>
+    <generic-badge [tone]="badgeTone()">
+      {{ 'courses.calibration.context.estimate.tone.' + tone() | t }}
+    </generic-badge>
+  </div>
+  <generic-progress
+    [value]="percent()"
+    [max]="100"
+    [label]="'courses.calibration.context.estimate.title' | t"
+    [valueText]="
+      'courses.calibration.context.estimate.total' | t: { total: total(), limit: limit() }
+    "
+  />
+  <p class="total">
+    {{ 'courses.calibration.context.estimate.total' | t: { total: total(), limit: limit() } }}
+  </p>
+  <dl class="lines">
+    @for (line of lines(); track line.key) {
+      <div>
+        <dt>{{ line.label }}</dt>
+        <dd>{{ 'courses.calibration.context.estimate.tokens' | t: { tokens: line.tokens } }}</dd>
+      </div>
+    }
+  </dl>
+  @if (!estimate().exact_tokenizer) {
+    <p class="muted">{{ 'courses.calibration.context.estimate.approximate' | t }}</p>
+  }
+  @if (tone() === 'warning') {
+    <generic-callout tone="warning">
+      {{ 'courses.calibration.context.estimate.warning' | t }}
+    </generic-callout>
+  }
+  @if (tone() === 'danger') {
+    <generic-callout tone="danger">
+      {{ 'courses.calibration.context.estimate.exceeded' | t }}
+    </generic-callout>
+  }
+</section>

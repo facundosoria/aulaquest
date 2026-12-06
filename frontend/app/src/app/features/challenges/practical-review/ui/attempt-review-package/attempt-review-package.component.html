@@ -1,0 +1,61 @@
+<generic-disclosure
+  [title]="'practicalReview.package.title' | t"
+  [summary]="summary()"
+  [open]="open()"
+  (openChange)="onOpenChange($event)"
+  icon="folder"
+  flush
+>
+  <div class="package-body">
+    <app-review-session-bar
+      [status]="sessionStatus()"
+      [now]="sessionNow()"
+      [extending]="extendingSession()"
+      (extend)="extendSession.emit()"
+    />
+    @if (loading()) {
+      <div class="package-loading" aria-busy="true">
+        <generic-skeleton variant="text" [lines]="2" aria-hidden="true" />
+      </div>
+    } @else if (failed()) {
+      <generic-callout
+        tone="danger"
+        [title]="'practicalReview.package.errorTitle' | t"
+        [live]="false"
+      >
+        <p>{{ 'practicalReview.package.errorBody' | t }}</p>
+        <generic-button variant="ghost" size="sm" (click)="reviewResource.reload()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (reviewPackage(); as reviewPackage) {
+      @if (reviewPackage.submittedSha) {
+        @if (showsDesktop()) {
+          <section class="desktop" aria-labelledby="attempt-review-desktop-title">
+            <generic-title id="attempt-review-desktop-title" [level]="3">
+              {{ 'practicalReview.package.desktop.title' | t }}
+            </generic-title>
+            <app-attempt-review-desktop-action
+              [state]="sessionState()"
+              [session]="session()"
+              [errorMessage]="sessionError()"
+              [launchHelpVisible]="launchHelpVisible()"
+              (prepare)="prepareSession()"
+              (expired)="onSessionExpired()"
+            />
+          </section>
+        }
+      } @else {
+        <generic-empty-state
+          [title]="'practicalReview.package.emptyTitle' | t"
+          [description]="'practicalReview.package.emptyBody' | t"
+        />
+      }
+    } @else {
+      <generic-empty-state
+        [title]="'practicalReview.package.emptyTitle' | t"
+        [description]="'practicalReview.package.emptyBody' | t"
+      />
+    }
+  </div>
+</generic-disclosure>

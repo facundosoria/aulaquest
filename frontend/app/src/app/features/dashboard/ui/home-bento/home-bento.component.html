@@ -1,0 +1,99 @@
+<section class="block" [attr.aria-labelledby]="titleId()">
+  <header class="head">
+    <generic-title [id]="titleId()" [level]="2">
+      {{ 'homeSummary.widgets.title' | t }}
+    </generic-title>
+    <div class="actions">
+      @if (shown().length > 0) {
+        <button
+          genericButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          [attr.aria-pressed]="resizing()"
+          (click)="resizing.set(!resizing())"
+        >
+          {{ (resizing() ? 'homeSummary.widgets.resizeDone' : 'homeSummary.widgets.resize') | t }}
+        </button>
+      }
+      <!-- Always there, even with every widget on the board: the drawer then says so. -->
+      <button
+        #addButton
+        genericButton
+        type="button"
+        variant="primary"
+        size="sm"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="pickerOpen()"
+        (click)="pickerOpen.set(true)"
+      >
+        {{ 'homeSummary.widgets.add' | t }}
+      </button>
+    </div>
+  </header>
+
+  @if (shown().length === 0) {
+    <generic-widget-grid
+      empty
+      [labels]="{
+        grid: 'homeSummary.widgets.grid' | t,
+        empty: 'homeSummary.widgets.empty' | t,
+      }"
+      (addRequested)="pickerOpen.set(true)"
+    />
+  } @else {
+    <generic-dashboard-grid
+      [layout]="shown()"
+      [loading]="loading()"
+      [resizable]="resizing()"
+      [ariaLabel]="'homeSummary.widgets.grid' | t"
+      (layoutChange)="onLayoutChange($event)"
+      (externalDrop)="add($event)"
+    >
+      @for (item of shown(); track item.id) {
+        <div [genericDashboardItem]="item">
+          <div class="grid-stack-item-content">
+            <ng-container
+              [ngTemplateOutlet]="templateOf(item.id)"
+              [ngTemplateOutletContext]="contextOf(item)"
+            />
+          </div>
+        </div>
+      }
+    </generic-dashboard-grid>
+  }
+</section>
+
+<generic-drawer
+  [(open)]="pickerOpen"
+  [title]="'homeSummary.widgets.add' | t"
+  [subtitle]="'homeSummary.widgets.pickerHint' | t"
+>
+  <generic-widget-picker
+    draggable
+    [options]="pickerOptions()"
+    [labels]="pickerLabels()"
+    [preview]="preview"
+    (widgetDragStart)="onPickerDragStart()"
+    (add)="add($event)"
+  />
+</generic-drawer>
+
+<!-- The preview is the real widget at the chosen size, with the user's own data. -->
+<ng-template #preview let-option let-size="size">
+  <ng-container
+    [ngTemplateOutlet]="templateOf(option.id)"
+    [ngTemplateOutletContext]="previewContext(size)"
+  />
+</ng-template>
+
+<generic-confirm-modal
+  destructive
+  [open]="removing() !== null"
+  [title]="'homeSummary.widgets.removeTitle' | t: { title: removingTitle() }"
+  [message]="'homeSummary.widgets.removeMessage' | t"
+  [confirmLabel]="'homeSummary.widgets.remove' | t"
+  [cancelLabel]="'homeSummary.widgets.cancel' | t"
+  (confirmed)="confirmRemove()"
+  (cancelled)="removing.set(null)"
+/>

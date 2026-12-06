@@ -1,0 +1,459 @@
+<section class="probe" [attr.aria-busy]="busy()">
+  <header class="probe-head">
+    <div class="probe-intro">
+      @if (showTitle()) {
+        <div class="probe-title">
+          <h2>{{ 'rubricAuthoring.gradingPlan.simulation.title' | t }}</h2>
+          <app-help-hint
+            [title]="'rubricAuthoring.gradingPlan.simulation.title' | t"
+            [steps]="['rubricAuthoring.gradingPlan.simulation.intro' | t]"
+          />
+        </div>
+      }
+      <p class="simulation-note">
+        {{ 'rubricAuthoring.gradingPlan.simulation.draftOnly' | t }}
+        <span aria-hidden="true">·</span>
+        {{ 'rubricAuthoring.gradingPlan.simulation.limit' | t }}
+      </p>
+    </div>
+
+    <div class="probe-presets">
+      <div class="preset-control">
+        <span class="control-caption">
+          {{ 'rubricAuthoring.gradingPlan.simulation.exampleStudent' | t }}
+        </span>
+        <generic-segmented
+          size="sm"
+          [options]="scoreScenarios()"
+          [value]="activeScenario()"
+          [label]="'rubricAuthoring.gradingPlan.simulation.exampleStudent' | t"
+          (valueChange)="chooseScenario($event)"
+        />
+      </div>
+      <generic-button variant="secondary" size="sm" [disabled]="busy()" (click)="resetActiveCase()">
+        {{ 'rubricAuthoring.gradingPlan.simulation.reset' | t }}
+      </generic-button>
+    </div>
+  </header>
+
+  <div class="case-toolbar">
+    <div class="case-switcher">
+      <span class="control-caption">
+        {{ 'rubricAuthoring.gradingPlan.simulation.casesLabel' | t }}
+      </span>
+      <generic-segmented
+        size="sm"
+        [options]="caseOptions()"
+        [value]="activeCaseId()"
+        [label]="'rubricAuthoring.gradingPlan.simulation.casesLabel' | t"
+        (valueChange)="selectCase($event)"
+      />
+    </div>
+    <generic-button variant="secondary" size="sm" [disabled]="!canAddCase()" (click)="addCase()">
+      {{ 'rubricAuthoring.gradingPlan.simulation.addCase' | t }}
+    </generic-button>
+  </div>
+
+  @if (activeCase(); as testCase) {
+    <div class="probe-case">
+      <div class="probe-case-head">
+        <div>
+          <h3>{{ testCase.label }}</h3>
+          <p>{{ 'rubricAuthoring.gradingPlan.simulation.caseHint' | t }}</p>
+        </div>
+        @if (cases().length > 1) {
+          <generic-button
+            variant="ghost"
+            size="sm"
+            [disabled]="busy()"
+            (click)="removeCase(testCase.caseId)"
+          >
+            {{
+              'rubricAuthoring.gradingPlan.simulation.removeCase'
+                | t: { label: testCase.label || testCase.caseId }
+            }}
+          </generic-button>
+        }
+      </div>
+
+      <div class="probe-column-head" aria-hidden="true">
+        <span>{{ 'rubricAuthoring.gradingPlan.simulation.criterion' | t }}</span>
+        <span>{{ 'rubricAuthoring.gradingPlan.simulation.score' | t }}</span>
+        <span>{{ 'rubricAuthoring.gradingPlan.simulation.state' | t }}</span>
+      </div>
+
+      <div class="probe-rows">
+        @for (item of document().items; track item.itemId) {
+          @if (itemOf(testCase, item.itemId); as testItem) {
+            <article
+              class="probe-row"
+              [class.is-off]="testItem.state !== 'EVALUATED'"
+              [attr.data-tone]="toneOf(item.itemId)"
+            >
+              <div class="probe-label">
+                <div class="probe-name">
+                  <span
+                    class="item-dot"
+                    [class.is-ai]="item.source === 'NON_DETERMINISTIC'"
+                    aria-hidden="true"
+                  ></span>
+                  <h4>{{ itemLabel(item) }}</h4>
+                  <generic-badge
+                    [tone]="item.source === 'NON_DETERMINISTIC' ? 'secondary' : 'neutral'"
+                    size="sm"
+                  >
+                    {{
+                      (item.source === 'NON_DETERMINISTIC'
+                        ? 'rubricAuthoring.gradingPlan.simulation.aiSource'
+                        : 'rubricAuthoring.gradingPlan.simulation.systemSource'
+                      ) | t
+                    }}
+                  </generic-badge>
+                </div>
+                <span class="probe-weight">
+                  {{ item.weight | number: '1.0-2' }}%
+                  {{ 'rubricAuthoring.gradingPlan.simulation.weight' | t }}
+                  @if (item.minimum !== null) {
+                    <span class="minimum-note">
+                      · {{ 'rubricAuthoring.gradingPlan.simulation.minimumShort' | t }}
+                      {{ item.minimum | number: '1.0-2' }}%
+                    </span>
+                  }
+                </span>
+              </div>
+
+              @if (testItem.state === 'EVALUATED') {
+                <div class="score-control">
+                  <!-- The score goes first, as in the rows of the plan. -->
+                  <output class="probe-score">
+                    {{ testItem.score | number: '1.0-1' }}
+                    <span>%</span>
+                  </output>
+                  <!-- ui-kit#272: the kit has no slider yet, so this is a hand-styled native range. -->
+                  <input
+                    class="score-slider"
+                    [attr.data-tone]="toneOf(item.itemId)"
+                    type="range"
+                    min="0"
+                    max="100"
+                    [step]="item.source === 'NON_DETERMINISTIC' ? 1 : 0.1"
+                    [value]="testItem.score"
+                    [disabled]="busy()"
+                    [attr.aria-label]="
+                      'rubricAuthoring.gradingPlan.simulation.scoreLabel'
+                        | t: { item: itemLabel(item) }
+                    "
+                    [style.--score]="testItem.score + '%'"
+                    (input)="setActiveScore(item.itemId, $any($event.target).value)"
+                  />
+                </div>
+              } @else {
+                <p class="not-applicable-note">
+                  {{ 'rubricAuthoring.gradingPlan.simulation.notApplicableNote' | t }}
+                </p>
+              }
+
+              <generic-select
+                [label]="
+                  'rubricAuthoring.gradingPlan.simulation.stateLabel' | t: { item: itemLabel(item) }
+                "
+                [labelHidden]="true"
+                [ariaLabel]="
+                  'rubricAuthoring.gradingPlan.simulation.stateLabel' | t: { item: itemLabel(item) }
+                "
+                [options]="stateOptions()"
+                [value]="testItem.state"
+                [disabled]="busy()"
+                (valueChange)="setActiveState(item.itemId, $event)"
+              />
+            </article>
+          }
+        }
+      </div>
+
+      <div
+        class="rule-chips"
+        aria-label="{{ 'rubricAuthoring.gradingPlan.simulation.rulesLabel' | t }}"
+      >
+        <span class="rule-chip">
+          {{ 'rubricAuthoring.gradingPlan.simulation.threshold' | t }}
+          <strong>{{ document().passingThreshold }}%</strong>
+        </span>
+        @for (item of document().items; track item.itemId) {
+          @if (item.minimum !== null) {
+            <span class="rule-chip">
+              {{ itemLabel(item) }} ·
+              {{ 'rubricAuthoring.gradingPlan.simulation.minimumShort' | t }}
+              <strong>{{ item.minimum }}%</strong>
+            </span>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  @if (validationMessage(); as validation) {
+    <generic-callout tone="warning" [title]="validation" />
+  }
+
+  @if (failed()) {
+    <generic-callout
+      tone="danger"
+      [title]="'rubricAuthoring.gradingPlan.simulation.errorTitle' | t"
+    >
+      <p>{{ 'rubricAuthoring.gradingPlan.simulation.errorBody' | t }}</p>
+    </generic-callout>
+  }
+
+  <footer class="probe-footer">
+    <span class="probe-footer-note">
+      {{ 'rubricAuthoring.gradingPlan.simulation.noXp' | t }}
+    </span>
+    <generic-button variant="primary" [disabled]="!canRun()" (click)="run()">
+      {{
+        (busy()
+          ? 'rubricAuthoring.gradingPlan.simulation.running'
+          : 'rubricAuthoring.gradingPlan.simulation.run'
+        ) | t
+      }}
+    </generic-button>
+  </footer>
+
+  @if (result(); as simulation) {
+    <section class="simulation-results" aria-live="polite">
+      <div class="results-heading">
+        <div>
+          <h2>{{ 'rubricAuthoring.gradingPlan.simulation.resultsTitle' | t }}</h2>
+          <p>
+            {{ 'rubricAuthoring.gradingPlan.simulation.threshold' | t }}
+            <strong>{{ simulation.passingThreshold | number: '1.0-2' }}%</strong>
+          </p>
+        </div>
+        <generic-badge tone="neutral" size="sm">{{ simulation.cases.length }}</generic-badge>
+      </div>
+
+      @for (caseResult of simulation.cases; track caseResult.caseId) {
+        <article class="result-case">
+          <header class="result-case-heading">
+            <h3>{{ caseResult.label || caseResult.caseId }}</h3>
+            <generic-badge
+              [tone]="
+                caseResult.suggestedPass === true
+                  ? 'success'
+                  : caseResult.suggestedPass === false
+                    ? 'danger'
+                    : 'neutral'
+              "
+              size="sm"
+            >
+              {{
+                (caseResult.suggestedPass === null
+                  ? 'rubricAuthoring.gradingPlan.simulation.noGrade'
+                  : caseResult.suggestedPass
+                    ? 'rubricAuthoring.gradingPlan.simulation.passed'
+                    : 'rubricAuthoring.gradingPlan.simulation.notPassed'
+                ) | t
+              }}
+            </generic-badge>
+          </header>
+
+          <div
+            class="rule-statuses"
+            [attr.aria-label]="'rubricAuthoring.gradingPlan.simulation.rulesLabel' | t"
+          >
+            <div
+              class="rule-status"
+              [attr.data-state]="
+                caseResult.automaticGrade === null
+                  ? 'unknown'
+                  : caseResult.automaticGrade >= simulation.passingThreshold
+                    ? 'met'
+                    : 'failed'
+              "
+            >
+              <span>
+                {{ 'rubricAuthoring.gradingPlan.simulation.thresholdRule' | t }}
+                ({{ simulation.passingThreshold | number: '1.0-2' }}%)
+              </span>
+              <strong>
+                {{
+                  (caseResult.automaticGrade === null
+                    ? 'rubricAuthoring.gradingPlan.simulation.noGrade'
+                    : caseResult.automaticGrade >= simulation.passingThreshold
+                      ? 'rubricAuthoring.gradingPlan.simulation.ruleMet'
+                      : 'rubricAuthoring.gradingPlan.simulation.ruleFailed'
+                  ) | t
+                }}
+              </strong>
+            </div>
+            @for (row of caseResult.items; track row.itemId) {
+              @if (row.minimum !== null) {
+                <div
+                  class="rule-status"
+                  [attr.data-state]="
+                    row.minimumMet === null ? 'unknown' : row.minimumMet ? 'met' : 'failed'
+                  "
+                >
+                  <span>
+                    {{ planItemLabel(row.itemId) }} ·
+                    {{ 'rubricAuthoring.gradingPlan.simulation.minimumShort' | t }}
+                    {{ row.minimum | number: '1.0-2' }}%
+                  </span>
+                  <strong>
+                    {{
+                      (row.minimumMet === null
+                        ? 'rubricAuthoring.gradingPlan.simulation.noGrade'
+                        : row.minimumMet
+                          ? 'rubricAuthoring.gradingPlan.simulation.ruleMet'
+                          : 'rubricAuthoring.gradingPlan.simulation.ruleFailed'
+                      ) | t
+                    }}
+                  </strong>
+                </div>
+              }
+            }
+          </div>
+
+          <div class="result-cards">
+            <article class="result-card grade-card">
+              <span class="result-label">
+                {{ 'rubricAuthoring.gradingPlan.simulation.weightedResult' | t }}
+              </span>
+              <strong class="result-big">
+                {{
+                  caseResult.automaticGrade === null
+                    ? ('rubricAuthoring.gradingPlan.simulation.noGrade' | t)
+                    : (caseResult.automaticGrade | number: '1.0-2')
+                }}
+                <small>{{ caseResult.automaticGrade === null ? '' : ' / 100' }}</small>
+              </strong>
+              <p>{{ resultReason(caseResult.reason) }}</p>
+            </article>
+            <article class="result-card verdict-card">
+              <span class="result-label">
+                {{ 'rubricAuthoring.gradingPlan.simulation.verdict' | t }}
+              </span>
+              <generic-badge
+                [tone]="
+                  caseResult.suggestedPass === true
+                    ? 'success'
+                    : caseResult.suggestedPass === false
+                      ? 'danger'
+                      : 'neutral'
+                "
+                size="md"
+              >
+                {{
+                  (caseResult.suggestedPass === null
+                    ? 'rubricAuthoring.gradingPlan.simulation.noGrade'
+                    : caseResult.suggestedPass
+                      ? 'rubricAuthoring.gradingPlan.simulation.passed'
+                      : 'rubricAuthoring.gradingPlan.simulation.notPassed'
+                  ) | t
+                }}
+              </generic-badge>
+              <p>
+                {{ 'rubricAuthoring.gradingPlan.simulation.threshold' | t }}
+                {{ simulation.passingThreshold }}%
+              </p>
+            </article>
+          </div>
+
+          @let segmentWidths = contributionWidths(caseResult.items);
+          <div
+            class="contribution-track"
+            role="img"
+            [attr.aria-label]="
+              'rubricAuthoring.gradingPlan.simulation.contributionSummary'
+                | t
+                  : {
+                      grade: caseResult.automaticGrade ?? 0,
+                      threshold: simulation.passingThreshold,
+                    }
+            "
+          >
+            @for (row of caseResult.items; track row.itemId) {
+              @if (row.contribution !== null && (segmentWidths.get(row.itemId) ?? 0) > 0) {
+                <span
+                  class="contribution-segment"
+                  [attr.data-tone]="toneOf(row.itemId)"
+                  [style.width.%]="segmentWidths.get(row.itemId) ?? 0"
+                  [attr.title]="
+                    planItemLabel(row.itemId) + ': ' + (row.contribution | number: '1.0-2') + '%'
+                  "
+                >
+                  @if (row.contribution >= 7) {
+                    {{ row.contribution | number: '1.0-0' }}
+                  }
+                </span>
+              }
+            }
+            <span class="contribution-threshold" [style.left.%]="simulation.passingThreshold">
+              <span>
+                {{ 'rubricAuthoring.gradingPlan.simulation.thresholdShort' | t }}
+                {{ simulation.passingThreshold | number: '1.0-2' }}
+              </span>
+            </span>
+          </div>
+          @if (caseResult.automaticGrade !== null) {
+            <p class="contribution-total">
+              {{ 'rubricAuthoring.gradingPlan.simulation.weightedResult' | t }}
+              <strong class="contribution-total-value">
+                {{ caseResult.automaticGrade | number: '1.0-2' }} / 100
+              </strong>
+            </p>
+          }
+
+          <details class="result-details">
+            <summary>{{ 'rubricAuthoring.gradingPlan.simulation.itemResults' | t }}</summary>
+            <ul class="result-items">
+              @for (row of caseResult.items; track row.itemId) {
+                <li class="result-item">
+                  <strong>{{ planItemLabel(row.itemId) }}</strong>
+                  <span>
+                    {{ 'rubricAuthoring.gradingPlan.simulation.score' | t }}
+                    <b>{{ row.score === null ? '—' : (row.score | number: '1.0-2') + '%' }}</b>
+                  </span>
+                  <span>
+                    {{ 'rubricAuthoring.gradingPlan.simulation.effectiveWeight' | t }}
+                    <b>
+                      {{
+                        row.effectiveWeight === null
+                          ? '—'
+                          : (row.effectiveWeight | number: '1.0-2') + '%'
+                      }}
+                    </b>
+                  </span>
+                  <span>
+                    {{ 'rubricAuthoring.gradingPlan.simulation.contribution' | t }}
+                    <b>
+                      {{
+                        row.contribution === null ? '—' : (row.contribution | number: '1.0-2') + '%'
+                      }}
+                    </b>
+                  </span>
+                  <span>
+                    {{ 'rubricAuthoring.gradingPlan.simulation.minimum' | t }}
+                    <b>
+                      @if (row.minimum === null || row.minimumMet === null) {
+                        {{ 'rubricAuthoring.gradingPlan.simulation.noMinimum' | t }}
+                      } @else {
+                        {{ row.minimum | number: '1.0-2' }}%
+                        {{
+                          (row.minimumMet
+                            ? 'rubricAuthoring.gradingPlan.simulation.minimumMet'
+                            : 'rubricAuthoring.gradingPlan.simulation.minimumFailed'
+                          ) | t
+                        }}
+                      }
+                    </b>
+                  </span>
+                </li>
+              }
+            </ul>
+          </details>
+        </article>
+      }
+    </section>
+  }
+</section>

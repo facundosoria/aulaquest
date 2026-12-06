@@ -1,0 +1,800 @@
+<!-- The question is the page title; the back link returns to where the thread was opened from:
+     the same place of moderation, or the community feed with its forum, filters and page. -->
+<app-page
+  [title]="pageTitle()"
+  [titleLevel]="2"
+  [backLink]="back().link"
+  [backLabel]="back().label"
+  [backQueryParams]="back().query"
+>
+  <div class="thread-page-container">
+    @if (isLoading()) {
+      <div class="thread-skeleton-container" aria-busy="true">
+        <generic-skeleton width="60%" height="32px" />
+        <div class="skeleton-meta-row">
+          <generic-skeleton width="120px" height="16px" />
+          <generic-skeleton width="80px" height="16px" />
+        </div>
+        <generic-skeleton width="100%" height="120px" />
+        <generic-skeleton width="40%" height="24px" />
+      </div>
+    } @else if (hasError() || !post()) {
+      <div class="thread-error-container">
+        <generic-callout tone="danger" role="alert" [title]="loadErrorKey() + '.title' | t">
+          <p>{{ loadErrorKey() + '.description' | t }}</p>
+          @if (canRetryLoad()) {
+            <div class="retry-action">
+              <button
+                genericButton
+                variant="secondary"
+                size="sm"
+                type="button"
+                (click)="loadThread()"
+              >
+                <span>{{ 'community.errorState.retry' | t }}</span>
+              </button>
+            </div>
+          }
+        </generic-callout>
+      </div>
+    } @else {
+      <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+      @let p = post()!;
+
+      @if (revealMissing()) {
+        <div class="thread-notice">
+          <generic-callout tone="info" [live]="true">
+            <p>{{ 'community.thread.revealMissing' | t }}</p>
+          </generic-callout>
+        </div>
+      }
+
+      @if (store.error()) {
+        <div class="thread-notice thread-cohort-error">
+          <generic-callout tone="danger" [live]="true">
+            <p>{{ 'community.errorState.description' | t }}</p>
+            <button
+              genericButton
+              variant="secondary"
+              size="sm"
+              type="button"
+              (click)="retryCohort()"
+            >
+              {{ 'community.errorState.retry' | t }}
+            </button>
+          </generic-callout>
+        </div>
+      }
+
+      @if (p.status === 'DUPLICATE' && p.canonicalPost; as original) {
+        <div class="thread-notice">
+          <generic-callout tone="info" role="status">
+            {{ 'community.duplicate.notice' | t }}
+            <a
+              genericButton
+              variant="link"
+              size="sm"
+              [routerLink]="['/courses', cohortId(), 'community', 'posts', original.id]"
+            >
+              {{ original.title }}
+            </a>
+          </generic-callout>
+        </div>
+      }
+
+      <article id="thread-main" class="thread-main-card" tabindex="-1">
+        <div class="post-layout">
+          <div class="post-vote-col">
+            <app-vote-buttons
+              orientation="vertical"
+              [score]="p.score"
+              [myVote]="p.myVote"
+              [disabled]="!canVote() || p.isDeleted"
+              [ownContent]="isAuthor()"
+              [isVoting]="isVotingPost()"
+              (vote)="onVotePost($event)"
+            />
+          </div>
+          <div class="post-content-col">
+            <header class="thread-header">
+              <div class="thread-header-content">
+                <!-- Meta row above the title (user decision 2026-10-23): author · time, then the status. -->
+                <div class="thread-meta-row">
+                  <app-community-author
+                    class="author-info"
+                    [name]="p.author.displayName"
+                    [avatarUrl]="p.author.avatarUrl"
+                    [showAvatar]="true"
+                  />
+
+                  <span class="meta-dot" aria-hidden="true">·</span>
+
+                  <generic-tooltip [text]="p.createdAt | appDateTime">
+                    <time [attr.datetime]="p.createdAt" class="post-time">
+                      {{ p.createdAt | relativeTime }}
+                    </time>
+                  </generic-tooltip>
+
+                  <div class="badges-row">
+                    @if (isResolution()) {
+                      <generic-badge class="resolution-badge" tone="gold" size="sm">
+                        <generic-icon name="trophy" [size]="12" aria-hidden="true" />
+                        <span>{{ 'community.feed.card.resolution' | t }}</span>
+                      </generic-badge>
+                    }
+                    @if (showStatusBadge()) {
+                      <generic-badge [tone]="statusBadgeTone(displayStatus()!)" size="sm">
+                        {{ 'community.thread.status.' + displayStatus() | t }}
+                      </generic-badge>
+                    }
+
+                    @if (p.isFeatured) {
+                      <generic-badge tone="gold" size="sm">
+                        <generic-icon name="star" [size]="12" />
+                        <span>{{ 'community.thread.badgeFeatured' | t }}</span>
+                      </generic-badge>
+                    }
+
+                    @if (p.isTeacherValidated) {
+                      <generic-badge tone="primary" size="sm">
+                        <generic-icon name="medal" [size]="12" />
+                        <span>{{ 'community.thread.teacherValidatedBadge' | t }}</span>
+                      </generic-badge>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              @if (!p.isDeleted) {
+                <div class="thread-header-actions">
+                  @if (canReport(p.authorUserId)) {
+                    <app-community-report-button
+                      [cohortId]="cohortId()"
+                      targetType="POST"
+                      [targetId]="p.id"
+                      [author]="p.author.displayName ?? null"
+                    />
+                  }
+                  @if (getPostMenuItems(p).length > 0) {
+                    <generic-dropdown
+                      id="post-actions-dropdown"
+                      align="right"
+                      [iconOnly]="true"
+                      [label]="'community.thread.actions.postLabel' | t"
+                      [items]="getPostMenuItems(p)"
+                      (itemSelect)="onPostMenuSelect($event)"
+                    />
+                  }
+                </div>
+              }
+            </header>
+
+            <!-- Rendered only while an action waits for its reason, so each one starts with an empty form. -->
+            @if (moderationAction(); as action) {
+              <app-community-post-moderation-panel
+                [action]="action"
+                [submitting]="isModerating()"
+                [errorKey]="moderationErrorKey()"
+                [results]="duplicateResults()"
+                [searching]="isSearchingDuplicates()"
+                [searchFailed]="duplicateSearchFailed()"
+                (searched)="onDuplicateSearch($event)"
+                (confirmed)="confirmModeration($event)"
+                (cancelled)="cancelModeration()"
+              />
+            }
+
+            @if (p.postType === 'CHALLENGE_RESOLUTION' && !p.isDeleted) {
+              <app-challenge-resolution-link
+                class="resolution-challenge"
+                [title]="resolutionChallengeTitle()"
+                [challengeId]="p.challengeId ?? null"
+                [canLink]="canOpenChallenge()"
+              />
+            }
+
+            <div class="thread-body">
+              @if (p.isDeleted) {
+                <div class="deleted-notice">
+                  <em>{{ 'community.thread.deletedContent' | t }}</em>
+                </div>
+              } @else {
+                <app-community-markdown
+                  class="markdown-content"
+                  [source]="p.contentMarkdown"
+                  [format]="postMarkupFormat(p.contentFormat)"
+                />
+
+                @if (p.tags && p.tags.length > 0) {
+                  <div class="tags-row" [attr.aria-label]="'community.thread.tagsAria' | t">
+                    @for (tag of p.tags; track tag.id) {
+                      <a
+                        class="tag-link"
+                        [routerLink]="['/courses', cohortId(), 'community']"
+                        [queryParams]="tagQueryParams(p, tag.name)"
+                        [attr.aria-label]="'community.thread.filterByTag' | t: { tag: tag.name }"
+                      >
+                        <generic-badge [tone]="tagTone(tag.name)" size="sm">
+                          #{{ tag.name }}
+                        </generic-badge>
+                      </a>
+                    }
+                  </div>
+                }
+
+                @if (p.attachments && p.attachments.length > 0) {
+                  <app-post-attachments
+                    [attachments]="p.attachments"
+                    [currentUserId]="currentUserId()"
+                    [isReadOnly]="isReadOnly()"
+                    [isLocked]="p.status === 'LOCKED'"
+                    (downloadRequested)="onDownloadAttachment($event)"
+                    (deleteRequested)="onDeleteAttachment($event)"
+                  />
+                }
+
+                @if (canUploadAttachments()) {
+                  <app-post-attachment-upload
+                    [items]="attachmentUploads()"
+                    [existingCount]="p.attachments.length"
+                    [disabled]="isUploadingAttachments()"
+                    [showUploadAction]="true"
+                    [showRetryAction]="true"
+                    (filesSelected)="onAttachmentFilesSelected($event)"
+                    (removeRequested)="onAttachmentUploadRemoved($event)"
+                    (uploadRequested)="onUploadAttachments()"
+                    (retryRequested)="onRetryAttachmentUpload($event)"
+                  />
+                }
+              }
+            </div>
+          </div>
+        </div>
+
+        <footer class="thread-actions-bar">
+          <div class="actions-left">
+            <app-comment-button
+              id="post-comment-button"
+              [count]="conversationSize()"
+              label="conversation"
+              [expanded]="commentComposerTarget() === 'post'"
+              [interactive]="canCommentPost()"
+              (toggled)="toggleCommentComposer('post')"
+            />
+
+            <div
+              class="stat-item"
+              [attr.aria-label]="'community.thread.viewsCount' | t: { count: p.viewsCount }"
+            >
+              <generic-icon name="eye" [size]="16" aria-hidden="true" />
+              <span>{{ p.viewsCount }}</span>
+            </div>
+          </div>
+
+          @if (canValidatePost()) {
+            <div class="actions-right">
+              <button
+                genericButton
+                variant="secondary"
+                size="sm"
+                type="button"
+                [disabled]="isValidatingPost()"
+                (click)="onToggleValidatePost()"
+              >
+                <generic-icon [name]="p.isTeacherValidated ? 'close' : 'medal'" [size]="14" />
+                <span>
+                  {{
+                    p.isTeacherValidated
+                      ? ('community.thread.unvalidateOfficially' | t)
+                      : ('community.thread.validateOfficially' | t)
+                  }}
+                </span>
+              </button>
+            </div>
+          }
+        </footer>
+
+        @if (!p.isDeleted) {
+          <app-comment-thread
+            [comments]="p.comments"
+            [currentUserId]="currentUserId()"
+            [cohortId]="cohortId()"
+            [canDelete]="!isReadOnly()"
+            [isReadOnly]="isReadOnly()"
+            [isLocked]="p.status === 'LOCKED'"
+            (downloadAttachmentRequested)="onDownloadAttachment($event)"
+            (deleteAttachmentRequested)="onDeleteAttachment($event)"
+            [composerOpen]="commentComposerTarget() === 'post'"
+            [submitting]="isCommenting()"
+            [submitError]="commentSubmitError()"
+            (submitted)="submitComment('post', $event)"
+            (cancelled)="cancelComment('post')"
+            [revealedId]="revealedId()"
+            [confirmingCommentId]="confirmingCommentId()"
+            [deleting]="isDeleting()"
+            [deleteFailure]="commentDeleteFailure()"
+            (deleteRequested)="requestDeleteComment($event)"
+            (deleteCancelled)="cancelDeleteComment()"
+            (deleteConfirmed)="confirmDeleteComment($event)"
+            [editingCommentId]="editingCommentId()"
+            [(editDraft)]="commentEditDraft"
+            [updating]="isUpdatingComment()"
+            (editRequested)="startEditComment($event)"
+            (editSubmitted)="submitEditComment()"
+            (editCancelled)="cancelEditComment()"
+          />
+        }
+      </article>
+
+      @for (note of postAgentNotes(); track note.id) {
+        <app-agent-note class="thread-agent-note" [note]="note" />
+      }
+
+      @if (p.status === 'LOCKED') {
+        <div class="thread-notice">
+          <generic-callout tone="warning" role="status">
+            {{ 'community.thread.lockedNotice' | t }}
+          </generic-callout>
+        </div>
+      }
+
+      @if (p.status === 'CLOSED') {
+        <div class="thread-notice">
+          <generic-callout tone="info" role="status">
+            {{ 'community.thread.closedNotice' | t }}
+          </generic-callout>
+        </div>
+      }
+
+      @if (forumArchived() && !store.isReadOnly() && p.status !== 'LOCKED') {
+        <div class="thread-notice">
+          <generic-callout tone="info" role="status">
+            {{ 'community.thread.forumArchivedNotice' | t }}
+          </generic-callout>
+        </div>
+      }
+
+      @if (store.isReadOnly() && p.status !== 'LOCKED') {
+        <div class="thread-notice">
+          <generic-callout tone="info" role="status">
+            {{ 'community.thread.readOnlyNotice' | t }}
+          </generic-callout>
+        </div>
+      }
+
+      @if (canReply()) {
+        <section class="your-answer-section" aria-labelledby="your-answer-heading">
+          <div class="your-answer-header">
+            <h2 id="your-answer-heading" class="your-answer-title">
+              {{ 'community.thread.joinConversation' | t }}
+            </h2>
+            <app-help-hint [topic]="helpTopics.yourAnswer" />
+          </div>
+
+          <div class="answer-form">
+            <!-- Same editor as questions: Markdown or HTML, with a preview tab. -->
+            <app-community-content-editor
+              [label]="'community.thread.yourAnswerTitle' | t"
+              [placeholder]="'community.thread.answerPlaceholder' | t"
+              [value]="answerText()"
+              (valueChange)="answerText.set($event)"
+              [format]="answerFormat()"
+              (formatChange)="answerFormat.set($event)"
+              [disabled]="isSubmitting()"
+              [topHeadingLevel]="3"
+            />
+
+            <app-post-attachment-upload
+              [items]="answerAttachmentUploads()"
+              [existingCount]="0"
+              [disabled]="isSubmitting()"
+              [showUploadAction]="false"
+              [showRetryAction]="false"
+              (filesSelected)="onAnswerAttachmentFilesSelected($event)"
+              (removeRequested)="onAnswerAttachmentUploadRemoved($event)"
+            />
+
+            @if (answerError()) {
+              <p class="error-msg" role="alert">{{ answerError() | t }}</p>
+            }
+
+            <div class="form-actions">
+              <button
+                genericButton
+                variant="primary"
+                size="md"
+                type="button"
+                [disabled]="isSubmitting() || !answerText().trim()"
+                (click)="onSubmitAnswer()"
+              >
+                @if (isSubmitting()) {
+                  <span>{{ 'community.thread.submitting' | t }}</span>
+                } @else {
+                  <span>{{ 'community.thread.submitAnswer' | t }}</span>
+                }
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+
+      <section class="answers-section" aria-labelledby="answers-heading">
+        <div class="answers-section-header">
+          <h2 id="answers-heading" class="answers-heading">
+            {{ 'community.thread.answersCount' | t: { count: totalAnswersCount() } }}
+          </h2>
+          <app-help-hint [topic]="helpTopics.answers" />
+        </div>
+
+        @if (visibleAnswers().length === 0) {
+          <generic-empty-state
+            [title]="'community.thread.emptyAnswers.title' | t"
+            [description]="'community.thread.emptyAnswers.description' | t"
+          />
+        } @else {
+          <div class="answers-list" role="list">
+            @for (answer of visibleAnswers(); track answer.id) {
+              <article
+                [id]="'answer-' + answer.id"
+                class="answer-card"
+                [class.is-accepted]="answer.isAccepted"
+                [class.is-deleted]="answer.isDeleted"
+                [class.is-hidden]="answer.isHidden"
+                [class.is-revealed]="revealedId() === 'answer-' + answer.id"
+                role="listitem"
+                tabindex="-1"
+              >
+                <div class="answer-layout">
+                  <!-- Hidden from this viewer: only the notice stays, no votes and no author. -->
+                  @if (!hiddenFromViewer(answer)) {
+                    <div class="answer-vote-col">
+                      <app-vote-buttons
+                        orientation="vertical"
+                        [score]="answer.score"
+                        [myVote]="answer.myVote"
+                        [disabled]="!canVote() || answer.isDeleted || answer.isHidden"
+                        [ownContent]="answer.authorUserId === currentUserId()"
+                        [isVoting]="isVotingAnswer(answer.id)"
+                        (vote)="onVoteAnswer(answer.id, $event)"
+                      />
+                    </div>
+                  }
+
+                  <div class="answer-content-col">
+                    @if (!hiddenFromViewer(answer)) {
+                      <header class="answer-header">
+                        <div class="answer-header-main">
+                          <app-community-author
+                            class="author-info"
+                            [name]="answer.author.displayName"
+                            [avatarUrl]="answer.author.avatarUrl"
+                            [showAvatar]="true"
+                          />
+
+                          <span class="meta-dot" aria-hidden="true">·</span>
+
+                          <generic-tooltip [text]="answer.createdAt | appDateTime">
+                            <time [attr.datetime]="answer.createdAt" class="post-time">
+                              {{ answer.createdAt | relativeTime }}
+                            </time>
+                          </generic-tooltip>
+
+                          <div class="answer-badges">
+                            @if (answer.isAccepted) {
+                              <generic-badge tone="success" size="sm">
+                                <generic-icon name="check" [size]="12" />
+                                <span>{{ 'community.thread.acceptedBadge' | t }}</span>
+                              </generic-badge>
+                            }
+                            @if (answer.isTeacherValidated) {
+                              <generic-badge tone="primary" size="sm">
+                                <generic-icon name="medal" [size]="12" />
+                                <span>{{ 'community.thread.teacherValidatedBadge' | t }}</span>
+                              </generic-badge>
+                            }
+                          </div>
+                        </div>
+
+                        @if (!answer.isDeleted && editingAnswerId() !== answer.id) {
+                          <div class="answer-header-actions">
+                            @if (canReport(answer.authorUserId) && !answer.isHidden) {
+                              <app-community-report-button
+                                [cohortId]="cohortId()"
+                                targetType="ANSWER"
+                                [targetId]="answer.id"
+                                [author]="answer.author.displayName ?? null"
+                              />
+                            }
+                            @if (getAnswerMenuItems(answer).length > 0) {
+                              <generic-dropdown
+                                [id]="'answer-actions-dropdown-' + answer.id"
+                                align="right"
+                                [iconOnly]="true"
+                                [label]="'community.thread.actions.answerLabel' | t"
+                                [items]="getAnswerMenuItems(answer)"
+                                (itemSelect)="onAnswerMenuSelect(answer, $event)"
+                              />
+                            }
+                          </div>
+                        }
+                      </header>
+                    }
+
+                    <div class="answer-body">
+                      @if (answer.isDeleted) {
+                        <div class="deleted-notice">
+                          <em>{{ 'community.thread.deletedContent' | t }}</em>
+                        </div>
+                      } @else if (hiddenFromViewer(answer)) {
+                        <app-community-hidden-content-notice
+                          targetType="ANSWER"
+                          [targetId]="answer.id"
+                        />
+                      } @else if (editingAnswerId() === answer.id) {
+                        <div class="inline-edit-form">
+                          @if (editAnswerSummary().length > 0) {
+                            <generic-callout
+                              tone="danger"
+                              density="compact"
+                              [title]="'community.thread.edit.summary.title' | t"
+                            >
+                              <ul class="summary-list">
+                                @for (msg of editAnswerSummary(); track msg) {
+                                  <li>{{ msg }}</li>
+                                }
+                              </ul>
+                            </generic-callout>
+                          }
+
+                          <app-community-content-editor
+                            #answerEditEditor
+                            [label]="'community.thread.edit.contentLabel' | t"
+                            [required]="true"
+                            [showCount]="true"
+                            [maxLength]="30000"
+                            [disabled]="isUpdatingAnswer()"
+                            [value]="editAnswerContent()"
+                            [error]="
+                              editAnswerSubmitted() && editAnswerIssues().content
+                                ? (editAnswerIssues().content! | t)
+                                : ''
+                            "
+                            (valueChange)="editAnswerContent.set($event)"
+                            [format]="editAnswerFormat()"
+                            (formatChange)="editAnswerFormat.set($event)"
+                            [topHeadingLevel]="3"
+                          />
+
+                          @if (isAnswerReasonRequired()) {
+                            <generic-textarea
+                              [label]="'community.thread.edit.reasonLabel' | t"
+                              [hint]="'community.thread.edit.reasonHint' | t"
+                              [required]="true"
+                              [showCount]="true"
+                              [maxLength]="500"
+                              [disabled]="isUpdatingAnswer()"
+                              [value]="editAnswerReason()"
+                              [error]="
+                                editAnswerSubmitted() && editAnswerIssues().reason
+                                  ? (editAnswerIssues().reason! | t)
+                                  : ''
+                              "
+                              (valueChange)="editAnswerReason.set($event)"
+                            />
+                          }
+
+                          <div class="edit-actions-row">
+                            <button
+                              genericButton
+                              variant="ghost"
+                              size="sm"
+                              type="button"
+                              [disabled]="isUpdatingAnswer()"
+                              (click)="cancelEditAnswer()"
+                            >
+                              <span>{{ 'community.thread.edit.cancel' | t }}</span>
+                            </button>
+
+                            <button
+                              genericButton
+                              variant="primary"
+                              size="sm"
+                              type="button"
+                              [disabled]="isUpdatingAnswer()"
+                              (click)="submitEditAnswer()"
+                            >
+                              @if (isUpdatingAnswer()) {
+                                <span>{{ 'community.thread.edit.saving' | t }}</span>
+                              } @else {
+                                <span>{{ 'community.thread.edit.save' | t }}</span>
+                              }
+                            </button>
+                          </div>
+                        </div>
+                      } @else {
+                        @if (answer.isHidden) {
+                          <app-community-hidden-content-notice
+                            targetType="ANSWER"
+                            [targetId]="answer.id"
+                          />
+                        }
+                        <app-community-markdown
+                          class="markdown-content"
+                          [source]="answer.contentMarkdown"
+                          [format]="postMarkupFormat(answer.contentFormat)"
+                          [topHeadingLevel]="3"
+                        />
+                        @if (answer.attachments && answer.attachments.length > 0) {
+                          <app-post-attachments
+                            [attachments]="answer.attachments"
+                            [currentUserId]="currentUserId()"
+                            [isReadOnly]="isReadOnly()"
+                            [isLocked]="p.status === 'LOCKED'"
+                            (downloadRequested)="onDownloadAttachment($event)"
+                            (deleteRequested)="onDeleteAttachment($event)"
+                          />
+                        }
+                      }
+                      @for (note of agentNotesOf(answer.id); track note.id) {
+                        <app-agent-note
+                          class="answer-agent-note"
+                          [note]="note"
+                          [topHeadingLevel]="3"
+                        />
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="answer-extras">
+                  @if (
+                    !answer.isDeleted &&
+                    !hiddenFromViewer(answer) &&
+                    editingAnswerId() !== answer.id
+                  ) {
+                    <footer class="answer-actions-bar">
+                      <div class="actions-left">
+                        <app-comment-button
+                          [id]="'answer-comment-button-' + answer.id"
+                          [count]="answerCommentCount(answer)"
+                          [expanded]="commentComposerTarget() === answer.id"
+                          [interactive]="canCommentAnswer(answer)"
+                          (toggled)="toggleCommentComposer(answer.id)"
+                        />
+                      </div>
+
+                      <div class="actions-right">
+                        @if (
+                          isAuthor() && p.status !== 'LOCKED' && !isReadOnly() && !answer.isHidden
+                        ) {
+                          <button
+                            genericButton
+                            [variant]="answer.isAccepted ? 'secondary' : 'primary'"
+                            size="sm"
+                            type="button"
+                            [disabled]="isAcceptingAnswer()"
+                            (click)="onToggleAccept(answer)"
+                          >
+                            <generic-icon
+                              [name]="answer.isAccepted ? 'close' : 'check'"
+                              [size]="14"
+                            />
+                            <span>
+                              {{
+                                answer.isAccepted
+                                  ? ('community.thread.unacceptSolution' | t)
+                                  : ('community.thread.acceptAsSolution' | t)
+                              }}
+                            </span>
+                          </button>
+                        }
+                        @if (
+                          canValidateOfficially() &&
+                          p.status !== 'LOCKED' &&
+                          !isReadOnly() &&
+                          !answer.isHidden
+                        ) {
+                          <button
+                            genericButton
+                            variant="secondary"
+                            size="sm"
+                            type="button"
+                            [disabled]="isValidatingAnswer(answer.id)"
+                            (click)="onToggleValidateAnswer(answer)"
+                          >
+                            <generic-icon
+                              [name]="answer.isTeacherValidated ? 'close' : 'medal'"
+                              [size]="14"
+                            />
+                            <span>
+                              {{
+                                answer.isTeacherValidated
+                                  ? ('community.thread.unvalidateOfficially' | t)
+                                  : ('community.thread.validateOfficially' | t)
+                              }}
+                            </span>
+                          </button>
+                        }
+                      </div>
+                    </footer>
+
+                    <app-comment-thread
+                      [comments]="answer.comments ?? []"
+                      [currentUserId]="currentUserId()"
+                      [cohortId]="cohortId()"
+                      [canDelete]="!isReadOnly()"
+                      [isReadOnly]="isReadOnly()"
+                      [isLocked]="p.status === 'LOCKED'"
+                      (downloadAttachmentRequested)="onDownloadAttachment($event)"
+                      (deleteAttachmentRequested)="onDeleteAttachment($event)"
+                      [composerOpen]="commentComposerTarget() === answer.id"
+                      [submitting]="isCommenting()"
+                      [submitError]="commentSubmitError()"
+                      (submitted)="submitComment(answer.id, $event)"
+                      (cancelled)="cancelComment(answer.id)"
+                      [revealedId]="revealedId()"
+                      [confirmingCommentId]="confirmingCommentId()"
+                      [deleting]="isDeleting()"
+                      [deleteFailure]="commentDeleteFailure()"
+                      (deleteRequested)="requestDeleteComment($event)"
+                      (deleteCancelled)="cancelDeleteComment()"
+                      (deleteConfirmed)="confirmDeleteComment($event)"
+                      [editingCommentId]="editingCommentId()"
+                      [(editDraft)]="commentEditDraft"
+                      [updating]="isUpdatingComment()"
+                      (editRequested)="startEditComment($event)"
+                      (editSubmitted)="submitEditComment()"
+                      (editCancelled)="cancelEditComment()"
+                    />
+                  }
+                </div>
+              </article>
+            }
+          </div>
+
+          @if (hasMoreAnswers()) {
+            <div class="load-more-container">
+              <button
+                genericButton
+                variant="secondary"
+                size="md"
+                type="button"
+                [disabled]="isLoadingMore()"
+                (click)="onLoadMoreAnswers()"
+              >
+                @if (isLoadingMore()) {
+                  <span>{{ 'community.thread.loadingMore' | t }}</span>
+                } @else {
+                  <span>{{ 'community.thread.loadMore' | t }}</span>
+                }
+              </button>
+            </div>
+          }
+        }
+      </section>
+    }
+
+    <generic-confirm-modal
+      [open]="isDeleteConfirmOpen()"
+      (openChange)="isDeleteConfirmOpen.set($event)"
+      [title]="deleteConfirmTitle()"
+      [message]="deleteConfirmMessage()"
+      [confirmLabel]="'community.thread.deleteConfirm.confirm' | t"
+      [cancelLabel]="'community.thread.deleteConfirm.cancel' | t"
+      [destructive]="true"
+      (confirmed)="confirmDelete()"
+      (cancelled)="cancelDelete()"
+    />
+
+    <generic-confirm-modal
+      [(open)]="confirmLeave"
+      [title]="'community.thread.leaveConfirm.title' | t"
+      [message]="'community.thread.leaveConfirm.message' | t"
+      [confirmLabel]="'community.thread.leaveConfirm.confirm' | t"
+      [cancelLabel]="'community.thread.leaveConfirm.cancel' | t"
+      [destructive]="true"
+      (confirmed)="resolveLeave(true)"
+      (cancelled)="resolveLeave(false)"
+    />
+  </div>
+</app-page>

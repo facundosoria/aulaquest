@@ -1,0 +1,110 @@
+<generic-modal
+  size="md"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="'courses.notebook.add.title' | t"
+>
+  <generic-tabs
+    idPrefix="notebook-add"
+    [tabs]="tabs()"
+    [activeId]="tab()"
+    (activeIdChange)="tab.set($event === 'link' ? 'link' : 'file')"
+  />
+
+  <div class="body">
+    @if (tab() === 'file') {
+      <div class="drop">
+        <generic-import-button
+          variant="secondary"
+          [accept]="accept"
+          [disabled]="filesFull()"
+          [label]="'courses.notebook.add.pick' | t"
+          (filesSelected)="pickFile($event)"
+        />
+        <p class="file-name">
+          {{ file()?.name ?? ('courses.notebook.add.none' | t) }}
+        </p>
+        @if (limits().maxFiles !== undefined) {
+          <p class="hint">
+            {{
+              'courses.notebook.add.filesCount'
+                | t: { used: counts().files, max: limits().maxFiles ?? 0, mb: maxMb() }
+            }}
+          </p>
+        } @else {
+          <p class="hint">{{ 'courses.notebook.add.hint' | t: { mb: maxMb() } }}</p>
+        }
+      </div>
+      @if (filesFull() && !limitReached()) {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.add.problem.fileLimitReached' | t: { max: maxFiles() } }}
+        </generic-callout>
+      } @else if (fileProblem(); as problem) {
+        <generic-callout tone="danger" density="compact" [live]="true">
+          {{
+            'courses.notebook.add.problem.' + problem
+              | t: { mb: maxMb(), max: limits().maxFiles ?? 0 }
+          }}
+        </generic-callout>
+      }
+    } @else {
+      <generic-input
+        type="url"
+        inputmode="url"
+        autocomplete="url"
+        [label]="'courses.notebook.add.link' | t"
+        [hint]="'courses.notebook.add.linkHint' | t"
+        [error]="linkInvalid() ? ('courses.notebook.add.linkInvalid' | t) : ''"
+        [value]="url()"
+        (valueChange)="url.set($event)"
+        (focusout)="touched.set(true)"
+      />
+      @if (linksFull() && !limitReached()) {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.add.problem.linksAndNotesLimitReached' | t: { max: maxLinks() } }}
+        </generic-callout>
+      }
+    }
+
+    <generic-input
+      [label]="'courses.notebook.add.name' | t"
+      [value]="name()"
+      (valueChange)="name.set($event)"
+    />
+
+    @if (labels().length > 0) {
+      <fieldset class="labels">
+        <legend>{{ 'courses.notebook.add.labels' | t }}</legend>
+        @for (label of labels(); track label.id) {
+          <generic-checkbox
+            [label]="label.name"
+            [checked]="chosenLabels().has(label.id)"
+            (checkedChange)="setLabel(label.id, $event)"
+          />
+        }
+      </fieldset>
+    }
+
+    @if (limitReached()) {
+      <generic-callout tone="warning" density="compact">
+        {{ 'courses.notebook.add.problem.limitReached' | t }}
+      </generic-callout>
+    }
+    @if (failure(); as failure) {
+      <generic-callout tone="danger" density="compact" [live]="true">
+        {{ 'courses.notebook.add.failure.' + failure | t: { mb: failureMbShown() } }}
+      </generic-callout>
+    }
+
+    <p class="hint">{{ 'courses.notebook.add.note' | t }}</p>
+  </div>
+
+  <div footer class="actions">
+    <generic-button variant="secondary" [disabled]="busy()" (click)="open.set(false)">
+      {{ 'courses.notebook.add.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="!canSubmit()" (click)="submit()">
+      {{ (busy() ? 'courses.notebook.add.submitting' : 'courses.notebook.add.submit') | t }}
+    </generic-button>
+  </div>
+</generic-modal>

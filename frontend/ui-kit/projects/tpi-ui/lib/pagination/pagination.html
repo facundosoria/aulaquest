@@ -1,0 +1,79 @@
+<div class="tpi-pager" [class.tpi-pager-one-line]="keepSummaryOnOneLine()">
+  @if (showSummary()) {
+  <div class="tpi-pager-summary">
+    @if (summaryText()) {
+    <span>{{ summaryText() }}</span>
+    } @else {
+    <span
+      >{{ showingLabel() }} <b>{{ from() }}–{{ to() }}</b> {{ ofLabel() }} <b>{{ total() }}</b> {{
+      noun() }}</span
+    >
+    }
+  </div>
+  }
+  <div class="tpi-pager-controls">
+    <nav class="tpi-pg" [attr.aria-label]="navLabel() + ' ' + noun()">
+      <button
+        type="button"
+        class="tpi-pg-btn tpi-pg-arrow"
+        [attr.aria-label]="previousLabel()"
+        [disabled]="current() === 0"
+        (click)="go(current() - 1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5" /></svg>
+      </button>
+      @for (slot of slots(); track $index) { @if (slot === 'gap') {
+      <span class="tpi-pg-gap" aria-hidden="true">…</span>
+      } @else {
+      <button
+        type="button"
+        class="tpi-pg-btn tpi-num"
+        [attr.aria-current]="slot === current() ? 'page' : null"
+        [attr.aria-label]="pageLabel() + ' ' + (slot + 1)"
+        (click)="go(slot)"
+      >
+        {{ slot + 1 }}
+      </button>
+      } }
+      <button
+        type="button"
+        class="tpi-pg-btn tpi-pg-arrow"
+        [attr.aria-label]="nextLabel()"
+        [disabled]="current() >= pages() - 1"
+        (click)="go(current() + 1)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+      </button>
+    </nav>
+  </div>
+  @if (customOpen()) {
+  <generic-input
+    #sizeField
+    class="tpi-pager-size tpi-pager-size-field"
+    type="number"
+    inputmode="numeric"
+    chars="3"
+    [ariaLabel]="customPageSizeLabel()"
+    [min]="minPageSize()"
+    [max]="maxPageSize()"
+    [step]="1"
+    [value]="'' + pageSize()"
+    [error]="customInvalid() ? invalidMessage() : ''"
+    [decreaseLabel]="decreaseSizeLabel()"
+    [increaseLabel]="increaseSizeLabel()"
+    (valueChange)="customInvalid.set(false)"
+    (keydown.enter)="commitCustom(sizeField.value()); $event.preventDefault()"
+    (keydown.escape)="closeCustom(); $event.stopPropagation()"
+    (focusout)="commitCustom(sizeField.value(), false)"
+  />
+  } @else if (pageSizeOptions().length) {
+  <generic-select
+    class="tpi-pager-size"
+    variant="listbox"
+    [ariaLabel]="pageSizeLabel()"
+    [options]="sizeOptions()"
+    [value]="'' + pageSize()"
+    (valueChange)="pickPageSize($event)"
+  />
+  }
+</div>

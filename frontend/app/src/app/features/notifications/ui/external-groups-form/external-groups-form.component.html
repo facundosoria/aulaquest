@@ -1,0 +1,73 @@
+<form class="groups" (submit)="$event.preventDefault(); submit()">
+  <section class="setup" aria-labelledby="bot-setup-heading">
+    <h3 id="bot-setup-heading" class="setup-title">
+      {{ 'notifications.externalGroups.setupTitle' | t }}
+    </h3>
+  </section>
+
+  <section class="channel-section" aria-labelledby="telegram-heading">
+    <h4 id="telegram-heading" class="channel-section-title">
+      {{ 'notifications.externalGroups.telegramSection' | t }}
+    </h4>
+    <generic-input
+      [label]="'notifications.externalGroups.telegramInvite' | t"
+      [placeholder]="'notifications.externalGroups.telegramInvitePlaceholder' | t"
+      [value]="telegramInviteUrl()"
+      (valueChange)="telegramInviteUrl.set($event)"
+      [disabled]="disabled() || saving()"
+    />
+    <div class="field-with-hint">
+      <generic-input
+        #telegramThreadField
+        [label]="'notifications.externalGroups.telegramThreadId' | t"
+        [placeholder]="'notifications.externalGroups.telegramThreadIdPlaceholder' | t"
+        [error]="telegramThreadIdError() ? (telegramThreadIdError() | t) : ''"
+        [value]="telegramThreadId()"
+        (valueChange)="telegramThreadId.set($event)"
+        [disabled]="disabled() || saving()"
+      />
+      <app-help-hint [topic]="telegramTopicTopic" />
+    </div>
+  </section>
+
+  <div class="groups-actions">
+    <generic-button
+      type="button"
+      variant="ghost"
+      size="sm"
+      [disabled]="disabled() || saving()"
+      (click)="requestBindCode.emit()"
+    >
+      {{ 'notifications.externalGroups.generateBindCode' | t }}
+    </generic-button>
+    <generic-button
+      type="button"
+      variant="ghost"
+      size="sm"
+      [disabled]="saving()"
+      (click)="requestRefresh.emit()"
+    >
+      {{ 'notifications.invitations.manager.refresh' | t }}
+    </generic-button>
+    <generic-button type="submit" variant="primary" size="sm" [disabled]="disabled() || saving()">
+      {{ (saving() ? 'common.actions.saving' : 'notifications.externalGroups.save') | t }}
+    </generic-button>
+  </div>
+
+  @if (bind(); as result) {
+    <p class="groups-code" role="status" aria-live="polite">
+      @if (telegramOpenHref(); as href) {
+        <a genericButton variant="primary" size="sm" [href]="href">
+          {{ 'notifications.externalGroups.linkTelegramBot' | t }}
+        </a>
+      } @else {
+        <span>{{ 'notifications.personalPreferences.telegram.botMissing' | t }}</span>
+      }
+      <span>
+        {{
+          'notifications.externalGroups.expiresAt' | t: { date: (result.expires_at | appDateTime) }
+        }}
+      </span>
+    </p>
+  }
+</form>

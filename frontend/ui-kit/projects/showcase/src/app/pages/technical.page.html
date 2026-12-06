@@ -1,0 +1,89 @@
+<!-- technical -->
+<section id="technical" class="tpi-card tpi-studs kit-section">
+  <h2>Contenido técnico</h2>
+  <tpi-uses
+    [components]="['generic-chat', 'generic-code-block', 'generic-math-block', 'generic-text']"
+  />
+  <tpi-event [text]="technicalEvent()" />
+  <generic-code-block
+    language="TypeScript"
+    filename="app.component.ts"
+    [code]="code"
+    (copied)="technicalEvent.set('Código copiado')"
+  />
+  <generic-code-block
+    appearance="terminal"
+    language="bash"
+    filename="PowerShell"
+    code="docker run -it --rm registro.example.invalid/aulaquest/sandbox"
+    (copied)="technicalEvent.set('Comando copiado')"
+  />
+  <generic-math-block expression="a² + b² = c²" />
+  <generic-text
+    >La fórmula <generic-math-block expression="E = m·c²" display="inline" /> también puede ir
+    dentro del texto.</generic-text
+  >
+  <generic-chat
+    name="Tutor IA"
+    status="En línea"
+    [messages]="[
+      { text: '¿Cómo uso un semáforo?', from: 'me' },
+      { text: 'Primero pensá qué recurso compartido querés proteger.', from: 'them' }
+    ]"
+  />
+</section>
+
+<!-- markup -->
+<section id="markup" class="tpi-card tpi-studs kit-section">
+  <h2>Texto con formato</h2>
+  <tpi-uses [components]="['generic-markup-view']" />
+  <p class="tpi-hint lead">
+    Markdown o HTML mostrado de forma segura. Los dos ejemplos traen un script, un link
+    <code>javascript:</code> y una imagen: el script se muestra como texto o se quita, el link
+    pierde su destino y la imagen pasa a ser un link.
+  </p>
+  <generic-markup-view [source]="markdownSample" />
+  <generic-markup-view [source]="htmlSample" format="html" [topHeadingLevel]="3" />
+  <p class="tpi-hint lead">
+    Con <code>genericMarkupFence</code> la app dibuja los bloques de un lenguaje con su propia
+    plantilla, por ejemplo un diagrama. Acá, el código dentro de una caja con su lenguaje.
+  </p>
+  <generic-markup-view [source]="fenceSample">
+    <ng-template genericMarkupFence="diagrama" let-code let-language="language">
+      <figure style="margin: 0; padding: var(--space-3); border: 1px solid var(--border-subtle)">
+        <figcaption>{{ language }}</figcaption>
+        <pre>{{ code }}</pre>
+      </figure>
+    </ng-template>
+  </generic-markup-view>
+</section>
+
+<!-- qr -->
+<section id="qr" class="tpi-card tpi-studs kit-section">
+  <h2>Código QR</h2>
+  <tpi-uses [components]="['generic-qr-code']" />
+  <p class="tpi-hint lead">
+    Código para escanear con el celular, por ejemplo el enlace de una app de autenticación. Siempre
+    es oscuro sobre claro, en cualquier tema. Con el enlace de este ejemplo, `md` y `lg` dan módulos
+    de más de 3px; `sm` queda para textos cortos.
+  </p>
+  <div class="row">
+    <generic-qr-code [value]="qrValue" label="Código para agregar la cuenta a la app" size="sm" />
+    <generic-qr-code [value]="qrValue" label="Código para agregar la cuenta a la app" size="md" />
+    <generic-qr-code [value]="qrValue" label="Código para agregar la cuenta a la app" size="lg" />
+  </div>
+  <p class="tpi-hint lead">
+    Con <code>size="fill"</code> ocupa el ancho de su contenedor y sigue cuadrado, por ejemplo para
+    proyectarlo. Acá, en una caja de 360px.
+  </p>
+  <div class="qr-fill-demo">
+    <generic-qr-code [value]="qrValue" label="Código para agregar la cuenta a la app" size="fill" />
+  </div>
+  <p class="tpi-hint lead">
+    Si no hay nada que dibujar (valor vacío o demasiado largo), se muestra el contenido de
+    reemplazo: la misma información como texto.
+  </p>
+  <generic-qr-code value="" label="Código para agregar la cuenta a la app">
+    <generic-text>Ingresá esta clave en tu app: JBSWY3DPEHPK3PXP</generic-text>
+  </generic-qr-code>
+</section>

@@ -1,0 +1,189 @@
+<form class="execution-limits-form" novalidate>
+  <div class="execution-limits-form-profile">
+    <generic-select
+      [formField]="executionForm.profileId"
+      [options]="profileOptions()"
+      [label]="'autoGrading.profile' | t"
+      [placeholder]="'autoGrading.profilePlaceholder' | t"
+      [error]="profileError()"
+      (valueChange)="onProfileChange($event)"
+    />
+    <app-help-hint
+      class="execution-limits-form-profile-help"
+      appHelpHintBesideTitle="label"
+      data-help-topic="profile"
+      [topic]="help.profile"
+    />
+  </div>
+
+  @if (targetsLoading()) {
+    <div class="execution-limits-form-field" data-testid="target-loading">
+      <span class="execution-limits-form-label">{{ 'autoGrading.target.label' | t }}</span>
+      <generic-spinner size="sm" [label]="'autoGrading.target.loading' | t" />
+    </div>
+  } @else if (targetOptions().length > 0) {
+    <div class="execution-limits-form-field">
+      <span class="execution-limits-form-label">
+        {{ 'autoGrading.target.label' | t }}
+        <app-help-hint data-help-topic="target" [topic]="help.target" />
+      </span>
+      <generic-segmented
+        data-testid="target-segmented"
+        [options]="targetOptions()"
+        [value]="selectedTarget()"
+        [label]="'autoGrading.target.label' | t"
+        (valueChange)="targetChange.emit($event)"
+      />
+      @if (!targetError() && targetLockedReason(); as reason) {
+        <generic-status-label
+          tone="warning"
+          data-testid="target-locked"
+          [label]="'autoGrading.target.lockedLabel' | t"
+          [detail]="reason"
+        />
+      }
+    </div>
+  }
+
+  @if (timeoutSegmentOptions().length > 0) {
+    <div class="execution-limits-form-field">
+      <span class="execution-limits-form-label">
+        {{ 'autoGrading.timeout' | t }}
+        <app-help-hint data-help-topic="limits" [topic]="help.limits" />
+        <span class="limit-range" id="execution-limits-timeout-hint">
+          @if (timeoutMin(); as min) {
+            <span class="limit-min" data-testid="timeout-min-hint">
+              {{ 'autoGrading.limitMinHint' | t: { n: min, unit: 's' } }}
+            </span>
+          }
+          @if (timeoutMax(); as max) {
+            <span class="limit-max" data-testid="timeout-max-hint">
+              {{ 'autoGrading.limitMaxHint' | t: { n: max, unit: 's' } }}
+            </span>
+          }
+        </span>
+      </span>
+      <div class="limit-row">
+        <generic-segmented
+          data-testid="timeout-segmented"
+          [formField]="executionForm.timeoutSec"
+          [label]="'autoGrading.timeout' | t"
+          [options]="timeoutSegmentOptions()"
+          (valueChange)="onTimeoutChange($event)"
+        />
+        <generic-input
+          data-testid="timeout-custom"
+          type="text"
+          inputmode="numeric"
+          unit="s"
+          [label]="'autoGrading.limitOtherTimeout' | t"
+          [labelHidden]="true"
+          [placeholder]="'autoGrading.limitOther' | t"
+          [ariaDescribedBy]="timeoutDescribedBy()"
+          [invalid]="timeoutCustomError() !== ''"
+          [touched]="true"
+          [disabled]="disabled()"
+          [value]="timeoutCustomValue()"
+          (valueChange)="onTimeoutCustomChange($event)"
+        />
+      </div>
+      <div class="limit-msg">
+        @if (timeoutCustomError(); as error) {
+          <p
+            class="execution-limits-form-error"
+            id="execution-limits-timeout-custom-error"
+            data-testid="timeout-custom-error"
+          >
+            {{ error }}
+          </p>
+        } @else if (timeoutServerError(); as serverError) {
+          <p class="execution-limits-form-error" data-testid="timeout-server-error">
+            {{ serverError }}
+          </p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (memorySegmentOptions().length > 0) {
+    <div class="execution-limits-form-field">
+      <span class="execution-limits-form-label">
+        {{ 'autoGrading.memory' | t }}
+        <app-help-hint data-help-topic="limits" [topic]="help.limits" />
+        <span class="limit-range" id="execution-limits-memory-hint">
+          @if (memoryMin(); as min) {
+            <span class="limit-min" data-testid="memory-min-hint">
+              {{ 'autoGrading.limitMinHint' | t: { n: min, unit: 'MB' } }}
+            </span>
+          }
+          @if (memoryMax(); as max) {
+            <span class="limit-max" data-testid="memory-max-hint">
+              {{ 'autoGrading.limitMaxHint' | t: { n: max, unit: 'MB' } }}
+            </span>
+          }
+        </span>
+      </span>
+      <div class="limit-row">
+        <generic-segmented
+          data-testid="memory-segmented"
+          [formField]="executionForm.memoryMb"
+          [label]="'autoGrading.memory' | t"
+          [options]="memorySegmentOptions()"
+          (valueChange)="onMemoryChange($event)"
+        />
+        <generic-input
+          data-testid="memory-custom"
+          type="text"
+          inputmode="numeric"
+          unit="MB"
+          [label]="'autoGrading.limitOtherMemory' | t"
+          [labelHidden]="true"
+          [placeholder]="'autoGrading.limitOther' | t"
+          [ariaDescribedBy]="memoryDescribedBy()"
+          [invalid]="memoryCustomError() !== ''"
+          [touched]="true"
+          [disabled]="disabled()"
+          [value]="memoryCustomValue()"
+          (valueChange)="onMemoryCustomChange($event)"
+        />
+      </div>
+      <div class="limit-msg">
+        @if (memoryCustomError(); as error) {
+          <p
+            class="execution-limits-form-error"
+            id="execution-limits-memory-custom-error"
+            data-testid="memory-custom-error"
+          >
+            {{ error }}
+          </p>
+        } @else if (memoryServerError(); as serverError) {
+          <p class="execution-limits-form-error" data-testid="memory-server-error">
+            {{ serverError }}
+          </p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (limitsRaised()) {
+    <generic-callout
+      class="execution-limits-form-notice"
+      tone="warning"
+      data-testid="limits-raised-notice"
+      [title]="'autoGrading.limitsRaised.title' | t"
+    >
+      {{ 'autoGrading.limitsRaised.body' | t }}
+    </generic-callout>
+  }
+
+  @if (targetOptions().length > 0 && targetError(); as error) {
+    <generic-callout
+      class="execution-limits-form-notice"
+      tone="danger"
+      data-testid="target-error"
+      [title]="'autoGrading.target.errorTitle' | t"
+    >
+      {{ error }}
+    </generic-callout>
+  }
+</form>

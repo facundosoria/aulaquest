@@ -1,0 +1,136 @@
+<section class="block" aria-labelledby="calibration-active-title">
+  <h3 id="calibration-active-title">{{ 'courses.calibration.active.title' | t }}</h3>
+  @if (active.isLoading() && !active.value()) {
+    <generic-skeleton variant="text" [lines]="2" />
+  } @else if (activeFailed()) {
+    <generic-callout tone="danger" [title]="'courses.calibration.errors.loadTitle' | t">
+      {{ 'courses.calibration.errors.load' | t }}
+      <generic-button variant="ghost" size="sm" (click)="active.reload()">
+        {{ 'courses.calibration.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (active.value(); as current) {
+    <p class="status">
+      <generic-badge tone="success">{{ 'courses.calibration.active.badge' | t }}</generic-badge>
+      {{ 'courses.calibration.active.since' | t: { date: date(current.activated_at) } }}
+    </p>
+    @if (current.skills_outdated) {
+      <generic-callout
+        tone="warning"
+        [title]="'courses.calibration.active.skillsOutdatedTitle' | t"
+      >
+        {{ 'courses.calibration.active.skillsOutdated' | t }}
+      </generic-callout>
+    }
+  } @else {
+    <p class="muted">{{ 'courses.calibration.active.none' | t }}</p>
+  }
+</section>
+
+<section class="block" aria-labelledby="calibration-ready-title">
+  <h3 id="calibration-ready-title">{{ 'courses.calibration.readiness.title' | t }}</h3>
+  <ul class="readiness">
+    <li>
+      <generic-badge [tone]="rubricReady() ? 'success' : 'neutral'">
+        {{
+          (rubricReady()
+            ? 'courses.calibration.readiness.done'
+            : 'courses.calibration.readiness.pending'
+          ) | t
+        }}
+      </generic-badge>
+      <span>{{ 'courses.calibration.readiness.rubric' | t }}</span>
+      @if (!rubricReady()) {
+        <generic-button variant="link" size="sm" (click)="open('rubric')">
+          {{ 'courses.calibration.readiness.goToRubric' | t }}
+        </generic-button>
+      }
+    </li>
+    <li>
+      <generic-badge [tone]="goldenSetReady() ? 'success' : 'neutral'">
+        {{
+          (goldenSetReady()
+            ? 'courses.calibration.readiness.done'
+            : 'courses.calibration.readiness.pending'
+          ) | t
+        }}
+      </generic-badge>
+      <span>{{ 'courses.calibration.readiness.goldenSet' | t }}</span>
+      @if (!goldenSetReady()) {
+        <generic-button variant="link" size="sm" (click)="open('golden-set')">
+          {{ 'courses.calibration.readiness.goToGoldenSet' | t }}
+        </generic-button>
+      }
+    </li>
+  </ul>
+  <!-- Without the versions, "pending" above is not known: say so instead of guessing. -->
+  @if (rubrics.error() || goldenSets.error()) {
+    <generic-callout tone="danger" [title]="'courses.calibration.errors.loadTitle' | t">
+      {{ 'courses.calibration.errors.load' | t }}
+      <generic-button action variant="ghost" size="sm" (click)="retryReadiness()">
+        {{ 'courses.calibration.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+</section>
+
+@if (canWrite()) {
+  <section class="block" aria-labelledby="calibration-start-title">
+    <h3 id="calibration-start-title">{{ 'courses.calibration.start.title' | t }}</h3>
+    @if (rubricReady() && goldenSetReady()) {
+      <div class="start">
+        <generic-select
+          [label]="'courses.calibration.start.rubric' | t"
+          [options]="rubricOptions()"
+          [(value)]="rubricId"
+        />
+        <generic-select
+          [label]="'courses.calibration.start.goldenSet' | t"
+          [options]="goldenSetOptions()"
+          [(value)]="goldenSetId"
+        />
+      </div>
+      <p class="muted">{{ 'courses.calibration.start.model' | t }}</p>
+      <p class="muted">
+        {{ 'courses.calibration.start.thresholds' | t: { mae: maxMae, error: maxError } }}
+      </p>
+      <app-calibration-context-panel [courseId]="courseId()" [goldenSetId]="goldenSetId()" />
+      @if (startError(); as error) {
+        <generic-callout tone="danger" [live]="true">
+          {{ error }}
+          @if (limitsMissing() && canLoadLimits()) {
+            <a class="limits-link" routerLink="/admin/llm/providers">
+              {{ 'courses.calibration.errors.providerLimitsLink' | t }}
+            </a>
+          }
+        </generic-callout>
+      }
+      <div class="actions">
+        <generic-button
+          variant="primary"
+          [disabled]="starting() || !rubricId() || !goldenSetId()"
+          (click)="start()"
+        >
+          {{
+            (starting() ? 'courses.calibration.start.starting' : 'courses.calibration.start.submit')
+              | t
+          }}
+        </generic-button>
+      </div>
+    } @else {
+      <p class="muted">{{ 'courses.calibration.start.notReady' | t }}</p>
+    }
+  </section>
+}
+
+<section class="block" aria-labelledby="calibration-history-title">
+  <h3 id="calibration-history-title">{{ 'courses.routes.calibrationHistory.title' | t }}</h3>
+  <a
+    genericButton
+    variant="link"
+    size="sm"
+    [routerLink]="['/courses', courseId(), 'ai-consumption', 'calibration', 'history']"
+  >
+    {{ 'courses.routes.calibrationHistory.title' | t }}
+  </a>
+</section>

@@ -1,0 +1,115 @@
+/* ui-kit#340: biome palettes, until the kit offers a configurable tone for its cards */
+
+/* The label of the island under the cursor: a pill in the material of its biome. */
+.hover-card {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  z-index: 30;
+  max-width: 16rem;
+  padding: var(--space-1) var(--space-4);
+  border: 3px solid var(--rim);
+  border-radius: var(--radius-pill, 9999px);
+  background: var(--face);
+  box-shadow:
+    0 4px 0 color-mix(in srgb, var(--rim) 55%, black),
+    0 0 14px var(--glow),
+    0 10px 14px color-mix(in srgb, black 40%, transparent);
+  color: var(--ink);
+  transform: translateX(-50%);
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.hover-card.locked {
+  filter: saturate(0.55) brightness(0.88);
+}
+
+/* The state of the unit sits next to its name, on the same line. */
+.hover-state {
+  flex-shrink: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, black 45%, transparent));
+}
+
+.hover-lock {
+  color: var(--ink);
+}
+
+.hover-card.above {
+  margin-top: calc(var(--space-4) * -1);
+  transform: translate(-50%, -100%);
+}
+
+.hover-card.below {
+  margin-top: var(--space-4);
+}
+
+/* The place on the route: a tab that hangs from the top edge, like the one of the card of the bottom. */
+.hover-order {
+  position: absolute;
+  top: -0.95rem;
+  left: 50%;
+  padding: 0.05rem 1.1rem;
+  background: var(--rim);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 100%, 0.6rem 100%);
+  color: var(--tab-ink);
+  text-shadow: 0 1px 1px color-mix(in srgb, black 55%, transparent);
+  font-family: var(--font-display);
+  font-size: var(--fs-micro);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.hover-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink);
+  text-align: center;
+  text-shadow: 0 1px 0 var(--ink-shadow);
+  font-family: var(--font-display);
+  font-size: var(--fs-ui);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* The tip of the pill: a notch of the rim that points at the island. */
+.hover-tip {
+  position: absolute;
+  left: 50%;
+  width: 0.9rem;
+  height: 0.6rem;
+  background: var(--rim);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+}
+
+.hover-card.above .hover-tip {
+  bottom: -0.6rem;
+}
+
+.hover-card.below .hover-tip {
+  top: -0.6rem;
+  transform: translateX(-50%) scaleY(-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hover-card {
+    animation: hover-in 0.18s ease-out both;
+  }
+}
+
+@keyframes hover-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}

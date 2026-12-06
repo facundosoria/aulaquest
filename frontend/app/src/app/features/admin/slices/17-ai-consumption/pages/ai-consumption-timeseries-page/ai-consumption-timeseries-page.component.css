@@ -1,0 +1,97 @@
+:host {
+  /* Height of the sticky top bar of the admin shell plus the section tabs under it: the focused
+     chart heading must clear both. */
+  --sticky-bar-clearance: 9rem;
+
+  /* Short enough not to delay reading the answer, long enough not to flash. */
+  --stale-transition: 160ms;
+}
+
+/* minmax(0, 1fr) on every grid: a long period label or amount wraps inside its row instead of
+   widening the page past a phone screen. */
+.timeseries-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.range-pending {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* Totals and chart: more room between the blocks than inside each one. */
+.data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  transition: filter var(--stale-transition) var(--ease-out);
+}
+
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* The previous answer stays while the new filters load. It is told apart by the labelled spinner
+   above and by its bars turning gray, not by fading: any opacity drops the secondary text under
+   4.5:1 in the light theme (WCAG 1.4.3). */
+.data.is-stale {
+  filter: grayscale(1);
+}
+
+.retry-comparison {
+  justify-self: start;
+}
+
+.refreshing {
+  justify-self: start;
+}
+
+/* Pager under the chart. A plain block on purpose: the pager measures its own box to choose its layout, and a flex or
+   grid parent that shrinks it to its content makes it stack the page numbers vertically. The kit
+   already centres the numbers inside it. */
+.pagination {
+  padding-block: var(--space-1) 0;
+}
+
+/* Heading on the left, the chart/table switch on the right; the switch wraps under it when narrow. */
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* The focus lands on the heading of the chart after a page change: it must be seen, and clear the
+   sticky top bar. */
+.block-heading {
+  scroll-margin-top: var(--sticky-bar-clearance);
+}
+
+/* The focus goes to the heading inside generic-title, so the ring is drawn from its host. */
+.block-heading:focus-within {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data {
+    transition: none;
+  }
+}

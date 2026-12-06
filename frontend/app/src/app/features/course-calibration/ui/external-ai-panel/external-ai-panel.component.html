@@ -1,0 +1,81 @@
+<div class="columns">
+  <section class="column" aria-labelledby="external-copy-title">
+    <h3 id="external-copy-title">{{ 'calibrationFlow.external.copyTitle' | t }}</h3>
+    <p class="hint">{{ 'calibrationFlow.external.copyHint' | t }}</p>
+    @if (loadError()) {
+      <generic-callout tone="danger" [title]="'calibrationFlow.external.loadErrorTitle' | t">
+        <p>{{ loadError() }}</p>
+        <generic-button variant="ghost" size="sm" (click)="retry.emit()">
+          {{ 'calibrationFlow.common.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (copyText(); as text) {
+      <generic-code-block
+        class="copy"
+        [showCopyButton]="true"
+        [code]="text"
+        [filename]="'calibrationFlow.external.copyFile' | t"
+        [copyFailedLabel]="'calibrationFlow.external.copyFailed' | t"
+      />
+    } @else {
+      <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.common.loading' | t }}</span>
+      <generic-skeleton variant="text" [lines]="8" />
+    }
+  </section>
+
+  <section class="column" aria-labelledby="external-paste-title">
+    <h3 id="external-paste-title">{{ 'calibrationFlow.external.pasteTitle' | t }}</h3>
+    <p class="hint">{{ 'calibrationFlow.external.pasteHint' | t }}</p>
+    <generic-textarea
+      class="paste"
+      [label]="'calibrationFlow.external.pasteLabel' | t"
+      [maxLength]="max"
+      [rows]="12"
+      [value]="pasted()"
+      (valueChange)="pastedChange.emit($event)"
+    />
+    @if (check(); as result) {
+      @if (result.valid) {
+        <generic-callout tone="success" [title]="'calibrationFlow.external.valid' | t" />
+      } @else {
+        <generic-callout
+          tone="danger"
+          [title]="'calibrationFlow.external.invalid' | t: { n: problems().length }"
+        >
+          <ul class="problems">
+            @for (problem of problems().slice(0, shownProblems); track $index) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+          @if (problems().length > shownProblems) {
+            <p>
+              {{ 'calibrationFlow.common.andMore' | t: { n: problems().length - shownProblems } }}
+            </p>
+          }
+          <p class="hint">{{ 'calibrationFlow.external.invalidHint' | t }}</p>
+        </generic-callout>
+      }
+    }
+    <div class="paste-footer">
+      <span class="hint">
+        {{ 'calibrationFlow.external.length' | t: { n: length(), max: maxText() } }}
+      </span>
+      @if (check()?.valid) {
+        <generic-button variant="primary" (click)="review.emit()">
+          {{ 'calibrationFlow.external.review' | t }}
+        </generic-button>
+      } @else {
+        <generic-button
+          variant="primary"
+          [disabled]="!pasted().trim() || checking() || !copyText()"
+          (click)="validate.emit()"
+        >
+          {{
+            (checking() ? 'calibrationFlow.external.checking' : 'calibrationFlow.external.validate')
+              | t
+          }}
+        </generic-button>
+      }
+    </div>
+  </section>
+</div>

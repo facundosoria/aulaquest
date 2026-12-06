@@ -1,0 +1,71 @@
+@if (showTags() && (tags().length > 0 || tagsFailed())) {
+  <generic-section-card [title]="'community.side.tags.title' | t" [headingLevel]="2" icon="filter">
+    @if (tagsFailed()) {
+      <generic-callout tone="danger" [live]="false">
+        {{ 'community.side.tags.error' | t }}
+      </generic-callout>
+    } @else {
+      <app-community-tag-explorer
+        [tags]="tags()"
+        [heading]="'community.side.tags.title' | t"
+        (tagSelected)="tagSelected.emit($event)"
+      />
+    }
+  </generic-section-card>
+}
+
+@if (showActivity() && (featured().length > 0 || featuredFailed())) {
+  <generic-section-card
+    [title]="'community.side.featured.title' | t"
+    [headingLevel]="2"
+    icon="star"
+  >
+    @if (featuredFailed()) {
+      <generic-callout tone="danger" [live]="false">
+        {{ 'community.side.featured.error' | t }}
+      </generic-callout>
+    } @else {
+      <ul class="rows" role="list">
+        @for (post of featured(); track post.id) {
+          <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: post }" />
+        }
+      </ul>
+    }
+  </generic-section-card>
+}
+
+@if (showActivity() && (unanswered().length > 0 || unansweredFailed())) {
+  <generic-section-card
+    [title]="'community.side.unanswered.title' | t"
+    [headingLevel]="2"
+    icon="users"
+  >
+    @if (unansweredFailed()) {
+      <generic-callout tone="danger" [live]="false">
+        {{ 'community.side.unanswered.error' | t }}
+      </generic-callout>
+    } @else {
+      <ul class="rows" role="list">
+        @for (post of unanswered(); track post.id) {
+          <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: post }" />
+        }
+      </ul>
+    }
+  </generic-section-card>
+}
+
+<!-- Avatar alone on the left; the author's name sits at the top right of the row. -->
+<ng-template #row let-post>
+  <li class="row">
+    <app-community-author
+      class="row-avatar"
+      [name]="post.authorName"
+      [avatarUrl]="post.avatarUrl"
+      [showAvatar]="true"
+      [showName]="false"
+    />
+    <a class="row-title" [routerLink]="threadLink(post.id)">{{ post.title }}</a>
+    <app-community-author class="row-author" [name]="post.authorName" />
+    <span class="row-meta">{{ post.meta }}</span>
+  </li>
+</ng-template>

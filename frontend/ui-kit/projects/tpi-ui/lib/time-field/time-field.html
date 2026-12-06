@@ -1,0 +1,48 @@
+<div class="tpi-field">
+  @if (label()) {
+  <span [id]="labelId" [class.tpi-req]="required()">{{ label() }}</span>
+  }
+  <div
+    class="time-parts"
+    role="group"
+    [attr.aria-labelledby]="label() ? labelId : null"
+    [attr.aria-describedby]="describedBy()"
+  >
+    <select
+      class="tpi-control"
+      [attr.aria-label]="hourLabel()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [disabled]="disabled()"
+      [required]="required()"
+      [value]="hour()"
+      (change)="setHour($any($event.target).value)"
+    >
+      <option value="">--</option>
+      @for (h of hours; track h) {
+      <option [value]="h" [selected]="h === hour()">{{ h }}</option>
+      }
+    </select>
+    <span class="sep" aria-hidden="true">:</span>
+    <select
+      class="tpi-control"
+      [attr.aria-label]="minuteLabel()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [disabled]="disabled()"
+      [required]="required()"
+      [value]="minute()"
+      (change)="setMinute($any($event.target).value)"
+    >
+      <option value="">--</option>
+      @for (m of minutes(); track m) {
+      <option [value]="m" [selected]="m === minute()">{{ m }}</option>
+      }
+    </select>
+  </div>
+  <div class="tpi-messages" aria-live="polite">
+    @if (shownError()) {
+    <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+    } @if (hint()) {
+    <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </div>
+</div>

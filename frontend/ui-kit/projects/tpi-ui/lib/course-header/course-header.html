@@ -1,0 +1,64 @@
+<ng-template #actionsSlot><ng-content select="[actions]" /></ng-template>
+<ng-template #asideSlot><ng-content select="[aside]" /></ng-template>
+<section
+  class="header"
+  [class.student]="variant() === 'student'"
+  [class.has-accent]="variant() === 'student' && !!coverColors()"
+  [attr.data-ink]="variant() === 'student' ? coverInk() : null"
+  [style.--cover-fill]="variant() === 'student' ? (coverColors()?.fill ?? null) : null"
+  [style.--cover-on]="variant() === 'student' ? (coverColors()?.on ?? null) : null"
+  [attr.aria-labelledby]="hasTitle() ? titleId : null"
+>
+  @if (variant() === 'student') {
+  <div class="cover">
+    @if (hasTitle()) {
+    <generic-title
+      #titleEl
+      class="title"
+      [attr.id]="titleId"
+      [level]="level()"
+      [attr.title]="titleTruncated() ? trimmedTitle() : null"
+      >{{ title() }}</generic-title
+    >
+    }
+    <div class="aside"><ng-container [ngTemplateOutlet]="asideSlot" /></div>
+  </div>
+  } @else {
+  <div class="top">
+    <div class="identity">
+      @if (hasTitle() || trimmedStatusLabel()) {
+      <div class="title-row">
+        @if (hasTitle()) {
+        <generic-title
+          #titleEl
+          class="title"
+          [attr.id]="titleId"
+          [level]="level()"
+          [attr.title]="titleTruncated() ? trimmedTitle() : null"
+          >{{ title() }}</generic-title
+        >
+        } @if (trimmedStatusLabel()) {
+        <generic-badge class="status" size="sm" [tone]="statusTone()"
+          >{{ trimmedStatusLabel() }}</generic-badge
+        >
+        }
+      </div>
+      } @if (trimmedMeta()) {
+      <p #metaEl class="meta" [attr.title]="metaTruncated() ? trimmedMeta() : null">
+        {{ trimmedMeta() }}
+      </p>
+      }
+    </div>
+    <div class="actions"><ng-container [ngTemplateOutlet]="actionsSlot" /></div>
+  </div>
+  } @if (tabs().length) {
+  <generic-nav-tabs
+    #tabsEl
+    class="tabs"
+    [items]="tabs()"
+    [activeId]="activeTab()"
+    [navLabel]="text().tabsNav"
+    [align]="resolvedTabAlign()"
+  />
+  }
+</section>

@@ -1,0 +1,377 @@
+:host {
+  display: block;
+
+  /* Width every card action shares: the widest label of the profile cards fits in it. */
+  --profile-action-width: 16rem;
+
+  /* Minimum height of the body of the security cards: idle cards stay short; multi-step flows grow the row. */
+  --profile-security-body-height: 7rem;
+}
+
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+/* The strip spans the page so its line does; the tabs sit centred on it. */
+.tabs {
+  display: block;
+  width: 100%;
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+/*
+ * ui-kit 0.10.0 `align="center"` centres without `safe`: on a narrow screen the strip scrolls and
+ * the first tab ends up past the left edge, unreachable. `safe` keeps it reachable.
+ * TODO: drop this ::ng-deep once `.tpi-tabs-center` in @2026-p4-fe/ui uses `safe center`.
+ */
+.tabs ::ng-deep .tpi-tabs {
+  justify-content: safe center;
+}
+
+/* Dot after the "Security and session" label while there is a terms notice waiting. */
+
+/* ui-review: GenericTabs has no per-tab indicator yet; it exposes data-tab-id on each button. */
+.tabs.terms-pending ::ng-deep .tpi-tab[data-tab-id='security']::after {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent-primary);
+}
+
+.title-with-dot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+
+  /* Lets the card rows adapt to the page width, which the side menu narrows, not the window's. */
+  container: profile-pane / inline-size;
+}
+
+/*
+ * The request drawer sits between the cards of the pane. Its host renders nothing in flow, but as a
+ * flex child it would still take its own `gap` on both sides and double the space after the card.
+ */
+.pane > app-whitelist-request-drawer {
+  display: contents;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.row.end {
+  justify-content: flex-end;
+}
+
+/*
+ * The shared profile-panel.css gives every direct `generic-button` child of `.row` its own
+ * `margin-left: auto` - meant for the common "one label, one action" row, where it pins that
+ * single button right even if the label wraps. With more than one button (read/dismiss/accept),
+ * each gets that same auto margin, and flexbox splits the row's free space evenly between all
+ * of them instead of collapsing it before the group - spreading the buttons apart instead of
+ * clustering them at the end. `.row.end`'s own `justify-content: flex-end` already pins a
+ * single button just as well, so clearing the margin here is safe for that case too.
+ */
+.row.end > generic-button,
+.row.start > generic-button {
+  margin-left: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.row.start {
+  justify-content: flex-start;
+}
+
+/* The text of a terms drawer reads the same here as in the versions list: plain and in one flow. */
+.upcoming-summary {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+}
+
+.upcoming-text {
+  font-size: var(--fs-ui);
+  line-height: 1.55;
+  color: var(--tpi-text-secondary);
+}
+
+/* Appearance: card title and lead in the small size of the design, then the modes and the colour
+   under a rule each. */
+.appearance {
+  gap: var(--space-4);
+}
+
+.appearance h2 {
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.appearance .lead {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-7);
+}
+
+/*
+ * The modes row and the colour block share the first column, as wide as the modes row (never wider
+ * than the card), so the colour picker ends right under the dyslexia switch. The notes and the rule
+ * between the two blocks span the whole card.
+ */
+.appearance-body {
+  display: grid;
+  grid-template-columns: fit-content(100%) minmax(0, 1fr);
+  gap: var(--space-4) 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tpi-border);
+}
+
+.appearance-body > .modes {
+  grid-column: 1;
+}
+
+.appearance-body > generic-callout {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
+/* The rule above the colour block, after the notes, across the whole card. */
+.appearance-body::before {
+  content: '';
+  grid-column: 1 / -1;
+  order: 2;
+  border-top: 1px solid var(--tpi-border);
+}
+
+/*
+ * The colour block spans the card and shares its columns: the palettes and the picker stay in the
+ * first one (the picker ends under the dyslexia switch), and reset and save end at the card's
+ * right edge.
+ */
+.appearance-body > .accent {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  order: 3;
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.mode-label {
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--tpi-text-secondary);
+}
+
+/* Notification switches side by side across the card; they stack when there is no room. */
+.switches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.mode .switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* Security: cards sit side by side in rows that wrap as the width shrinks. */
+.security-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+
+  --profile-action-width: 13.5rem;
+}
+
+/*
+ * The four account cards share one row wherever their buttons still fit. Narrower they pair up two
+ * by two, then stack, so no card is ever left alone on a row.
+ */
+.security-row.compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container profile-pane (width >= 68rem) {
+  .security-row.compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container profile-pane (width <= 34rem) {
+  .security-row.compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Cards in a row end at the same height: a grid host lets the surface inside fill it. */
+.security-row > generic-card,
+.security-row > app-linked-providers,
+.security-row > app-google-account-panel,
+.security-row > app-secondary-email-panel,
+.security-row > app-totp-panel,
+.security-row > app-trusted-devices-panel {
+  display: grid;
+}
+
+/* The devices list is taller than the account cards: it takes its own full-width row. */
+.security-row > app-trusted-devices-panel {
+  grid-column: 1 / -1;
+}
+
+/* Limit 0 hides the card: an empty host must not leave a blank row (and its gap) behind. */
+.security-row > app-trusted-devices-panel:empty {
+  display: none;
+}
+
+/* The stretched password card keeps its action at the bottom, like the others. */
+.security-row > generic-card .panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.security-row > generic-card .panel .row {
+  margin-top: auto;
+}
+
+/* Multiple actions in a security card stack against its right edge. */
+.security-row .panel .row.end {
+  flex-flow: column nowrap;
+  align-items: flex-end;
+}
+
+/* The colour blind switch and its help button, side by side. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Heading with its help button beside it, never inside it. */
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.terms-version {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.terms-text {
+  max-height: 60vh;
+  overflow-y: auto;
+  white-space: pre-line;
+  font-size: var(--fs-ui);
+  line-height: 1.6;
+}
+
+/* A wide card keeps the help right next to its title instead of at the far edge. */
+.title-row.start {
+  justify-content: flex-start;
+}
+
+/* Every card action has the same fixed width: the widest label of the profile cards fits in it. */
+.panel.inline > generic-button,
+.security-row .panel .row:not(.start) > generic-button,
+.pane > generic-card .panel .row:not(.start) > generic-button {
+  display: block;
+  width: var(--profile-action-width, 16rem);
+  max-width: 100%;
+  margin-left: auto;
+}
+
+/* `.row.start` (the terms notices) is left out of the rule above: its actions stay compact. */
+
+/* Title, help and action on a single line: title (?) ........ [action]. */
+.security-row > generic-card .panel.inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: auto;
+}
+
+/* Connections: the AI keys and the linked providers side by side, one column when narrow. Side by
+   side they always end at the same height, however many keys or providers each one lists. */
+.connections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+/* A grid host lets the card surface inside fill the stretched cell. */
+.connections > generic-card {
+  display: grid;
+}
+
+.providers {
+  gap: var(--space-4);
+}
+
+.providers h2 {
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+/* Security tab: each group is a heading over a list of rows between rules. */
+.sec-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.sec-title {
+  margin: 0 0 var(--space-2);
+  color: var(--tpi-text);
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The last row closes the group with its own rule, as the design draws it. */
+.sec-group > .srow:last-child {
+  border-bottom: 1px solid var(--tpi-border);
+}

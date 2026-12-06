@@ -1,0 +1,102 @@
+<!-- ui-kit#265: use visible sections until disclosure chevron hit targets and nested states are fixed. -->
+<section class="preview" aria-labelledby="title">
+  @if (navigationCohortId(); as cohort) {
+    <app-course-ai-header />
+    <app-course-ai-section-nav [cohortId]="cohort" active="consumption" />
+  }
+  <app-course-tab-header
+    headingId="title"
+    [heading]="t('title')"
+    [description]="t('description')"
+  />
+  @if (aiEnabled()) {
+    <section aria-labelledby="usage" [attr.aria-busy]="analyticsLoading()">
+      <h2 id="usage">{{ t('periodTitle') }}</h2>
+      <form class="filters" (submit)="$event.preventDefault(); applyRange()">
+        <generic-input
+          #fromControl
+          type="date"
+          [error]="rangeError() && invalidRangeField() === 'from' ? t('dateError') : ''"
+          [label]="t('from')"
+          [value]="from()"
+          (valueChange)="setDate('from', $event)"
+        />
+        <generic-input
+          #toControl
+          type="date"
+          [error]="rangeError() && invalidRangeField() === 'to' ? t('dateError') : ''"
+          [label]="t('to')"
+          [value]="to()"
+          (valueChange)="setDate('to', $event)"
+        />
+        <generic-button type="submit" variant="secondary">
+          {{ t('apply') }}
+        </generic-button>
+      </form>
+      <p class="muted">
+        {{ t('appliedRange', { from: day(range().from), to: day(range().to) }) }}
+      </p>
+      @if (analyticsError(); as error) {
+        <app-error-state
+          [title]="t('loadError')"
+          [description]="describeError(error)"
+          [retryLabel]="isDenied(error) ? null : t('retry')"
+          (retry)="retryAnalytics()"
+        />
+      } @else if (analyticsLoading()) {
+        <div role="status">
+          <span class="tpi-sr-only">{{ t('loading') }}</span>
+          @for (item of skeletonRows; track item) {
+            <generic-skeleton variant="text" [lines]="1" />
+          }
+        </div>
+      } @else {
+        <div class="period-cost">
+          <generic-stat [label]="t('periodCost')" [value]="money(summary.value()?.costUsd)" />
+        </div>
+        <h3>{{ t('usage') }}</h3>
+        <generic-table
+          [columns]="domainColumns()"
+          [rows]="domainRows()"
+          [searchable]="false"
+          [(pageSize)]="domainPageSize"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [caption]="t('usage')"
+          [emptyMessage]="t('emptyUsage')"
+        />
+      }
+    </section>
+    @if (rosterProblem(); as problem) {
+      <generic-callout
+        class="roster-notice"
+        [tone]="problem === 'failed' ? 'danger' : 'warning'"
+        [title]="t(problem === 'failed' ? 'rosterFailed' : 'rosterIncomplete')"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="retryRoster()">
+          {{ t('retry') }}
+        </generic-button>
+      </generic-callout>
+    }
+    <app-course-ai-activity [range]="range()" [names]="rosterNames()" />
+    @if (!analyticsError() && !analyticsLoading()) {
+      <generic-section-card [title]="t('providers')">
+        <generic-table
+          [columns]="providerColumns()"
+          [rows]="providerRows()"
+          [searchable]="false"
+          [(pageSize)]="providerPageSize"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [caption]="t('providers')"
+          [emptyMessage]="t('emptyUsage')"
+        />
+      </generic-section-card>
+    }
+  } @else {
+    <generic-empty-state
+      [title]="i18n.t('aiCredits.disabled.title')"
+      [description]="i18n.t('aiCredits.disabled.description')"
+    />
+  }
+</section>

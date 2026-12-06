@@ -1,0 +1,52 @@
+<div
+  class="dial"
+  role="group"
+  [attr.aria-label]="'ranking.podium3d.emotes' | t"
+  (wheel)="spin($event)"
+  (keydown.arrowup)="$event.preventDefault(); turn(-1)"
+  (keydown.arrowdown)="$event.preventDefault(); turn(1)"
+>
+  <div class="disc" aria-hidden="true" [style.--disc-angle]="discAngle() + 'deg'"></div>
+  @for (slot of slots(); track slot.value) {
+    <button
+      type="button"
+      genericButton
+      variant="quiet"
+      class="emote"
+      [class.current]="slot.current"
+      [attr.aria-pressed]="slot.current"
+      [class.hidden]="!slot.visible"
+      [attr.data-emote]="slot.value"
+      [attr.tabindex]="slot.visible ? null : -1"
+      [style.--slot-x]="slot.x"
+      [style.--slot-y]="slot.offset * 3.15 + 'rem'"
+      (click)="pick(slot.index, slot.value)"
+    >
+      {{ slot.label }}
+    </button>
+  }
+  <div class="hub-plate" aria-hidden="true"></div>
+  <div class="hub">
+    <button
+      type="button"
+      genericButton
+      variant="quiet"
+      class="arrow"
+      [attr.aria-label]="'ranking.podium3d.previousEmotes' | t"
+      (click)="turn(-1)"
+    >
+      ▲
+    </button>
+    <span>{{ 'ranking.podium3d.emotes' | t }}</span>
+    <button
+      type="button"
+      genericButton
+      variant="quiet"
+      class="arrow"
+      [attr.aria-label]="'ranking.podium3d.nextEmotes' | t"
+      (click)="turn(1)"
+    >
+      ▼
+    </button>
+  </div>
+</div>

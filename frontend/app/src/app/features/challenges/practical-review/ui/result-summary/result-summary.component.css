@@ -1,0 +1,670 @@
+﻿:host {
+  display: block;
+  min-width: 0;
+}
+
+.num {
+  font-family: var(--font-mono);
+}
+
+/* Verdict and reasons on the left, the two numbers on the right, the bar across the bottom. */
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'verdict metrics'
+    'bar bar';
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+}
+
+.verdict {
+  grid-area: verdict;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.verdict-text {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+
+/* One reason per row: icon and label on the left, the figure right-aligned in tabular digits. */
+.checks {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 30rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.check generic-status-icon {
+  align-self: center;
+}
+
+.check > span:not(.num) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.check.decisive {
+  color: var(--tpi-text);
+  font-weight: 600;
+}
+
+.check .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.check.decisive .num {
+  color: var(--tpi-danger);
+}
+
+.metrics {
+  grid-area: metrics;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-6);
+}
+
+.metric {
+  display: grid;
+  align-content: start;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.metric + .metric {
+  padding-left: var(--space-5);
+  border-left: 1px solid var(--tpi-border);
+}
+
+.metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+
+.metric-value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.metric-value .big {
+  font-size: var(--fs-h1);
+  letter-spacing: -0.02em;
+}
+
+.metric-value .mid {
+  font-size: var(--fs-h3);
+}
+
+.metric-value .of {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.metric-value.pass .big {
+  color: var(--tpi-success);
+}
+
+.metric-value.xp .mid {
+  color: var(--accent-gold-fill);
+  font-size: var(--fs-h1);
+}
+
+.metric-value.xp {
+  align-items: center;
+}
+
+.xp-value-copy {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* Verdict on how the AI was used: a badge with its meaning, a short hint and a link to the section. */
+.ai-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.metric-item-icon {
+  display: inline-flex;
+  flex: 0 0 1.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.metric-value.muted .mid {
+  color: var(--tpi-text-secondary);
+}
+
+.metric-note {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-body);
+}
+
+.experience-bonuses {
+  width: 100%;
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-body);
+  list-style: none;
+  text-align: right;
+}
+
+/* The name and the amount are cells of the row grid, not a nested block. */
+.xp-boost-copy,
+.xp-boost-title {
+  display: contents;
+}
+
+/* Prefer the animated XP total; keep the academic bar as fallback for older results. */
+.bar {
+  grid-area: bar;
+  display: grid;
+  gap: var(--space-6);
+  padding-bottom: var(--space-1);
+}
+
+.xp-journey {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.xp-journey-heading {
+  grid-row: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.xp-journey-heading strong {
+  color: var(--accent-gold-fill);
+  white-space: nowrap;
+}
+
+.xp-journey-track {
+  grid-row: 3;
+  display: flex;
+  overflow: visible;
+  height: 2.75rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(var(--tpi-bg), var(--tpi-bg)) center / 100% 0.9rem no-repeat;
+}
+
+.xp-journey-segment,
+.seg {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.xp-journey-segment {
+  flex: 0 0 var(--xp-width);
+  width: 0;
+  transform-origin: left center;
+  animation: xp-segment-fill 800ms ease-out both;
+}
+
+button.xp-journey-segment,
+button.seg {
+  cursor: pointer;
+}
+
+.xp-journey-segment::before,
+.seg::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  border-inline-start: 1px solid var(--tpi-surface);
+  background: var(--segment-color);
+  content: '';
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.xp-journey-segment::before {
+  height: 0.9rem;
+  transition:
+    opacity 180ms ease,
+    height 180ms ease;
+}
+
+.seg::before {
+  height: 0.75rem;
+}
+
+.xp-journey-segment.is-active::before {
+  height: 1.125rem;
+  opacity: 1;
+}
+
+.xp-journey-segment.is-dimmed::before {
+  opacity: 0.3;
+}
+
+.xp-journey-segment:first-child::before,
+.seg:first-child::before {
+  border-start-start-radius: var(--radius-pill);
+  border-end-start-radius: var(--radius-pill);
+}
+
+.xp-journey-segment:last-child::before,
+.seg:last-of-type::before {
+  border-start-end-radius: var(--radius-pill);
+  border-end-end-radius: var(--radius-pill);
+}
+
+button.xp-journey-segment.is-selected::before,
+button.seg.is-selected::before {
+  box-shadow: inset 0 0 0 2px var(--tpi-text);
+}
+
+.xp-journey-labels {
+  grid-row: 2;
+  position: relative;
+  height: 2.5rem;
+  overflow: visible;
+}
+
+.xp-journey-label {
+  position: absolute;
+  bottom: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%) translateY(var(--space-1));
+  animation: xp-criterion-label 900ms ease both;
+}
+
+.xp-journey-labels.has-active .xp-journey-label {
+  animation: none;
+  opacity: 0;
+}
+
+.xp-active-label {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: clamp(8%, var(--xp-label-left), 92%);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: min(18rem, 100%);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--segment-color);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  text-align: center;
+  transform: translateX(-50%);
+  animation: xp-label-in 180ms ease-out both;
+  pointer-events: none;
+}
+
+.xp-active-label::after {
+  position: absolute;
+  inset-block-end: -0.35rem;
+  inset-inline-start: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-inline-end: 1px solid var(--segment-color);
+  border-block-end: 1px solid var(--segment-color);
+  background: var(--tpi-surface);
+  content: '';
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.xp-active-name,
+.xp-active-detail {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-active-value {
+  color: var(--accent-gold-fill);
+  font-size: var(--fs-body);
+}
+
+@keyframes xp-label-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(var(--space-1));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes xp-segment-fill {
+  from {
+    flex-basis: 0;
+  }
+
+  to {
+    flex-basis: var(--xp-width);
+  }
+}
+
+@keyframes xp-criterion-label {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(var(--space-1));
+  }
+
+  18%,
+  82% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(calc(-1 * var(--space-1)));
+  }
+}
+
+.bar-track {
+  position: relative;
+  display: flex;
+  height: 2.75rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(var(--tpi-bg), var(--tpi-bg)) center / 100% 0.75rem no-repeat;
+}
+
+.seg {
+  flex: 0 0 auto;
+}
+
+button.xp-journey-segment:focus-visible,
+.seg:focus-visible {
+  z-index: 1;
+  border-radius: var(--radius-card);
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.seg.pending::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--tpi-warning) 18%, transparent) 0 5px,
+    color-mix(in srgb, var(--tpi-warning) 42%, transparent) 5px 10px
+  );
+}
+
+/* An evaluation under its minimum is marked on the bar too, not only in the table. */
+.seg.gate-fail::before {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    color-mix(in srgb, var(--tpi-danger) 70%, transparent) 4px 6px
+  );
+  box-shadow: inset 0 0 0 2px var(--tpi-danger);
+}
+
+.gate-flag {
+  position: absolute;
+  top: calc(100% + 3px);
+  color: var(--tpi-danger);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.threshold {
+  position: absolute;
+  top: 50%;
+  height: 1rem;
+  border-left: 2px dashed var(--tpi-text);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.threshold-label {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: -1px;
+  transform: translateX(-50%);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The compact summary keeps only the two results and the linked XP bar. */
+.result.compact {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'metrics'
+    'bar';
+}
+
+.compact-review-action {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.compact-review-action:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.compact > :not(.compact-review-action),
+.bar-only > :not(.compact-review-action) {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.compact .metric-note {
+  display: none;
+}
+
+.compact .metrics {
+  justify-content: center;
+}
+
+.compact .metric {
+  justify-items: center;
+  text-align: center;
+}
+
+/*
+ * The reward rows (XP, coins, item boost, streak boosts) share one layout: icon, name on the
+ * left and the value on the right, in the same size, so they read as a single list.
+ */
+.result:not(.compact) .reward-row {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  font-size: var(--fs-body);
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.result:not(.compact) .reward-name {
+  min-width: 0;
+  color: var(--tpi-text);
+  text-align: left;
+  white-space: normal;
+}
+
+.result:not(.compact) .reward-value {
+  color: var(--accent-gold-fill);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.result:not(.compact) .reward-value .mid {
+  font-size: var(--fs-body);
+}
+
+.result:not(.compact) .metric:last-child {
+  min-width: min(16rem, 100%);
+}
+
+.result.bar-only .xp-journey-track {
+  height: 1.25rem;
+  overflow: hidden;
+  background: var(--tpi-bg);
+}
+
+.result.bar-only .xp-journey-segment::before {
+  height: 100%;
+}
+
+.compact .xp-journey {
+  gap: 0;
+}
+
+.compact .xp-journey-segment {
+  width: var(--xp-width);
+  animation: none;
+}
+
+.compact .xp-journey.is-counting .xp-journey-segment {
+  animation: xp-segment-fill 800ms linear both;
+}
+
+.result:not(.compact) .xp-journey:not(.is-counting) .xp-journey-segment {
+  animation: none;
+}
+
+@media (width <= 48rem) {
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'verdict'
+      'metrics'
+      'bar';
+  }
+
+  .metric {
+    justify-items: start;
+  }
+
+  .experience-bonuses {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .xp-journey-label {
+    max-width: 70%;
+  }
+
+  .xp-active-label {
+    left: 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-journey-segment {
+    width: var(--xp-width);
+    animation: none;
+  }
+
+  .xp-journey-label {
+    animation: none;
+    opacity: 0;
+  }
+
+  .xp-journey-segment::before,
+  .xp-active-label {
+    animation: none;
+    transition: none;
+  }
+
+  .compact .xp-journey.is-counting .xp-journey-segment {
+    animation: none;
+  }
+}
+
+.result.bar-only {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

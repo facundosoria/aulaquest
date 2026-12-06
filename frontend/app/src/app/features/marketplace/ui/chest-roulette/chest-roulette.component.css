@@ -1,0 +1,106 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.roulette {
+  position: relative;
+  padding: var(--space-4) 0;
+  overflow: hidden;
+
+  /* Border, radius, studs and the resting depth shadow come from the kit's `tpi-card tpi-studs`
+     classes. background-color, not the shorthand, so the studs (a background-image) stay. */
+  background-color: var(--bg-surface-alt);
+}
+
+:host-context([data-appearance='sober']) .roulette {
+  box-shadow: none;
+}
+
+/* Fixed center marker: the tile resting directly under it is the drawn prize. */
+.marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 2;
+  width: 3px;
+  background: var(--accent-gold);
+  box-shadow: 0 0 var(--space-3) var(--accent-gold);
+  translate: -50% 0;
+}
+
+.strip {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* GPU acceleration layer applied exclusively during the spin */
+.spinning .strip {
+  will-change: transform;
+}
+
+/* The draw is pending: loop one full pass of the prizes (--cycle), which repeats seamlessly. */
+.looping .strip {
+  animation: roulette-wait var(--wait-duration) linear infinite;
+  will-change: transform;
+}
+
+@keyframes roulette-wait {
+  to {
+    transform: translateX(calc(var(--cycle) * -1));
+  }
+}
+
+.tile {
+  --rarity: var(--text-muted);
+
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 10rem;
+  height: 10rem;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border-subtle);
+  border-bottom: 3px solid var(--rarity);
+  border-radius: var(--radius-control);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--rarity) 22%, transparent),
+    transparent 70%
+  );
+}
+
+/* The rarity colours of `CHEST_RARITY_TOKENS`: grey, blue, violet and amber in every theme. */
+.rarity-common {
+  --rarity: var(--text-muted);
+}
+
+.rarity-rare {
+  --rarity: var(--category-1);
+}
+
+.rarity-epic {
+  --rarity: var(--category-5);
+}
+
+.rarity-legendary {
+  --rarity: var(--category-6);
+}
+
+.tile-name {
+  overflow: hidden;
+  width: 100%;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

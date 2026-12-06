@@ -1,0 +1,108 @@
+@if (initialLoading()) {
+  <generic-page-loading
+    [title]="'evidencePanel.explorer.shell.loading.title' | t"
+    [description]="'evidencePanel.explorer.shell.loading.description' | t"
+    [level]="3"
+    [loading]="true"
+  />
+} @else if (initialFailed()) {
+  <app-error-state
+    [title]="'evidencePanel.explorer.shell.error.title' | t"
+    [description]="'evidencePanel.explorer.shell.error.description' | t"
+    [retryLabel]="'evidencePanel.retry' | t"
+    (retry)="retryLoad.emit()"
+  />
+} @else {
+  <div class="explorer">
+    <app-evidence-process-stats
+      [stats]="model().stats"
+      [activeCategory]="category()"
+      (categorySelected)="category.set($event)"
+    />
+    <app-evidence-signal-board
+      [flags]="flags()"
+      [gaps]="gaps()"
+      (eventRequested)="revealEvent($event)"
+      (gapRequested)="revealGap($event)"
+    />
+    <app-evidence-process-lanes
+      [moments]="moments()"
+      [visibleIds]="visibleIds()"
+      [selectedId]="selectedId()"
+      [sessions]="sessions()"
+      [showTechnical]="showTechnical()"
+      (momentSelected)="select($event)"
+      (stepRequested)="step($event)"
+    />
+    <div #bar class="explorer-filters">
+      <app-evidence-process-filters
+        [counts]="counts()"
+        [technicalCount]="technicalCount()"
+        [(category)]="category"
+        [(query)]="query"
+        [(showTechnical)]="showTechnical"
+        [(signalsOnly)]="signalsOnly"
+      />
+    </div>
+    <p class="tpi-sr-only" role="status" aria-live="polite">
+      @if (visible().length === 1) {
+        {{ 'evidencePanel.explorer.shell.visibleOne' | t }}
+      } @else {
+        {{ 'evidencePanel.explorer.shell.visibleMany' | t: { count: visible().length } }}
+      }
+    </p>
+    <div class="explorer-frame">
+      <div #work class="explorer-work">
+        <app-evidence-moment-list
+          [phases]="model().phases"
+          [moments]="visible()"
+          [selectedId]="selectedId()"
+          [citedIds]="citedIds()"
+          [totalEvents]="items().length"
+          [query]="searchText()"
+          [loading]="loading()"
+          [failed]="failed()"
+          (momentSelected)="select($event)"
+          (filtersCleared)="clearFilters()"
+          (retry)="retryLoad.emit()"
+        />
+        <app-evidence-moment-inspector
+          [moment]="selected()"
+          [phases]="model().phases"
+          [allMoments]="moments()"
+          [position]="position()"
+          [cited]="selectedCited()"
+          [attemptId]="attemptId()"
+          [timelineItems]="items()"
+          [flags]="flags()"
+          [sessions]="sessions()"
+          [selectedItem]="selectedItem()"
+          [detailState]="detailState()"
+          [detailPayload]="detailPayload()"
+          [detailAudit]="detailAudit()"
+          (detailRequested)="detailRequested.emit($event)"
+          (detailClosed)="detailClosed.emit()"
+          (detailRetry)="detailRetry.emit()"
+          (referenceRequested)="referenceRequested.emit($event)"
+          (momentRequested)="select($event)"
+          (phaseRequested)="selectPhase($event)"
+          (citeToggled)="toggleCite()"
+          (closed)="closeInspector()"
+          (stepRequested)="step($event)"
+        />
+      </div>
+    </div>
+    <app-evidence-mark-composer
+      [cited]="citedMoments()"
+      [saving]="markSaving()"
+      [failed]="markFailed()"
+      [(open)]="markOpen"
+      (submitted)="markSubmitted.emit($event)"
+      (cleared)="clearCited()"
+    />
+    <p class="explorer-note">
+      <span>{{ 'evidencePanel.timeline.signalsNote' | t }}</span>
+      <span>{{ 'evidencePanel.timeline.timeZone' | t: { zone: timeZone() } }}</span>
+    </p>
+  </div>
+}

@@ -1,0 +1,149 @@
+<generic-card padding="md">
+  <div class="history-card-content">
+    <div class="history-header">
+      <h2 class="history-title card-title">
+        {{ tableTitle() }}
+      </h2>
+      @if (selectOptions().length > 0) {
+        <div class="history-filter">
+          <app-searchable-select
+            class="history-course-select"
+            [label]="'admin.llm.functionPage.historyCourseLabel' | t"
+            [labelHidden]="true"
+            [placeholder]="'admin.llm.functionPage.historyTable.searchPlaceholder' | t"
+            [options]="selectOptions()"
+            [value]="courseId()"
+            [clearable]="true"
+            (valueChange)="onCourseChange($event)"
+          />
+          @if (courseId()) {
+            <generic-button
+              class="history-clear-course"
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="close"
+              [ariaLabel]="'admin.llm.functionPage.historyTable.clearCourse' | t"
+              (click)="onCourseChange('')"
+            />
+          }
+        </div>
+      }
+    </div>
+
+    <div class="history-body" [attr.aria-busy]="loading()">
+      <p class="tpi-sr-only" role="status" aria-live="polite">
+        {{ loading() ? ('admin.llm.functionPage.historyLoading' | t) : '' }}
+      </p>
+
+      @if (loading()) {
+        <div class="skeleton-wrap" aria-hidden="true">
+          <generic-skeleton variant="text" [lines]="skeletonLines()" />
+        </div>
+      } @else if (error() && rows().length === 0) {
+        <!-- ui-review: `title` here is the input of app-error-state, not the native attribute. -->
+        <app-error-state
+          appearance="plain"
+          [title]="'common.states.loadError.title' | t"
+          [description]="'admin.llm.functionPage.historyError' | t"
+          [retryLabel]="'common.actions.retry' | t"
+          (retry)="retry.emit()"
+        />
+      } @else {
+        @if (error()) {
+          <generic-callout tone="danger" density="compact">
+            {{ 'admin.llm.functionPage.historyError' | t }}
+            <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+
+        @if (noticeText(); as text) {
+          <generic-callout tone="info" density="compact">
+            {{ text }}
+          </generic-callout>
+        }
+
+        @if (rows().length === 0) {
+          <generic-empty-state
+            [title]="'admin.llm.functionPage.historyTable.emptyTitle' | t"
+            [description]="
+              emptyDescription() || ('admin.llm.functionPage.historyTable.emptyDescription' | t)
+            "
+          />
+        } @else {
+          <div #results class="history-results" tabindex="-1">
+            <generic-table
+              [columns]="columns()"
+              [rows]="tableRows()"
+              rowKey="id"
+              [searchable]="false"
+              [pageSize]="tableRows().length || 1"
+              [caption]="tableTitle()"
+              [emptyMessage]="'admin.llm.functionPage.historyTable.emptyTitle' | t"
+              [emptyCell]="'—'"
+            >
+              <ng-template genericTableCell="date" let-row>
+                @if (asIso(row['date']); as changedAt) {
+                  <time class="cell-date" [attr.datetime]="changedAt">
+                    {{ changedAt | appDateTime }}
+                  </time>
+                }
+              </ng-template>
+              <ng-template genericTableCell="detail" let-row>
+                <div class="detail-cell">
+                  @if (row['detail'] || asIso(row['effectiveAt'])) {
+                    <span class="detail-main">
+                      @if (row['detail']) {
+                        <span>{{ row['detail'] }}</span>
+                      }
+                      @if (asIso(row['effectiveAt']); as effectiveAt) {
+                        @if (row['detail']) {
+                          <span aria-hidden="true">{{ ' · ' }}</span>
+                        }
+                        <span>
+                          {{
+                            'admin.llm.policy.history.effective'
+                              | t: { date: (effectiveAt | appDateTime) }
+                          }}
+                        </span>
+                      }
+                    </span>
+                  }
+                  @if (row['reason']) {
+                    <span class="detail-reason">
+                      {{
+                        'admin.llm.functionPage.historyTable.reason' | t: { reason: row['reason'] }
+                      }}
+                    </span>
+                  }
+                </div>
+              </ng-template>
+            </generic-table>
+          </div>
+
+          <div class="pager-row">
+            <generic-pagination
+              appAnnouncePagination
+              [page]="page()"
+              [pageSize]="effectivePageSize()"
+              [pageSizeOptions]="pageSizeOptions"
+              [total]="rows().length"
+              [noun]="'admin.llm.functionPage.historyTable.noun' | t"
+              [showingLabel]="'common.pagination.showing' | t"
+              [ofLabel]="'common.pagination.of' | t"
+              [navLabel]="'common.pagination.nav' | t"
+              [previousLabel]="'common.pagination.previous' | t"
+              [nextLabel]="'common.pagination.next' | t"
+              [pageLabel]="'common.pagination.page' | t"
+              [pageSizeLabel]="'common.pagination.pageSize' | t"
+              (pageChange)="goToPage($event)"
+              (pageSizeChange)="onPageSizeChange($event)"
+            />
+          </div>
+        }
+      }
+    </div>
+  </div>
+</generic-card>

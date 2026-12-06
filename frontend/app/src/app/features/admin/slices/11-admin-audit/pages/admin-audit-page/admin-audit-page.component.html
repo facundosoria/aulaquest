@@ -1,0 +1,211 @@
+<section class="admin-audit-page">
+  <!-- The help sits beside the heading, never inside it, so the page keeps its own name. -->
+  <header class="page-title">
+    <div class="title-row">
+      <generic-title [level]="1">{{ 'admin.backoffice.audit.page.title' | t }}</generic-title>
+      @if (!platformScope()) {
+        <app-help-hint [topic]="help.overview" />
+      }
+    </div>
+    <generic-subtitle>{{ 'admin.backoffice.audit.page.subtitle' | t }}</generic-subtitle>
+  </header>
+
+  <!-- A platform session has no organization to read: nothing below is mounted, so nothing is asked. -->
+  @if (platformScope()) {
+    <generic-empty-state
+      [title]="'admin.backoffice.audit.platformScope.title' | t"
+      [description]="'admin.backoffice.audit.platformScope.description' | t"
+    />
+  } @else {
+    <!-- One tab per audit source: each pages, filters and counts its whole history on the server.
+       Without the users and the economy codes there is one source left, so no tabs. -->
+    @if (hasTabs()) {
+      <generic-tabs
+        idPrefix="audit-tabs"
+        [tabs]="tabs()"
+        [activeId]="activeTab()"
+        (activeIdChange)="selectTab($event)"
+      />
+    }
+
+    <!-- Hidden, not destroyed: switching tabs keeps the filters and the page of each one. -->
+    <section
+      class="tab-panel"
+      id="audit-tabs-panel-parameters"
+      [attr.role]="hasTabs() ? 'tabpanel' : null"
+      [attr.aria-labelledby]="hasTabs() ? 'audit-tabs-tab-parameters' : null"
+      [hidden]="activeTab() !== 'parameters'"
+    >
+      <app-admin-audit-filters (filtersApplied)="applyFilters($event)" />
+
+      <!-- Always mounted, so the start of a load is announced; the skeleton itself is hidden from readers -->
+      <p class="tpi-sr-only" role="status">
+        @if (loading() || showingHeldPage()) {
+          {{ 'admin.backoffice.audit.table.loading' | t }}
+        }
+      </p>
+
+      @if (loading()) {
+        <div class="table-card tpi-table-wrap" aria-busy="true">
+          <div aria-hidden="true">
+            <div class="skeleton-row skeleton-head">
+              @for (column of skeletonColumns; track column) {
+                <span>{{ column | t }}</span>
+              }
+            </div>
+            @for (row of skeletonRows; track row) {
+              <div class="skeleton-row">
+                @for (column of skeletonColumns; track column) {
+                  <generic-skeleton variant="text" [lines]="1" />
+                }
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        @if (failure(); as error) {
+          @if (entries().length === 0) {
+            <!-- Nothing else to show: the filters above stay, the region is announced as an alert. -->
+            <app-error-state
+              [title]="'admin.backoffice.audit.page.loadErrorTitle' | t"
+              [description]="error.message"
+              [retryLabel]="error.retryable ? ('common.actions.retry' | t) : null"
+              (retry)="retry()"
+            />
+          } @else {
+            <!-- ui-review: UI-072; keep loaded records visible during a partial refresh failure. -->
+            <generic-callout
+              tone="danger"
+              [title]="'admin.backoffice.audit.page.loadErrorTitle' | t"
+            >
+              <p>{{ error.message }}</p>
+              @if (error.retryable) {
+                <generic-button action variant="ghost" size="sm" (click)="retry()">
+                  {{ 'common.actions.retry' | t }}
+                </generic-button>
+              }
+            </generic-callout>
+          }
+        }
+        @if (failure() === null || entries().length > 0) {
+          @if (sortUnavailable()) {
+            <generic-callout tone="info">
+              <p>{{ 'admin.backoffice.audit.page.sortUnavailable' | t }}</p>
+            </generic-callout>
+          }
+          @if (exportNotice(); as notice) {
+            <generic-callout
+              tone="warning"
+              [title]="'admin.backoffice.audit.page.exportPartialTitle' | t"
+            >
+              <p>{{ notice }}</p>
+            </generic-callout>
+          }
+          @if (exportFailure(); as error) {
+            <generic-callout
+              tone="danger"
+              [title]="'admin.backoffice.audit.page.exportErrorTitle' | t"
+            >
+              <p>{{ error.message }}</p>
+            </generic-callout>
+          }
+          <!-- Over the results, on the right: the export of the filtered history (FX-02) and the
+               table or cards toggle. -->
+          <div class="results-head">
+            <app-admin-audit-export
+              [formats]="exportFormats()"
+              [disabled]="exportDisabled()"
+              [exporting]="exporting()"
+              (exportRequested)="exportHistory($event)"
+            />
+            <generic-view-toggle
+              [mode]="view()"
+              (modeChange)="setView($event)"
+              [groupLabel]="'admin.backoffice.audit.table.viewMode' | t"
+              [cardsLabel]="'admin.backoffice.audit.table.viewCardsLabel' | t"
+              [cardsTitle]="'admin.backoffice.audit.table.viewCards' | t"
+              [listLabel]="'admin.backoffice.audit.table.viewListLabel' | t"
+              [listTitle]="'admin.backoffice.audit.table.viewList' | t"
+            />
+          </div>
+          <!-- The next window is on its way while the last one stays: busy, and announced above. -->
+          <app-admin-audit-table
+            [attr.aria-busy]="showingHeldPage() || null"
+            [view]="view()"
+            [entries]="entries()"
+            [names]="personNames()"
+            [courseNames]="courseNames()"
+            [resolving]="userLookup.pending()"
+            (changeRequested)="showChange($event)"
+            (sortRequested)="setSort($event)"
+          />
+          <!-- The kit pager summary is plain text, so this hidden line is the only live announcement of
+             the range: it stays outside the pager branch so a page or filter change is always read. -->
+          <p class="tpi-sr-only" aria-live="polite">{{ rangeLabel() }}</p>
+          <!-- Always with records, even when they fit in one page, so the rows-per-page select stays
+             in reach: summary left, page numbers centred, select right. Full width on purpose: the
+             kit stacks them only when its own box is narrow. The summary is the page's own, since
+             the backend may not send a total. -->
+          @if (entries().length > 0) {
+            <div class="pager-row">
+              <generic-pagination
+                [noun]="'admin.backoffice.audit.page.noun' | t"
+                [navLabel]="'admin.backoffice.audit.page.navLabel' | t"
+                [showingLabel]="'common.pagination.showing' | t"
+                [ofLabel]="'common.pagination.of' | t"
+                [pageSizeLabel]="'common.pagination.pageSize' | t"
+                [previousLabel]="'common.pagination.previous' | t"
+                [nextLabel]="'common.pagination.next' | t"
+                [pageLabel]="'common.pagination.page' | t"
+                [summaryText]="rangeLabel()"
+                [page]="paginatorPage()"
+                [pageSize]="pageSize()"
+                [pageSizeOptions]="pageSizeOptions"
+                allowCustomPageSize
+                [total]="pagerTotal()"
+                (pageChange)="goToPage($event)"
+                (pageSizeChange)="setPageSize($event)"
+              />
+            </div>
+          }
+        }
+      }
+    </section>
+
+    <!-- Mounted the first time the tab opens, so the users history is asked only when wanted. -->
+    @if (usersTabOpened()) {
+      <section
+        class="tab-panel"
+        role="tabpanel"
+        id="audit-tabs-panel-users"
+        aria-labelledby="audit-tabs-tab-users"
+        [hidden]="activeTab() !== 'users'"
+      >
+        <app-users-audit-panel [active]="activeTab() === 'users'" />
+      </section>
+    }
+
+    <!-- Mounted the first time the tab opens, so Accounting is asked only when wanted. -->
+    @if (coinGrantsTabOpened()) {
+      <section
+        class="tab-panel"
+        role="tabpanel"
+        id="audit-tabs-panel-coinGrants"
+        aria-labelledby="audit-tabs-tab-coinGrants"
+        [hidden]="activeTab() !== 'coinGrants'"
+      >
+        <app-coin-grants-audit-panel [active]="activeTab() === 'coinGrants'" />
+      </section>
+    }
+
+    <!-- Before/after of one change (S3-15): a drawer, so the history stays in sight -->
+    <app-audit-change-drawer
+      [entry]="openChange()"
+      [heading]="openChangeTitle()"
+      [subtitle]="openChangeSubtitle()"
+      [when]="openChangeMoment()"
+      [actor]="openChangeActor()"
+      (closed)="closeChange()"
+    />
+  }
+</section>

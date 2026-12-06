@@ -1,0 +1,140 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* Sticky only on tall windows: at 200% zoom the viewport is short and the header would eat it.
+   Only the sticky header is filled (opaque, so scrolled content does not show through the title);
+   a static one is transparent and shows the surface it sits on. The fill defaults to the app
+   background; a container on another surface sets --tpi-page-header-bg (generic-app-shell does). */
+@media (min-height: 40rem) {
+  :host(:not([data-sticky='false'])) {
+    position: sticky;
+    top: var(--tpi-page-header-top, 0);
+    z-index: var(--z-sticky);
+    background: var(--tpi-page-header-bg, var(--bg-app));
+  }
+}
+
+:host([data-sticky='false']) {
+  position: static;
+  background: transparent;
+}
+
+.tpi-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  /* A container that floats controls over the top-right corner reserves their width here. */
+  padding-inline-end: var(--tpi-page-header-inset-end, 0px);
+}
+
+:host([data-width='narrow']) .tpi-page-header {
+  max-width: var(--tpi-page-width-narrow);
+  margin-inline: auto;
+}
+
+:host([data-width='default']) .tpi-page-header {
+  max-width: var(--tpi-page-width-default);
+  margin-inline: auto;
+}
+
+:host([data-width='wide']) .tpi-page-header {
+  max-width: var(--tpi-page-width-wide);
+  margin-inline: auto;
+}
+
+.crumbs:empty,
+.meta:empty,
+.actions:empty,
+.aside:empty {
+  display: none;
+}
+
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-left: -4px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text-primary);
+}
+
+.back[aria-disabled='true'],
+.back[aria-busy='true'] {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.back[aria-disabled='true']:hover,
+.back[aria-busy='true']:hover {
+  color: var(--text-secondary);
+}
+
+.back:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The kit has a right-pointing chevron; the back link needs it pointing left. */
+.chev {
+  transform: rotate(180deg);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.title-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+generic-title:focus {
+  outline: none;
+}
+
+.tpi-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -1,0 +1,102 @@
+<generic-drawer
+  [(open)]="open"
+  side="right"
+  size="md"
+  [title]="'theoryBankUi.impact.title' | t"
+  [closeLabel]="'theoryBankUi.impact.cancel' | t"
+  (closed)="cancelled.emit()"
+>
+  <generic-callout tone="warning" [live]="false" [title]="'theoryBankUi.impact.attention' | t">
+    <p class="impact-warning">{{ warning() }}</p>
+  </generic-callout>
+
+  @if (impact().requeuedAnswers > 0) {
+    <p class="impact-queue">
+      {{ count('requeued', impact().requeuedAnswers) }}
+    </p>
+  }
+
+  @if (showQuestions()) {
+    <section class="impact-contents" aria-labelledby="impact-questions-title">
+      <h3 id="impact-questions-title" class="impact-contents-title">
+        {{ 'theoryBankUi.impact.questionsTitle' | t }}
+      </h3>
+      <ul class="impact-contents-list">
+        @for (question of impact().questions; track $index) {
+          <li class="impact-content impact-question">
+            <span class="impact-content-name">{{ question.label }}</span>
+            <span class="impact-content-count">
+              {{ count('submissions', question.submissions) }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (impact().contents.length > 0) {
+    <section class="impact-contents" aria-labelledby="impact-contents-title">
+      <h3 id="impact-contents-title" class="impact-contents-title">
+        {{ 'theoryBankUi.impact.contentsTitle' | t }}
+      </h3>
+      <ul class="impact-contents-list">
+        @for (content of impact().contents; track content.contentId; let index = $index) {
+          <li class="impact-content">
+            <span class="impact-content-name">{{ contentLabel(content, index) }}</span>
+            <span class="impact-content-count">
+              @if (perQuestion()) {
+                {{ count('recalculations', content.submissions) }}
+              } @else {
+                {{ count('submissions', content.submissions) }}
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (studentImpact(); as preview) {
+    <section class="impact-students" aria-labelledby="impact-students-title">
+      <h3 id="impact-students-title" class="impact-contents-title">
+        {{ 'theoryBankUi.impact.studentsTitle' | t }}
+      </h3>
+      <ul class="impact-students-counts">
+        <li>{{ impactCount('increased', preview.increased) }}</li>
+        <li>{{ impactCount('decreased', preview.decreased) }}</li>
+        <li>{{ impactCount('unchanged', preview.unchanged) }}</li>
+        @if (preview.passedToFailed !== null) {
+          <li>{{ impactCount('passedToFailed', preview.passedToFailed) }}</li>
+        }
+        @if (preview.failedToPassed !== null) {
+          <li>{{ impactCount('failedToPassed', preview.failedToPassed) }}</li>
+        }
+        @if (preview.incompatibleCount > 0) {
+          <li>{{ impactCount('incompatible', preview.incompatibleCount) }}</li>
+        }
+        @if (preview.manualTotalCount > 0) {
+          <li>{{ impactCount('manualTotal', preview.manualTotalCount) }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (withReason()) {
+    <generic-textarea
+      class="impact-reason"
+      [label]="'theoryBankUi.impact.reasonLabel' | t"
+      [hint]="'theoryBankUi.impact.reasonHint' | t"
+      [maxLength]="maxReasonLength"
+      [showCount]="true"
+      [rows]="2"
+      [(value)]="reason"
+    />
+  }
+
+  <div footer class="impact-actions">
+    <generic-button variant="ghost" (click)="cancel()">
+      {{ 'theoryBankUi.impact.cancel' | t }}
+    </generic-button>
+    <generic-button variant="danger" (click)="confirm()">{{ confirmKey() | t }}</generic-button>
+  </div>
+</generic-drawer>

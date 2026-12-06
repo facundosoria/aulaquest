@@ -1,0 +1,146 @@
+<div class="tpi-field" [class.tpi-field-lg]="size() === 'lg' && !inline()">
+  @if (label()) {
+  <ng-template #labelTpl
+    ><label [attr.for]="selectId" [class.tpi-req]="required()" [class.tpi-sr-only]="labelHidden()"
+      >{{ label() }}</label
+    ></ng-template
+  >
+  @if (showLabelInfo()) {
+  <div class="tpi-label-row">
+    <ng-container [ngTemplateOutlet]="labelTpl" /><generic-label-info
+      [text]="labelInfo()"
+      [label]="label()"
+      [buttonLabel]="labelInfoLabel()"
+    /><span class="tpi-sr-only" [id]="labelInfoId">{{ labelInfo() }}</span>
+  </div>
+  } @else {
+  <ng-container [ngTemplateOutlet]="labelTpl" />
+  } } @if (variant() === 'native') {
+  <select
+    #control
+    class="tpi-control"
+    [id]="selectId"
+    [disabled]="disabled()"
+    [required]="required()"
+    [attr.aria-label]="!label() && ariaLabel() ? ariaLabel() : null"
+    [attr.aria-describedby]="describedBy()"
+    [attr.aria-invalid]="isInvalid() ? 'true' : null"
+    (change)="value.set($any($event.target).value)"
+    (blur)="touch.emit()"
+  >
+    @if (placeholder()) {
+    <option value="">{{ placeholder() }}</option>
+    } @if (groups().length) { @for (group of groups(); track $index) {
+    <optgroup [label]="group.label">
+      @for (option of group.options; track option.value) {
+      <option [value]="option.value" [disabled]="option.disabled">{{ option.label }}</option>
+      }
+    </optgroup>
+    } } @else { @for (option of options(); track option.value) {
+    <option [value]="option.value" [disabled]="option.disabled">{{ option.label }}</option>
+    } }
+  </select>
+  } @else {
+  <div class="tpi-select-listbox-root">
+    <button
+      #trigger
+      type="button"
+      class="tpi-control tpi-select-trigger"
+      [id]="selectId"
+      [disabled]="disabled()"
+      role="combobox"
+      aria-haspopup="listbox"
+      [attr.aria-label]="!label() && ariaLabel() ? ariaLabel() : null"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listboxId : null"
+      [attr.aria-activedescendant]="activeDescendant()"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.aria-required]="required() ? 'true' : null"
+      (click)="open() ? open.set(false) : showListbox()"
+      (keydown)="onTriggerKeydown($event)"
+      (blur)="onTriggerBlur($event)"
+    >
+      <span
+        [class.tpi-select-placeholder]="!selectedOption() || (value() === '' && !!placeholder())"
+        >{{ selectedOption()?.label ?? placeholder() }}</span
+      >
+      <generic-icon name="chevron" [size]="16" class="tpi-select-chevron" />
+    </button>
+    @if (open()) {
+    <div
+      #listbox
+      [id]="listboxId"
+      role="listbox"
+      class="tpi-select-listbox"
+      [class.is-content]="fitsContent()"
+      [class.align-end]="alignEnd()"
+      [attr.aria-label]="label() || ariaLabel()"
+      (mousedown)="$event.preventDefault()"
+    >
+      @if (groups().length) { @if (placeholder()) {
+      <ng-container
+        [ngTemplateOutlet]="optionTemplate"
+        [ngTemplateOutletContext]="{ $implicit: listboxOptions()[0] }"
+      />
+      } @for (group of listboxGroups(); track group.id) {
+      <div role="group" [attr.aria-labelledby]="group.id">
+        <div [id]="group.id" class="tpi-select-group-label">{{ group.label }}</div>
+        @for (option of group.options; track option.value) { @if (!placeholder() || option.value !==
+        '') {
+        <ng-container
+          [ngTemplateOutlet]="optionTemplate"
+          [ngTemplateOutletContext]="{ $implicit: option }"
+        />
+        } }
+      </div>
+      } } @else { @for (option of listboxOptions(); track option.value) {
+      <ng-container
+        [ngTemplateOutlet]="optionTemplate"
+        [ngTemplateOutletContext]="{ $implicit: option }"
+      />
+      } }
+      <ng-template #optionTemplate let-option>
+        <div
+          class="tpi-select-option"
+          role="option"
+          [id]="optionId(option.value)"
+          [attr.aria-selected]="option.value === value()"
+          [attr.aria-disabled]="option.disabled ? 'true' : null"
+          [attr.aria-label]="option.label + (option.badge ? ', ' + (option.badge.ariaLabel || option.badge.label) : '')"
+          [class.tpi-select-active]="optionId(option.value) === activeDescendant()"
+          [class.tpi-select-disabled]="option.disabled"
+          (mousedown)="$event.preventDefault()"
+          (click)="choose(option.value)"
+          (pointerenter)="activate(option.value)"
+        >
+          @if (option.marker) {
+          <span class="tpi-select-marker" aria-hidden="true">{{ option.marker }}</span> }
+          <span class="tpi-select-option-label">{{ option.label }}</span>
+          @if (option.badge) {
+          <generic-badge
+            [tone]="option.badge.tone || 'primary'"
+            [appearance]="option.badge.appearance || 'soft'"
+            size="sm"
+            aria-hidden="true"
+            >{{ option.badge.label }}</generic-badge
+          >
+          } @if (option.value === value()) {
+          <generic-icon name="check" [size]="16" class="tpi-select-check" /> }
+        </div>
+      </ng-template>
+      @if (!listboxOptions().length) {
+      <div class="tpi-select-empty">{{ emptyLabel() }}</div>
+      }
+    </div>
+    }
+  </div>
+  }
+  <div class="tpi-messages" [class.tpi-sr-only]="inline()" aria-live="polite">
+    @if (shownError()) {
+    <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+    } @if (hint()) {
+    <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </div>
+</div>

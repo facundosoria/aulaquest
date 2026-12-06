@@ -1,0 +1,241 @@
+<section
+  class="auto-grading-page"
+  [attr.aria-label]="'autoGrading.title' | t"
+  [attr.aria-busy]="store.profilesStatus() === 'loading' ? 'true' : null"
+>
+  <!-- The settings of the challenge, side by side: what runs the tests and the AI assistant. -->
+  <div class="auto-grading-config">
+    <generic-card class="auto-grading-card" fill data-testid="execution-card">
+      <div class="auto-grading-card-head">
+        <generic-title class="auto-grading-card-title" [id]="titleId" [level]="2">
+          {{ 'autoGrading.executionTitle' | t }}
+        </generic-title>
+        @if (executionReady() && targetSummary(); as summary) {
+          <span class="auto-grading-card-sub" data-testid="execution-secondary">
+            {{ 'autoGrading.summary.runsOn' | t: { target: summary } }}
+          </span>
+        }
+        @if (executionReady()) {
+          <div class="auto-grading-card-actions">
+            <generic-button
+              data-testid="open-yaml"
+              variant="secondary"
+              size="sm"
+              (click)="yamlDrawerOpen.set(true)"
+            >
+              {{ 'autoGrading.yamlPanel.open' | t }}
+            </generic-button>
+          </div>
+        }
+      </div>
+
+      @switch (store.profilesStatus()) {
+        @case ('loading') {
+          <div class="auto-grading-page-loading" role="status" aria-live="polite">
+            <p class="tpi-sr-only">
+              {{ 'autoGrading.loading' | t }}
+            </p>
+            <div class="auto-grading-stats" aria-hidden="true">
+              <generic-skeleton variant="text" [lines]="2" />
+              <generic-skeleton variant="text" [lines]="2" />
+              <generic-skeleton variant="text" [lines]="2" />
+            </div>
+          </div>
+        }
+        @case ('error') {
+          <generic-callout tone="danger" [title]="'autoGrading.errorTitle' | t">
+            <p class="auto-grading-page-error-text">
+              {{ 'autoGrading.errorDescription' | t }}
+            </p>
+            <generic-button action variant="secondary" size="sm" (click)="store.loadProfiles()">
+              {{ 'autoGrading.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @case ('loaded') {
+          @if (isYamlInvalid()) {
+            <generic-callout tone="danger" [title]="'autoGrading.invalidYamlTitle' | t">
+              <p class="auto-grading-page-error-text">{{ invalidYamlText() }}</p>
+            </generic-callout>
+          } @else if (store.profiles().length === 0) {
+            <div class="auto-grading-page-empty" role="status" aria-live="polite">
+              <generic-empty-state
+                [title]="'autoGrading.emptyTitle' | t"
+                [description]="'autoGrading.emptyDescription' | t"
+              />
+            </div>
+          } @else {
+            <section class="auto-grading-summary" [attr.aria-labelledby]="titleId">
+              <app-execution-limits-form
+                [profiles]="store.profiles()"
+                [selectedProfileId]="store.selectedProfileId()"
+                [timeoutSec]="store.timeoutSec()"
+                [memoryMb]="store.memoryMb()"
+                [timeoutOptions]="store.timeoutOptions()"
+                [memoryOptions]="store.memoryOptions()"
+                [timeoutMax]="timeoutMax()"
+                [memoryMax]="memoryMax()"
+                [timeoutMin]="timeoutMin()"
+                [memoryMin]="memoryMin()"
+                [limitsRaised]="store.limitsRaised()"
+                [profileServerError]="executionErrorTexts().profile"
+                [timeoutServerError]="executionErrorTexts().timeoutSec"
+                [memoryServerError]="executionErrorTexts().memoryMb"
+                [targetsLoading]="targetsFirstLoad()"
+                [targetOptions]="targetOptions()"
+                [selectedTarget]="selectedTarget()"
+                [targetLockedReason]="targetLockedReason()"
+                [targetError]="targetError()"
+                (targetChange)="onTargetChange($event)"
+                (profileChange)="onProfileChange($event)"
+                (timeoutChange)="onTimeoutChange($event)"
+                (memoryChange)="onMemoryChange($event)"
+              />
+              <p class="auto-grading-card-note">
+                <generic-icon name="info" [size]="14" />
+                <span>{{ 'autoGrading.summary.limitsNote' | t }}</span>
+              </p>
+            </section>
+          }
+        }
+      }
+    </generic-card>
+
+    @if (canReadBudget() && challengeId()) {
+      <generic-card
+        class="auto-grading-card"
+        fill
+        data-testid="budget-card"
+        role="region"
+        [attr.aria-labelledby]="budgetTitleId"
+        [attr.aria-busy]="budget.isLoading() ? 'true' : null"
+      >
+        <div class="auto-grading-card-head">
+          <span class="auto-grading-card-title-row">
+            <generic-title class="auto-grading-card-title" [id]="budgetTitleId" [level]="2">
+              {{ 'assistantUsageBudget.cardTitle' | t }}
+            </generic-title>
+            <app-help-hint
+              data-testid="budget-scope"
+              [title]="'assistantUsageBudget.cardTitle' | t"
+              [steps]="['assistantUsageBudget.scope' | t]"
+            />
+          </span>
+          <span class="auto-grading-card-sub">{{ 'assistantUsageBudget.cardSubtitle' | t }}</span>
+          @if (budgetDirty()) {
+            <div class="auto-grading-card-actions">
+              <generic-badge tone="gold" size="sm" data-testid="budget-pending">
+                {{ budgetChangeText() }}
+              </generic-badge>
+            </div>
+          }
+        </div>
+
+        @if (budget.isLoading()) {
+          <generic-skeleton variant="text" [lines]="3" />
+        } @else if (budgetLoadError(); as failure) {
+          <generic-callout
+            data-testid="budget-load-error"
+            [tone]="failure.retry ? 'danger' : 'warning'"
+            [title]="failure.title"
+          >
+            <p class="auto-grading-page-error-text">{{ failure.body }}</p>
+            @if (failure.retry) {
+              <generic-button action variant="secondary" size="sm" (click)="budget.reload()">
+                {{ 'assistantUsageBudget.retry' | t }}
+              </generic-button>
+            }
+          </generic-callout>
+        } @else {
+          <app-assistant-usage-budget-section
+            [budget]="storedBudget()"
+            [saving]="budgetSaving()"
+            [readOnly]="!canEditBudget()"
+          />
+          @if (!canEditBudget()) {
+            <p class="auto-grading-card-note" data-testid="budget-read-only">
+              <generic-icon name="lock" [size]="14" />
+              <span>{{ 'assistantUsageBudget.readOnly' | t }}</span>
+            </p>
+          }
+        }
+      </generic-card>
+    }
+  </div>
+
+  @if (executionReady()) {
+    <generic-drawer
+      [closeLabel]="'common.actions.close' | t"
+      [open]="yamlDrawerOpen()"
+      side="right"
+      size="xl"
+      [title]="'autoGrading.yamlPanel.title' | t"
+      [subtitle]="'autoGrading.yamlPanel.subtitle' | t"
+      (closed)="yamlDrawerOpen.set(false)"
+    >
+      <app-grading-yaml-panel
+        [compiledYaml]="yamlToShow()"
+        [publishedYaml]="publishedGradingYaml()"
+        [cardsCount]="store.cards().length"
+        [cardErrors]="cardErrorsSummary()"
+        [blockedReason]="yamlBlockedReason()"
+        [targetChange]="targetChange()"
+        (review)="onYamlReview()"
+      />
+      <div footer>
+        <generic-button variant="secondary" (click)="yamlDrawerOpen.set(false)">
+          {{ 'autoGrading.done' | t }}
+        </generic-button>
+      </div>
+    </generic-drawer>
+
+    @if (showsTestCards()) {
+      <app-test-cards-section [testFiles]="testFiles()" [language]="selectorLanguage()" />
+    } @else {
+      <p>{{ 'autoGrading.languageFileTests' | t }}</p>
+    }
+
+    <app-save-bar
+      [barVisible]="showSaveBar()"
+      [status]="saveBarStatus()"
+      [dirty]="isDirty()"
+      [blockerKey]="saveBlocker()?.key ?? null"
+      [blockerText]="saveBlocker()?.text ?? ''"
+      [showToTop]="showToTop()"
+      (save)="onSave()"
+      (blockedSave)="onBlockedSave()"
+      (review)="reviewFirstError()"
+      (toTop)="scrollToTop()"
+    />
+  }
+
+  <!-- The assistant budget is saved on its own, apart from the grading.yml of the page Save. -->
+  @if (budgetDirty() || budgetSaving()) {
+    <div
+      class="auto-grading-budget-bar"
+      role="region"
+      data-testid="budget-bar"
+      [attr.aria-label]="'assistantUsageBudget.bar.label' | t"
+    >
+      <span class="auto-grading-budget-bar-dot" aria-hidden="true"></span>
+      <span class="auto-grading-budget-bar-text">{{ budgetBarText() }}</span>
+      <div class="auto-grading-budget-bar-actions">
+        <generic-button
+          variant="secondary"
+          [disabled]="budgetSaving()"
+          (click)="cancelBudgetChange()"
+        >
+          {{ 'common.actions.cancel' | t }}
+        </generic-button>
+        <generic-button
+          data-testid="budget-save"
+          variant="primary"
+          [disabled]="budgetSaveDisabled()"
+          (click)="saveBudgetChange()"
+        >
+          {{ (budgetSaving() ? 'assistantUsageBudget.saving' : 'assistantUsageBudget.save') | t }}
+        </generic-button>
+      </div>
+    </div>
+  }
+</section>

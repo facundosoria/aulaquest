@@ -1,0 +1,58 @@
+<generic-modal
+  size="md"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="'courses.notebook.edit.title' | t"
+>
+  <div class="body">
+    <generic-input
+      [label]="'courses.notebook.edit.name' | t"
+      [value]="name()"
+      (valueChange)="name.set($event)"
+    />
+
+    <fieldset class="labels">
+      <legend>{{ 'courses.notebook.edit.labels' | t }}</legend>
+      @for (label of labels(); track label.id) {
+        <generic-checkbox
+          [label]="label.name"
+          [checked]="chosen().has(label.id)"
+          (checkedChange)="setLabel(label.id, $event)"
+        />
+      } @empty {
+        <p class="hint">{{ 'courses.notebook.edit.noLabels' | t }}</p>
+      }
+    </fieldset>
+
+    <div class="new-label">
+      <generic-input
+        class="new-label-input"
+        [label]="'courses.notebook.edit.newLabel' | t"
+        [value]="newLabel()"
+        (valueChange)="newLabel.set($event)"
+      />
+      <generic-button
+        variant="secondary"
+        [disabled]="busy() || newLabel().trim() === ''"
+        (click)="createLabel()"
+      >
+        {{ 'courses.notebook.edit.createLabel' | t }}
+      </generic-button>
+    </div>
+
+    @if (failed()) {
+      <generic-callout tone="danger" density="compact" [live]="true">
+        {{ 'courses.notebook.edit.failed' | t }}
+      </generic-callout>
+    }
+  </div>
+
+  <div footer class="actions">
+    <generic-button variant="secondary" [disabled]="busy()" (click)="open.set(false)">
+      {{ 'courses.notebook.edit.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="busy() || name().trim() === ''" (click)="save()">
+      {{ 'courses.notebook.edit.save' | t }}
+    </generic-button>
+  </div>
+</generic-modal>

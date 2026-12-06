@@ -1,0 +1,162 @@
+<div class="srow">
+  <div class="srow-label">
+    <h3>{{ 'profile.secondaryEmail.title' | t }}</h3>
+    <app-help-hint [topic]="help.secondaryEmail" />
+  </div>
+
+  @if (outcome() === 'code_required') {
+    <div class="srow-body">
+      <p>{{ 'profile.secondaryEmail.codeSentHint' | t }}</p>
+      <generic-input
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        [label]="'profile.secondaryEmail.codeLabel' | t"
+        [value]="code()"
+        [error]="
+          codeInvalid()
+            ? ('profile.secondaryEmail.errors.codeLength' | t)
+            : error()
+              ? (error()! | t)
+              : ''
+        "
+        [disabled]="busy()"
+        (valueChange)="editCode($event)"
+      />
+    </div>
+    <div class="srow-actions">
+      <generic-button
+        [block]="true"
+        variant="ghost"
+        size="sm"
+        [disabled]="busy()"
+        (click)="codeCancel.emit()"
+      >
+        {{ 'profile.secondaryEmail.cancel' | t }}
+      </generic-button>
+      <generic-button
+        [block]="true"
+        variant="primary"
+        size="sm"
+        [disabled]="busy()"
+        (click)="submitCode()"
+      >
+        {{ (busy() ? 'profile.busy.confirming' : 'profile.secondaryEmail.confirm') | t }}
+      </generic-button>
+    </div>
+  } @else if (!email()) {
+    <div class="srow-body">{{ 'profile.secondaryEmail.emptyTitle' | t }}</div>
+    <div class="srow-actions">
+      <generic-button
+        [block]="true"
+        variant="primary"
+        size="sm"
+        [disabled]="busy()"
+        (click)="openForm()"
+      >
+        {{ 'profile.secondaryEmail.add' | t }}
+      </generic-button>
+    </div>
+  } @else {
+    <div class="srow-body">
+      <span>{{ email() }}</span>
+      @if (verified()) {
+        <generic-badge tone="success">{{ 'profile.secondaryEmail.verified' | t }}</generic-badge>
+      } @else {
+        <generic-badge tone="gold">{{ 'profile.secondaryEmail.pending' | t }}</generic-badge>
+      }
+    </div>
+    <div class="srow-actions">
+      @if (verified()) {
+        <generic-button
+          [block]="true"
+          variant="primary"
+          size="sm"
+          [disabled]="busy()"
+          (click)="openForm()"
+        >
+          <generic-icon name="edit" [size]="16" />
+          {{ 'profile.secondaryEmail.replace' | t }}
+        </generic-button>
+      } @else {
+        <generic-button
+          [block]="true"
+          variant="primary"
+          size="sm"
+          [disabled]="busy()"
+          (click)="resend.emit()"
+        >
+          <generic-icon name="chat" [size]="16" />
+          {{ (busy() ? 'profile.busy.sending' : 'profile.secondaryEmail.resend') | t }}
+        </generic-button>
+      }
+      <generic-button
+        [block]="true"
+        variant="danger"
+        size="sm"
+        [disabled]="busy()"
+        (click)="askRemove()"
+      >
+        <generic-icon name="trash" [size]="16" />
+        {{ 'profile.secondaryEmail.remove' | t }}
+      </generic-button>
+    </div>
+  }
+</div>
+
+<generic-drawer
+  [(open)]="formOpen"
+  [title]="'profile.secondaryEmail.modalTitle' | t"
+  size="sm"
+  [closeLabel]="'profile.secondaryEmail.cancel' | t"
+>
+  @if (outcome() === 'unchanged') {
+    <p>{{ 'profile.secondaryEmail.unchanged' | t }}</p>
+  } @else {
+    <generic-input
+      type="email"
+      autocomplete="email"
+      [label]="'profile.secondaryEmail.emailLabel' | t"
+      [value]="draft()"
+      [error]="
+        emailMissing()
+          ? ('profile.secondaryEmail.errors.emailRequired' | t)
+          : error()
+            ? (error()! | t)
+            : ''
+      "
+      [disabled]="busy()"
+      (valueChange)="editDraft($event)"
+    />
+  }
+  <div footer class="srow-drawer-actions">
+    <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="formOpen.set(false)">
+      {{ 'profile.secondaryEmail.cancel' | t }}
+    </generic-button>
+    @if (outcome() !== 'unchanged') {
+      <generic-button variant="primary" size="sm" [disabled]="busy()" (click)="submitEmail()">
+        {{ (busy() ? 'profile.busy.sending' : 'profile.secondaryEmail.confirm') | t }}
+      </generic-button>
+    }
+  </div>
+</generic-drawer>
+
+<generic-confirm-modal
+  [(open)]="confirmOpen"
+  [title]="'profile.secondaryEmail.removeTitle' | t"
+  [message]="'profile.secondaryEmail.removeText' | t"
+  [confirmLabel]="'profile.secondaryEmail.remove' | t"
+  [cancelLabel]="'profile.secondaryEmail.cancel' | t"
+  destructive
+  (confirmed)="confirmRemove()"
+/>
+
+<generic-confirm-modal
+  [(open)]="unlinkNoticeOpen"
+  [title]="'profile.secondaryEmail.unlinkNoticeTitle' | t"
+  [message]="'profile.secondaryEmail.unlinkNoticeText' | t"
+  [confirmLabel]="'profile.secondaryEmail.unlinkNoticeAccept' | t"
+  [cancelLabel]="'profile.secondaryEmail.cancel' | t"
+  (confirmed)="acceptUnlink()"
+  (cancelled)="cancelUnlink()"
+/>

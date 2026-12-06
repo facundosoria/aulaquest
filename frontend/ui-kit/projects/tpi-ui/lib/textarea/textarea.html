@@ -1,0 +1,48 @@
+<div class="tpi-field">
+  @if (label()) {
+  <ng-template #labelTpl
+    ><label [attr.for]="textareaId" [class.tpi-req]="required()">{{ label() }}</label></ng-template
+  >
+  @if (showLabelInfo()) {
+  <div class="tpi-label-row">
+    <ng-container [ngTemplateOutlet]="labelTpl" /><generic-label-info
+      [text]="labelInfo()"
+      [label]="label()"
+      [buttonLabel]="labelInfoLabel()"
+    /><span class="tpi-sr-only" [id]="labelInfoId">{{ labelInfo() }}</span>
+  </div>
+  } @else {
+  <ng-container [ngTemplateOutlet]="labelTpl" />
+  } }
+  <textarea
+    class="tpi-control"
+    [id]="textareaId"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [required]="required()"
+    [rows]="rows()"
+    [style.resize]="resize() === 'vertical' ? null : resize()"
+    [attr.maxlength]="maxLength() ?? null"
+    [attr.aria-describedby]="describedBy()"
+    [attr.aria-invalid]="isInvalid() ? 'true' : null"
+    [readOnly]="readonly()"
+    [value]="value()"
+    (input)="value.set($any($event.target).value)"
+    (blur)="touch.emit()"
+  ></textarea>
+  <span class="foot">
+    <span class="tpi-messages" aria-live="polite">
+      @if (shownError()) {
+      <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+      } @if (hint()) {
+      <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+      }
+    </span>
+    @if (displayCount()) {
+    <span class="tpi-hint tpi-num count" [id]="countId">
+      <span aria-hidden="true">{{ used() }}/{{ maxLength() }}</span>
+      <span class="tpi-sr-only">{{ countText() }}</span>
+    </span>
+    }
+  </span>
+</div>

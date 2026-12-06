@@ -1,0 +1,65 @@
+<article class="card">
+  <div class="art tone-{{ artTone() }}">
+    <span class="art-icon">
+      @if (kind(); as itemKind) {
+      <generic-item-icon [kind]="itemKind" [tier]="tier()" [size]="80" />
+      } @else {
+      <ng-content select="[art]" />
+      }
+    </span>
+    @if (cornerPill() === 'winning') {
+    <generic-badge class="corner corner-start" tone="success" size="sm" appearance="solid">
+      {{ text().winning }}
+    </generic-badge>
+    } @else if (cornerPill() === 'own') {
+    <span class="corner corner-start own">{{ myBidText() }}</span>
+    }
+    <span class="corner corner-end">
+      @if (status() === 'closed') { @if (closedOn()) {
+      <span class="closed-on">{{ closedOn() }}</span>
+      } } @else if (status() === 'paused') {
+      <span class="timer">{{ text().paused }}</span>
+      } @else if (end()) {
+      <generic-countdown-timer
+        class="timer"
+        size="sm"
+        format="duration"
+        [endsAt]="endsAt()"
+        [label]="text().timeLeft"
+        (tick)="onTick()"
+      />
+      }
+    </span>
+  </div>
+  @if (elapsed() !== null) {
+  <generic-progress
+    class="bar"
+    size="sm"
+    [value]="elapsed()!"
+    [tone]="barTone()"
+    [ariaLabel]="text().elapsed"
+  />
+  }
+  <div class="body">
+    <div class="head">
+      <h3 class="name">{{ name() }}</h3>
+      <generic-badge size="sm" [tone]="badge().tone">{{ badge().label }}</generic-badge>
+    </div>
+    <p class="meta mode">{{ blind() ? text().blindMode : text().visibleMode }}</p>
+    <div class="foot">
+      <dl class="bid">
+        <dt class="meta">{{ text().leadingBid }}</dt>
+        <dd class="amount">
+          @if (bidHidden()) {
+          <span class="hidden-bid" aria-hidden="true">{{ text().hiddenBid }}</span>
+          <span class="tpi-sr-only">{{ text().hiddenBidSpoken }}</span>
+          } @else {
+          <generic-item-icon kind="coin" [size]="26" />
+          <span class="tpi-num">{{ leadingBidText() }}</span>
+          }
+        </dd>
+      </dl>
+      <div class="actions"><ng-content select="[actions]" /></div>
+    </div>
+  </div>
+</article>

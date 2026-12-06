@@ -1,0 +1,108 @@
+@if (thresholds().length === 0) {
+  <generic-empty-state
+    [title]="'admin.alerts.thresholdTable.emptyTitle' | t"
+    [description]="'admin.alerts.thresholdTable.emptyDescription' | t"
+  >
+    <div action>
+      <generic-button variant="primary" size="sm" (click)="create.emit()">
+        {{ 'admin.alerts.createThreshold' | t }}
+      </generic-button>
+    </div>
+  </generic-empty-state>
+} @else {
+  <div class="thresholds-toolbar">
+    <generic-view-toggle
+      [mode]="mode()"
+      (modeChange)="setMode($event)"
+      [groupLabel]="'admin.alerts.thresholdsCaption' | t"
+      [cardsLabel]="'admin.alerts.list.view.cards' | t"
+      [cardsTitle]="'admin.alerts.list.view.cards' | t"
+      [listLabel]="'admin.alerts.list.view.list' | t"
+      [listTitle]="'admin.alerts.list.view.list' | t"
+    />
+  </div>
+
+  @if (mode() === 'cards') {
+    <ul class="thresholds-cards" role="list">
+      @for (row of rows(); track row['id']) {
+        <li class="threshold-card-item">
+          <generic-card padding="md">
+            <div class="threshold-card-header">
+              <h3 class="indicator-name">{{ row['name'] }}</h3>
+              <generic-dropdown
+                iconOnly
+                align="right"
+                [label]="('admin.alerts.thresholdTable.actions' | t) + ': ' + row['name']"
+                [items]="cardActions()"
+                (itemSelect)="onAction(row, $event)"
+              />
+            </div>
+            <div class="threshold-card-badges">
+              @if (row['course']) {
+                <generic-badge tone="primary" size="sm">{{ row['course'] }}</generic-badge>
+              } @else {
+                <generic-badge tone="neutral" size="sm">
+                  {{ 'admin.alerts.thresholdTable.scopeGlobal' | t }}
+                </generic-badge>
+              }
+              @if (row['enabled']) {
+                <generic-badge tone="success" size="sm">
+                  {{ 'admin.alerts.thresholdTable.statusActive' | t }}
+                </generic-badge>
+              } @else {
+                <generic-badge tone="neutral" size="sm">
+                  {{ 'admin.alerts.thresholdTable.statusDisabled' | t }}
+                </generic-badge>
+              }
+            </div>
+            <p class="threshold-card-range">{{ row['range'] }}</p>
+          </generic-card>
+        </li>
+      }
+    </ul>
+  } @else {
+    <generic-table
+      class="thresholds-table"
+      rowKey="id"
+      [columns]="columns()"
+      [rows]="rows()"
+      [searchable]="false"
+      [pageSize]="pageSizeOptions[0]"
+      [pageSizeOptions]="pageSizeOptions"
+      [paginationLabels]="paginationLabels()"
+      [emptyMessage]="'admin.alerts.thresholdTable.emptyTitle' | t"
+      [caption]="'admin.alerts.thresholdsCaption' | t"
+      [actionsHeader]="'admin.alerts.thresholdTable.actions' | t"
+      actionsMode="menu"
+      actionsLabelKey="name"
+      [actions]="rowActions()"
+      (actionClick)="onAction($event.row, $event.action)"
+    >
+      <ng-template genericTableCell="indicator" let-row>
+        <span class="indicator-name">{{ row.name }}</span>
+      </ng-template>
+
+      <ng-template genericTableCell="scope" let-row>
+        @if (row.course) {
+          <generic-badge tone="primary" size="sm">{{ row.course }}</generic-badge>
+        } @else {
+          <generic-badge tone="neutral" size="sm">
+            {{ 'admin.alerts.thresholdTable.scopeGlobal' | t }}
+          </generic-badge>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="status" let-row>
+        @if (row.enabled) {
+          <generic-badge tone="success" size="sm">
+            {{ 'admin.alerts.thresholdTable.statusActive' | t }}
+          </generic-badge>
+        } @else {
+          <generic-badge tone="neutral" size="sm">
+            {{ 'admin.alerts.thresholdTable.statusDisabled' | t }}
+          </generic-badge>
+        }
+      </ng-template>
+    </generic-table>
+  }
+}

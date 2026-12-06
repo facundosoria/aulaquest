@@ -1,0 +1,151 @@
+<generic-card padding="none" [fill]="true" [stack]="true" class="list-card">
+  <section class="list" [attr.aria-label]="'evidencePanel.explorer.list.label' | t">
+    <div #scrollBox class="list-scroll" tabindex="-1" (keydown)="onKeydown($event)">
+      @if (failed()) {
+        <div class="list-state">
+          <generic-callout
+            tone="danger"
+            density="compact"
+            [title]="'evidencePanel.explorer.list.failed.title' | t"
+          >
+            <p class="list-state-text">{{ 'evidencePanel.explorer.list.failed.detail' | t }}</p>
+            <generic-button variant="secondary" size="sm" (click)="retry.emit()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        </div>
+      } @else if (loading()) {
+        <div class="list-state list-state-loading">
+          <generic-spinner size="sm" [label]="'evidencePanel.explorer.list.loading' | t" />
+          <span>{{ 'evidencePanel.explorer.list.loading' | t }}</span>
+        </div>
+      } @else if (groups().length === 0) {
+        <div class="list-state">
+          <generic-empty-state
+            appearance="plain"
+            size="compact"
+            [title]="'evidencePanel.explorer.list.empty.title' | t"
+            [description]="'evidencePanel.explorer.list.empty.description' | t"
+          >
+            <div action>
+              <generic-button variant="ghost" size="sm" (click)="filtersCleared.emit()">
+                {{ 'evidencePanel.explorer.list.empty.clear' | t }}
+              </generic-button>
+            </div>
+          </generic-empty-state>
+        </div>
+      } @else {
+        @for (group of groups(); track group.id) {
+          <div class="phase">
+            <button
+              genericButton
+              variant="quiet"
+              block
+              type="button"
+              class="phase-head"
+              data-nav
+              [attr.aria-expanded]="group.open"
+              (click)="toggle(group.id)"
+            >
+              <span class="phase-chevron" [class.phase-chevron-open]="group.open">
+                <generic-icon name="chevron" [size]="16" aria-hidden="true" />
+              </span>
+              <b class="phase-title">{{ group.title }}</b>
+              <span class="phase-when">{{ group.range }} · {{ group.count }}</span>
+              <span class="phase-desc">{{ group.description }}</span>
+            </button>
+            @if (group.open) {
+              <ul class="phase-rows">
+                @for (row of group.rows; track row.id) {
+                  <li>
+                    <button
+                      genericButton
+                      variant="quiet"
+                      block
+                      type="button"
+                      class="row"
+                      data-nav
+                      [class.row-child]="row.child"
+                      [attr.data-moment-id]="row.id"
+                      [attr.aria-current]="row.selected ? 'true' : null"
+                      [attr.aria-label]="row.ariaLabel"
+                      (click)="momentSelected.emit(row.id)"
+                    >
+                      <time class="row-time" [attr.datetime]="row.iso">{{ row.time }}</time>
+                      <span
+                        class="tile"
+                        [class.tile-technical]="row.technical"
+                        [attr.data-category]="row.category"
+                        aria-hidden="true"
+                      >
+                        <generic-icon [name]="row.icon" [size]="16" />
+                      </span>
+                      <span class="row-main">
+                        <span class="row-title" [class.row-title-mono]="row.monoTitle">
+                          @for (part of row.titleParts; track $index) {
+                            @if (part.match) {
+                              <mark>{{ part.text }}</mark>
+                            } @else {
+                              <span>{{ part.text }}</span>
+                            }
+                          }
+                        </span>
+                        @if (row.folderParts.length > 0) {
+                          <span class="row-folder">
+                            @for (part of row.folderParts; track $index) {
+                              @if (part.match) {
+                                <mark>{{ part.text }}</mark>
+                              } @else {
+                                <span>{{ part.text }}</span>
+                              }
+                            }
+                          </span>
+                        }
+                        <span class="row-meta">
+                          <span>{{ row.actor }}</span>
+                          @if (row.detail) {
+                            <span>{{ row.detail }}</span>
+                          }
+                          @if (row.lines; as lines) {
+                            <span class="row-lines">
+                              <span class="row-added">+{{ lines.added }}</span>
+                              <span class="row-removed">−{{ lines.removed }}</span>
+                            </span>
+                          }
+                          @for (badge of row.badges; track badge.key) {
+                            <generic-badge
+                              size="sm"
+                              [tone]="badge.tone"
+                              [appearance]="badge.tone === 'neutral' ? 'outline' : 'soft'"
+                              [icon]="badge.icon"
+                            >
+                              {{ badge.label }}
+                            </generic-badge>
+                          }
+                          @if (row.signalLabel; as signalText) {
+                            <generic-badge size="sm" tone="gold" appearance="outline" icon="alert">
+                              {{ signalText }}
+                            </generic-badge>
+                          }
+                        </span>
+                      </span>
+                      @if (row.cited) {
+                        <span class="row-cited" aria-hidden="true">
+                          <generic-icon name="star" [size]="16" />
+                        </span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
+      }
+    </div>
+    <footer class="list-foot">
+      <span role="status">{{ summary() }}</span>
+      <span>{{ 'evidencePanel.explorer.list.footer.order' | t }}</span>
+    </footer>
+  </section>
+</generic-card>

@@ -1,0 +1,120 @@
+:host {
+  display: block;
+}
+
+.checkpoint {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.volcano {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/theoretical-challenges/arcade/lava/checkpoint/volcano.png') center
+    bottom / contain no-repeat;
+  image-rendering: pixelated;
+  filter: brightness(0.65) saturate(0.45);
+}
+
+.active .volcano {
+  filter: none;
+}
+
+.eruption,
+.ember {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--category-4);
+}
+
+.eruption {
+  left: 53%;
+  top: 28%;
+  width: 7%;
+  height: 17%;
+  border-inline: 0.4cqh solid var(--category-6);
+  transform-origin: center bottom;
+  clip-path: polygon(20% 0, 80% 0, 80% 20%, 100% 20%, 100% 100%, 0 100%, 0 20%, 20% 20%);
+}
+
+.ember {
+  top: 29%;
+  width: 1.4%;
+  height: 2%;
+}
+
+.ember-one {
+  left: 50%;
+}
+
+.ember-two {
+  left: 58%;
+  background: var(--category-6);
+}
+
+.ember-three {
+  left: 63%;
+}
+
+.activating .eruption {
+  animation: lava-burst 1.1s steps(7, end) both;
+}
+
+.activating .ember {
+  animation: ember-rise 0.9s steps(7, end) 0.15s both;
+}
+
+.activating .ember-two {
+  animation-delay: 0.25s;
+}
+
+.activating .ember-three {
+  animation-delay: 0.35s;
+}
+
+@keyframes lava-burst {
+  0% {
+    transform: scaleY(0.05);
+    opacity: 0;
+  }
+
+  35% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+
+  70% {
+    transform: scaleY(0.75);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scaleY(0.1);
+    opacity: 0;
+  }
+}
+
+@keyframes ember-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(-7cqh);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activating .eruption,
+  .activating .ember {
+    animation: none;
+  }
+}

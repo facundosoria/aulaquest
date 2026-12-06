@@ -1,0 +1,240 @@
+/* ui-kit#340: biome palettes, until the kit offers a configurable modal tone */
+:host {
+  display: block;
+}
+
+/* Water or sky of the biome; the palette comes in as custom properties from `biomeStyle`. */
+.scene {
+  position: relative;
+  height: clamp(10.5rem, 28dvh, 12.5rem);
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, black 40%, transparent);
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 22px color-mix(in srgb, black 28%, transparent);
+  background: var(--scene);
+}
+
+.scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--scene-fx);
+  pointer-events: none;
+}
+
+/*
+ * The medal in light: rays turn slowly behind it and a halo glows around it. Both fade out before
+ * the edge of the scene, so nothing is cut off.
+ */
+.island {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8.6rem;
+  height: 8.6rem;
+  transform: translate(-50%, -50%) scale(var(--k, 1));
+}
+
+.island::before,
+.island::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.island::before {
+  inset: -12%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--rays) 42%, transparent) 0 7deg,
+    transparent 7deg 18deg
+  );
+  mask: radial-gradient(closest-side, black 25%, transparent 100%);
+  animation: spin 24s linear infinite;
+}
+
+.island::after {
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--frame) 55%, transparent),
+    transparent
+  );
+}
+
+/* The badge lands with a small bounce, then hovers. */
+.badge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 8.6rem;
+  height: 8.6rem;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 8px 6px color-mix(in srgb, black 35%, transparent));
+  animation:
+    land 0.95s cubic-bezier(0.3, 1.5, 0.5, 1) both,
+    hover 2.6s ease-in-out 1s infinite;
+}
+
+.badge-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The shine crosses the medal only: it is cut with the shape of the badge's own image. */
+.shine {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  mask: var(--badge-shape) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.with-image .shine {
+  display: block;
+}
+
+.shine::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% -60%;
+  width: 35%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, white 70%, transparent),
+    transparent
+  );
+  transform: skewX(-18deg);
+  animation: sweep 1.4s ease-out 0.9s both;
+}
+
+/* Specks: sparks or embers that rise, snow or petals that fall, according to the biome. */
+.motes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.motes i {
+  position: absolute;
+  bottom: var(--mote-from);
+  left: calc(14% + var(--i) * 7%);
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--mote);
+  opacity: 0;
+  animation: rise calc(2.6s + (var(--i) % 4) * 0.5s) ease-out calc(var(--i) * 0.2s) infinite;
+}
+
+.motes i:nth-child(3n) {
+  width: 0.22rem;
+  height: 0.22rem;
+  background: var(--mote-2);
+}
+
+.motes.falling i {
+  top: 0;
+  bottom: auto;
+  animation-name: fall;
+}
+
+@keyframes land {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -7rem) scale(0.8);
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes hover {
+  0%,
+  100% {
+    margin-top: 0;
+  }
+
+  50% {
+    margin-top: -0.4rem;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-9rem);
+  }
+}
+
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, -2rem);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(1.2rem, 9rem);
+  }
+}
+
+@keyframes sweep {
+  to {
+    left: 130%;
+  }
+}
+
+/* On a short screen the medal shrinks with the stage. */
+@media (height <= 44rem) {
+  .scene {
+    --k: 0.92;
+  }
+}
+
+/* Reduced motion: the badge stays still; no rays turning, specks or shine. */
+@media (prefers-reduced-motion: reduce) {
+  .motes,
+  .shine {
+    display: none;
+  }
+
+  .island::before,
+  .badge {
+    animation: none;
+  }
+}

@@ -1,0 +1,127 @@
+<generic-card class="card" padding="md">
+  <article class="body" [attr.aria-labelledby]="titleId()">
+    <div class="head">
+      @if (imageUrl(); as url) {
+        <img class="insignia" [src]="url" alt="" />
+      } @else {
+        <app-pixel-icon [grid]="pixelIcon().grid" [colors]="pixelIcon().colors" [size]="56" />
+      }
+      <div class="title catalog-card-title">
+        <generic-title [attr.id]="titleId()" [level]="3">
+          <!-- A kit button whose click area is stretched over the whole card (see the CSS), so the
+               card opens as one target without nesting buttons inside a button. -->
+          <button
+            type="button"
+            genericButton
+            variant="link"
+            class="open"
+            [attr.aria-label]="'badges.catalog.openAria' | t: { name: name() }"
+            (click)="open.emit(badge())"
+          >
+            {{ name() }}
+          </button>
+        </generic-title>
+        @if (ownedByTeacher() && editable() && editableHelp(); as topic) {
+          <app-help-hint [topic]="topic" />
+        }
+      </div>
+    </div>
+
+    <generic-text class="description" [muted]="true" [attr.title]="description()">
+      {{ description() }}
+    </generic-text>
+
+    <div class="footer catalog-tags">
+      <div class="tags">
+        <generic-badge
+          tone="neutral"
+          appearance="outline"
+          size="sm"
+          [explanation]="categoryExplanationKey() | t"
+        >
+          {{ categoryKey() | t }}
+        </generic-badge>
+        @if (isSystem()) {
+          <generic-badge
+            tone="secondary"
+            size="sm"
+            [explanation]="'badges.catalog.systemExplanation' | t"
+          >
+            {{ 'badges.catalog.origin.SYSTEM' | t }}
+          </generic-badge>
+          @if (badge().hidden) {
+            <generic-badge
+              tone="neutral"
+              size="sm"
+              [explanation]="'badges.catalog.hiddenExplanation' | t"
+            >
+              {{ 'badges.catalog.hiddenTag' | t }}
+            </generic-badge>
+          }
+        } @else {
+          <generic-badge
+            tone="primary"
+            appearance="outline"
+            size="sm"
+            [explanation]="'badges.catalog.teacherExplanation' | t"
+          >
+            {{ 'badges.catalog.origin.TEACHER' | t }}
+          </generic-badge>
+        }
+      </div>
+
+      @if (hideable()) {
+        <div class="actions">
+          <generic-button
+            variant="ghost"
+            size="sm"
+            class="catalog-card-hide"
+            [disabled]="busy()"
+            [ariaLabel]="
+              (badge().hidden ? 'badges.catalog.showAria' : 'badges.catalog.hideAria')
+                | t: { name: badge().name }
+            "
+            (click)="toggleHidden.emit(badge())"
+          >
+            {{ (badge().hidden ? 'badges.catalog.show' : 'badges.catalog.hide') | t }}
+          </generic-button>
+        </div>
+      }
+
+      @if (ownedByTeacher()) {
+        <div class="actions">
+          @if (editable()) {
+            <generic-button
+              variant="ghost"
+              size="sm"
+              class="catalog-card-edit"
+              [disabled]="busy()"
+              [ariaLabel]="'badges.catalog.editAria' | t: { name: badge().name }"
+              (click)="edit.emit(badge())"
+            >
+              {{ 'badges.catalog.edit' | t }}
+            </generic-button>
+          }
+          <generic-button
+            variant="danger"
+            size="sm"
+            class="catalog-card-delete"
+            [disabled]="busy()"
+            [ariaLabel]="'badges.catalog.deleteAria' | t: { name: badge().name }"
+            (click)="remove.emit(badge())"
+          >
+            {{ 'badges.catalog.delete' | t }}
+          </generic-button>
+        </div>
+      }
+    </div>
+
+    @if (ownedByTeacher() && !editable()) {
+      <!-- Visible text, not the label of a disabled button: a screen reader never reaches a
+           disabled button, so the reason would be lost. -->
+      <generic-text class="note catalog-card-note" [muted]="true">
+        {{ 'badges.catalog.editBlocked' | t }}
+      </generic-text>
+    }
+  </article>
+</generic-card>

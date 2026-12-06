@@ -1,0 +1,73 @@
+<div class="summary">
+  <section class="block" [attr.aria-label]="'calibrationCopilot.summary.dimensions' | t">
+    <h3 class="block-title">{{ 'calibrationCopilot.summary.dimensions' | t }}</h3>
+    <ul class="list">
+      @for (dimension of dimensions(); track dimension.name) {
+        <li>
+          <span>{{ dimension.name }}</span>
+          <span class="weight">{{ dimension.weight }}</span>
+        </li>
+      }
+    </ul>
+    <p class="why">{{ 'calibrationCopilot.summary.criteria' | t }}: {{ criteriaCount() }}</p>
+    <p class="why">{{ 'calibrationCopilot.summary.cases' | t }}: {{ caseCount() }}</p>
+  </section>
+
+  <p class="sentence" aria-live="polite">
+    {{ 'calibrationCopilot.summary.sentence' | t: { cases: caseCount(), notes: notesReviewed() } }}
+  </p>
+
+  @if (challenge()) {
+    <p class="why" role="status">{{ 'calibrationCopilot.summary.challengeRules' | t }}</p>
+    @if (frozen()) {
+      <p class="why warn" role="status">{{ 'calibrationCopilot.summary.challengeFrozen' | t }}</p>
+    }
+  }
+
+  @if (doubtfulCases().length) {
+    <p class="why warn" role="status">
+      {{
+        'calibrationCopilot.summary.doubtful'
+          | t: { gap: doubtGap, names: doubtfulCases().join(', ') }
+      }}
+    </p>
+  }
+
+  <div class="actions">
+    <button
+      genericButton
+      variant="secondary"
+      type="button"
+      [disabled]="!canBack()"
+      (click)="back.emit()"
+    >
+      {{ 'calibrationCopilot.actions.back' | t }}
+    </button>
+    @if (approved()) {
+      <span class="pill good">{{ 'calibrationCopilot.summary.approved' | t }}</span>
+    } @else {
+      <button
+        genericButton
+        variant="primary"
+        type="button"
+        [disabled]="!canApprove()"
+        (click)="approve.emit()"
+      >
+        {{ 'calibrationCopilot.summary.approve' | t }}
+      </button>
+    }
+  </div>
+
+  <div class="handoff">
+    <p class="why">{{ 'calibrationCopilot.summary.handoffHint' | t }}</p>
+    <button
+      genericButton
+      variant="primary"
+      type="button"
+      [disabled]="!approved() || handingOff()"
+      (click)="handoff.emit()"
+    >
+      {{ 'calibrationCopilot.actions.handoff' | t }}
+    </button>
+  </div>
+</div>

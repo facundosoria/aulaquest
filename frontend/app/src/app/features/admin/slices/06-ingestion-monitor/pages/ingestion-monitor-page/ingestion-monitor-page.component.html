@@ -1,0 +1,136 @@
+<section class="ingestion-monitor-page">
+  <header class="page-head">
+    <div class="title-row">
+      <generic-title [level]="1">{{ 'admin.backoffice.ingestion.pageTitle' | t }}</generic-title>
+      <app-help-hint [topic]="help.dataMonitor" />
+    </div>
+    <generic-subtitle>
+      {{ 'admin.backoffice.ingestion.pageDescription' | t }}
+    </generic-subtitle>
+  </header>
+
+  <div class="page-controls">
+    <div class="period-controls">
+      <generic-segmented
+        [label]="'admin.backoffice.ingestion.monitor.period.label' | t"
+        [options]="periodOptions()"
+        [value]="selectedPeriod()"
+        (valueChange)="setPeriod($event)"
+      />
+    </div>
+    <!-- The page refreshes on its own: only the time of the data on screen is shown. -->
+    @if (updatedAt()) {
+      <span class="updated-at">
+        {{ 'admin.backoffice.ingestion.monitor.updatedAt' | t: { time: updatedAt() } }}
+      </span>
+    }
+  </div>
+
+  @if (refreshFailed()) {
+    <generic-callout tone="warning" [title]="'admin.backoffice.ingestion.notUpdatedTitle' | t">
+      <p>{{ 'admin.backoffice.ingestion.monitor.overviewStale' | t: { time: updatedAt() } }}</p>
+      <generic-button action variant="ghost" size="sm" (click)="refresh()">
+        {{ 'admin.backoffice.ingestion.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+
+  @if (overview(); as current) {
+    <app-ingestion-summary [overview]="current" />
+
+    <!-- Each view is a page of its own (a link in the URL), not a panel under the sources. -->
+    <generic-nav-tabs
+      align="start"
+      [items]="views()"
+      [activeId]="activeView()"
+      [navLabel]="'admin.backoffice.ingestion.monitor.views.label' | t"
+    >
+      <ng-template genericNavTabLink let-item let-active="active">
+        <a
+          class="tpi-tab"
+          [routerLink]="[]"
+          [queryParams]="item.queryParams"
+          [attr.aria-current]="active ? 'page' : null"
+        >
+          {{ item.label }}
+        </a>
+      </ng-template>
+    </generic-nav-tabs>
+
+    <!-- The menu of a source moves the focus to the heading of its view: the hidden part names the
+         source the list is filtered by. -->
+    @switch (activeView()) {
+      @case ('failures') {
+        <section class="view" [attr.aria-labelledby]="'ingestion-view-title'">
+          <generic-title [level]="2" id="ingestion-view-title">
+            {{ 'admin.backoffice.ingestion.monitor.views.failures' | t }}
+            @if (sourceName()) {
+              <span class="tpi-sr-only">
+                {{
+                  'admin.backoffice.ingestion.monitor.views.ofSource' | t: { source: sourceName() }
+                }}
+              </span>
+            }
+          </generic-title>
+          <app-ingestion-failures-panel
+            [period]="selectedPeriod()"
+            [from]="from()"
+            [to]="to()"
+            [sources]="current.sources"
+            [(sourceTeam)]="sourceTeam"
+          />
+        </section>
+      }
+      @case ('history') {
+        <section class="view" [attr.aria-labelledby]="'ingestion-view-title'">
+          <generic-title [level]="2" id="ingestion-view-title">
+            {{ 'admin.backoffice.ingestion.monitor.views.history' | t }}
+            @if (sourceName()) {
+              <span class="tpi-sr-only">
+                {{
+                  'admin.backoffice.ingestion.monitor.views.ofSource' | t: { source: sourceName() }
+                }}
+              </span>
+            }
+          </generic-title>
+          <app-ingestion-history-panel
+            [period]="selectedPeriod()"
+            [from]="from()"
+            [to]="to()"
+            [sources]="current.sources"
+            [(sourceTeam)]="sourceTeam"
+          />
+        </section>
+      }
+      @default {
+        <section class="sources" [attr.aria-labelledby]="'ingestion-sources-title'">
+          <app-ingestion-sources-table
+            [sources]="current.sources"
+            [generatedAt]="current.generatedAt"
+            [selectedTeam]="sourceTeam()"
+            (sourceAction)="onSourceAction($event)"
+          >
+            <div class="title-row">
+              <generic-title [level]="2" id="ingestion-sources-title">
+                {{ 'admin.backoffice.ingestion.monitor.sources.title' | t }}
+              </generic-title>
+              <app-help-hint [topic]="help.sourceStates" />
+            </div>
+          </app-ingestion-sources-table>
+        </section>
+      }
+    }
+  } @else if (overviewResource.isLoading()) {
+    <div role="status" aria-busy="true">
+      <span class="tpi-sr-only">{{ 'admin.backoffice.ingestion.loadingFreshness' | t }}</span>
+      <generic-skeleton variant="card" aria-hidden="true" />
+    </div>
+  } @else if (overviewResource.error()) {
+    <generic-callout tone="danger" [title]="'admin.backoffice.ingestion.freshnessErrorTitle' | t">
+      <p>{{ 'admin.backoffice.ingestion.monitor.overviewError' | t }}</p>
+      <generic-button action variant="ghost" size="sm" (click)="refresh()">
+        {{ 'admin.backoffice.ingestion.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+</section>

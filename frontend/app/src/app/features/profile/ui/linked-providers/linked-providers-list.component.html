@@ -1,0 +1,59 @@
+<ng-template #providerList>
+  @if (loadFailed()) {
+    <generic-callout tone="danger" [title]="'profile.linkedProviders.loadError' | t">
+      <generic-button variant="ghost" size="sm" (click)="retry.emit()">
+        {{ 'profile.linkedProviders.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (links() === null) {
+    <generic-spinner size="sm" [label]="'profile.busy.loadingProviders' | t" />
+  } @else {
+    <ul class="provider-list" [class.rows]="!framed()">
+      @for (provider of providers; track provider.id) {
+        <li class="provider-row">
+          <p class="provider-status">
+            <strong>{{ provider.label }}</strong>
+            @if (usernameOf(provider.id); as username) {
+              <span>{{ username }}</span>
+            } @else {
+              <span>{{ 'profile.linkedProviders.empty' | t }}</span>
+            }
+          </p>
+          @if (usernameOf(provider.id)) {
+            <generic-button
+              [block]="true"
+              [variant]="framed() ? 'ghost' : 'secondary'"
+              [size]="framed() ? 'md' : 'sm'"
+              [destructive]="framed()"
+              [disabled]="busyProvider() !== null"
+              (click)="unlinkRequested.emit(provider.id)"
+            >
+              <generic-icon name="link" [size]="16" />
+              {{ 'profile.linkedProviders.unlink' | t }}
+            </generic-button>
+          } @else {
+            <generic-button
+              [block]="true"
+              variant="primary"
+              [size]="framed() ? 'md' : 'sm'"
+              [disabled]="busyProvider() !== null"
+              (click)="linkRequested.emit(provider.id)"
+            >
+              <generic-icon name="link" [size]="16" />
+              {{ 'profile.linkedProviders.link' | t }}
+            </generic-button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</ng-template>
+
+@if (framed()) {
+  <generic-card padding="md">
+    <h2 class="section-title">{{ 'profile.linkedProviders.title' | t }}</h2>
+    <ng-container [ngTemplateOutlet]="providerList" />
+  </generic-card>
+} @else {
+  <ng-container [ngTemplateOutlet]="providerList" />
+}

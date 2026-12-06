@@ -1,0 +1,187 @@
+<app-page
+  [title]="
+    (showHistory() ? 'organization.basePacks.history.title' : 'organization.basePacks.title') | t
+  "
+  [backLink]="showHistory() ? [] : undefined"
+  [backQueryParams]="{ view: null }"
+  [backLabel]="showHistory() ? ('organization.basePacks.title' | t) : undefined"
+>
+  @if (!canRead()) {
+    <generic-empty-state
+      [title]="'organization.permissions.deniedTitle' | t"
+      [description]="'organization.permissions.deniedDescription' | t"
+    />
+  } @else if (packs.error() || catalogue.error()) {
+    <generic-empty-state
+      [title]="'organization.permissions.loadErrorTitle' | t"
+      [description]="'organization.permissions.loadErrorDescription' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (!packs.hasValue() || !catalogue.hasValue()) {
+    <div class="loading" role="status" aria-busy="true">
+      <generic-skeleton variant="text" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (showHistory()) {
+    <section class="screen">
+      @if (history.error()) {
+        <generic-callout tone="danger" [title]="'organization.basePacks.history.loadError' | t" />
+      } @else if (!history.hasValue()) {
+        <generic-skeleton variant="text" />
+      } @else {
+        <div class="toolbar" role="search">
+          <generic-search-field
+            class="toolbar-search"
+            [label]="'organization.platform.filters.search' | t"
+            [placeholder]="'organization.basePacks.history.search' | t"
+            [clearLabel]="'organization.platform.filters.clearSearch' | t"
+            [(value)]="historyQuery"
+          />
+          <generic-filter-chips
+            class="toolbar-filter"
+            [label]="'organization.basePacks.history.columns.action' | t"
+            [multiple]="true"
+            [options]="actionOptions()"
+            [value]="historyAction()"
+            (valueChange)="historyAction.set($event)"
+          />
+          <generic-filter-chips
+            class="toolbar-filter"
+            [label]="'organization.basePacks.history.columns.pack' | t"
+            [multiple]="true"
+            [options]="historyPackOptions()"
+            [value]="historyPack()"
+            (valueChange)="historyPack.set($event)"
+          />
+        </div>
+
+        @if (historyRows().length === 0) {
+          <generic-empty-state
+            [title]="
+              (hasFilters()
+                ? 'organization.platform.filters.noResultsTitle'
+                : 'organization.basePacks.history.empty'
+              ) | t
+            "
+            [description]="
+              hasFilters() ? ('organization.platform.filters.noResultsDescription' | t) : ''
+            "
+          >
+            @if (hasFilters()) {
+              <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+                {{ 'common.actions.clearFilters' | t }}
+              </generic-button>
+            }
+          </generic-empty-state>
+        } @else {
+          <generic-table
+            [columns]="historyColumns()"
+            [rows]="historyRows()"
+            [searchable]="false"
+            [pageSize]="8"
+            [emptyMessage]="'organization.basePacks.history.empty' | t"
+            [caption]="'organization.basePacks.history.title' | t"
+          >
+            <ng-template genericTableCell="action" let-row>
+              <generic-badge [tone]="actionTone(row['actionCode'])">
+                {{ row['action'] }}
+              </generic-badge>
+            </ng-template>
+            <ng-template genericTableCell="createdAt" let-row>
+              {{ row['createdAt'] | localDateTime }}
+            </ng-template>
+          </generic-table>
+        }
+      }
+    </section>
+  } @else {
+    <section class="screen">
+      <generic-callout tone="info" [title]="'organization.basePacks.scopeTitle' | t">
+        {{ 'organization.basePacks.scopeDescription' | t }}
+      </generic-callout>
+
+      <div class="rolebar">
+        <span class="rolebar-filters">
+          <generic-segmented
+            [label]="'organization.basePacks.packLabel' | t"
+            [options]="packOptions()"
+            [value]="selectedKey()"
+            (valueChange)="choosePack($event)"
+          />
+          <span class="meta">{{ summary() }}</span>
+        </span>
+        <span class="rolebar-actions">
+          <app-help-hint [topic]="help.organizationBasePacks" placement="bottom" />
+          <a genericButton variant="ghost" [routerLink]="[]" [queryParams]="{ view: 'history' }">
+            {{ 'organization.basePacks.history.open' | t }}
+          </a>
+        </span>
+      </div>
+
+      <app-permission-browser
+        [items]="items()"
+        [editable]="canManage()"
+        [disabled]="saving()"
+        [selected]="selectedCodes()"
+        (toggled)="toggle($event)"
+        (bulkToggled)="toggleMany($event)"
+      />
+
+      @if (changes().length > 0) {
+        <app-save-bar
+          [label]="changesLabel()"
+          [discardLabel]="'organization.basePacks.draft.discard' | t"
+          [saveLabel]="'organization.basePacks.draft.save' | t"
+          [busy]="saving()"
+          (discarded)="discard()"
+          (saved)="review()"
+        />
+      }
+    </section>
+  }
+
+  @if (confirmationOpen()) {
+    <generic-modal
+      size="md"
+      [(open)]="confirmationOpen"
+      [title]="'organization.basePacks.draft.reviewTitle' | t"
+      [closeLabel]="'common.actions.close' | t"
+    >
+      <ul class="change-list">
+        @for (line of changeLines(); track line.key) {
+          <li>
+            <generic-badge [tone]="line.tone">{{ line.action }}</generic-badge>
+            {{ line.text }}
+          </li>
+        }
+      </ul>
+      <p class="meta">
+        {{
+          (touchesAdmin()
+            ? 'organization.basePacks.confirmAdminDescription'
+            : 'organization.basePacks.confirmDescription'
+          ) | t
+        }}
+      </p>
+      <div footer class="actions">
+        <generic-button
+          cdkFocusInitial
+          variant="secondary"
+          [disabled]="saving()"
+          (click)="confirmationOpen.set(false)"
+        >
+          {{ 'common.actions.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" [disabled]="saving()" (click)="apply()">
+          {{
+            (saving() ? 'organization.basePacks.saving' : 'organization.basePacks.draft.confirm')
+              | t
+          }}
+        </generic-button>
+      </div>
+    </generic-modal>
+  }
+</app-page>

@@ -1,0 +1,91 @@
+<header class="head">
+  @if (kicker()) {
+    <p class="kicker">{{ kicker() }}</p>
+  }
+  <h2 id="graph-panel-title" class="title" tabindex="-1">
+    {{ heading() || ('graphEditor.overview.title' | t) }}
+  </h2>
+</header>
+<div class="body">
+  <dl class="stats">
+    <div>
+      <dt>{{ 'graphEditor.overview.nodes' | t }}</dt>
+      <dd>{{ counts().nodes }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'graphEditor.overview.relations' | t }}</dt>
+      <dd>{{ counts().relations }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'graphEditor.overview.sections' | t }}</dt>
+      <dd>{{ counts().sections }}</dd>
+    </div>
+  </dl>
+
+  @if (reviewItems().length) {
+    <section aria-labelledby="review-title">
+      <h3 id="review-title">{{ 'graphEditor.overview.review' | t }}</h3>
+      <ul class="todo">
+        @for (item of reviewItems(); track item.kind + ':' + item.id) {
+          <li>
+            <span>
+              {{
+                (item.reason === 'empty'
+                  ? 'graphEditor.overview.emptySection'
+                  : 'graphEditor.overview.unconnected'
+                ) | t: { name: item.name }
+              }}
+            </span>
+            @if (item.reason === 'empty') {
+              <button
+                type="button"
+                genericButton
+                variant="secondary"
+                size="sm"
+                (click)="reviewItemAdd.emit(item.id)"
+              >
+                {{ 'graphEditor.overview.add' | t }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                genericButton
+                variant="secondary"
+                size="sm"
+                (click)="reviewItemSelected.emit({ id: item.id, kind: item.kind })"
+              >
+                {{ 'graphEditor.overview.view' | t }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section aria-labelledby="howto-title">
+    <h3 id="howto-title">{{ 'graphEditor.overview.howto.title' | t }}</h3>
+    <ul class="howto">
+      @for (item of howto; track item.key) {
+        <li>
+          <generic-icon [name]="item.icon" [size]="18" />
+          <span>{{ item.key | t }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="shortcuts-title">
+    <h3 id="shortcuts-title">{{ 'graphEditor.overview.shortcuts' | t }}</h3>
+    <dl class="shortcuts">
+      <dt><kbd>+</kbd></dt>
+      <dd>{{ 'graphEditor.overview.zoomIn' | t }}</dd>
+      <dt><kbd>-</kbd></dt>
+      <dd>{{ 'graphEditor.overview.zoomOut' | t }}</dd>
+      <dt><kbd>0</kbd></dt>
+      <dd>{{ 'graphEditor.overview.fitView' | t }}</dd>
+      <dt><kbd>Esc</kbd></dt>
+      <dd>{{ 'graphEditor.overview.deselect' | t }}</dd>
+    </dl>
+  </section>
+</div>

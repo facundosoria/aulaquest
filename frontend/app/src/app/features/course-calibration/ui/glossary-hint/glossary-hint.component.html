@@ -1,0 +1,37 @@
+@if (entry(); as item) {
+  <span class="hint">
+    @if (showName()) {
+      <span class="name">{{ item.name }}</span>
+    }
+    <generic-tooltip appearance="surface" position="bottom" [disabled]="open()">
+      <generic-popover
+        triggerAppearance="none"
+        placement="bottom"
+        alignment="start"
+        [width]="380"
+        [triggerLabel]="label()"
+        [panelLabel]="item.name"
+        [(open)]="open"
+      >
+        <span popoverTrigger class="glyph" [class.open]="open()">
+          <generic-status-icon tone="info" [size]="14" />
+        </span>
+        <div class="panel">
+          <generic-title class="panel-title" [level]="3">{{ item.name }}</generic-title>
+          @for (line of lines(); track $index) {
+            <p class="line">
+              @if (line.lead) {
+                <strong class="lead">{{ line.lead }}:</strong>
+              }
+              {{ line.text }}
+            </p>
+          }
+        </div>
+      </generic-popover>
+      <ng-template genericTooltipContent>
+        <span class="brief">{{ item.brief }}</span>
+        <span class="more">{{ 'calibrationFlow.glossary.seeMore' | t }}</span>
+      </ng-template>
+    </generic-tooltip>
+  </span>
+}

@@ -1,0 +1,128 @@
+<div class="with-hint">
+  <generic-disclosure
+    [title]="'admin.legalTerms.audit.title' | t"
+    [count]="total()"
+    [open]="open()"
+    (openChange)="open.set($event)"
+  >
+    <div class="filters">
+      <generic-select
+        [label]="'admin.legalTerms.audit.filterAction' | t"
+        [options]="actionOptions()"
+        [value]="typed().action"
+        (valueChange)="setAction($event)"
+      />
+      <generic-select
+        [label]="'admin.legalTerms.audit.filterRole' | t"
+        [options]="roleOptions()"
+        [value]="typed().role"
+        (valueChange)="setRole($event)"
+      />
+      <generic-input
+        [label]="'admin.legalTerms.audit.filterVersion' | t"
+        [placeholder]="'admin.legalTerms.audit.filterVersionPlaceholder' | t"
+        [value]="typed().version"
+        (valueChange)="setText('version', $event)"
+      />
+      <generic-input
+        [label]="'admin.legalTerms.audit.filterUser' | t"
+        [placeholder]="'admin.legalTerms.audit.filterUserPlaceholder' | t"
+        [value]="typed().user"
+        (valueChange)="setText('user', $event)"
+      />
+      <generic-input
+        type="date"
+        [label]="'admin.legalTerms.audit.filterFrom' | t"
+        [max]="typed().to || undefined"
+        [value]="typed().from"
+        (valueChange)="setDate('from', $event)"
+      />
+      <generic-input
+        type="date"
+        [label]="'admin.legalTerms.audit.filterTo' | t"
+        [min]="typed().from || undefined"
+        [value]="typed().to"
+        (valueChange)="setDate('to', $event)"
+      />
+      @if (hasFilters()) {
+        <generic-button class="clear" variant="ghost" size="sm" (click)="clearFilters()">
+          {{ 'admin.legalTerms.audit.clear' | t }}
+        </generic-button>
+      }
+    </div>
+
+    @if (auditResource.isLoading() && !auditResource.value()) {
+      <generic-spinner size="sm" [label]="'admin.legalTerms.audit.loading' | t" />
+    } @else if (auditResource.error()) {
+      <generic-callout tone="danger">
+        {{ 'admin.legalTerms.audit.loadError' | t }}
+        <generic-button action variant="ghost" size="sm" (click)="auditResource.reload()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (auditResource.value(); as audit) {
+      @if (audit.content.length === 0) {
+        <generic-empty-state [description]="'admin.legalTerms.audit.empty' | t" />
+      } @else {
+        <ul class="events">
+          @for (entry of audit.content; track entry.id) {
+            <li class="event">
+              <generic-badge class="kind" [tone]="tone(entry.action)" size="sm">
+                {{ 'admin.legalTerms.audit.actions.' + entry.action | t }}
+              </generic-badge>
+              <div class="body">
+                <p class="line">
+                  @if (versionLabel(entry)) {
+                    <strong class="version">{{ versionLabel(entry) }}</strong>
+                  }
+                  <span class="who">{{ whoLabel(entry) }}</span>
+                  @if (aboutLabel(entry)) {
+                    <span class="about">
+                      {{ 'admin.legalTerms.audit.about' | t: { person: aboutLabel(entry) } }}
+                    </span>
+                  }
+                </p>
+                @if (detailsLabel(entry)) {
+                  <p class="details">{{ detailsLabel(entry) }}</p>
+                }
+              </div>
+              <time class="when" [attr.datetime]="entry.occurredAt">
+                {{ entry.occurredAt | appDateTime }}
+              </time>
+            </li>
+          }
+        </ul>
+        <!-- The pager only shows once there is more than a page. -->
+        @if (audit.totalElements > pageSizeOptions[0]) {
+          <generic-pagination
+            appAnnouncePagination
+            [page]="page()"
+            (pageChange)="page.set($event)"
+            [total]="audit.totalElements"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            (pageSizeChange)="setPageSize($event)"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [noun]="'admin.legalTerms.audit.noun' | t"
+            [summaryText]="
+              'admin.legalTerms.audit.showingRange'
+                | t
+                  : {
+                      from: rangeFrom(),
+                      to: rangeTo(audit.totalElements),
+                      total: audit.totalElements,
+                    }
+            "
+          />
+        }
+      }
+    }
+  </generic-disclosure>
+  <app-help-hint
+    class="hint"
+    appHelpHintBesideTitle
+    [title]="'admin.legalTerms.audit.help.title' | t"
+    [steps]="['admin.legalTerms.audit.help.step1' | t, 'admin.legalTerms.audit.help.step2' | t]"
+  />
+</div>

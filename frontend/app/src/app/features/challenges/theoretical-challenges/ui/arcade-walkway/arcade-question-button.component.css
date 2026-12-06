@@ -1,0 +1,254 @@
+/* stylelint-disable no-descending-specificity -- Rules of different scenes never match the same button; the order is the one the walkway's stylesheet had. */
+
+/* ui-kit#321: the approved scene palette skins existing institutional controls. */
+:host-context(.question-dialog.art[data-scene='SPACE']) :host(.pixel-button) {
+  --space-action-focus: var(--walk-night);
+
+  position: relative;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  margin-block: 0;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-retro);
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  color: var(--walk-night);
+  text-shadow: none;
+  background: var(--space-cyan);
+  border: 2px solid var(--space-metal-dark);
+  border-radius: 0;
+  border-image: none;
+  box-shadow: inset 0 -3px 0 var(--space-metal-edge);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    0 calc(100% - 3px),
+    0 3px,
+    6px 3px
+  );
+  transition: none;
+}
+
+:host-context(.question-dialog.art[data-scene='SPACE'])
+  :host(:is(.skip, .skip-back, .review-close)) {
+  --space-action-focus: var(--walk-ink);
+
+  color: var(--walk-ink);
+  background: var(--space-metal);
+}
+
+/* The inset ring stays visible inside the stepped silhouette when focused. */
+:host-context(.question-dialog.art[data-scene='SPACE']) :host(.pixel-button):focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--space-action-focus);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  :host-context(.question-dialog.art[data-scene='SPACE'])
+    :host(.pixel-button):hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+/* ui-kit#321: scene artwork composes the existing accessible controls. */
+:host-context(.question-dialog.art[data-scene='MEADOW']) :host(.pixel-button) {
+  --meadow-button-center: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/primary_center.png');
+  --meadow-button-left: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/primary_left.png');
+  --meadow-button-right: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/primary_right.png');
+
+  position: relative;
+  box-sizing: border-box;
+  min-width: 80px;
+  min-height: 44px;
+  height: 44px;
+  margin-block: 0;
+  padding: 0 24px;
+  font-family: var(--font-retro);
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--walk-night);
+  text-shadow: none;
+  background: var(--meadow-button-center) center / 16px 44px repeat-x;
+  background-clip: content-box;
+  border: 0;
+  border-radius: 0;
+  border-image: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+  transition: none;
+}
+
+:host-context(.question-dialog.art[data-scene='MEADOW']) :host(.pixel-button)::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24px;
+  background: var(--meadow-button-left) center / 24px 44px no-repeat;
+}
+
+:host-context(.question-dialog.art[data-scene='MEADOW']) :host(.pixel-button)::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 24px;
+  background: var(--meadow-button-right) center / 24px 44px no-repeat;
+}
+
+:host-context(.question-dialog.art[data-scene='MEADOW'])
+  :host(:is(.skip, .skip-back, .review-close)) {
+  --meadow-button-center: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/secondary_center.png');
+  --meadow-button-left: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/secondary_left.png');
+  --meadow-button-right: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/secondary_right.png');
+}
+
+:host-context(.question-dialog.art[data-scene='MEADOW']) :host(.pixel-button):focus-visible {
+  outline: 3px solid var(--walk-neon);
+  outline-offset: 3px;
+}
+
+:host-context(.question-dialog.art[data-scene='MEADOW']) :host(.pixel-button):hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+:host-context(.question-dialog.art[data-scene='MEADOW'])
+  :host(.pixel-button):active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(0.95);
+}
+
+/* "Cerrar" and "Omitir" on the left, the main actions together on the right. */
+:host-context(.review-bar) :host(.review-close),
+:host-context(.dialog-actions) :host(.skip) {
+  margin-right: auto;
+}
+
+:host {
+  font-family: var(--font-retro, monospace);
+  font-size: 0.8rem; /* ui-kit#322 */
+  padding: 0.45rem 0.8rem;
+  color: var(--walk-night);
+  background: var(--walk-gold);
+  border: 3px solid var(--walk-night);
+  cursor: pointer;
+}
+
+:host(:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+:host(:focus-visible) {
+  outline: 3px solid var(--walk-neon);
+  outline-offset: 2px;
+}
+
+/* "Seguir caminando" in the colors of the scene's sign, as the buttons of its other signs. */
+:host-context(.question-dialog) :host(.pixel-button) {
+  color: var(--sign-accent-ink, var(--walk-night));
+  background: var(--sign-accent, var(--walk-gold));
+  border-color: var(--sign-button-edge, var(--sign-edge, var(--walk-night)));
+
+  /* On the right: it is the way out of the question, where a form ends. */
+  justify-self: end;
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button) {
+  box-sizing: border-box;
+  min-height: 44px;
+  height: auto;
+  padding: 0.5rem 0.25rem;
+  color: var(--sign-accent-ink);
+  background: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_primary_center.png')
+    center / 24px 40px repeat-x;
+  background-clip: padding-box;
+  border: solid transparent;
+  border-width: 0 20px;
+  border-image: none;
+  border-radius: 0;
+  box-shadow: none;
+  position: relative;
+  image-rendering: pixelated;
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button)::before,
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button)::after {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 40px;
+  content: '';
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button)::before {
+  left: -20px;
+  background: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_primary_left.png')
+    no-repeat;
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button)::after {
+  right: -20px;
+  background: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_primary_right.png')
+    no-repeat;
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button.skip) {
+  background-image: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_secondary_center.png');
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button.skip)::before {
+  background-image: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_secondary_left.png');
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND']) :host(.pixel-button.skip)::after {
+  background-image: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_secondary_right.png');
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND'])
+  :host(.pixel-button):where(:hover:not(:disabled)) {
+  filter: brightness(1.08);
+}
+
+:host-context(.question-dialog.art[data-scene='PIRATE_ISLAND'])
+  :host(.pixel-button):where(:active:not(:disabled)) {
+  transform: translateY(1px);
+}
+
+/*
+ * Forced colors (high contrast) drop box-shadow and drop-shadow: the focus of the buttons would
+ * vanish. A real outline in a system color stays visible.
+ */
+@media (forced-colors: active) {
+  :host(:focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* Japan's buttons are the plates painted on its artwork: the label sits on them. */
+:host-context(.question-dialog.art[data-scene='JAPAN'] .dialog-actions) :host(.pixel-button) {
+  flex: 0 1 20%;
+  min-height: 2.75rem;
+  margin: 0;
+  color: var(--walk-ink);
+  background: transparent;
+  border-color: transparent;
+}
+
+:host-context(.question-dialog.art[data-scene='JAPAN'] .dialog-actions)
+  :host(.pixel-button:is(.skip, .skip-back)) {
+  margin-inline-end: auto;
+}

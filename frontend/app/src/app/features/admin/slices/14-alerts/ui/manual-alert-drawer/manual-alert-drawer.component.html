@@ -1,0 +1,123 @@
+<!-- The footer buttons sit outside the <form>, so "Enviar" calls submit() itself; Enter in the
+     title still submits the form. -->
+@if (open()) {
+  <generic-drawer
+    [open]="true"
+    [dismissable]="!sending()"
+    side="right"
+    size="sm"
+    [title]="'admin.alerts.manual.drawerTitle' | t"
+    [subtitle]="'admin.alerts.manual.drawerSubtitle' | t"
+    [closeLabel]="'admin.alerts.manual.close' | t"
+    (closed)="closed.emit()"
+  >
+    <form
+      class="manual-alert-form"
+      [id]="formId"
+      novalidate
+      (submit)="$event.preventDefault(); submit()"
+    >
+      @if (error(); as failure) {
+        <generic-callout tone="danger">{{ failure }}</generic-callout>
+      }
+
+      <generic-input
+        [label]="'admin.alerts.manual.title' | t"
+        [hint]="'admin.alerts.manual.titleHint' | t"
+        [maxlength]="titleMaxLength"
+        [required]="true"
+        [error]="titleError()"
+        [value]="title()"
+        (valueChange)="title.set($event)"
+      />
+
+      <generic-textarea
+        [label]="'admin.alerts.manual.message' | t"
+        [hint]="'admin.alerts.manual.messageHint' | t"
+        [maxLength]="messageMaxLength"
+        [showCount]="true"
+        [rows]="4"
+        [required]="true"
+        [error]="messageError()"
+        [value]="message()"
+        (valueChange)="message.set($event)"
+      />
+
+      <app-course-picker
+        [label]="'admin.alerts.manual.course' | t"
+        [required]="true"
+        [error]="courseError()"
+        [value]="courseId()"
+        (valueChange)="setCourse($event)"
+      />
+
+      <generic-radio-group
+        name="manual-alert-recipients"
+        [label]="'admin.alerts.manual.recipients' | t"
+        [options]="recipientOptions()"
+        [value]="recipients()"
+        (valueChange)="setRecipients($event)"
+      />
+
+      @if (recipients() === 'SELECTED') {
+        <fieldset
+          class="students"
+          [attr.aria-busy]="loadingStudents()"
+          [attr.aria-invalid]="studentsError() || studentsLoadFailed() ? 'true' : null"
+          [attr.aria-describedby]="studentsError() ? 'manual-alert-students-error' : null"
+          tabindex="-1"
+        >
+          <legend>{{ 'admin.alerts.manual.students' | t }}</legend>
+          <p class="tpi-sr-only" role="status">
+            @if (loadingStudents()) {
+              {{ 'admin.alerts.manual.loadingStudents' | t }}
+            }
+          </p>
+          @if (courseId() === '') {
+            <p class="students-note">{{ 'admin.alerts.manual.pickCourseFirst' | t }}</p>
+          } @else if (loadingStudents()) {
+            <generic-skeleton variant="text" [lines]="3" aria-hidden="true" />
+          } @else if (studentsLoadFailed()) {
+            <generic-callout tone="danger">
+              <p role="alert">{{ 'admin.alerts.manual.studentsLoadError' | t }}</p>
+            </generic-callout>
+            <generic-button variant="secondary" type="button" (click)="retryStudents.emit()">
+              {{ 'admin.alerts.manual.retryStudents' | t }}
+            </generic-button>
+          } @else if (students().length === 0) {
+            <p class="students-note">{{ 'admin.alerts.manual.noStudents' | t }}</p>
+          } @else {
+            <ul class="student-list" role="list">
+              @for (student of students(); track student.id) {
+                <li>
+                  <generic-checkbox
+                    [label]="student.name"
+                    [checked]="isSelected(student.id)"
+                    (checkedChange)="toggleStudent(student.id, $event)"
+                  />
+                </li>
+              }
+            </ul>
+            <p class="students-note">
+              {{ 'admin.alerts.manual.selectedCount' | t: { count: selected().size } }}
+            </p>
+          }
+          @if (studentsError(); as studentsMessage) {
+            <p id="manual-alert-students-error" class="students-error" role="alert">
+              {{ studentsMessage }}
+            </p>
+          }
+        </fieldset>
+      }
+    </form>
+
+    <div class="drawer-actions" footer>
+      <generic-button variant="ghost" type="button" [disabled]="sending()" (click)="closed.emit()">
+        {{ 'admin.alerts.manual.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" type="button" [disabled]="sending()" (click)="submit()">
+        {{ (sending() ? 'admin.alerts.manual.sending' : 'admin.alerts.manual.send') | t }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+}

@@ -1,0 +1,63 @@
+<!-- ui-kit#507 -->
+<generic-modal
+  size="xl"
+  [(open)]="open"
+  [title]="'helpSteps.accessibleName' | t"
+  [closeLabel]="'helpSteps.close' | t"
+  (closed)="closed.emit()"
+>
+  <div class="body">
+    @for (item of shown(); track item.index) {
+      <div class="head">
+        <span class="num" [class.where]="item.step.kind === 'LOCATION'" aria-hidden="true">
+          {{ symbol(item.step) }}
+        </span>
+        <div class="copy">
+          <p class="label">{{ item.label.key | t: item.label.params }}</p>
+          <app-help-rich-text class="text" [text]="item.step.text" />
+          @if (item.step.details?.length) {
+            <ul class="details">
+              @for (detail of item.step.details; track $index) {
+                <li>{{ detail }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+      @if (item.step.image; as image) {
+        <div class="figure">
+          <app-help-step-image [image]="image" mode="full" [style.inline-size]="fit(image)" />
+        </div>
+      }
+    }
+  </div>
+  <div footer class="nav">
+    <button
+      genericButton
+      type="button"
+      variant="secondary"
+      class="prev"
+      [attr.aria-disabled]="canGoBack() ? null : 'true'"
+      [attr.aria-label]="'helpSteps.previousStep' | t"
+      (click)="go(-1)"
+    >
+      <generic-icon name="arrow-left" [size]="16" />
+      {{ 'helpSteps.previous' | t }}
+    </button>
+    <span class="position" aria-live="polite" aria-atomic="true">
+      {{ 'helpSteps.progress' | t: position() }}
+    </span>
+    <button
+      genericButton
+      type="button"
+      variant="secondary"
+      class="next"
+      [attr.aria-disabled]="canGoForward() ? null : 'true'"
+      [attr.aria-label]="'helpSteps.nextStep' | t"
+      (click)="go(1)"
+    >
+      {{ 'helpSteps.next' | t }}
+      <generic-icon name="arrow-right" [size]="16" />
+    </button>
+  </div>
+</generic-modal>

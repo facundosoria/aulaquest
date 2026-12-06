@@ -1,0 +1,152 @@
+<!-- ui-kit#265: use visible sections until disclosure chevron hit targets and nested states are fixed. -->
+<section aria-labelledby="professor-credit-history">
+  <div class="section-head">
+    <h3 id="professor-credit-history">
+      {{
+        (view() === 'RESERVATIONS'
+          ? 'courseAiCredits.activity.reservations'
+          : 'courseAiCredits.activity.movements'
+        ) | t
+      }}
+    </h3>
+    <generic-view-toggle
+      [mode]="mode()"
+      (modeChange)="setMode($event)"
+      [groupLabel]="'aiCredits.history.view' | t"
+      [cardsLabel]="'aiCredits.history.cards' | t"
+      [cardsTitle]="'aiCredits.history.cards' | t"
+      [listLabel]="'aiCredits.history.list' | t"
+      [listTitle]="'aiCredits.history.list' | t"
+    />
+  </div>
+  @if (view() === 'RESERVATIONS') {
+    <p>{{ 'courseAiCredits.activity.reservationHint' | t }}</p>
+  } @else {
+    <p>{{ 'courseAiCredits.activity.movementsHint' | t }}</p>
+  }
+  <div [attr.aria-busy]="loading()">
+    @if (loading() && asOf() === null) {
+      <span class="tpi-sr-only" role="status">{{ 'aiCredits.loading' | t }}</span>
+      <generic-skeleton variant="card" aria-hidden="true" />
+    } @else {
+      @if (error(); as problem) {
+        @if (items().length) {
+          <generic-callout tone="danger" [title]="'aiCredits.errors.title' | t">
+            <p>{{ errorMessage(problem) }}</p>
+            @if (canRetry(problem)) {
+              <generic-button action variant="ghost" (click)="retry.emit()">
+                {{ 'aiCredits.retry' | t }}
+              </generic-button>
+            }
+          </generic-callout>
+        } @else {
+          <app-error-state
+            [title]="'aiCredits.errors.title' | t"
+            [description]="errorMessage(problem)"
+            [retryLabel]="canRetry(problem) ? ('aiCredits.retry' | t) : null"
+            (retry)="retry.emit()"
+          />
+        }
+      } @else if (items().length === 0) {
+        <generic-empty-state
+          [title]="'aiCredits.history.emptyTitle' | t"
+          [description]="
+            (nextCursor() !== null ? 'aiCredits.history.emptyPage' : 'aiCredits.history.empty') | t
+          "
+        />
+      }
+      <ul class="entries" [class.cards]="mode() === 'cards'">
+        @for (item of items(); track item.studentId + ':' + item.id) {
+          <li>
+            @if (mode() === 'cards') {
+              <generic-card>
+                <ng-container
+                  [ngTemplateOutlet]="entry"
+                  [ngTemplateOutletContext]="{ $implicit: item }"
+                />
+              </generic-card>
+            } @else {
+              <ng-container
+                [ngTemplateOutlet]="entry"
+                [ngTemplateOutletContext]="{ $implicit: item }"
+              />
+            }
+          </li>
+        }
+      </ul>
+      @if (asOf(); as observed) {
+        <p role="status">{{ 'aiCredits.history.loaded' | t: { count: items().length } }}</p>
+        <p>
+          {{ 'aiCredits.history.asOf' | t: { date: (observed | localDateTime) ?? '' } }}
+        </p>
+      }
+      @if (nextCursor() !== null && !error()) {
+        <div class="more">
+          <generic-button variant="secondary" [disabled]="loading()" (click)="more.emit()">
+            {{ (loading() ? 'aiCredits.loading' : 'aiCredits.history.more') | t }}
+          </generic-button>
+        </div>
+      }
+    }
+  </div>
+</section>
+<ng-template #entry let-item>
+  <article>
+    <header>
+      <h4>{{ labelKey('kinds', item.kind) | t }}</h4>
+      <time [attr.datetime]="item.occurredAt">
+        {{ item.occurredAt | localDateTime }}
+      </time>
+    </header>
+
+    @if (item.domain !== null) {
+      <p>{{ domain(item.domain) }}</p>
+    }
+    <generic-badge tone="neutral" appearance="outline" size="sm">
+      {{ labelKey('qualities', item.quality) | t }}
+    </generic-badge>
+    @if (item.late) {
+      <generic-badge tone="gold" appearance="soft" size="sm">
+        {{ 'aiCredits.history.late' | t }}
+      </generic-badge>
+    }
+    @if (item.direction !== 'NOT_POSTED') {
+      <app-credit-amount
+        [label]="'aiCredits.direction.' + item.direction | t"
+        [amount]="item.postedDelta"
+        [direction]="item.direction"
+      />
+    } @else {
+      <p>{{ 'aiCredits.direction.NOT_POSTED' | t }}</p>
+    }
+    @if (item.reservation; as reservation) {
+      <generic-badge tone="neutral" appearance="outline" size="sm">
+        {{ labelKey('reservationStates', reservation.state) | t }}
+      </generic-badge>
+      <generic-section-card
+        [title]="'aiCredits.reservation.title' | t"
+        [description]="'aiCredits.reservation.description' | t"
+      >
+        <div class="metrics">
+          @for (key of reservationKeys; track key) {
+            <app-credit-amount
+              [label]="'courseAiCredits.reservation.' + key | t"
+              [amount]="reservation[key]"
+            />
+          }
+        </div>
+        @if (reservation.releasedAmount === null) {
+          <p>{{ 'aiCredits.reservation.unknownRelease' | t }}</p>
+        }
+        @if (reservation.closedAt) {
+          <p>
+            {{
+              'aiCredits.reservation.closed'
+                | t: { date: (reservation.closedAt | localDateTime) ?? '' }
+            }}
+          </p>
+        }
+      </generic-section-card>
+    }
+  </article>
+</ng-template>

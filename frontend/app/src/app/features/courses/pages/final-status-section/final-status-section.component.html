@@ -1,0 +1,72 @@
+@if (cohortId()) {
+  @if (showSummary()) {
+    <app-final-status-summary
+      [missing]="missing()"
+      [total]="total()"
+      [link]="link()"
+      [linkQueryParams]="link() ? linkQueryParams : null"
+      (act)="panelOpen.set(true)"
+    />
+  }
+
+  @if (mode() === 'panel') {
+    <generic-drawer
+      side="right"
+      size="lg"
+      [(open)]="panelOpen"
+      [title]="'courses.finalStatus.title' | t"
+      [subtitle]="'courses.finalStatus.panelSubtitle' | t"
+      [closeLabel]="'courses.common.close' | t"
+      [confirmClose]="true"
+      (closeRequested)="requestClose()"
+    >
+      <app-cohort-final-status-card
+        [enrollments]="rows()"
+        [loading]="enrollments.isLoading()"
+        [loadError]="loadError()"
+        [saving]="saving()"
+        [saveError]="saveError()"
+        (save)="save($event)"
+        (retry)="enrollments.reload()"
+      />
+      @if (!enrollments.isLoading() && !loadError() && total() > 0) {
+        <div footer class="final-status-actions">
+          @if (card()?.changes().length) {
+            <span class="action-hint">
+              {{
+                'courses.finalStatus.pendingChanges' | t: { count: card()?.changes().length ?? 0 }
+              }}
+            </span>
+          }
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="saving()"
+            (click)="requestClose()"
+          >
+            {{ 'courses.common.cancel' | t }}
+          </generic-button>
+          <generic-button
+            variant="primary"
+            size="sm"
+            [disabled]="card()?.saveDisabled() ?? true"
+            (click)="card()?.submit()"
+          >
+            {{ (saving() ? 'courses.finalStatus.saving' : 'courses.finalStatus.save') | t }}
+          </generic-button>
+        </div>
+      }
+    </generic-drawer>
+  }
+
+  <generic-confirm-modal
+    destructive
+    [(open)]="discardOpen"
+    [title]="'courses.finalStatus.discardTitle' | t"
+    [message]="'courses.finalStatus.discardMessage' | t"
+    [confirmLabel]="'courses.finalStatus.discardConfirm' | t"
+    [cancelLabel]="'courses.finalStatus.discardKeep' | t"
+    (confirmed)="discardChanges()"
+    (cancelled)="keepEditing()"
+  />
+}

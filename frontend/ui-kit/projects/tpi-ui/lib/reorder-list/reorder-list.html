@@ -1,0 +1,92 @@
+<div class="tpi-reorder-container">
+  <p class="tpi-sr-only" role="status" aria-live="assertive">{{ announcement() }}</p>
+
+  <ul
+    class="tpi-reorder-list"
+    role="list"
+    [attr.aria-label]="ariaLabel()"
+    [class.is-disabled]="disabled()"
+  >
+    @for (item of currentItems(); track item.id; let i = $index) {
+    <li
+      class="tpi-reorder-item"
+      [class.is-grabbed]="grabbedIndex() === i"
+      [class.is-dragged]="draggedIndex() === i"
+      [class.is-drag-over]="dragOverIndex() === i"
+      [class.is-disabled]="disabled() || item.disabled"
+      [attr.aria-grabbed]="grabbedIndex() === i ? 'true' : 'false'"
+      [attr.draggable]="!disabled() && !item.disabled"
+      (dragstart)="onDragStart(i, $event)"
+      (dragover)="onDragOver(i, $event)"
+      (drop)="onDrop(i, $event)"
+      (dragend)="onDragEnd()"
+    >
+      <button
+        type="button"
+        class="tpi-drag-handle"
+        data-reorder-control="handle"
+        [disabled]="disabled() || item.disabled"
+        [attr.aria-label]="text().reorder(item.label, i + 1, currentItems().length)"
+        (click)="toggleGrab(i, $event)"
+        (keydown.space)="toggleGrab(i, $event)"
+        (keydown.enter)="toggleGrab(i, $event)"
+        (keydown.arrowup)="moveGrabbedUp($event)"
+        (keydown.arrowdown)="moveGrabbedDown($event)"
+        (keydown.escape)="cancelGrab($event)"
+        (focusout)="onHandleFocusOut(i, $event)"
+      >
+        <generic-icon name="grip-vertical" [size]="18" aria-hidden="true" />
+      </button>
+
+      @if (showPosition()) {
+      <span class="tpi-item-position" aria-hidden="true">
+        <generic-badge tone="neutral" appearance="soft" size="sm">{{ i + 1 }}</generic-badge>
+      </span>
+      }
+
+      <div class="tpi-item-content">
+        <span class="tpi-item-label">{{ item.label }}</span>
+        @if (item.description) {
+        <span class="tpi-item-desc">{{ item.description }}</span>
+        }
+      </div>
+
+      <div class="tpi-item-actions">
+        <button
+          type="button"
+          class="tpi-move-btn"
+          data-reorder-control="up"
+          [disabled]="disabled() || item.disabled || i === 0 || currentItems()[i - 1].disabled"
+          [attr.aria-label]="text().moveUp(item.label)"
+          (click)="moveUp(i, $event)"
+        >
+          <generic-icon name="arrow-up" [size]="14" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="tpi-move-btn"
+          data-reorder-control="down"
+          [disabled]="disabled() || item.disabled || i === currentItems().length - 1 || currentItems()[i + 1].disabled"
+          [attr.aria-label]="text().moveDown(item.label)"
+          (click)="moveDown(i, $event)"
+        >
+          <generic-icon name="arrow-down" [size]="14" aria-hidden="true" />
+        </button>
+      </div>
+
+      @if (itemActions(); as actions) {
+      <div
+        class="tpi-item-extra"
+        [attr.inert]="disabled() ? '' : null"
+        (dragstart)="preventDrag($event)"
+      >
+        <ng-container
+          [ngTemplateOutlet]="actions.template"
+          [ngTemplateOutletContext]="{ $implicit: item, index: i, disabled: disabled() || !!item.disabled, listDisabled: disabled() }"
+        />
+      </div>
+      }
+    </li>
+    }
+  </ul>
+</div>

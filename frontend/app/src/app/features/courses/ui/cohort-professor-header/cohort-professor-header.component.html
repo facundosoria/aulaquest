@@ -1,0 +1,141 @@
+<header class="cohort-header" role="banner">
+  <!-- Row 1: course identity on the left, main actions on the right. -->
+  <div class="header-top">
+    <div class="titles-row">
+      @if (settings().color) {
+        <span class="color-mark" [style.background]="settings().color" aria-hidden="true"></span>
+      }
+      <h1 class="course-title">{{ displayName() }}</h1>
+      <app-help-hint [topic]="isStudent() ? help.studentCohortStatus : help.cohortStatus" />
+
+      <div class="badges-row" role="group" [attr.aria-label]="'courses.header.badgesAria' | t">
+        <generic-badge
+          [tone]="statusInfo().tone"
+          appearance="soft"
+          size="sm"
+          [attr.aria-label]="'courses.header.statusAria' | t: { status: statusInfo().label | t }"
+        >
+          <span class="badge-content">
+            <generic-icon [name]="statusInfo().icon" [size]="14" />
+            <span>{{ statusInfo().label | t }}</span>
+          </span>
+        </generic-badge>
+      </div>
+    </div>
+
+    <!-- Most used first: the professor's work tools, then the course view, then the settings. -->
+    <div class="top-nav-bar" [class.top-nav-bar-student]="isStudent()">
+      @if (canOpenQuestionBank() && !isStudent() && !questionBankOpen()) {
+        <!-- A daily tool of the professor: it was buried in the admin menu, among the settings.
+             Hidden while the bank is on screen, where it would only open the same page. -->
+        <generic-button
+          class="question-bank-button"
+          variant="secondary"
+          size="sm"
+          type="button"
+          (click)="openQuestionBank.emit()"
+        >
+          <generic-icon name="quiz" [size]="14" />
+          {{ 'courses.nav.questionBank' | t }}
+        </generic-button>
+      }
+      <generic-button
+        variant="gold"
+        size="sm"
+        type="button"
+        [attr.aria-label]="'courses.card.roadmapAria' | t: { name: displayName() }"
+        (click)="openRoadmap.emit()"
+      >
+        <generic-icon name="star" [size]="14" />
+        {{ 'courses.card.roadmap' | t }}
+      </generic-button>
+      @if (showAdminMenu()) {
+        <generic-dropdown
+          [label]="'courses.header.adminMenu' | t"
+          align="right"
+          [items]="adminItems()"
+          (itemSelect)="onAdminAction($event)"
+        />
+      }
+    </div>
+  </div>
+
+  <div class="header-main">
+    <div class="header-identity">
+      <!-- Only the student reads it: the teacher knows the course, and it pushed the content down. -->
+      @if (isStudent() && longDescription()) {
+        <p class="course-description">{{ longDescription() }}</p>
+      }
+
+      <!-- Row 2: plain metadata separated by middle dots, no pills. -->
+      <div class="meta-row" [attr.aria-label]="'courses.header.infoAria' | t">
+        <span class="meta-item">
+          <generic-icon name="clock" [size]="14" />
+          <span>
+            {{
+              'courses.header.period' | t: { start: formattedStartDate(), end: formattedEndDate() }
+            }}
+          </span>
+        </span>
+        @if (settings().modality) {
+          <span class="meta-item">
+            <generic-icon name="book" [size]="14" />
+            <generic-badge tone="primary" appearance="soft" size="sm">
+              {{ 'courses.header.modality' | t: { value: modalityLabel() } }}
+            </generic-badge>
+          </span>
+        }
+        @if (settings().startTime && settings().endTime) {
+          <span class="meta-item">
+            <generic-icon name="clock" [size]="14" />
+            <span>
+              {{
+                'courses.header.schedule'
+                  | t: { start: settings().startTime, end: settings().endTime }
+              }}
+            </span>
+          </span>
+        }
+        @if (settings().classroom) {
+          <span class="meta-item">
+            <generic-icon name="folder" [size]="14" />
+            <span>{{ 'courses.header.classroom' | t: { value: settings().classroom } }}</span>
+          </span>
+        }
+        @if (tutorsList().length > 0) {
+          <span class="meta-item team-summary">
+            <generic-icon name="users" [size]="14" />
+            <span class="team-summary-text">{{ teamSummary() }}</span>
+            @if (tutorsList().length > 1) {
+              <generic-button
+                variant="ghost"
+                size="sm"
+                [attr.aria-expanded]="teamExpanded()"
+                (click)="toggleTeam()"
+              >
+                {{
+                  (teamExpanded() ? 'courses.header.teamSeeLess' : 'courses.header.teamSeeAll') | t
+                }}
+              </generic-button>
+            }
+          </span>
+        }
+        @for (tag of settings().tags; track tag) {
+          <span class="meta-item tag-item">#{{ tag }}</span>
+        }
+      </div>
+
+      @if (teamExpanded()) {
+        <app-course-team-chips [members]="tutorsList()" [showLabel]="false" size="sm" />
+      }
+    </div>
+
+    @if (isStudent()) {
+      <app-cohort-student-panel
+        [stats]="studentStats()"
+        [courseId]="cohort().id"
+        [hasGitOrganization]="hasGitOrganization()"
+      />
+    }
+  </div>
+</header>

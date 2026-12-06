@@ -1,0 +1,43 @@
+<generic-modal [(open)]="open" [title]="title()" [subtitle]="subtitle()">
+  <label
+    class="tpi-dropzone"
+    [attr.data-over]="dragging() ? '' : null"
+    (dragover)="onDrag(true, $event)"
+    (dragleave)="onDrag(false, $event)"
+    (drop)="onDrop($event)"
+  >
+    <input type="file" [attr.accept]="accept()" [multiple]="multiple()" (change)="onPick($event)" />
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="m17 8-5-5-5 5" />
+      <path d="M12 3v12" />
+    </svg>
+    <span><b>{{ dropzoneLabel() }}</b> {{ dropzoneHint() }}</span>
+    <span class="tpi-muted">{{ maxSizeHint()(maxSizeMb()) }}</span>
+  </label>
+  @if (errors().length) {
+  <div role="alert">
+    @for (message of errors(); track $index) {
+    <p class="tpi-err">{{ message }}</p>
+    }
+  </div>
+  } @if (files().length) {
+  <ul class="tpi-file-list">
+    @for (file of files(); track file.name + file.size; let i = $index) {
+    <li>
+      <span class="tpi-file-name">{{ file.name }}</span>
+      <span class="tpi-num tpi-muted">{{ (file.size / 1024 / 1024).toFixed(1) }} MB</span>
+      <button
+        type="button"
+        class="tpi-icon-btn tpi-sm"
+        [attr.aria-label]="'Quitar ' + file.name"
+        (click)="remove(i)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+    </li>
+    }
+  </ul>
+  }
+  <div footer><ng-content select="[footer]" /></div>
+</generic-modal>

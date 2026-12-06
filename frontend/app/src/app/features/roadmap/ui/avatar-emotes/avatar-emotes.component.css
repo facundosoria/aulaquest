@@ -1,0 +1,201 @@
+/* Covers the stage; only the toggle takes clicks, the wheel is driven by the pointer's direction. */
+:host {
+  --wheel-radius: 9rem;
+  --wheel-ring: 6.6rem;
+  --wheel-hub: 7.875rem;
+  --wheel-slice: 3.9rem;
+  --emote-text: calc(var(--fs-small) * 1.275);
+
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.emotes-toggle {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--assistant-chat-reserve);
+  z-index: 1;
+  inline-size: var(--world-hud-button-size, 3.5rem);
+  block-size: var(--world-hud-button-size, 3.5rem);
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tpi-surface) 82%, transparent);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.emotes-toggle:hover,
+.emotes-toggle[aria-expanded='true'] {
+  border-color: var(--tpi-primary);
+  background: color-mix(in srgb, var(--tpi-primary) 22%, var(--tpi-surface));
+}
+
+.emotes-glyph {
+  font-size: var(--fs-h3);
+  line-height: 1;
+}
+
+/* The key that opens the wheel, as a chip on the corner of the button. */
+.emotes-key {
+  position: absolute;
+  inset-block-end: calc(var(--space-1) * -1);
+  inset-inline-end: calc(var(--space-1) * -1);
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-sm, 0.25rem);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Centred above the head of the character, and kept inside the stage. */
+.wheel {
+  position: absolute;
+  inset-inline-start: clamp(var(--wheel-radius), var(--wheel-x), calc(100% - var(--wheel-radius)));
+  inset-block-start: max(
+    calc(var(--wheel-radius) + var(--hex-panel-top, 0px)),
+    calc(var(--wheel-y) - var(--wheel-radius) - var(--space-4))
+  );
+  inline-size: calc(var(--wheel-radius) * 2);
+  block-size: calc(var(--wheel-radius) * 2);
+  border: 1px solid var(--tpi-border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tpi-surface) 82%, transparent);
+  color: var(--tpi-text);
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slice-body {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wheel {
+    animation: wheel-in 120ms ease-out;
+  }
+
+  @keyframes wheel-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.85);
+    }
+  }
+}
+
+.slice {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: rotate(var(--angle)) translateY(calc(var(--wheel-ring) * -1))
+    rotate(calc(var(--angle) * -1)) translate(-50%, -50%);
+}
+
+.slice-body {
+  display: grid;
+  place-items: center;
+  inline-size: var(--wheel-slice);
+  block-size: var(--wheel-slice);
+  border: 1px solid var(--tpi-border);
+  border-radius: 50%;
+  background: var(--tpi-surface);
+  transition: scale 80ms ease-out;
+}
+
+.slice.selected .slice-body {
+  border-color: var(--tpi-primary);
+  background: var(--tpi-primary);
+  color: var(--tpi-bg);
+  scale: 1.18;
+}
+
+.slice-icon {
+  font-size: calc(var(--fs-h2) * 1.5);
+  line-height: 1;
+}
+
+/* The disc in the middle: releasing here cancels. */
+.wheel-hub {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-1);
+  inline-size: var(--wheel-hub);
+  block-size: var(--wheel-hub);
+  padding: var(--space-1);
+  border: 1px solid var(--tpi-border);
+  border-radius: 50%;
+  background: var(--tpi-surface);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.hub-icon {
+  font-size: calc(var(--fs-h1) * 1.5);
+  line-height: 1;
+}
+
+.hub-name,
+.hub-hint {
+  font-size: var(--emote-text);
+  line-height: 1.15;
+  hyphens: manual;
+}
+
+.hub-name {
+  font-weight: 700;
+}
+
+.hub-hint,
+.hub-page {
+  color: var(--tpi-text-secondary);
+}
+
+.hub-page {
+  font-size: var(--emote-text);
+}
+
+.emotes-help {
+  position: absolute;
+  inset-block-end: calc(var(--space-4) + var(--world-hud-button-size, 3.5rem) + var(--space-2));
+  inset-inline-end: var(--assistant-chat-reserve);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--tpi-surface);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.emotes-status {
+  position: absolute;
+  inset-block-end: calc(var(--space-4) + var(--world-hud-button-size, 3.5rem) + var(--space-2));
+  inset-inline-end: var(--assistant-chat-reserve);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

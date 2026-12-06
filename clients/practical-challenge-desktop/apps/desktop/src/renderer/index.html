@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="es" data-theme="dark" data-appearance="sober" data-palette="electric">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      CSP: respecto de la original solo cambian 3 directivas, todas por el editor Monaco del starter
+      (ver el README, "Content Security Policy"):
+      - style-src 'unsafe-inline': Monaco inyecta <style> en tiempo de ejecucion. No habilita scripts.
+      - font-src 'self': la tipografia de iconos (codicon) se sirve desde el propio bundle.
+      - worker-src blob: el worker del editor va inline y se crea desde un blob.
+      - connect-src 'self': en Electron (file://) no permite red; en el navegador, solo el propio origen (/api, /events).
+      - script-src 'wasm-unsafe-eval': el workbench (VS Code) compila modulos WebAssembly propios (por ejemplo el
+        resaltado de sintaxis del panel Output); solo habilita WebAssembly, no eval ni scripts inline.
+      Siguen igual script-src 'self' (sin eval ni inline) y default-src 'none'.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src blob:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TPI Assessment</title>
+  </head>
+  <body>
+    <!-- Only in a demo build: main.ts shows it (build constant __TPI_DEMO_BUILD__). -->
+    <p id="demo-banner" class="demo-banner" role="note" hidden></p>
+    <!-- Only when the session secrets are stored unencrypted (container mode): main.ts shows it. -->
+    <p id="storage-banner" class="storage-banner" role="note" hidden></p>
+    <!-- Only where no browser can be opened (container mode): the web address to copy. -->
+    <div id="weblink-panel" class="weblink-panel" role="status" hidden>
+      <span id="weblink-text"></span><br />
+      <span id="weblink-url" class="weblink-url"></span>
+      <button id="weblink-copy" class="btn btn--ghost btn--small" type="button"></button>
+      <button id="weblink-close" class="btn btn--ghost btn--small" type="button"></button>
+    </div>
+    <!-- Only in the browser flavour: main.ts shows it when the web server answers 401. -->
+    <p id="session-expired" class="notice" role="alert" hidden></p>
+    <!-- Status sentences for screen readers: step changes, auto-advance. Nothing else is live. -->
+    <p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+
+    <header id="app-header" class="app-header">
+      <span class="app-header__brand" id="app-name"></span>
+      <nav id="progress-nav" class="app-header__steps">
+        <ol id="stepper" class="stepper"></ol>
+      </nav>
+      <div id="language-controls" class="appearance-controls" role="group">
+        <div id="language-switch" class="tpi-seg tpi-sm">
+          <button id="language-es" type="button" lang="es" data-locale="es" aria-pressed="true">
+            ES
+          </button>
+          <button id="language-en" type="button" lang="en" data-locale="en" aria-pressed="false">
+            EN
+          </button>
+          <button id="language-pt" type="button" lang="pt" data-locale="pt" aria-pressed="false">
+            PT
+          </button>
+        </div>
+        <!-- Shown only while the code editor (Monaco) is on screen: see `showMonacoNote`. -->
+        <span id="language-info-box" class="lang-info" hidden>
+          <button
+            id="language-info"
+            class="tpi-icon-btn lang-info__button"
+            type="button"
+            aria-describedby="language-info-tip"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5 M12 8h.01" />
+            </svg>
+          </button>
+          <span id="language-info-tip" class="lang-info__tip" role="tooltip"></span>
+        </span>
+      </div>
+      <div id="appearance-controls" class="appearance-controls" role="group">
+        <button id="appearance-theme" class="tpi-icon-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path id="appearance-theme-icon" />
+          </svg>
+        </button>
+        <div id="appearance-experience" class="tpi-seg tpi-sm" role="group">
+          <button id="appearance-arcade" type="button" aria-pressed="false">Arcade</button>
+          <button id="appearance-sober" type="button" aria-pressed="true">Alt</button>
+        </div>
+      </div>
+      <span id="evidence-chip" class="chip" data-tone="neutral">
+        <i aria-hidden="true"></i><span id="evidence-label"></span>
+      </span>
+    </header>
+
+    <main id="screen-flow" class="flow">
+      <div id="step-root"></div>
+    </main>
+    <main id="screen-workbench" class="workbench-screen" hidden aria-label="Workbench">
+      <div id="workbench-root"></div>
+    </main>
+
+    <!-- Ya no se monta nada acá: lo usa solo el arnés manual de capturas del workbench SQL. -->
+    <main id="screen-sql" aria-label="SQL" hidden></main>
+
+    <!-- The technical drawer: closed by default, on every student screen. -->
+    <footer id="tech-drawer" class="drawer-wrap">
+      <details class="drawer">
+        <summary>
+          <span id="drawer-title"></span>
+          <span id="drawer-aside" class="drawer__aside"></span>
+        </summary>
+        <div class="drawer__body">
+          <section class="drawer__student">
+            <h2 id="drawer-runner-title"></h2>
+            <p id="drawer-runner-lead" class="hint"></p>
+            <p id="runner-empty" class="hint"></p>
+            <div class="table-wrap">
+              <table id="runner-table" class="data-table" hidden>
+                <thead>
+                  <tr id="runner-head"></tr>
+                </thead>
+                <tbody id="runner-rows"></tbody>
+              </table>
+            </div>
+            <h2 id="drawer-blocked-title"></h2>
+            <p id="drawer-blocked-lead" class="hint"></p>
+            <p id="blocked-empty" class="hint"></p>
+            <div class="table-wrap">
+              <table id="blocked-table" class="data-table blocked-table" hidden>
+                <thead>
+                  <tr id="blocked-head"></tr>
+                </thead>
+                <tbody id="blocked-rows"></tbody>
+              </table>
+            </div>
+            <h2 id="drawer-evidence-title"></h2>
+            <p id="telemetry-title" class="drawer__strong"></p>
+            <p id="telemetry-detail" class="hint"></p>
+          </section>
+          <section>
+            <h2 id="drawer-diagnostics-title"></h2>
+            <p id="drawer-diagnostics-lead" class="hint"></p>
+            <p id="diagnostics-crash-note" class="hint"></p>
+            <div class="actions">
+              <button id="diagnostics-copy" type="button" class="btn btn--ghost"></button>
+              <button id="diagnostics-save" type="button" class="btn btn--ghost"></button>
+            </div>
+            <p id="diagnostics-status" class="notice" role="status" hidden></p>
+          </section>
+          <section id="drawer-session" class="drawer__student" hidden>
+            <h2 id="drawer-session-title"></h2>
+            <p id="drawer-session-lead" class="hint"></p>
+            <div class="actions">
+              <button id="drawer-logout" type="button" class="btn btn--ghost"></button>
+            </div>
+          </section>
+          <section class="risk-zone drawer__student">
+            <h2 id="drawer-risk-title"></h2>
+            <p id="drawer-risk-lead" class="hint"></p>
+            <div class="actions">
+              <button id="data-removal-open" type="button" class="btn btn--danger"></button>
+            </div>
+          </section>
+        </div>
+      </details>
+    </footer>
+    <main id="screen-professor" class="main--wide" lang="en" hidden>
+      <header>
+        <h1>Author challenge content</h1>
+        <p class="lead">
+          The challenge already exists: its metadata comes from Motor and is read-only. Write the
+          statement, the starter code and the tests, and publish them as files.
+        </p>
+      </header>
+      <p id="professor-session" class="notice" role="status">
+        <span id="professor-session-text"></span>
+        <button id="professor-exit" type="button" class="button button--secondary">
+          Exit professor mode
+        </button>
+      </p>
+      <form id="challenge-form" class="challenge-form" novalidate hidden>
+        <fieldset id="challenge-fields" class="challenge-fields">
+          <div class="challenge-layout">
+            <section class="card card--meta" aria-labelledby="card-meta-title">
+              <h2 id="card-meta-title">Challenge</h2>
+              <p class="card__hint">
+                Provided by Motor when you opened the link. It cannot be edited.
+              </p>
+              <div class="field">
+                <label for="challenge-id">Challenge id</label>
+                <input id="challenge-id" type="text" readonly />
+              </div>
+              <div class="field">
+                <label for="challenge-course">Course id</label>
+                <input id="challenge-course" type="text" readonly />
+              </div>
+              <div class="field">
+                <label for="challenge-title">Title</label>
+                <input id="challenge-title" type="text" readonly />
+              </div>
+              <div class="field">
+                <label for="challenge-type">Type</label>
+                <input id="challenge-type" type="text" readonly />
+              </div>
+              <div class="field">
+                <label for="challenge-language">Language</label>
+                <input id="challenge-language" type="text" readonly />
+              </div>
+              <div class="field">
+                <label for="challenge-difficulty">Difficulty</label>
+                <input id="challenge-difficulty" type="text" readonly />
+              </div>
+              <div class="field">
+                <label for="challenge-statement">Statement</label>
+                <textarea id="challenge-statement" rows="8"></textarea>
+                <p class="field__hint">Saved as <code>consigna.md</code>. Editable.</p>
+                <p class="field__error" hidden></p>
+              </div>
+            </section>
+
+            <section class="card card--starter" aria-labelledby="card-starter-title">
+              <div class="card__head">
+                <h2 id="card-starter-title">Starter code</h2>
+                <div class="card__tools">
+                  <button
+                    id="challenge-pick-starter"
+                    type="button"
+                    class="button button--secondary button--small"
+                  >
+                    Load from file
+                  </button>
+                  <button
+                    id="challenge-pick-zip"
+                    type="button"
+                    class="button button--secondary button--small"
+                  >
+                    Upload project (.zip)
+                  </button>
+                  <button
+                    id="starter-remove"
+                    type="button"
+                    class="button button--secondary button--small"
+                    hidden
+                  >
+                    Remove file
+                  </button>
+                </div>
+              </div>
+              <p class="card__hint">
+                Type a <code>Main.java</code>, load a <code>.java</code> or upload a project: it is
+                saved under <code>starter/</code> keeping its folders.
+              </p>
+              <p id="challenge-starter-type-hint" class="card__hint" hidden></p>
+              <div class="starter-layout">
+                <nav id="starter-tree" class="file-tree" aria-label="Project files" hidden></nav>
+                <div class="field field--grow">
+                  <p id="starter-current" class="starter-current"></p>
+                  <div id="challenge-starter" class="code-editor"></div>
+                  <p id="challenge-starter-note" class="field__hint"></p>
+                  <p class="field__hint">
+                    Press Esc and then Tab to leave the editor with the keyboard.
+                  </p>
+                  <p class="field__error" hidden></p>
+                </div>
+              </div>
+            </section>
+
+            <section class="card card--public" aria-labelledby="card-public-title">
+              <div class="card__head">
+                <h2 id="card-public-title">Public cases</h2>
+                <button
+                  id="public-cases-add"
+                  type="button"
+                  class="button button--secondary button--small"
+                >
+                  Add public case
+                </button>
+              </div>
+              <p class="card__hint">
+                Students see these cases. At least one is required. Each one is saved as
+                <code>tests/public/&lt;name&gt;.json</code>.
+              </p>
+              <div id="public-cases-list" class="cases-list"></div>
+              <p id="public-cases-error" class="field__error" hidden></p>
+            </section>
+
+            <section class="card card--private" aria-labelledby="card-private-title">
+              <div class="card__head">
+                <h2 id="card-private-title">Private cases</h2>
+                <button
+                  id="private-cases-add"
+                  type="button"
+                  class="button button--secondary button--small"
+                >
+                  Add private case
+                </button>
+              </div>
+              <p class="card__hint">
+                Only used to grade: students never see them. Each one is saved as
+                <code>tests/private/&lt;name&gt;.json</code>.
+              </p>
+              <div id="private-cases-list" class="cases-list"></div>
+              <p id="private-cases-error" class="field__error" hidden></p>
+            </section>
+          </div>
+        </fieldset>
+
+        <section id="professor-panel" class="ide-panel ide-panel--neutral" aria-live="polite">
+          <h2 id="professor-title" class="ide-panel__title">Ready to publish</h2>
+          <p id="professor-detail" class="ide-panel__detail"></p>
+          <ul id="professor-problems" class="ide-panel__detail" hidden></ul>
+          <div
+            id="professor-busy"
+            class="spinner"
+            role="progressbar"
+            aria-label="Working"
+            hidden
+          ></div>
+        </section>
+        <div class="actions actions--wrap">
+          <button id="challenge-clear" type="button" class="button button--secondary">
+            Clear form
+          </button>
+          <button id="challenge-submit" type="button" class="button button--primary">
+            Publish content
+          </button>
+        </div>
+      </form>
+    </main>
+    <main id="screen-review" class="main--wide" lang="en" hidden>
+      <div id="review-main">
+        <div id="review-toast" class="review-toast" role="status" hidden></div>
+        <header>
+          <h1 id="review-heading">Review a submission</h1>
+          <p id="review-lead" class="lead">
+            One submitted attempt runs locally in Docker. Stop the review to remove everything it
+            created.
+          </p>
+        </header>
+
+        <section id="review-session" class="review-session" aria-label="Review session" hidden>
+          <span id="review-session-remaining" class="review-session__time"></span>
+          <button id="review-session-extend" class="button button--secondary" type="button" hidden>
+            Extend 1 h
+          </button>
+          <span id="review-session-cap" class="hint" hidden></span>
+        </section>
+
+        <section id="review-panel" class="ide-panel ide-panel--neutral" role="status">
+          <h2 id="review-title" class="ide-panel__title">Review a submission</h2>
+          <p id="review-detail" class="ide-panel__detail"></p>
+          <ul id="review-items" class="ide-panel__detail" hidden></ul>
+          <div
+            id="review-busy"
+            class="spinner"
+            role="progressbar"
+            aria-label="Working"
+            hidden
+          ></div>
+        </section>
+
+        <section class="card" aria-labelledby="review-submission-title">
+          <h2 id="review-submission-title">Submission</h2>
+          <p id="review-commit" class="card__hint" hidden></p>
+          <ul id="review-components" class="plain-list"></ul>
+        </section>
+
+        <section class="card" aria-labelledby="review-logs-title">
+          <details class="review-log-disclosure">
+            <summary id="review-logs-title">Technical log</summary>
+            <pre id="review-logs" class="review-log"></pre>
+          </details>
+        </section>
+
+        <div class="actions actions--wrap">
+          <button id="review-open-code" type="button" class="button button--secondary">
+            View code
+          </button>
+          <button id="review-open-preview" type="button" class="button button--secondary">
+            Open preview
+          </button>
+          <button id="review-stop" type="button" class="button button--secondary">
+            Stop review
+          </button>
+        </div>
+      </div>
+    </main>
+    <main id="screen-data-removal" hidden>
+      <header>
+        <h1 id="removal-title"></h1>
+        <p id="removal-lead" class="lead"></p>
+      </header>
+      <p id="data-removal-refused" class="notice" role="alert" hidden></p>
+      <ul id="data-removal-summary"></ul>
+      <section id="data-removal-workspaces" hidden>
+        <h2 id="removal-workspaces-title"></h2>
+        <p id="data-removal-warning" class="notice" role="alert"></p>
+        <p id="removal-workspaces-hint" class="field__hint"></p>
+        <ul id="data-removal-workspace-list" class="plain-list"></ul>
+      </section>
+      <ul id="data-removal-result" role="status" hidden></ul>
+      <div class="actions actions--wrap">
+        <button id="data-removal-run" type="button" class="button button--primary"></button>
+        <button id="data-removal-back" type="button" class="button button--secondary"></button>
+        <button
+          id="data-removal-finish"
+          type="button"
+          class="button button--primary"
+          hidden
+        ></button>
+      </div>
+    </main>
+    <main id="screen-tutorial" hidden>
+      <header>
+        <h1 id="tutorial-title"></h1>
+        <p id="tutorial-lead" class="lead"></p>
+      </header>
+      <div id="tutorial-banner" class="banner" hidden></div>
+      <div id="tutorial-body"></div>
+      <div id="tutorial-actions" class="actions actions--wrap"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

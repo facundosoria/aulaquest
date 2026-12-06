@@ -1,0 +1,173 @@
+<!-- What the AI looks at; a form in steps shows it apart from the criteria. -->
+<div class="part" [hidden]="view() === 'criteria'">
+  <div class="section-head">
+    <!-- The help sits beside the heading, never inside it, so the heading keeps its own name. -->
+    <div class="title-row">
+      <h3 class="section-title">{{ 'theoretical.rubric.status.title' | t }}</h3>
+      <app-help-hint
+        [iconSize]="18"
+        [title]="'theoretical.rubric.status.title' | t"
+        [steps]="['theoretical.rubric.status.help' | t]"
+      />
+    </div>
+    <!-- Not a live region: typing a weight would announce it on every key, and the sum of the
+         criteria is already announced by the criteria editor. -->
+    <p class="state">
+      @if (status().badge; as badge) {
+        <generic-badge tone="success" appearance="soft" size="sm">{{ badge }}</generic-badge>
+      }
+      @if (status().text) {
+        <span>{{ status().text }}</span>
+      }
+    </p>
+  </div>
+
+  <!-- The predefined rubric the criterion starts from, as wide as its longest option. -->
+  @if (catalog().length > 0) {
+    <generic-select
+      class="preset"
+      [label]="'theoretical.rubric.presetLabel' | t"
+      [placeholder]="'theoretical.rubric.presetPlaceholder' | t"
+      [hint]="chosenDescription()"
+      [options]="options()"
+      [chars]="presetChars()"
+      [(value)]="selectedPreset"
+      [error]="presetError()"
+      (valueChange)="choose($event)"
+    />
+  } @else {
+    @if (catalogFailed()) {
+      <generic-callout tone="warning" [title]="'theoretical.rubric.catalogFailedTitle' | t">
+        <p>{{ 'theoretical.rubric.catalogFailedBody' | t }}</p>
+      </generic-callout>
+    }
+    <!-- Without a catalog there is no select to carry the back's message about the reference. -->
+    @if (presetError()) {
+      <generic-callout tone="danger" density="compact">
+        <p>{{ presetError() }}</p>
+      </generic-callout>
+    }
+  }
+
+  <!-- With criteria the text is their general instruction; the editor below counts the whole text. -->
+  <generic-textarea
+    [label]="
+      (withCriteria()
+        ? 'theoretical.rubric.criteria.generalLabel'
+        : 'theoretical.rubric.fieldLabel'
+      ) | t
+    "
+    [hint]="
+      (withCriteria() ? 'theoretical.rubric.criteria.generalHint' : 'theoretical.rubric.fieldHint')
+        | t
+    "
+    [placeholder]="'theoretical.rubric.fieldPlaceholder' | t"
+    [rows]="4"
+    [maxLength]="maxLength"
+    [showCount]="!withCriteria()"
+    [value]="text()"
+    (valueChange)="type($event)"
+    [error]="error()"
+  />
+
+  <div class="assistant">
+    @if (suggesting()) {
+      <generic-spinner size="sm" [label]="'theoretical.rubric.suggesting' | t" />
+      <p class="muted">{{ 'theoretical.rubric.suggestingWait' | t }}</p>
+      <generic-button variant="ghost" size="sm" (click)="cancelSuggest()">
+        {{ 'theoretical.rubric.cancel' | t }}
+      </generic-button>
+    } @else {
+      <div class="title-row improve-row">
+        <generic-button
+          variant="secondary"
+          size="sm"
+          [disabled]="!canSuggest()"
+          (click)="suggest()"
+        >
+          {{ 'theoretical.rubric.improve' | t }}
+        </generic-button>
+        <app-help-hint
+          [iconSize]="18"
+          [title]="'theoretical.rubric.improve' | t"
+          [steps]="['theoretical.rubric.improveHelp' | t]"
+        />
+      </div>
+      @if (suggestHint(); as hint) {
+        <p class="muted">{{ hint | t }}</p>
+      }
+    }
+  </div>
+
+  @if (failure(); as view) {
+    <generic-callout tone="danger" [title]="'theoretical.rubric.errorTitle' | t">
+      <p>{{ view.message }}</p>
+      @for (violation of view.violations; track violation) {
+        <p>{{ violation }}</p>
+      }
+    </generic-callout>
+  }
+
+  @if (suggestion(); as proposal) {
+    <section class="proposal" [attr.aria-label]="'theoretical.rubric.proposalTitle' | t">
+      <h4>{{ 'theoretical.rubric.proposalTitle' | t }}</h4>
+      <div class="compare">
+        <div>
+          <span class="compare-label">{{ 'theoretical.rubric.current' | t }}</span>
+          @if (text().trim()) {
+            <p class="compare-text">{{ text() }}</p>
+          } @else {
+            <p class="muted">{{ 'theoretical.rubric.currentEmpty' | t }}</p>
+          }
+        </div>
+        <div>
+          <span class="compare-label">{{ 'theoretical.rubric.proposed' | t }}</span>
+          <p class="compare-text">{{ proposal.gradingInstructions }}</p>
+        </div>
+      </div>
+      @if (proposal.rationale) {
+        <p class="muted">
+          <strong>{{ 'theoretical.rubric.rationale' | t }}</strong>
+          {{ proposal.rationale }}
+        </p>
+      }
+      @if (proposalTooLong()) {
+        <p class="muted" role="status">
+          {{ 'theoretical.rubric.proposalTooLong' | t: { max: maxLength } }}
+        </p>
+      }
+      @if (proposalStale()) {
+        <p class="muted" role="status">{{ 'theoretical.rubric.proposalStale' | t }}</p>
+      }
+      <div class="proposal-actions">
+        <generic-button variant="ghost" size="sm" (click)="discardSuggestion()">
+          {{ 'theoretical.rubric.discardProposal' | t }}
+        </generic-button>
+        <generic-button
+          variant="primary"
+          size="sm"
+          [disabled]="proposalTooLong() || proposalStale()"
+          (click)="useSuggestion()"
+        >
+          {{ 'theoretical.rubric.useProposal' | t }}
+        </generic-button>
+      </div>
+    </section>
+  }
+</div>
+
+<!-- The weighted criteria (D24), when the host form projects them. -->
+<div class="part" [hidden]="view() === 'instruction'">
+  <ng-content />
+</div>
+
+<generic-confirm-modal
+  [(open)]="confirmOpen"
+  [title]="'theoretical.rubric.replaceTitle' | t"
+  [message]="'theoretical.rubric.replaceMessage' | t: { title: pendingRubric()?.title ?? '' }"
+  [confirmLabel]="'theoretical.rubric.replaceConfirm' | t"
+  [destructive]="true"
+  [cancelLabel]="'theoretical.rubric.cancel' | t"
+  (confirmed)="confirmReplace()"
+  (cancelled)="cancelReplace()"
+/>

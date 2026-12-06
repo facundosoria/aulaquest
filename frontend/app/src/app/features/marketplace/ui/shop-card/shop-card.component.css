@@ -1,0 +1,258 @@
+:host {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+:host(.can-buy) {
+  cursor: pointer;
+}
+
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3);
+
+  /* Border, radius, fill, studs and the resting depth shadow come from the kit's
+     `tpi-card tpi-studs` classes on the article. */
+  color: var(--text-primary);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+/* The sober appearance has no resting shadow: it only appears on hover (below). */
+:host-context([data-appearance='sober']) .shop-card {
+  box-shadow: none;
+}
+
+/* Paused or expired offer in the professor's catalog: everything in grey, as the other things that
+   are off in the market, except the actions (`.cta`) and the status chip. The professor reactivates
+   from the actions, so they keep their contrast and no filter or opacity wraps the dropdown panel;
+   the shell itself is dimmed with colours, not a filter, for the same reason. */
+:host(.is-off) .shop-card {
+  border-color: color-mix(in srgb, var(--border-subtle) 60%, transparent);
+
+  /* background-color, not the shorthand: the studs are a background-image of the same element. */
+  background-color: color-mix(in srgb, var(--bg-surface) 70%, var(--bg-surface-alt));
+}
+
+:host(.is-off) :is(.icon-box, .name, .badges, .effect, .notes, .price, .expiry) {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.9;
+}
+
+:host(.can-buy:hover) .shop-card {
+  border-color: var(--border-highlight, var(--accent-primary));
+  box-shadow: var(--shadow-card);
+}
+
+/* Lifts on hover only for people who accept motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .shop-card {
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+
+  :host(.can-buy:hover) .shop-card {
+    transform: translateY(-3px);
+  }
+}
+
+.head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* Without the badge above it, the professor's name sits centred beside the icon. */
+.head-manage {
+  align-items: center;
+}
+
+.icon-box {
+  --tone: var(--accent-primary-fill);
+
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--border-subtle));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tone) 16%, var(--bg-surface-alt));
+}
+
+.icon-box.tone-secondary {
+  --tone: var(--accent-secondary-fill);
+}
+
+.icon-box.tone-gold {
+  --tone: var(--accent-gold-fill, var(--accent-gold));
+}
+
+.icon-box.tone-danger {
+  --tone: var(--accent-danger-fill, var(--urgent));
+}
+
+.head-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Professor's card: type badge and status chip on one full-width row above the icon and name. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* TODO(ui-kit#601): drop once the kit ships the --badge-secondary-* tokens */
+
+/* The kit paints `.tpi-badge-secondary` with the generic `--badge-*` tokens, the same as primary, so
+   a secondary type (XP boost) looked like a primary one. It takes the secondary accent instead, the
+   colour of its icon box. Custom properties inherit into the badge, so no kit class is touched. */
+.badges[data-tone='secondary'] {
+  --badge-bg: color-mix(in srgb, var(--accent-secondary-fill) 16%, transparent);
+  --badge-text: var(--accent-secondary);
+  --badge-border: color-mix(in srgb, var(--accent-secondary-fill) 45%, transparent);
+}
+
+.name {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* TODO(ui-kit#600): replace with the GenericBadge state (labelled dot) variant */
+
+/* Status chip of the professor's catalog: a small square dot before the label. The dot is
+   decorative, the label says the state. */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--text-muted);
+}
+
+/* The sober appearance draws the dot round, as the kit's offer state does. */
+:host-context([data-appearance='sober']) .state::before {
+  border-radius: 50%;
+}
+
+.state-active::before {
+  background: var(--accent-success-fill);
+}
+
+.state-paused::before {
+  background: var(--accent-danger-fill);
+}
+
+/* Expired keeps the grey dot of the base rule on purpose: it is over, not an alert. */
+.state-expired::before {
+  background: var(--text-muted);
+}
+
+.effect {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Pushes price and action to the foot, so they line up across a row of cards. */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: auto;
+}
+
+/* The page's 1.6 line height would space these short lines far apart; the preview sets none. */
+.notes p {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: normal;
+}
+
+.notes .lack,
+.notes .urgent {
+  color: var(--urgent);
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-gold);
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: normal;
+}
+
+.expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-small);
+  line-height: normal;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-card {
+    transition: none;
+  }
+}

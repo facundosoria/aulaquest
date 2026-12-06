@@ -1,0 +1,196 @@
+<app-page [title]="'organization.platform.createTitle' | t">
+  <form
+    class="form"
+    (submit)="submit(); $event.preventDefault()"
+    novalidate
+    [attr.aria-busy]="loading()"
+  >
+    <div class="cards">
+      <generic-card [fill]="true">
+        <section class="card-body" aria-labelledby="data-title">
+          <h2 id="data-title">{{ 'organization.platform.organizationDetails' | t }}</h2>
+          <div class="field">
+            <generic-input
+              name="slug"
+              [label]="'organization.platform.slug' | t"
+              [required]="true"
+              [disabled]="loading()"
+              [value]="slug()"
+              (valueChange)="updateSlug($event)"
+              [error]="shows('slug') && slugErrorText() ? (slugErrorText() | t) : ''"
+              (focusout)="touch('slug')"
+            />
+            <app-help-hint
+              class="hint"
+              appHelpHintBesideTitle="label"
+              [title]="'organization.platform.slug' | t"
+              [steps]="['organization.platform.slugHint' | t]"
+            />
+          </div>
+          <generic-input
+            name="name"
+            [label]="'organization.platform.name' | t"
+            [required]="true"
+            [disabled]="loading()"
+            [value]="name()"
+            (valueChange)="updateName($event)"
+            [error]="shows('name') && nameErrorText() ? (nameErrorText() | t) : ''"
+            (focusout)="touch('name')"
+          />
+          <div class="field">
+            <generic-input
+              name="initialAdminEmail"
+              type="email"
+              autocomplete="email"
+              [label]="'organization.platform.initialAdminEmail' | t"
+              [required]="true"
+              [disabled]="loading()"
+              [value]="initialAdminEmail()"
+              (valueChange)="updateInitialAdminEmail($event)"
+              [error]="shows('initialAdminEmail') && emailErrorText() ? (emailErrorText() | t) : ''"
+              (focusout)="touch('initialAdminEmail')"
+            />
+            <app-help-hint
+              class="hint"
+              appHelpHintBesideTitle="label"
+              [title]="'organization.platform.initialAdminEmail' | t"
+              [steps]="['organization.platform.initialAdminEmailHint' | t]"
+            />
+          </div>
+          <div class="switch-row">
+            <generic-switch
+              [label]="'admin.settings.fields.gitLinkRequired.label' | t"
+              [checked]="gitLinkRequired()"
+              [disabled]="loading()"
+              (checkedChange)="updateGitLinkRequired($event)"
+            />
+            <app-help-hint
+              [title]="'admin.settings.fields.gitLinkRequired.label' | t"
+              [steps]="['admin.settings.fields.gitLinkRequired.hint' | t]"
+            />
+          </div>
+        </section>
+      </generic-card>
+
+      <generic-card [fill]="true">
+        <section class="card-body brand" aria-labelledby="brand-title">
+          <div class="title-row">
+            <h2 id="brand-title">{{ 'organization.platform.brand.title' | t }}</h2>
+            <app-help-hint
+              [title]="'organization.platform.brand.title' | t"
+              [steps]="[
+                'organization.platform.brand.description' | t,
+                'organization.platform.brand.displayNameHint' | t,
+              ]"
+            />
+          </div>
+          <div class="field">
+            <generic-input
+              name="displayName"
+              [label]="'organization.platform.brand.displayName' | t"
+              [labelHidden]="true"
+              [placeholder]="'organization.platform.brand.displayName' | t"
+              [disabled]="loading()"
+              [value]="displayName()"
+              (valueChange)="updateDisplayName($event)"
+              [error]="
+                shows('displayName') && displayNameErrorText() ? (displayNameErrorText() | t) : ''
+              "
+              (focusout)="touch('displayName')"
+            />
+          </div>
+          <app-organization-logo-picker
+            [name]="previewName()"
+            [logoUrl]="logoPreviewUrl()"
+            [uploading]="logoUploading()"
+            [disabled]="loading()"
+            [deferred]="true"
+            [error]="logoErrorText()"
+            (fileSelected)="selectLogo($event)"
+            (removed)="removeLogo()"
+          />
+        </section>
+      </generic-card>
+
+      <generic-card class="wide" [fill]="true">
+        <section class="card-body" aria-labelledby="color-title">
+          <h2 id="color-title">{{ 'organization.platform.brand.colorTitle' | t }}</h2>
+          <app-accent-picker
+            [value]="primaryColor()"
+            [showSave]="false"
+            (keydown.enter)="keepEnterInPicker($event)"
+            (previewColor)="pickPrimaryColor($event)"
+            (saveColor)="pickPrimaryColor($event)"
+            (resetColor)="removePrimaryColor()"
+          />
+          @if (primaryColorErrorText(); as error) {
+            <p class="color-error" role="alert">{{ error | t }}</p>
+          }
+        </section>
+      </generic-card>
+
+      <generic-card class="wide" [fill]="true">
+        <section class="card-body" aria-labelledby="allowed-domains-title">
+          <h2 id="allowed-domains-title">
+            {{ 'organization.platform.allowedDomainsTitle' | t }}
+          </h2>
+          <div class="domain-entry">
+            <div class="field">
+              <generic-input
+                name="allowedEmailDomain"
+                [label]="'organization.platform.allowedDomainEntryLabel' | t"
+                [placeholder]="'organization.platform.allowedDomainsPlaceholder' | t"
+                [value]="allowedDomainDraft()"
+                (valueChange)="updateAllowedDomainDraft($event)"
+                (keydown.enter)="addAllowedDomain($event)"
+                [error]="
+                  shows('allowedEmailDomain') && allowedDomainsError()
+                    ? (allowedDomainsError() | t)
+                    : ''
+                "
+                (focusout)="touch('allowedEmailDomain')"
+                [disabled]="loading()"
+              />
+              <app-help-hint
+                class="hint"
+                appHelpHintBesideTitle="label"
+                [title]="'organization.platform.allowedDomainEntryLabel' | t"
+                [steps]="['organization.platform.allowedDomainsHint' | t]"
+              />
+            </div>
+            <generic-button
+              type="button"
+              variant="secondary"
+              [disabled]="loading() || !allowedDomainDraft().trim()"
+              (click)="addAllowedDomain()"
+            >
+              {{ 'organization.platform.allowedDomainsAdd' | t }}
+            </generic-button>
+          </div>
+          @if (allowedEmailDomains().length > 0) {
+            <app-allowed-domain-list
+              [domains]="allowedEmailDomains()"
+              [listLabel]="'organization.platform.allowedDomainsLabel' | t"
+              [editable]="true"
+              [disabled]="loading()"
+              (removed)="removeAllowedDomain($event)"
+            />
+          } @else {
+            <p class="meta">{{ 'organization.platform.allowedDomainsEmpty' | t }}</p>
+          }
+        </section>
+      </generic-card>
+    </div>
+
+    <div class="form-actions">
+      <a genericButton variant="ghost" routerLink="/platform">
+        {{ 'common.actions.cancel' | t }}
+      </a>
+      <generic-button type="submit" variant="primary" [disabled]="loading() || logoUploading()">
+        {{
+          (loading() ? 'organization.platform.creating' : 'organization.platform.createAction') | t
+        }}
+      </generic-button>
+    </div>
+  </form>
+</app-page>

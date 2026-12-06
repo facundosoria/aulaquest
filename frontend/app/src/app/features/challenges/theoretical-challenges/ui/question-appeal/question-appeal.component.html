@@ -1,0 +1,84 @@
+@let current = appeal();
+@switch (stage()) {
+  @case ('PENDING') {
+    <generic-callout
+      data-outcome
+      tabindex="-1"
+      tone="info"
+      [title]="'theoretical.appeal.pending.title' | t"
+    >
+      <p>{{ 'theoretical.appeal.pending.text' | t }}</p>
+      <p class="quote">{{ current?.reason }}</p>
+    </generic-callout>
+  }
+  @case ('UPHELD') {
+    <generic-callout
+      data-outcome
+      tabindex="-1"
+      tone="info"
+      [title]="'theoretical.appeal.upheld.title' | t"
+    >
+      <p>{{ 'theoretical.appeal.upheld.text' | t: { points: previousLabel() } }}</p>
+      <p class="quote">{{ current?.teacherResponse }}</p>
+    </generic-callout>
+  }
+  @case ('MODIFIED') {
+    <generic-callout
+      data-outcome
+      tabindex="-1"
+      tone="success"
+      [title]="'theoretical.appeal.modified.title' | t"
+    >
+      <p>
+        {{ 'theoretical.appeal.modified.text' | t: { before: previousLabel(), after: newLabel() } }}
+      </p>
+      <p class="quote">{{ current?.teacherResponse }}</p>
+    </generic-callout>
+  }
+  @case ('UNKNOWN') {
+    <generic-callout
+      data-outcome
+      tabindex="-1"
+      tone="warning"
+      [title]="'theoretical.appeal.unknown.title' | t"
+    >
+      <p>{{ 'theoretical.appeal.unknown.text' | t }}</p>
+    </generic-callout>
+  }
+  @default {
+    @if (errorMessage(); as message) {
+      <generic-callout tone="danger" [title]="'theoretical.appeal.errorTitle' | t">
+        <p>{{ message }}</p>
+      </generic-callout>
+    }
+    @if (canAppeal()) {
+      @if (formOpen()) {
+        <form class="form" (submit)="$event.preventDefault(); send()" novalidate>
+          <generic-textarea
+            [label]="'theoretical.appeal.reasonLabel' | t"
+            [hint]="'theoretical.appeal.reasonHint' | t"
+            [value]="reason()"
+            (valueChange)="typeReason($event)"
+            [error]="reasonError()"
+            [required]="true"
+            [showCount]="true"
+            [maxLength]="maxLength"
+            [rows]="4"
+          />
+          <div class="actions">
+            <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="closeForm()">
+              {{ 'theoretical.appeal.cancel' | t }}
+            </generic-button>
+            <generic-button variant="primary" size="sm" [disabled]="busy()" (click)="send()">
+              {{ (busy() ? 'theoretical.appeal.sending' : 'theoretical.appeal.send') | t }}
+            </generic-button>
+          </div>
+        </form>
+      } @else {
+        <generic-button variant="secondary" size="sm" (click)="openForm()">
+          {{ 'theoretical.appeal.open' | t }}
+        </generic-button>
+      }
+    }
+  }
+}

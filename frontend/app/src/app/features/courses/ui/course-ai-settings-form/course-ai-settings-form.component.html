@@ -1,0 +1,66 @@
+<section class="settings" [attr.aria-label]="'courses.settings.sections.ai.title' | t">
+  @if (readOnlyReason()) {
+    <generic-callout tone="info" [title]="'courses.settings.readOnlyTitle' | t">
+      <p>{{ readOnlyReason() }}</p>
+    </generic-callout>
+  }
+  <div class="switches">
+    <div class="pill">
+      <generic-switch
+        [label]="'courses.settings.aiSwitch' | t"
+        [disabled]="locked()"
+        [checked]="aiEnabled()"
+        (checkedChange)="setAi($event)"
+      />
+      <app-help-hint
+        [title]="'courses.settings.aiSwitch' | t"
+        [steps]="['courses.settings.aiDesc' | t]"
+        placement="bottom"
+      />
+    </div>
+    <div class="pill">
+      <generic-switch
+        [label]="'courses.settings.authoringSwitch' | t"
+        [disabled]="locked() || !aiEnabled()"
+        [checked]="authoringEnabled()"
+        (checkedChange)="setAuthoring($event)"
+      />
+      <app-help-hint
+        [title]="'courses.settings.authoringSwitch' | t"
+        [steps]="[authoringHint()]"
+        placement="bottom"
+      />
+    </div>
+  </div>
+  @if (aiEnabled() && calibrationHint()) {
+    <p class="note">{{ calibrationHint() }}</p>
+  }
+  @if (error()) {
+    <generic-callout tone="danger" [title]="'courses.settings.saveBar.errorTitle' | t">
+      {{ error() }}
+    </generic-callout>
+  }
+  @if (!readOnlyReason()) {
+    <p class="saved" aria-live="polite">
+      @if (saved() && !dirty()) {
+        <span class="flash">{{ 'courses.settings.saveBar.saved' | t }}</span>
+      }
+    </p>
+    <!-- The switches save themselves; these only appear to retry or undo after a failed save. -->
+    @if (dirty() && error() && !saving()) {
+      <div class="actions">
+        <generic-button
+          variant="ghost"
+          destructive
+          [disabled]="locked() || !dirty()"
+          (click)="discard.emit()"
+        >
+          {{ 'courses.settingsForm.discard' | t }}
+        </generic-button>
+        <generic-button variant="primary" [disabled]="locked() || !dirty()" (click)="save.emit()">
+          {{ (saving() ? 'courses.common.saving' : 'courses.settingsForm.saveChanges') | t }}
+        </generic-button>
+      </div>
+    }
+  }
+</section>

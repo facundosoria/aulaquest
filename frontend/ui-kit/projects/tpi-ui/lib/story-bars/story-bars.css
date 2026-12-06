@@ -1,0 +1,86 @@
+:host {
+  display: flex;
+  justify-content: center;
+  flex: none;
+}
+
+.sb-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1, 4px);
+}
+
+.sb-btn {
+  flex: none;
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.sb-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sb-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.sb-btn:hover .sb-track {
+  background: var(--ctl);
+}
+
+.sb-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+}
+
+.sb-fill.is-static,
+.sb-fill.is-done {
+  transform: scaleX(1);
+}
+
+.sb-fill.is-done {
+  background: var(--muted);
+}
+
+.sb-fill.is-running {
+  animation: sb-story-fill 6s linear forwards;
+}
+
+:host(.is-paused) .sb-fill.is-running,
+.sb-group:hover .sb-fill.is-running,
+.sb-group:focus-within .sb-fill.is-running {
+  animation-play-state: paused;
+}
+
+@keyframes sb-story-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-fill.is-running {
+    animation: none;
+    transform: scaleX(1);
+  }
+}

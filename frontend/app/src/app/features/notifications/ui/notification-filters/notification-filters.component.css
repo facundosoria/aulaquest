@@ -1,0 +1,162 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.filters-compact {
+  gap: 0;
+}
+
+/* Seven equal tabs on one row. The panel padding is the same space on both sides. */
+.filters-tabs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.filters-compact .filters-tabs {
+  display: flex;
+  overflow-x: auto;
+}
+
+.filters-tab {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0.4rem 0.15rem;
+  border: 1px solid var(--notice-accent, var(--border-subtle));
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--notice-accent, var(--tpi-text-secondary));
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.filters-compact .filters-tab {
+  flex: 1 0 auto;
+  width: auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.filters-tab:hover {
+  color: var(--tpi-text);
+  border-color: var(--tpi-border);
+}
+
+.filters-tab:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.filters-tab.is-on {
+  border-color: var(--notice-accent, var(--tpi-primary));
+  background: color-mix(in srgb, var(--notice-accent, var(--tpi-primary)) 16%, transparent);
+  color: var(--tpi-text);
+}
+
+/* Search, funnel, "No leídas" and "Marcar todo" share one line under the tabs. */
+.filters-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.filters-search {
+  flex: 1 1 auto;
+  min-width: 12rem;
+}
+
+.filters-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The funnel is the visual content inside the popover's own trigger button. */
+.filters-funnel {
+  display: inline-grid;
+  place-items: center;
+  width: 2.375rem;
+  height: 2.375rem;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  color: var(--tpi-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.filters-funnel:hover {
+  border-color: var(--tpi-border);
+  background: var(--bg-surface-alt);
+}
+
+.filters-unread {
+  flex: 0 0 auto;
+}
+
+/* Desde and Hasta, inside the funnel panel. */
+.filters-dates-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  min-width: 0;
+}
+
+.filters-date {
+  min-width: 0;
+}
+
+.filters-error {
+  margin: 0;
+  color: var(--tpi-danger);
+}
+
+/*
+ * Narrow screens: seven tabs do not fit. They keep one line and scroll sideways like in the bell,
+ * and the search gets its own row with the actions right below it.
+ */
+@media (width <= 64rem) {
+  .filters-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .filters-search {
+    flex-basis: 100%;
+  }
+
+  .filters-actions {
+    margin-inline-start: auto;
+  }
+
+  .filters-tabs {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .filters-tab {
+    flex: 1 0 auto;
+    width: auto;
+    padding-inline: 0.6rem;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}

@@ -1,0 +1,27 @@
+<!-- Removing is destructive, so the focus starts on cancel. While a function uses the provider it
+     cannot be removed: the confirmation becomes "Ir a Funciones" instead. Confirming keeps it
+     open: the host closes it when the removal answers, or shows who uses the provider. -->
+<generic-confirm-modal
+  [open]="true"
+  [destructive]="!usages().length"
+  [closeOnConfirm]="false"
+  [confirmDisabled]="!usages().length && busy()"
+  [cancelDisabled]="!usages().length && busy()"
+  [title]="'admin.llm.providers.remove.title' | t: { name: name() }"
+  [confirmLabel]="confirmLabelKey() | t"
+  [cancelLabel]="'admin.llm.common.cancel' | t"
+  (confirmed)="confirm()"
+  (cancelled)="closed.emit()"
+>
+  <p class="text protocol">{{ protocolName() }}</p>
+  @if (usages().length) {
+    <generic-callout
+      tone="danger"
+      [title]="'admin.llm.providers.remove.inUseTitle' | t: { usages: usages().join(', ') }"
+    >
+      {{ 'admin.llm.providers.remove.inUseBody' | t }}
+    </generic-callout>
+  } @else {
+    <p class="text">{{ body() ?? ('admin.llm.providers.remove.body' | t) }}</p>
+  }
+</generic-confirm-modal>

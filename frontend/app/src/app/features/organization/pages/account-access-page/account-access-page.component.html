@@ -1,0 +1,123 @@
+<app-page [title]="accountName()" [backLink]="accountListLink()" [backLabel]="accountListLabel()">
+  @if (access.hasValue()) {
+    <div titleAside class="packbar">
+      <ul class="packs" [attr.aria-label]="'organization.permissions.assignedPacksTitle' | t">
+        @if (accountRoleLabel()) {
+          <li>
+            <generic-badge tone="neutral">
+              {{ 'organization.permissions.source.rolePack' | t: { role: accountRoleLabel() } }}
+            </generic-badge>
+          </li>
+        }
+        @for (pack of assignedPacks(); track pack.id) {
+          <li class="pack-chip">
+            <generic-badge tone="primary">{{ packName(pack) }}</generic-badge>
+            @if (editable()) {
+              <generic-button
+                variant="quiet"
+                size="sm"
+                [iconOnly]="true"
+                [ariaLabel]="removePackLabel(pack)"
+                [disabled]="mutating()"
+                (click)="askRemovePack(pack)"
+              >
+                <generic-icon name="close" [size]="14" />
+              </generic-button>
+            }
+          </li>
+        }
+      </ul>
+      @if (editable() && addPackItems().length > 0) {
+        <generic-dropdown
+          [label]="'organization.permissions.account.addPack' | t"
+          [menuLabel]="'organization.permissions.account.addPack' | t"
+          [items]="addPackItems()"
+          [disabled]="mutating()"
+          (itemSelect)="choosePack($event.id)"
+        />
+      }
+    </div>
+  }
+
+  @if (!canRead()) {
+    <generic-empty-state
+      [title]="'organization.permissions.deniedTitle' | t"
+      [description]="'organization.permissions.deniedDescription' | t"
+    />
+  } @else if (loadFailed()) {
+    <generic-empty-state
+      [title]="'organization.permissions.loadErrorTitle' | t"
+      [description]="'organization.permissions.loadErrorDescription' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (loading()) {
+    <div class="loading" role="status" aria-busy="true">
+      <span class="visually-hidden">{{ 'organization.permissions.loading' | t }}</span>
+      <generic-skeleton variant="text" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else {
+    @if (lockedAccount()) {
+      <generic-callout tone="info" [title]="'organization.permissions.account.lockedTitle' | t">
+        {{ 'organization.permissions.account.lockedDescription' | t }}
+      </generic-callout>
+    }
+    @if (editable() && packs.error()) {
+      <generic-callout tone="danger">
+        {{ 'organization.permissions.account.packsError' | t }}
+        <generic-button variant="link" size="sm" (click)="packs.reload()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+
+    <div class="summary-row">
+      <p class="meta" aria-live="polite">{{ summary() }}</p>
+      <span class="only-exceptions">
+        <generic-checkbox
+          [label]="'organization.permissions.account.onlyExceptions' | t"
+          [checked]="onlyExceptions()"
+          (checkedChange)="onlyExceptions.set($event)"
+        />
+        <app-help-hint [topic]="help.accessExceptions" placement="left" />
+      </span>
+    </div>
+
+    <app-permission-browser
+      [items]="items()"
+      [editable]="true"
+      [bulk]="false"
+      [disabled]="!editable() || saving()"
+      [selected]="displayCodes()"
+      (toggled)="togglePermission($event)"
+      (exceptionCleared)="clearException($event)"
+    />
+
+    @if (pendingCount() > 0) {
+      <app-save-bar
+        [label]="pendingLabel()"
+        [discardLabel]="'organization.basePacks.draft.discard' | t"
+        [saveLabel]="'organization.basePacks.draft.save' | t"
+        [busy]="saving()"
+        (discarded)="discardChanges()"
+        (saved)="saveChanges()"
+      />
+    }
+  }
+
+  @if (removeConfirmationOpen()) {
+    <generic-confirm-modal
+      [(open)]="removeConfirmationOpen"
+      [title]="removeTitle()"
+      [message]="'organization.permissions.account.removePackDescription' | t"
+      [confirmLabel]="'organization.permissions.account.removePack' | t"
+      [cancelLabel]="'common.actions.cancel' | t"
+      [destructive]="true"
+      [closeOnConfirm]="false"
+      (confirmed)="confirmRemovePack()"
+    />
+  }
+</app-page>

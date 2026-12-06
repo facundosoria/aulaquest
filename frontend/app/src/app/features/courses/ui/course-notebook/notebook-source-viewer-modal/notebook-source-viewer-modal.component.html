@@ -1,0 +1,91 @@
+<!-- ui-review: el visor de PDF necesita ancho; como el manual de ayuda, aquí solo se mira un documento (UI-046) -->
+<generic-modal
+  size="xl"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="'courses.notebook.viewer.title' | t: { name: name() }"
+  [closeLabel]="'courses.notebook.viewer.close' | t"
+>
+  <div class="stage">
+    @if (loading()) {
+      <div class="loading" role="status" aria-busy="true">
+        <generic-skeleton variant="card" aria-hidden="true" />
+        <p>{{ 'courses.notebook.viewer.loading' | t }}</p>
+      </div>
+    } @else if (failed()) {
+      <generic-callout tone="danger" density="compact" [live]="true">
+        {{ 'courses.notebook.viewer.failed' | t }}
+        <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+          {{ 'courses.notebook.reload' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (body(); as shown) {
+      @switch (shown.kind) {
+        @case ('preview') {
+          <app-content-preview [preview]="shown.preview" [title]="name()" />
+        }
+        @case ('text') {
+          <div class="text">
+            @if (shown.notice) {
+              <generic-callout tone="info" density="compact">
+                {{ 'courses.notebook.viewer.notice.' + shown.notice | t }}
+              </generic-callout>
+            }
+            @for (page of pages(); track page.pageNumber) {
+              <section class="page">
+                @if (paged()) {
+                  <h3 class="page-title">
+                    {{ 'courses.notebook.viewer.page' | t: { number: page.pageNumber } }}
+                  </h3>
+                }
+                <generic-markup-view [source]="page.text" format="text" lineBreaks="hard" />
+              </section>
+            } @empty {
+              <p class="hint">{{ 'courses.notebook.viewer.empty' | t }}</p>
+            }
+          </div>
+        }
+        @default {
+          <generic-callout tone="info" density="compact">
+            {{
+              (link() ? 'courses.notebook.viewer.externalOnly' : 'courses.notebook.viewer.noViewer')
+                | t
+            }}
+          </generic-callout>
+        }
+      }
+    }
+  </div>
+
+  <div footer class="actions">
+    @if (link(); as address) {
+      <a
+        genericButton
+        variant="secondary"
+        [href]="address"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ 'courses.notebook.viewer.openLink' | t }}
+      </a>
+    }
+    @if (downloadable()) {
+      <generic-button variant="secondary" icon="download" (click)="download.emit()">
+        {{ 'courses.notebook.viewer.download' | t }}
+      </generic-button>
+    }
+    @if (canOpenInNewTab()) {
+      <generic-button
+        variant="secondary"
+        icon="link"
+        [disabled]="busy()"
+        (click)="openInNewTab.emit()"
+      >
+        {{ 'courses.notebook.viewer.newTab' | t }}
+      </generic-button>
+    }
+    <generic-button variant="primary" (click)="open.set(false)">
+      {{ 'courses.notebook.viewer.close' | t }}
+    </generic-button>
+  </div>
+</generic-modal>

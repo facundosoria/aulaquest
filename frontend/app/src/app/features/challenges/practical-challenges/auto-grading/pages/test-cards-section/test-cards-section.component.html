@@ -1,0 +1,242 @@
+<section class="test-cards-section" [attr.aria-labelledby]="titleId">
+  @if (store.suitesUnsupported()) {
+    <div class="title-row">
+      <generic-title [id]="titleId" tabindex="-1" [level]="2">
+        {{ 'autoGrading.cards.sectionTitle' | t }}
+      </generic-title>
+      <app-help-hint [topic]="help.tests" />
+    </div>
+    <generic-callout tone="warning" [title]="'autoGrading.cards.unsupportedTitle' | t">
+      <generic-text>{{ 'autoGrading.cards.unsupportedDescription' | t }}</generic-text>
+    </generic-callout>
+    <div class="test-cards-section-add">
+      <generic-button
+        data-testid="add-card"
+        variant="primary"
+        icon="plus"
+        iconPosition="start"
+        [disabled]="true"
+      >
+        {{ 'autoGrading.cards.add' | t }}
+      </generic-button>
+    </div>
+  } @else {
+    <app-test-totals
+      [cards]="store.cards()"
+      [validationStatus]="store.validation().status"
+      [validationErrorKind]="store.validation().errorKind"
+      [serverErrors]="totalsServerErrors()"
+      [overlapCount]="overlapCount()"
+      [errorCardCount]="errorCardCount()"
+      [localErrorCount]="localErrorCount()"
+      (split)="onSplit($event)"
+    >
+      <div heading class="title-row">
+        <generic-title [id]="titleId" tabindex="-1" [level]="2">
+          {{ 'autoGrading.cards.sectionTitle' | t }}
+        </generic-title>
+        <app-help-hint [topic]="help.tests" />
+      </div>
+      <div actions class="test-cards-section-add">
+        @if (addDisabledReason(); as reason) {
+          <!-- ui-review: UI-035; the add buttons are exclusive @if branches, only one primary renders -->
+          <generic-button
+            data-testid="add-card"
+            variant="primary"
+            icon="plus"
+            iconPosition="start"
+            [disabled]="true"
+          >
+            {{ 'autoGrading.cards.add' | t }}
+          </generic-button>
+          <generic-text size="sm">{{ reason }}</generic-text>
+        } @else if (cardTypes().length === 1) {
+          <generic-button
+            data-testid="add-card"
+            variant="primary"
+            icon="plus"
+            iconPosition="start"
+            (click)="onAddSingle()"
+          >
+            {{ 'autoGrading.cards.add' | t }}
+          </generic-button>
+        } @else {
+          <generic-dropdown
+            [label]="'autoGrading.cards.add' | t"
+            [items]="addItems()"
+            (itemSelect)="onAdd($event)"
+          />
+        }
+        <generic-dropdown
+          class="test-cards-section-more"
+          data-testid="more-ways"
+          [label]="'autoGrading.listTools.addMenu.ariaLabel' | t"
+          [menuLabel]="'autoGrading.listTools.addMenu.ariaLabel' | t"
+          [items]="moreItems()"
+          align="right"
+          (itemSelect)="onMoreSelected($event)"
+        />
+      </div>
+    </app-test-totals>
+  }
+
+  @if (generalServerErrors().length > 0 || hiddenErrorCount() > 0) {
+    <div data-testid="general-server-errors">
+      <generic-callout tone="danger" [title]="'autoGrading.validation.generalTitle' | t">
+        <app-validation-errors [errors]="generalServerErrors()" [showField]="true" />
+        @if (hiddenErrorCount() > 0) {
+          <generic-text size="sm">{{ hiddenErrorsText() }}</generic-text>
+        }
+      </generic-callout>
+    </div>
+  }
+
+  @if (store.cards().length > 0 && !store.suitesUnsupported()) {
+    <app-test-list-filter
+      [searchQuery]="query()"
+      [onlyErrors]="onlyErrors()"
+      [totalCount]="store.cards().length"
+      [shownCount]="visibleCards().length"
+      [classNoun]="classNoun()"
+      [methodNoun]="methodNoun()"
+      (searchQueryChange)="onSearchChange($event)"
+      (onlyErrorsChange)="onOnlyErrorsChange($event)"
+      (bulkAction)="onBulkAction($event)"
+    />
+  }
+
+  @if (pendingUndo()) {
+    <div
+      class="test-cards-section-undo"
+      data-testid="undo-notice"
+      role="status"
+      aria-live="polite"
+      (mouseenter)="holdUndoCountdown('pointer')"
+      (mouseleave)="releaseUndoCountdown('pointer')"
+      (focusin)="holdUndoCountdown('focus')"
+      (focusout)="releaseUndoCountdown('focus')"
+    >
+      <generic-callout tone="info">
+        <span>{{ undoText() }}</span>
+        <div action class="test-cards-section-undo-actions">
+          <generic-button variant="secondary" size="sm" (click)="undo()">
+            {{ 'autoGrading.listTools.undo.button' | t }}
+          </generic-button>
+        </div>
+      </generic-callout>
+    </div>
+  }
+
+  @if (store.cards().length === 0 && !store.suitesUnsupported()) {
+    <div class="test-cards-section-empty" data-testid="empty-start">
+      <generic-empty-state
+        [title]="'autoGrading.listTools.emptyInitial.title' | t"
+        [description]="'autoGrading.listTools.emptyInitial.subtitle' | t"
+      />
+      <div class="test-cards-section-empty-actions">
+        @if (treeStatus() === 'tree') {
+          <generic-button variant="secondary" (click)="byClassOpen.set(true)">
+            {{ 'autoGrading.listTools.emptyInitial.byClass' | t: { what: classNoun() } }}
+          </generic-button>
+        }
+        <generic-button
+          variant="secondary"
+          [disabled]="!!addDisabledReason()"
+          (click)="onAddSingle()"
+        >
+          {{ 'autoGrading.listTools.emptyInitial.add' | t }}
+        </generic-button>
+        @if (treeStatus() === 'tree') {
+          <generic-button variant="secondary" (click)="importOpen.set(true)">
+            {{ 'autoGrading.listTools.emptyInitial.import' | t }}
+          </generic-button>
+        }
+      </div>
+    </div>
+  } @else if (store.cards().length > 0 && visibleCards().length === 0) {
+    <div class="test-cards-section-empty" data-testid="empty-search">
+      <generic-empty-state
+        [title]="'autoGrading.listTools.emptySearch.title' | t"
+        [description]="'autoGrading.listTools.emptySearch.subtitle' | t"
+      />
+      <div class="test-cards-section-empty-actions">
+        <generic-button variant="secondary" (click)="clearFilters()">
+          {{ 'autoGrading.listTools.emptySearch.clear' | t }}
+        </generic-button>
+      </div>
+    </div>
+  }
+
+  <!-- Said once, right above the cards it is about; the title row and the header stay where they are. -->
+  @if (treeStatus() !== 'tree' && store.cards().length > 0 && !store.suitesUnsupported()) {
+    <p class="test-cards-section-notice" data-testid="manual-notice">
+      <generic-icon name="alert" [size]="14" />
+      <span>{{ 'autoGrading.testTree.manualNotice' | t }}</span>
+    </p>
+  }
+
+  @if (visibleCards().length > 0) {
+    <ol class="test-cards-section-list">
+      @for (card of visibleCards(); track card.uid) {
+        <li>
+          <app-test-card
+            [card]="card"
+            [position]="store.cards().indexOf(card) + 1"
+            [total]="store.cards().length"
+            [typeLabel]="typeLabels().get(card.typeId) ?? ''"
+            [errors]="store.cardErrors()[card.uid] ?? {}"
+            [canDuplicate]="store.canAddCard()"
+            [treeStatus]="treeStatus()"
+            [classes]="treeClasses()"
+            [selectorKind]="selectorKindFor(card)"
+            [serverErrors]="cardServerErrors().get(card.uid) ?? []"
+            [allTouched]="store.allTouched()"
+            [usedMethodsByOther]="usedMethodsByOther().get(card.uid) ?? noUsedMethods"
+            (patch)="onPatch(card.uid, $event)"
+            (visibilityChange)="onVisibilityChange(card.uid, $event)"
+            (duplicate)="onDuplicate(card.uid)"
+            (remove)="askRemove(card.uid)"
+            (toggleCollapsed)="onToggleCollapsed(card.uid)"
+          />
+        </li>
+      }
+    </ol>
+  }
+
+  <app-bulk-apply-dialog
+    [(open)]="bulkOpen"
+    [kind]="bulkKind()"
+    [count]="visibleCards().length"
+    [isFiltered]="isFiltering()"
+    (applied)="onBulkApplied($event)"
+  />
+  <app-by-class-dialog
+    [(open)]="byClassOpen"
+    [classes]="availableClasses()"
+    [currentCount]="store.cards().length"
+    [classNoun]="classNoun()"
+    [classNounPlural]="classNounPlural()"
+    [methodNoun]="methodNoun()"
+    [methodNounPlural]="methodNounPlural()"
+    (created)="onByClassCreated($event)"
+  />
+  <app-import-modal
+    [(open)]="importOpen"
+    [availableClasses]="classMethods()"
+    [existingCards]="store.cards()"
+    [classLabel]="classLabel()"
+    [methodsLabel]="methodNounPlural()"
+    (imported)="onImported($event)"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [open]="removalUid() !== null"
+    [title]="'autoGrading.cards.removeConfirm.title' | t: { name: removalName() }"
+    [message]="'autoGrading.cards.removeConfirm.message' | t"
+    [confirmLabel]="'autoGrading.cards.removeConfirm.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    (confirmed)="confirmRemove()"
+    (cancelled)="cancelRemove()"
+  />
+</section>

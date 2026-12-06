@@ -1,0 +1,43 @@
+<div
+  class="tpi-stat-strip"
+  [class.tpi-wallet-strip]="wallet()"
+  [class.tpi-stat-inline]="layout() === 'inline'"
+  [class.is-plain]="appearance() === 'plain'"
+  [class.is-display]="size() === 'display'"
+  [class.bar-accent]="barTone() === 'accent'"
+>
+  @if (pressable()) {
+  <button
+    type="button"
+    class="tpi-stat-btn"
+    [attr.aria-pressed]="pressed()"
+    (click)="pressed.set(!pressed())"
+  >
+    <ng-container *ngTemplateOutlet="content" />
+  </button>
+  } @else {
+  <div><ng-container *ngTemplateOutlet="content" /></div>
+  }
+</div>
+
+<ng-template #content>
+  <div class="tpi-k">
+    @if (itemKind(); as kind) {
+    <generic-item-icon [kind]="kind" [tier]="itemTier()" [size]="24" />
+    } @else if (icon(); as iconName) {
+    <generic-icon [name]="iconName" [size]="16" />
+    } {{ label() }} @if (pressable() && filterLabel()) {
+    <span class="tpi-stat-filter">{{ filterLabel() }}</span>
+    }
+  </div>
+  <div class="tpi-v tpi-num tone-{{ tone() }}">
+    {{ value() }} @if (of()) {
+    <span class="tpi-of">{{ of() }}</span>
+    }
+  </div>
+  @if (bar() !== undefined) {
+  <span class="tpi-bar" aria-hidden="true"><span [style.width.%]="bar()"></span></span>
+  } @if (hint()) {
+  <div class="tpi-sub">{{ hint() }}</div>
+  }
+</ng-template>

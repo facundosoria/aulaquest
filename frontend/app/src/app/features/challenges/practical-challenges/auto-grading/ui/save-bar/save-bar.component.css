@@ -1,0 +1,70 @@
+/* The host is the sticky box: an inline host would limit the stickiness to its own height. */
+:host {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: block;
+  margin-top: auto;
+}
+
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3, 0.75rem);
+  min-height: 3.5rem;
+  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.save-bar-status {
+  flex: 1;
+  min-width: 12rem;
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.save-bar-status.is-ok {
+  color: var(--tpi-success);
+}
+
+.save-bar-status a {
+  margin-left: var(--space-2, 0.5rem);
+  color: var(--link-color, var(--tpi-primary));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.to-top-btn {
+  /* Above the bar, aligned with its right edge: inside the column, never over its border. */
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-2, 0.5rem));
+  z-index: 30;
+}
+
+/* Without the bar the button sits at the corner of the page, where the assistant bubble floats:
+   it moves left of the bubble (3.5rem wide) so both stay reachable. */
+.to-top-btn.is-bare {
+  right: calc(3.5rem + var(--space-4, 1rem));
+  bottom: var(--space-2, 0.5rem);
+}
+
+/*
+ * ui-review: UI-004; the kit has no icon-only button, so the back-to-top control is the square
+ * 36px button of the mock instead of a wide labelled one.
+ */
+.to-top-btn ::ng-deep button.tpi-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  padding: 0;
+}
+
+/* Blocked: the button stays focusable so a click can explain why, but it must not look available. */
+generic-button.is-unavailable {
+  opacity: 0.55;
+}

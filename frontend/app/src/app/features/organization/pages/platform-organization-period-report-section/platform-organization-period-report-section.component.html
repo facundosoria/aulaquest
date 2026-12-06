@@ -1,0 +1,23 @@
+<!-- Collapsed like the other groups of the detail: the summary shows the period while closed. -->
+<section class="report" role="group" [attr.aria-labelledby]="reportGroup.titleId">
+  <generic-disclosure
+    #reportGroup
+    icon="pdf"
+    [title]="'admin.settings.periodReport.title' | t"
+    [summary]="'admin.settings.periodReport.summary' | t: { from: summaryFrom(), to: summaryTo() }"
+    [(open)]="open"
+  >
+    <div class="body">
+      <p class="description">{{ 'admin.settings.periodReport.description' | t }}</p>
+      <app-organization-period-report-form
+        [period]="period()"
+        [problemKey]="problemKey()"
+        [requestError]="tracker.error() ?? ''"
+        [busy]="busy()"
+        (fromChange)="setFrom($event)"
+        (toChange)="setTo($event)"
+        (generate)="generate()"
+      />
+    </div>
+  </generic-disclosure>
+</section>

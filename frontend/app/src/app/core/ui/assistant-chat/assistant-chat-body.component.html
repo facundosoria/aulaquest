@@ -1,0 +1,94 @@
+<ol class="assistant-chat-log" role="log" aria-live="polite" tabindex="-1">
+  @for (message of messages(); track message.id) {
+    <li
+      class="assistant-chat-message"
+      [class.is-mine]="message.from === 'me'"
+      [class.has-guide]="message.guide"
+    >
+      <span class="visually-hidden">
+        {{ message.from === 'me' ? ('assistantChat.you' | t) : target().author }}:
+      </span>
+      @if (message.guide; as guide) {
+        <app-help-steps-carousel
+          [guide]="guide"
+          [showHelpCenterLink]="!!message.guideActions?.viewInHelpCenter"
+          (openScreen)="message.guideActions?.openScreen($event)"
+          (viewInHelpCenter)="message.guideActions?.viewInHelpCenter?.($event)"
+        />
+      } @else {
+        <p class="assistant-chat-text">{{ message.text }}</p>
+      }
+    </li>
+  } @empty {
+    @if (pending() === null) {
+      <li class="assistant-chat-empty">
+        <generic-empty-state [title]="target().emptyTitle" [description]="target().emptyBody" />
+      </li>
+    }
+  }
+  @if (pending(); as question) {
+    <li class="assistant-chat-message is-mine">
+      <span class="visually-hidden">{{ 'assistantChat.you' | t }}:</span>
+      <p class="assistant-chat-text">{{ question }}</p>
+    </li>
+  }
+</ol>
+
+@if (sending()) {
+  <div class="assistant-chat-typing" aria-hidden="true">
+    <span class="assistant-chat-typing-dot"></span>
+    <span class="assistant-chat-typing-dot"></span>
+    <span class="assistant-chat-typing-dot"></span>
+  </div>
+}
+
+<p class="assistant-chat-status" role="status">
+  @if (sending()) {
+    {{ 'assistantChat.thinking' | t: { name: target().author } }}
+  }
+</p>
+
+@if (notice(); as failure) {
+  <generic-callout [tone]="failure.tone" density="compact">
+    {{ failure.text }}
+  </generic-callout>
+}
+
+<div class="assistant-chat-composer">
+  <generic-textarea
+    class="assistant-chat-input"
+    [placeholder]="target().placeholder"
+    [rows]="1"
+    [maxLength]="target().maxLength"
+    [showCount]="true"
+    [disabled]="sending() || !target().available"
+    [value]="draft()"
+    (valueChange)="draft.set($event)"
+    (keydown)="onComposerKeydown($event)"
+  />
+  <button
+    genericButton
+    type="button"
+    variant="primary"
+    class="assistant-chat-send"
+    [disabled]="!canSend()"
+    [attr.aria-label]="'assistantChat.send' | t"
+    (click)="submit()"
+  >
+    <!-- The kit has no paper plane icon: drawn here, outlined, in the color of the button. -->
+    <svg
+      class="assistant-chat-send-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M21 3 3 10.5l7 3 3 7L21 3Z" />
+      <path d="m10 13.5 4-4" />
+    </svg>
+  </button>
+</div>

@@ -1,0 +1,46 @@
+<section class="page" aria-labelledby="course-ai-title">
+  <app-course-ai-header />
+
+  @if (cohortId(); as id) {
+    <app-course-ai-section-nav [cohortId]="id" [active]="section" />
+
+    @switch (facade.status()) {
+      @case ('loading') {
+        <div class="loading" role="status" [attr.aria-label]="'studentKeys.title' | t">
+          <generic-skeleton variant="card" />
+        </div>
+      }
+      @case ('error') {
+        <app-error-state
+          [title]="'studentKeys.title' | t"
+          [description]="errorText()"
+          [retryLabel]="'studentKeys.retry' | t"
+          (retry)="facade.retry()"
+        />
+      }
+      @default {
+        <app-student-keys-panel
+          [view]="facade.view()"
+          (mainToggled)="facade.mainToggled($event)"
+          (fallbackChanged)="facade.fallbackChanged($event)"
+          (providerSelected)="facade.selectProvider($event)"
+          (providerToggled)="facade.providerToggled($event)"
+          (modelToggled)="facade.modelToggled($event)"
+          (modelMoved)="facade.modelMoved($event)"
+          (staleModelRemoved)="facade.staleModelRemoved($event)"
+          (catalogProviderAdded)="facade.catalogProviderAdded($event)"
+          (catalogProviderRemoved)="facade.catalogProviderRemoved($event)"
+          (catalogModelAdded)="facade.catalogModelAdded($event)"
+          (catalogRemove)="facade.catalogModelRemoved($event)"
+          (providerOffConfirmed)="facade.confirmProviderOff()"
+          (providerOffCancelled)="facade.cancelProviderOff()"
+          (retry)="facade.retry()"
+        />
+      }
+    }
+  } @else {
+    <div class="loading" role="status" [attr.aria-label]="'studentKeys.title' | t">
+      <generic-skeleton variant="card" />
+    </div>
+  }
+</section>

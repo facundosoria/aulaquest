@@ -1,0 +1,98 @@
+/* Three figures: one row with what is left wider than the other two, or one column. The columns follow the width the block gets, not the window (the shell keeps a
+   sidebar). */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4) var(--space-5);
+}
+
+.hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+/* A note, not a failure: the figures above stay valid, only part of the spend has no declaration
+   behind it. The bar keeps it readable without color. */
+.undeclared {
+  margin: 0;
+  padding-left: var(--space-2);
+  border-left: 3px solid var(--tpi-warning);
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+}
+
+/* The three figures share one row, spread across the block; a narrow block gives what is left a row
+   of its own and puts the other two under it. Figures never wrap: the amount is one token
+   ("US$ 125,00"), so it takes the width it needs. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container (min-width: 26rem) {
+  .stats {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+}
+
+@container (max-width: 15rem) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Plain figures in one block, like the month data: the number leads, its name sits above it. */
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.k {
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 500;
+}
+
+.v {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.v.ok {
+  color: var(--tpi-success);
+}
+
+/* After `.item` so the lint order holds: in the narrow layout what is left takes the first row. */
+@container (max-width: 25.99rem) {
+  .item:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A heading and its help button side by side; the row never shrinks under the button. */
+.title-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}

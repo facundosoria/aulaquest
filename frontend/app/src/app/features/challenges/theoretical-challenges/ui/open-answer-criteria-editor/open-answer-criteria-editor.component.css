@@ -1,0 +1,167 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+p,
+h4 {
+  margin: 0;
+}
+
+.muted {
+  color: var(--tpi-text-secondary);
+}
+
+.criteria-empty {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.criteria {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+}
+
+.criteria-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.criteria-title {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+/* The heading and its "i" side by side; the name never shrinks under the button. */
+.criteria-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.criteria-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/*
+ * Actions sit on the right, as everywhere on the platform, in both states: the toolbar is the same
+ * element with and without rows, so the library buttons keep their place. They wrap under the
+ * title on a narrow screen.
+ */
+.criteria-header .criteria-actions {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+
+/* The rows and their column labels share one set of tracks, so the labels sit over the inputs. */
+.criteria-columns,
+.criterion-row {
+  grid-template-columns: 1.5rem minmax(0, 1fr) 9rem 4.5rem;
+}
+
+/*
+ * The labels sit right over the inputs: they pull in the gap of the section, and the first row
+ * drops its top divider and most of its top padding (the labels already open the list).
+ */
+.criteria-columns {
+  display: grid;
+  gap: 0 var(--space-3);
+  margin-block-end: calc(-1 * var(--space-2));
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+}
+
+/* One border level: the rows are told apart by a divider, not by a card each. */
+.criteria-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.criterion-row {
+  display: grid;
+  grid-template-areas:
+    'rank name weight tools'
+    '. description description .'
+    '. origin origin .';
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.criterion-row:first-child {
+  padding-block-start: var(--space-1);
+}
+
+.criterion-rank {
+  grid-area: rank;
+  padding-block-start: var(--space-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tpi-text-secondary);
+}
+
+.criterion-name {
+  grid-area: name;
+}
+
+.criterion-weight {
+  grid-area: weight;
+}
+
+.criterion-tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block-start: var(--space-1);
+}
+
+.criterion-description {
+  grid-area: description;
+}
+
+/* T-R4: where a row came from, as text, so it does not depend on color. */
+.criterion-origin {
+  grid-area: origin;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.criteria-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+@media (width <= 32rem) {
+  /* The weight goes under the name here, so a column label over it would point at nothing. */
+  .criteria-columns {
+    display: none;
+  }
+
+  .criterion-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'rank name tools'
+      '. weight weight'
+      '. description description'
+      '. origin origin';
+  }
+}

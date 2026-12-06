@@ -1,0 +1,1071 @@
+<main class="review" [attr.aria-busy]="view() === 'loading' || view() === 'lifePending'">
+  <p class="visually-hidden" role="status">{{ announcement() }}</p>
+
+  <header class="head">
+    <div class="head-bar">
+      <a
+        class="back-button"
+        genericButton
+        variant="quiet"
+        iconOnly
+        [routerLink]="navigationOrigin()?.tree ?? backUrl()"
+        [queryParams]="navigationOrigin() ? null : backQuery()"
+        [attr.aria-label]="
+          navigationOrigin()
+            ? ('common.actions.backTo' | t: { name: navigationOrigin()?.label ?? '' })
+            : (backLabelKey() | t)
+        "
+        data-testid="review-back"
+      >
+        <generic-icon name="arrow-left" [size]="20" label="" />
+      </a>
+      <div class="head-id">
+        <div class="title-row">
+          <generic-title #heading [level]="1" tabindex="-1">
+            {{ 'practicalReview.title' | t }}
+          </generic-title>
+          <app-help-hint [topic]="help.review" />
+        </div>
+        <div class="head-subtitle">
+          <generic-subtitle>{{ variantHeader() ?? title() }}</generic-subtitle>
+          @if (isTeacher && !studentNameLoading()) {
+            @if (studentName(); as name) {
+              <p class="muted" data-testid="student-name">{{ name }}</p>
+            } @else {
+              <p class="muted">{{ 'evidencePanel.summary.studentUnavailable' | t }}</p>
+            }
+          }
+        </div>
+      </div>
+      <div class="head-meta">
+        @if (late()) {
+          <generic-badge tone="gold">{{ 'practicalReview.header.late' | t }}</generic-badge>
+        }
+        <div class="attempt-navigation" data-testid="attempt-navigation">
+          <a
+            genericButton
+            variant="quiet"
+            size="sm"
+            iconOnly
+            role="link"
+            tabindex="0"
+            [routerLink]="attemptNavigation().previous"
+            queryParamsHandling="preserve"
+            [attr.aria-disabled]="attemptNavigation().previous ? null : 'true'"
+            [attr.aria-label]="'practicalReview.previousAttempt' | t"
+          >
+            <generic-icon class="attempt-previous-icon" name="chevron" [size]="16" label="" />
+          </a>
+          <span class="attempt-pill">
+            {{ 'practicalReview.header.attempt' | t: { number: attemptNavigation().number } }}
+          </span>
+          <a
+            genericButton
+            variant="quiet"
+            size="sm"
+            iconOnly
+            role="link"
+            tabindex="0"
+            [routerLink]="attemptNavigation().next"
+            queryParamsHandling="preserve"
+            [attr.aria-disabled]="attemptNavigation().next ? null : 'true'"
+            [attr.aria-label]="'practicalReview.nextAttempt' | t"
+          >
+            <generic-icon name="chevron" [size]="16" label="" />
+          </a>
+        </div>
+        @if (isTeacher && queueLink(); as link) {
+          <a
+            genericButton
+            variant="quiet"
+            size="sm"
+            [routerLink]="link.url"
+            [queryParams]="link.query"
+          >
+            {{ 'practicalReview.reviewQueueLink' | t }}
+          </a>
+        }
+      </div>
+    </div>
+  </header>
+
+  @if (isTeacher) {
+    <app-pending-correction-bar [attemptId]="attemptId()" />
+    <app-ai-grading-status
+      [canRetry]="canRetryAi()"
+      [busy]="aiRetryBusy()"
+      [state]="aiRetryState()"
+      (retry)="retryAiNow()"
+    />
+  }
+
+  @if (current() && showItemRecap()) {
+    <!-- The first opening of a graded attempt shows the recap of its items, as a theoretical attempt
+         does once handed in; "Ver resumen" goes on to the tabs. -->
+    <div class="item-recap-stage">
+      <app-attempt-item-recap [items]="itemRecapItems()" />
+      <div class="item-recap-actions">
+        <generic-button variant="primary" (click)="openSummaryFromRecap()">
+          {{ 'theoretical.attempt.result.viewSummary' | t }}
+        </generic-button>
+      </div>
+    </div>
+  } @else if (current()) {
+    <generic-tabs
+      idPrefix="student-review"
+      [tabs]="tabs()"
+      [activeId]="activeTab()"
+      (activeIdChange)="selectTab($event)"
+    />
+    @for (tab of panels(); track tab.id) {
+      <section
+        class="review-panel"
+        [class.telemetry-panel]="tab.id === 'telemetry'"
+        role="tabpanel"
+        [id]="'student-review-panel-' + tab.id"
+        [attr.aria-labelledby]="'student-review-tab-' + tab.id"
+        [hidden]="activeTab() !== tab.id"
+        tabindex="0"
+      >
+        @if (
+          visitedTabs().has(tab.id) ||
+          (tab.id === 'technical' && codeOpen()) ||
+          (tab.id === 'telemetry' && telemetryOpen())
+        ) {
+          @switch (tab.id) {
+            @case ('summary') {
+              @if (view() === 'ready') {
+                <ng-container [ngTemplateOutlet]="scoreSummary" />
+                @if (isSqlReview()) {
+                  <ng-container [ngTemplateOutlet]="reviewMarkContent" />
+                }
+                @if (!isTeacher && reviewMarkData()) {
+                  <generic-callout tone="warning" [title]="'practicalReview.tabs.markNotice' | t">
+                    {{ 'practicalReview.tabs.markNoticeBody' | t }}
+                  </generic-callout>
+                }
+                <div class="tab-actions">
+                  @if (hasReview()) {
+                    <generic-button variant="primary" (click)="selectTab('review')">
+                      {{ 'practicalReview.tabs.openTechnical' | t }}
+                    </generic-button>
+                  }
+                  @if (hasDelivery()) {
+                    <generic-button variant="primary" (click)="selectTab('technical')">
+                      {{
+                        (isTeacher
+                          ? 'practicalReview.teacher.openDelivery'
+                          : 'practicalReview.tabs.openSubmission'
+                        ) | t
+                      }}
+                    </generic-button>
+                  }
+                </div>
+              }
+            }
+            @case ('review') {
+              @if (teacherVpcr()) {
+                @if (attemptId(); as id) {
+                  <app-vpcr-teacher-submission [attemptId]="id" />
+                }
+              } @else if (view() === 'ready') {
+                @if (!isTeacher) {
+                  <ng-container [ngTemplateOutlet]="reviewMarkContent" />
+                }
+                @if (reviewsFailure(); as failure) {
+                  @if (failure !== 'unavailable') {
+                    <generic-callout tone="warning" [title]="'practicalReview.reviews.failed' | t">
+                      {{ 'practicalReview.reviews.failedBody' | t }}
+                      <generic-button
+                        action
+                        variant="secondary"
+                        size="sm"
+                        (click)="reloadReviews()"
+                      >
+                        {{ 'practicalReview.retry' | t }}
+                      </generic-button>
+                    </generic-callout>
+                  }
+                }
+                <ng-container [ngTemplateOutlet]="evaluationContent" />
+                @if (
+                  !isSqlReview() &&
+                  (correctionData() ||
+                    inlineResult() ||
+                    !(gradingFeedback().published || gradingFeedback().draft))
+                ) {
+                  <!-- Preserve available technical evidence alongside the published narrative. -->
+                  <ng-container [ngTemplateOutlet]="feedbackContent" />
+                }
+              }
+            }
+            @case ('technical') {
+              @if (canInspectSubmission()) {
+                @if (isTeacher) {
+                  @if (attemptId(); as id) {
+                    <app-attempt-review-package
+                      [attemptId]="id"
+                      [sessionStatus]="reviewSessionStatus()"
+                      [sessionNow]="reviewSessionNow()"
+                      [extendingSession]="extendingReviewSession()"
+                      (extendSession)="extendReviewSession()"
+                    />
+                  }
+                }
+                <ng-container [ngTemplateOutlet]="codeContent" />
+                @if (isSqlReview()) {
+                  <ng-container [ngTemplateOutlet]="feedbackContent" />
+                }
+                <!-- An inline answer is graded by rules, never run: there is no run data to report.
+                   Wait for the challenge type, so the notice does not flash for an inline one. -->
+                @if (!isSqlReview() && !inlineAnswer() && !codeChallenge.isLoading()) {
+                  <ng-container [ngTemplateOutlet]="runContent" />
+                }
+              }
+            }
+            @case ('telemetry') {
+              @if (telemetryOpen()) {
+                @if (attemptId(); as id) {
+                  <app-evidence-panel-page [intentoId]="id" [embedded]="true" />
+                }
+              }
+            }
+          }
+        }
+        @if (
+          (view() === 'hidden' || view() === 'notCorrected' || view() === 'awaitingAi') &&
+          !teacherVpcr() &&
+          !(tab.id === 'technical' && canInspectSubmission()) &&
+          tab.id !== 'telemetry'
+        ) {
+          <generic-empty-state
+            [title]="
+              (view() === 'hidden'
+                ? 'practicalReview.states.hidden.title'
+                : view() === 'awaitingAi'
+                  ? 'practicalReview.states.awaitingAi.title'
+                  : correctionError()
+                    ? 'practicalReview.states.correctionError.title'
+                    : 'practicalReview.states.notCorrected.title'
+              ) | t
+            "
+            [description]="
+              (view() === 'hidden'
+                ? 'practicalReview.states.hidden.body'
+                : view() === 'awaitingAi'
+                  ? 'practicalReview.states.awaitingAi.body'
+                  : correctionError()
+                    ? correctionErrorKnown()
+                      ? 'practicalReview.states.correctionError.reasons.' +
+                        correctionError()?.reason
+                      : 'practicalReview.states.correctionError.body'
+                    : 'practicalReview.states.notCorrected.body'
+              ) | t
+            "
+          />
+        }
+        @if (view() === 'lifePending' && tab.id !== 'telemetry') {
+          <section role="status" aria-live="polite" [attr.aria-label]="lifePendingTitleKey() | t">
+            <generic-empty-state
+              [title]="lifePendingTitleKey() | t"
+              [description]="lifePendingBodyKey() | t"
+            />
+          </section>
+        }
+        @if (view() === 'lifeUnconfirmed' && tab.id !== 'telemetry') {
+          <generic-empty-state
+            role="status"
+            [title]="'practicalReview.states.lifeUnconfirmed.title' | t"
+            [description]="'practicalReview.states.lifeUnconfirmed.body' | t"
+          >
+            @if (canRetryLife()) {
+              <generic-button action variant="secondary" (click)="retryLifeOutcome()">
+                {{ 'practicalReview.retry' | t }}
+              </generic-button>
+            }
+          </generic-empty-state>
+        }
+      </section>
+    }
+  }
+
+  <ng-template #scoreSummary>
+    <generic-card class="summary-card-shell" padding="md" [fill]="true">
+      <div class="summary-card">
+        <!-- The same head as the verdict card of the review tab: symbol, small label, big verdict. -->
+        <div class="summary-heading">
+          @if (current()?.verdict === 'PASSED' || current()?.verdict === 'FAILED') {
+            <span class="summary-status" [class.is-failed]="current()?.verdict === 'FAILED'">
+              <generic-status-icon
+                [tone]="current()?.verdict === 'PASSED' ? 'success' : 'danger'"
+                [size]="26"
+                appearance="solid"
+              />
+            </span>
+          }
+          <div class="summary-heading-copy">
+            <h3 class="summary-eyebrow">{{ 'attemptResult.result' | t }}</h3>
+            @if (breakdown()?.provisional) {
+              <generic-badge
+                tone="gold"
+                size="sm"
+                [explanation]="'practicalReview.provisional.body' | t"
+              >
+                {{ 'practicalReview.provisional.badge' | t }}
+              </generic-badge>
+            }
+            @if (current()?.verdict === 'PASSED' || current()?.verdict === 'FAILED') {
+              <p class="summary-verdict">
+                {{
+                  (current()?.verdict === 'PASSED'
+                    ? 'practicalReview.outcome.verdict.passed'
+                    : 'practicalReview.outcome.verdict.failed'
+                  ) | t
+                }}
+              </p>
+            }
+          </div>
+        </div>
+
+        <!-- The four figures: big value, its unit, and a small line that keeps its height. -->
+        <div
+          class="summary-kpis"
+          role="group"
+          [attr.aria-label]="'attemptResult.attempt.title' | t"
+        >
+          @for (kpi of summaryKpis(); track kpi.key) {
+            <generic-stat
+              class="summary-kpi"
+              appearance="plain"
+              size="display"
+              [attr.data-kpi]="kpi.key"
+              [label]="kpi.label"
+              [value]="kpi.value"
+              [of]="kpi.of"
+              [hint]="kpi.hint"
+              [tone]="kpi.tone"
+            />
+          }
+        </div>
+        @if (penaltyOriginalScore(); as original) {
+          <p class="summary-note">
+            {{ 'practicalReview.metrics.attempt.penalized' | t: { original } }}
+          </p>
+        }
+
+        <!-- What the attempt earned. A value that is zero or does not apply stays, dimmed, so the
+             row keeps its shape. -->
+        <div
+          class="summary-earned"
+          [class.has-items]="(summaryConsumedItems()?.length ?? 0) > 0"
+          [class.has-lives]="!!attemptId()"
+          role="group"
+          [attr.aria-label]="'attemptResult.attempt.earned.label' | t"
+        >
+          <span class="summary-earned-label">{{ 'attemptResult.attempt.earned.label' | t }}</span>
+          <span class="earned-item earned-xp" [class.is-empty]="!earnedXp()">
+            <generic-item-icon kind="xp" [size]="28" aria-hidden="true" />
+            @if (earnedXp(); as xp) {
+              <strong class="earned-value">{{ xp }}</strong>
+            } @else if (current()?.experience === 0) {
+              <span>{{ 'attemptResult.attempt.earned.noXp' | t }}</span>
+            } @else {
+              <span>{{ 'attemptResult.reward.notConfirmed' | t }}</span>
+            }
+          </span>
+          <span class="earned-item earned-coins" [class.is-empty]="!earnedCoins()">
+            <generic-item-icon kind="coin" [size]="28" aria-hidden="true" />
+            @if (earnedCoins(); as amount) {
+              <strong class="earned-value">{{ amount }}</strong>
+              <span class="earned-unit">{{ 'attemptResult.attempt.earned.coinsUnit' | t }}</span>
+            } @else if (coinsStatus() === 'UNKNOWN') {
+              <span>{{ 'attemptResult.reward.coins.unavailable' | t }}</span>
+            } @else if (coinsStatus() === 'PENDING') {
+              <span>{{ 'attemptResult.reward.confirming' | t }}</span>
+            } @else if (coins() === 0) {
+              <span>{{ 'attemptResult.attempt.earned.noCoins' | t }}</span>
+            } @else {
+              <span>{{ 'attemptResult.reward.notConfirmed' | t }}</span>
+            }
+          </span>
+          @if (attemptId(); as id) {
+            <app-attempt-life
+              class="earned-lives"
+              [summary]="true"
+              [inline]="true"
+              [inlineBalance]="true"
+              [courseId]="current()?.courseId ?? null"
+              [staffView]="isTeacher"
+              [studentId]="current()?.studentId ?? null"
+              [attemptId]="id"
+              [ready]="view() === 'ready'"
+              [startedAt]="current()?.startedAt ?? null"
+              [completedAt]="current()?.completedAt ?? null"
+              [approved]="current()?.verdict === 'PASSED'"
+              [expectedRevision]="expectedResultRevision()"
+              [lifeOutcome]="lifeOutcomeState()"
+              [accountNow]="breakdownAccountNow()"
+            />
+          }
+          <div class="earned-items" [attr.aria-label]="'attemptResult.reward.items.heading' | t">
+            @if (summaryConsumedItems(); as items) {
+              @if (items.length === 0) {
+                <span class="earned-item is-empty">
+                  <generic-icon name="inbox" [size]="24" aria-hidden="true" />
+                  {{ 'attemptResult.attempt.earned.noItems' | t }}
+                </span>
+              } @else {
+                <span class="summary-earned-label">
+                  {{ 'attemptResult.reward.items.heading' | t }}
+                </span>
+                <ul class="earned-chips">
+                  @for (item of items; track item.id) {
+                    <li
+                      class="earned-chip"
+                      [class.is-xp]="item.art.kind === 'xp-boost'"
+                      [class.is-coins]="item.art.kind === 'coins-boost'"
+                      [class.is-shield]="item.art.kind === 'shield'"
+                    >
+                      <generic-item-icon
+                        [kind]="item.art.kind"
+                        [tier]="item.art.tier"
+                        [variant]="item.art.variant ?? 'default'"
+                        [size]="26"
+                        aria-hidden="true"
+                      />
+                      {{ item.name ?? (item.nameKey | t) }}
+                    </li>
+                  }
+                </ul>
+              }
+            } @else if (itemsStatus() === 'UNKNOWN') {
+              <span class="earned-item is-empty">
+                {{ 'attemptResult.reward.notVerifiable' | t }}
+              </span>
+            } @else if (itemsStatus() === 'PENDING') {
+              <span class="earned-item is-empty">
+                {{ 'attemptResult.reward.items.pending' | t }}
+              </span>
+            } @else {
+              <span class="earned-item is-empty">
+                {{ 'attemptResult.reward.items.unavailable' | t }}
+              </span>
+            }
+          </div>
+        </div>
+
+        @if (current()?.experience !== 0 && summaryXpBar().segments.length > 0) {
+          <app-xp-bar
+            class="summary-xp-bar"
+            [segments]="summaryXpBar().segments"
+            [groups]="summaryXpBar().groups"
+            [fillPercent]="summaryXpBar().fillPercent"
+            [penalty]="summaryXpBar().penalty"
+            [ariaLabel]="summaryXpBar().ariaLabel"
+            [animationActive]="activeTab() === 'summary' && view() === 'ready'"
+            [animationKey]="attemptId()"
+            [interactive]="panels().some(panel => panel.id === 'review')"
+            [showLegend]="false"
+            (segmentActivated)="navigateToReviewTarget($event)"
+          />
+        } @else if (current()?.experience !== 0 && summaryXpBar().discrepancy; as discrepancy) {
+          <p class="bar-note" role="status" data-testid="summary-reward-discrepancy">
+            {{ discrepancy }}
+          </p>
+        }
+      </div>
+    </generic-card>
+  </ng-template>
+
+  <ng-template #reviewMarkContent>
+    @if (reviewMark.error()) {
+      <generic-callout tone="warning" [title]="'practicalReview.reviewMark.loadError' | t">
+        {{ 'practicalReview.reviewMark.loadErrorBody' | t }}
+        <generic-button variant="secondary" (click)="reviewMark.reload()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else {
+      <app-review-mark-warning [mark]="reviewMarkData()" />
+    }
+  </ng-template>
+
+  @switch (view()) {
+    @case ('loading') {
+      <section aria-live="off" [attr.aria-label]="'practicalReview.states.loading' | t">
+        <generic-skeleton variant="card" [lines]="4" />
+      </section>
+    }
+    @case ('unavailable') {
+      <generic-empty-state
+        [title]="'practicalReview.states.unavailable.title' | t"
+        [description]="'practicalReview.states.unavailable.body' | t"
+      >
+        <a
+          action
+          genericButton
+          variant="secondary"
+          [routerLink]="backUrl()"
+          [queryParams]="backQuery()"
+        >
+          {{ 'practicalReview.back' | t }}
+        </a>
+      </generic-empty-state>
+    }
+    @case ('error') {
+      <generic-empty-state
+        role="status"
+        [title]="'practicalReview.states.error.title' | t"
+        [description]="'practicalReview.states.error.body' | t"
+      >
+        <generic-button action variant="secondary" (click)="reloadResult()">
+          {{ 'practicalReview.retry' | t }}
+        </generic-button>
+      </generic-empty-state>
+    }
+    @case ('notCorrected') {}
+    @case ('awaitingAi') {}
+    @case ('hidden') {}
+    @case ('lifePending') {}
+    @case ('lifeUnconfirmed') {}
+    @case ('ready') {}
+  }
+
+  <ng-template #feedbackContent>
+    @if (inlineResult(); as inline) {
+      <div class="block feedback subsection">
+        <!-- The teacher reads each item in the delivery tab; here only how many were right. -->
+        <app-inline-result
+          [result]="inline"
+          [itemized]="!isTeacher"
+          [counts]="isTeacher ? inlineCounts() : null"
+        />
+      </div>
+    } @else {
+      <!-- The student reads the grading in the breakdown; the findings are for the teacher. -->
+      @if (isTeacher && showTechnical()) {
+        <section aria-labelledby="technical-title" class="block feedback subsection">
+          <generic-title id="technical-title" [level]="2">
+            {{ 'practicalReview.technical.title' | t }}
+          </generic-title>
+          <p class="muted">{{ 'practicalReview.technical.scope' | t }}</p>
+
+          @if ((correctionLoading() && !correctionData()) || inlinePending()) {
+            <generic-skeleton variant="text" [lines]="4" />
+          } @else if (correctionFailure(); as failure) {
+            @if (failure === 'unavailable') {
+              <generic-callout tone="info" [title]="'practicalReview.technical.unavailable' | t">
+                {{ 'practicalReview.technical.unavailableBody' | t }}
+              </generic-callout>
+            } @else {
+              <generic-callout tone="danger" [title]="'practicalReview.technical.failed' | t">
+                {{ 'practicalReview.technical.failedBody' | t }}
+                <generic-button action variant="secondary" size="sm" (click)="reloadCorrection()">
+                  {{ 'practicalReview.retry' | t }}
+                </generic-button>
+              </generic-callout>
+            }
+          } @else if (correctionData()) {
+            @switch (technical()) {
+              @case ('pending') {
+                <generic-callout tone="info" [title]="'practicalReview.technical.pending' | t">
+                  {{ 'practicalReview.technical.pendingBody' | t }}
+                </generic-callout>
+              }
+              @case ('noCompile') {
+                <generic-callout tone="warning" [title]="'practicalReview.technical.noCompile' | t">
+                  {{ 'practicalReview.technical.noCompileBody' | t }}
+                </generic-callout>
+              }
+              @case ('notScored') {
+                <generic-callout tone="info" [title]="'practicalReview.technical.notScored' | t">
+                  {{ 'practicalReview.technical.notScoredBody' | t }}
+                </generic-callout>
+              }
+              @case ('error') {
+                <generic-callout tone="warning" [title]="'practicalReview.technical.error' | t">
+                  {{ 'practicalReview.technical.errorBody' | t }}
+                </generic-callout>
+              }
+            }
+            @if (evaluatedAt(); as when) {
+              <p class="muted" data-testid="evaluated-at">
+                {{ 'practicalReview.technical.evaluatedAt' | t: { date: when } }}
+              </p>
+            }
+            @if (feedback() === 'legacy') {
+              <div class="legacy">
+                <ul class="legacy-lines">
+                  @for (line of legacyLines(); track $index) {
+                    <li>{{ line }}</li>
+                  }
+                </ul>
+              </div>
+            } @else if (feedback() === 'none') {
+              <p class="muted" data-testid="no-feedback">
+                {{ 'practicalReview.technical.noFeedback' | t }}
+              </p>
+            }
+          }
+          @if (remainingFindings().length > 0) {
+            <app-findings-list [groups]="remainingFindings()" />
+          }
+        </section>
+      }
+    }
+  </ng-template>
+
+  <ng-template #codeContent>
+    <section class="block">
+      <!-- UUID-017: the commit short sha is audit data, so only the teacher view renders it;
+           the student keeps the delivery date and the elapsed time. -->
+      @if (deliveredAt() || elapsed() || (isTeacher && shortSha())) {
+        <dl class="delivery">
+          @if (deliveredAt(); as when) {
+            @if (when !== headerSubmittedAt()) {
+              <div>
+                <dt>{{ 'practicalReview.delivery.submittedAt' | t }}</dt>
+                <dd>{{ when }}</dd>
+              </div>
+            }
+          }
+          @if (elapsed(); as span) {
+            <div>
+              <dt>{{ 'practicalReview.delivery.elapsed' | t }}</dt>
+              <dd>{{ span }}</dd>
+            </div>
+          }
+          @if (isTeacher && shortSha(); as sha) {
+            <div>
+              <dt>{{ 'practicalReview.delivery.version' | t }}</dt>
+              <dd class="version">
+                <span class="mono">{{ sha }}</span>
+                <generic-copy-button
+                  [value]="fullSha() ?? sha"
+                  [label]="'practicalReview.delivery.copyVersion' | t"
+                  [copiedLabel]="'practicalReview.delivery.copiedVersion' | t"
+                  [errorLabel]="'practicalReview.delivery.copyVersionError' | t"
+                />
+              </dd>
+            </div>
+          }
+        </dl>
+      }
+      @if (codeOpen() && !isTeacher && codeChallenge.error()) {
+        <generic-callout tone="danger" [title]="'practicalReview.delivery.metadataFailed' | t">
+          {{ 'practicalReview.delivery.metadataFailedBody' | t }}
+          <generic-button action variant="secondary" size="sm" (click)="codeChallenge.reload()">
+            {{ 'practicalReview.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @if (codeOpen() && codeChallenge.isLoading()) {
+        <generic-skeleton variant="text" [lines]="4" />
+      } @else if (codeOpen() && inlineDelivery()) {
+        <!-- An inline attempt has no repository: the delivery is the answer next to the key. -->
+        <section [attr.aria-busy]="!inlineReview() && !inlineReviewFailed()" aria-live="polite">
+          @if (inlineReview(); as review) {
+            @if (review.challengeType === challengeType.CodeCompletion) {
+              <app-inline-completion-review [source]="review.source" [blanks]="review.blanks" />
+            } @else {
+              <app-inline-bug-review
+                [source]="review.source"
+                [markedRanges]="review.markedRanges"
+                [bugs]="review.bugs"
+              />
+            }
+          } @else if (inlineReviewFailed()) {
+            <generic-callout tone="danger" [title]="'practicalReview.inline.failed' | t">
+              {{ 'practicalReview.inline.failedBody' | t }}
+              <generic-button action variant="secondary" size="sm" (click)="reloadInlineReview()">
+                {{ 'practicalReview.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          } @else {
+            <generic-skeleton variant="text" [lines]="6" />
+          }
+        </section>
+      } @else if (codeOpen() && sqlModePending()) {
+        <!-- The attempt says where its SQL answer lives; until then, neither block nor error. -->
+        <section [attr.aria-busy]="true" aria-live="polite">
+          <p class="tpi-sr-only" role="status">{{ 'practicalReview.sql.loading' | t }}</p>
+          <generic-skeleton variant="text" [lines]="4" />
+        </section>
+      } @else if (codeOpen() && sqlModeFailure() === 'forbidden') {
+        <generic-callout tone="info" [title]="'practicalReview.sql.forbidden' | t">
+          {{ 'practicalReview.sql.forbiddenBody' | t }}
+        </generic-callout>
+      } @else if (codeOpen() && sqlModeFailure() === 'retry') {
+        <generic-callout tone="danger" [title]="'practicalReview.sql.modeFailed' | t">
+          {{ 'practicalReview.sql.modeFailedBody' | t }}
+          <generic-button action variant="secondary" size="sm" (click)="retrySqlMode()">
+            {{ 'practicalReview.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else if (codeOpen() && sqlInlineDelivery()) {
+        <section [attr.aria-busy]="sqlAnswerResource.isLoading()" aria-live="polite">
+          @if (sqlAnswerResource.isLoading()) {
+            <p class="tpi-sr-only" role="status">{{ 'practicalReview.sql.loading' | t }}</p>
+            <generic-skeleton variant="text" [lines]="4" />
+          } @else if (sqlFailure() === 'retry') {
+            <generic-callout tone="danger" [title]="'practicalReview.sql.failed' | t">
+              {{ 'practicalReview.sql.failedBody' | t }}
+              <generic-button
+                action
+                variant="secondary"
+                size="sm"
+                (click)="sqlAnswerResource.reload()"
+              >
+                {{ 'practicalReview.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          } @else if (sqlFailure() === 'forbidden') {
+            <generic-callout tone="info" [title]="'practicalReview.sql.forbidden' | t">
+              {{ 'practicalReview.sql.forbiddenBody' | t }}
+            </generic-callout>
+          } @else if (sqlFailure() === 'conflict') {
+            <generic-callout tone="info" [title]="'practicalReview.sql.conflict' | t">
+              {{ 'practicalReview.sql.conflictBody' | t }}
+            </generic-callout>
+          } @else if (submittedSql(); as sql) {
+            <generic-code-block
+              [code]="sql"
+              language="sql"
+              [filename]="'practicalReview.sql.filename' | t"
+              [showCopyButton]="false"
+            />
+          } @else {
+            <generic-empty-state
+              [title]="'practicalReview.sql.absent' | t"
+              [description]="'practicalReview.sql.absentBody' | t"
+            />
+          }
+        </section>
+      } @else if (codeOpen() && sqlGitWithoutDelivery()) {
+        <generic-empty-state
+          [title]="'practicalReview.sql.absent' | t"
+          [description]="'practicalReview.sql.absentBody' | t"
+        />
+      } @else if (codeOpen()) {
+        <app-submission-code-viewer
+          [(view)]="codeView"
+          [languageCode]="codeLanguage()"
+          [diff]="diffData()"
+          [changesState]="changesState()"
+          [changesFailure]="changesFailure()"
+          [files]="filesList()"
+          [filesState]="codeState()"
+          [reviewers]="reviewers()"
+          [filesFailure]="codeFailure()"
+          [selectedPath]="selectedPath()"
+          (selected)="selectFile($event)"
+          (filesNeeded)="filesNeeded.set(true)"
+          (retryChanges)="reloadDiff()"
+          (retryFiles)="reloadFiles()"
+          [reviewable]="isTeacher"
+          [commentRequest]="codeCommentTarget()"
+          [review]="reviewList()"
+          [reviewBusy]="reviewBusy()"
+          [reviewError]="reviewError()"
+          (commentSave)="saveComment($event)"
+          (commentDelete)="deleteComment($event)"
+          [currentUserId]="session.userId()"
+          (publishedCommentSave)="savePublishedComment($event)"
+          (publishedCommentRetract)="retractPublishedComment($event)"
+        />
+      }
+    </section>
+  </ng-template>
+
+  <ng-template #evaluationContent>
+    <div class="block">
+      @if (isTeacher && isRefactoringChallenge()) {
+        <app-refactoring-evidence
+          [evidence]="refactoringEvidence()"
+          [loading]="refactoringLoading()"
+          [error]="refactoringError()"
+          [showAudit]="true"
+          [llmGraded]="refactoringGradedByLlm()"
+          (retry)="retryRefactoringCorrection()"
+        />
+      }
+      @if (isTeacher && criteriaEditingDisabled() && !breakdown()) {
+        <generic-callout
+          class="rectification-callout"
+          tone="warning"
+          [title]="'practicalReview.rectification.criteriaDisabled.title' | t"
+          data-testid="rectification-criteria-disabled"
+        >
+          {{ 'practicalReview.rectification.criteriaDisabled.body' | t }}
+        </generic-callout>
+      }
+      @if (
+        rectificationConflict() &&
+        !(isTeacher && rectificationOutcomeNotice() && gradePublishOutcome() === 'conflict')
+      ) {
+        <generic-callout
+          class="rectification-callout"
+          tone="danger"
+          [title]="'practicalReview.rectification.conflict.title' | t"
+          data-testid="rectification-conflict"
+        >
+          {{ 'practicalReview.rectification.conflict.body' | t }}
+        </generic-callout>
+      } @else if (rectificationPendingNotice() || rectificationPollFailed()) {
+        <generic-callout
+          class="rectification-callout"
+          [tone]="
+            rectificationPollFailed() ? 'danger' : rectificationPollTimedOut() ? 'warning' : 'info'
+          "
+          [title]="'practicalReview.rectification.pending.title' | t"
+          data-testid="rectification-pending"
+        >
+          {{
+            (rectificationPollFailed()
+              ? 'practicalReview.rectification.pending.failed'
+              : rectificationPollTimedOut()
+                ? 'practicalReview.rectification.pending.timedOut'
+                : 'practicalReview.rectification.pending.body'
+            ) | t
+          }}
+          @if (rectificationPollTimedOut() || rectificationPollFailed()) {
+            <generic-button
+              action
+              variant="secondary"
+              size="sm"
+              (click)="retryRectificationStatus()"
+            >
+              {{ 'practicalReview.retry' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      }
+      @if (isTeacher && rectificationOutcomeNotice(); as notice) {
+        <generic-callout
+          class="rectification-callout"
+          [tone]="notice.tone"
+          [title]="notice.title"
+          data-testid="rectification-outcome-notice"
+        >
+          {{ notice.body }}
+          @if (notice.canRetryGrade) {
+            <generic-button action variant="secondary" size="sm" (click)="retryGradePublication()">
+              {{ 'practicalReview.rectification.actions.retryGrade' | t }}
+            </generic-button>
+          }
+          @if (notice.canRetryText) {
+            <generic-button action variant="secondary" size="sm" (click)="retryTextPublication()">
+              {{ 'practicalReview.rectification.actions.retryText' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      }
+      <!-- One card: the verdict, how the reward was computed, and the criteria/boosts breakdown. -->
+      <app-result-outcome
+        [teacherPreview]="isTeacher"
+        [codeCommentable]="codeCommentable()"
+        [codeViewable]="codeViewable()"
+        [codeComments]="codeComments()"
+        (codeCommentOpen)="openCodeComment($event)"
+        (codeCommentRequest)="commentCodeFrom($event)"
+        [breakdown]="breakdown()"
+        [rectified]="hasAppliedRectification()"
+        [expectedRevision]="expectedResultRevision()"
+        [rectificationBusy]="rectificationEditorBusy()"
+        [feedbackBusy]="rectificationFeedbackBusy()"
+        [criteriaEditingDisabled]="criteriaEditingDisabled()"
+        [editableFeedbackIds]="editableFeedbackIds()"
+        [rectificationReset]="rectificationReset()"
+        [acknowledgedScores]="acknowledgedScores()"
+        [acknowledgedFeedback]="acknowledgedFeedback()"
+        [rectificationPending]="
+          rectificationBusy() || rectificationFeedbackBusy() || rectificationStatus() === 'PENDING'
+        "
+        [gradeCorrection]="gradeCorrection()"
+        [integritySanction]="integrityGrade()"
+        [canCorrectGrade]="isTeacher && gradeAdjustable()"
+        [requiredMinimumsMet]="gradeInfo()?.requiredMinimumsMet ?? null"
+        [minimumsWaived]="gradeWaivedBefore()"
+        (editableChange)="rubricEditable.set($event)"
+        (publicationRequested)="publishRectification($event)"
+        [verdict]="current()?.verdict ?? null"
+        [score]="current()?.score ?? null"
+        [maxScore]="maxScore()"
+        [experience]="current()?.experience ?? null"
+        [rewardsSuppressionReason]="current()?.rewardsSuppressionReason ?? null"
+        [maxExperience]="current()?.maxExperience ?? null"
+        [coins]="coins()"
+        [experienceBreakdown]="current()?.experienceBreakdown ?? null"
+        [breakdownLoading]="breakdownLoading() || correctionLoading()"
+        [breakdownFailed]="breakdownFailed()"
+        [ruleGraded]="ruleGraded()"
+        [labelsLoading]="llmCriteria.isLoading()"
+        [labelsFailed]="!!llmCriteria.error()"
+        [animationActive]="activeTab() === 'review' && view() === 'ready'"
+        [animationKey]="attemptId()"
+        [pendingTarget]="pendingOutcomeTarget()"
+        (retryBreakdown)="reloadBreakdown()"
+        (retryLabels)="llmCriteria.reload()"
+      >
+        @if (attemptId(); as id) {
+          <app-attempt-life
+            outcomeLives
+            [summary]="true"
+            [inline]="true"
+            [inlineBalance]="true"
+            [balanceWithoutMax]="true"
+            [courseId]="current()?.courseId ?? null"
+            [staffView]="isTeacher"
+            [studentId]="current()?.studentId ?? null"
+            [attemptId]="id"
+            [ready]="view() === 'ready'"
+            [startedAt]="current()?.startedAt ?? null"
+            [completedAt]="current()?.completedAt ?? null"
+            [approved]="current()?.verdict === 'PASSED'"
+            [expectedRevision]="expectedResultRevision()"
+            [lifeOutcome]="lifeOutcomeState()"
+            [accountNow]="breakdownAccountNow()"
+          />
+        }
+      </app-result-outcome>
+      <!-- How the AI was used, right after the result and before its evaluation: formative, it never changes the grade.
+           The card is laid out while its request runs, so the evaluation below does not jump when it answers. -->
+      @if (aiUsageFeedbackShown() || aiUsageFeedbackPending()) {
+        <section
+          id="ai-usage-feedback-section"
+          aria-labelledby="ai-usage-feedback-title"
+          data-testid="ai-usage-feedback"
+          [attr.aria-busy]="aiUsageFeedbackPending() ? 'true' : null"
+        >
+          <generic-card padding="md">
+            <div class="ai-usage-panel">
+              <div class="title-row">
+                <generic-title id="ai-usage-feedback-title" [level]="2" tabindex="-1">
+                  {{ 'practicalReview.aiUsageFeedback.title' | t }}
+                </generic-title>
+                <!-- ui-review: title is an app-help-hint input, not a native title tooltip. -->
+                <app-help-hint
+                  [title]="'practicalReview.aiUsageFeedback.title' | t"
+                  [steps]="['practicalReview.aiUsageFeedback.subtitle' | t]"
+                />
+              </div>
+              <div class="card-body">
+                @if (aiUsageFeedbackPending()) {
+                  <p class="visually-hidden" role="status">
+                    {{ 'practicalReview.aiUsageFeedback.loading' | t }}
+                  </p>
+                  <generic-skeleton variant="text" [lines]="3" />
+                } @else if (aiUsageFeedbackData(); as usage) {
+                  <app-ai-usage-feedback [feedback]="usage" />
+                } @else {
+                  <generic-callout
+                    tone="warning"
+                    [title]="'practicalReview.aiUsageFeedback.failed' | t"
+                  >
+                    {{ 'practicalReview.aiUsageFeedback.failedBody' | t }}
+                    <generic-button
+                      action
+                      variant="secondary"
+                      size="sm"
+                      (click)="aiUsageFeedback.reload()"
+                    >
+                      {{ 'practicalReview.retry' | t }}
+                    </generic-button>
+                  </generic-callout>
+                }
+              </div>
+            </div>
+          </generic-card>
+        </section>
+      }
+      <div class="ai-disclosure">
+        <generic-disclosure
+          id="ai-evaluation-section"
+          [title]="'practicalReview.aiEvaluation.title' | t"
+          [summary]="aiEvaluationSummary()"
+          icon="bot"
+          flush
+        >
+          <div class="ai-body">
+            @if (aiReviewTarget(); as target) {
+              <app-ai-grade-review-action
+                [courseId]="target.courseId"
+                [attemptId]="target.attemptId"
+                (resolved)="aiEvaluation.reload()"
+              />
+            }
+            @if (aiEvaluationScoreText(); as score) {
+              <div class="ai-meta">
+                <span class="ai-score-label">
+                  {{ 'practicalReview.aiEvaluation.originalScore' | t }}
+                </span>
+                <strong class="ai-score-value num">{{ score }} / 100</strong>
+                @if (aiEvaluationEvaluatedAt(); as date) {
+                  <span class="muted">
+                    {{ 'practicalReview.aiEvaluation.evaluatedAt' | t: { date } }}
+                  </span>
+                }
+              </div>
+            }
+            @if (aiEvaluation.isLoading()) {
+              <p class="visually-hidden" role="status">
+                {{ 'practicalReview.aiEvaluation.loading' | t }}
+              </p>
+              <generic-skeleton variant="text" [lines]="3" />
+            } @else if (
+              aiEvaluationFailure() === 'unavailable' || aiEvaluationFailure() === 'tooLarge'
+            ) {
+              <p class="muted">{{ 'practicalReview.aiEvaluation.unavailable' | t }}</p>
+            } @else if (aiEvaluationFailure()) {
+              <generic-callout tone="warning" [title]="'practicalReview.aiEvaluation.failed' | t">
+                {{ 'practicalReview.aiEvaluation.failedBody' | t }}
+                <generic-button
+                  action
+                  variant="secondary"
+                  size="sm"
+                  (click)="aiEvaluation.reload()"
+                >
+                  {{ 'practicalReview.retry' | t }}
+                </generic-button>
+              </generic-callout>
+            } @else if (aiEvaluationData(); as evaluation) {
+              <app-ai-evaluation [evaluation]="evaluation" [staffView]="isTeacher" />
+            } @else {
+              <p class="muted">{{ 'practicalReview.aiEvaluation.unavailable' | t }}</p>
+            }
+          </div>
+        </generic-disclosure>
+        <app-help-hint
+          class="ai-help"
+          appHelpHintBesideTitle=".title-text"
+          [topic]="help.aiEvaluation"
+        />
+      </div>
+    </div>
+  </ng-template>
+  <ng-template #runContent>
+    @if (telemetry(); as run) {
+      <section aria-labelledby="telemetry-title" class="block">
+        <generic-title id="telemetry-title" [level]="2">
+          {{ 'practicalReview.run.title' | t }}
+        </generic-title>
+        <p class="muted">{{ 'practicalReview.tabs.runScope' | t }}</p>
+        <app-run-telemetry [telemetry]="run" />
+      </section>
+    } @else {
+      <p class="muted">{{ 'practicalReview.tabs.noRun' | t }}</p>
+    }
+  </ng-template>
+  @if (reviewTrayVisible()) {
+    <!-- Outside the tabs, so the tray floats over every one of them. -->
+    <app-review-bar
+      [draftCount]="reviewList()?.draft?.comments?.length ?? 0"
+      [drafts]="reviewList()?.draft?.comments ?? []"
+      [reviewBusy]="reviewBusy()"
+      [reviewReady]="reviewReady()"
+      [reviewError]="reviewError()"
+      (reviewPublish)="publishReview($event)"
+      (commentOpen)="openCodeComment($event)"
+    />
+  }
+</main>

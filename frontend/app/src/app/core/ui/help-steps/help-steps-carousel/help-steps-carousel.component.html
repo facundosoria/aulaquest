@@ -1,0 +1,237 @@
+<!-- ui-kit#507 -->
+<p class="title">
+  <span>{{ guide().title }}</span>
+  <generic-badge tone="primary" size="sm">{{ tag().key | t: tag().params }}</generic-badge>
+</p>
+
+@if (guide().purpose; as purpose) {
+  <app-help-rich-text class="purpose" [text]="purpose" />
+}
+
+@if (guide().location.length) {
+  <nav class="crumbs" [attr.aria-label]="'helpSteps.where' | t">
+    <span class="crumbs-label" aria-hidden="true">{{ 'helpSteps.where' | t }}</span>
+    <ol class="crumbs-list">
+      @for (crumb of guide().location; track $index) {
+        <li>
+          <generic-badge tone="neutral" size="sm">{{ crumb }}</generic-badge>
+          @if (!$last) {
+            <span class="crumbs-separator" aria-hidden="true">›</span>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}
+
+@if (current(); as step) {
+  <div
+    class="card"
+    tabindex="0"
+    role="group"
+    [attr.aria-roledescription]="'helpSteps.carousel' | t"
+    [attr.aria-label]="'helpSteps.accessibleName' | t"
+    (keydown)="onKeydown($event)"
+  >
+    <generic-progress
+      class="progress"
+      size="sm"
+      [value]="progress().n"
+      [max]="progress().total"
+      [ariaLabel]="'helpSteps.progress' | t: progress()"
+    />
+
+    <div class="top">
+      <span class="kind">
+        @if (step.kind === 'LOCATION') {
+          <span aria-hidden="true">📍</span>
+        }
+        {{ kindKey() | t }}
+      </span>
+      <span class="pos" aria-live="polite" aria-atomic="true">
+        {{ position().key | t: position().params }}
+      </span>
+    </div>
+
+    @if (step.image) {
+      <!--
+        A tap on the picture opens the viewer for pointer users. Keyboard and screen reader users
+        have the "View larger" button and Enter on the focused card.
+      -->
+      <div
+        class="stage"
+        role="presentation"
+        (click)="onStageClick()"
+        (pointerdown)="onPointerDown($event)"
+        (pointerup)="onPointerUp($event)"
+      >
+        @for (slide of slides(); track slide.key) {
+          <div
+            class="slide"
+            [class.enter]="slide.phase === 'enter'"
+            [class.leave]="slide.phase === 'leave'"
+            [style.--direction]="slide.direction"
+            [attr.aria-hidden]="slide.phase === 'leave' ? 'true' : null"
+            (animationend)="onSlideEnd($event, slide)"
+          >
+            @if (slide.step.image; as image) {
+              <app-help-step-image class="shot" [image]="image" [style.inline-size]="fit(image)" />
+            }
+          </div>
+        }
+        <button
+          genericButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          class="view-large"
+          (click)="openViewer()"
+        >
+          <span aria-hidden="true">⤢</span>
+          {{ 'helpSteps.viewLarge' | t }}
+        </button>
+      </div>
+    }
+
+    @for (item of shown(); track item.index) {
+      <div class="body">
+        <span class="num" [class.where]="item.step.kind === 'LOCATION'" aria-hidden="true">
+          {{ item.symbol }}
+        </span>
+        <div class="copy">
+          <app-help-rich-text class="text" [text]="item.step.text" />
+          @if (item.step.details?.length) {
+            <ul class="details">
+              @for (detail of item.step.details; track $index) {
+                <li>{{ detail }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="nav">
+      <button
+        genericButton
+        type="button"
+        variant="secondary"
+        class="prev"
+        [attr.aria-disabled]="atStart() ? 'true' : null"
+        [attr.aria-label]="'helpSteps.previousStep' | t"
+        (click)="goTo(index() - 1)"
+      >
+        <generic-icon name="arrow-left" [size]="16" />
+        {{ 'helpSteps.previous' | t }}
+      </button>
+      <div class="dots">
+        @for (dot of dots(); track dot.index) {
+          <button
+            genericIconButton
+            type="button"
+            class="dot"
+            [class.active]="dot.active"
+            [class.seen]="dot.seen"
+            [class.where]="dot.location"
+            [attr.aria-label]="dot.label.key | t: dot.label.params"
+            [attr.aria-current]="dot.active ? 'step' : null"
+            (click)="goTo(dot.index)"
+          >
+            <span class="mark" aria-hidden="true"></span>
+          </button>
+        }
+      </div>
+      <button
+        genericButton
+        type="button"
+        class="next"
+        [class.nudge]="!interacted() && !atEnd()"
+        [variant]="atEnd() ? 'success' : 'primary'"
+        [attr.aria-disabled]="atEnd() ? 'true' : null"
+        [attr.aria-label]="atEnd() ? null : ('helpSteps.nextStep' | t)"
+        (click)="goTo(index() + 1)"
+      >
+        @if (atEnd()) {
+          {{ 'helpSteps.done' | t }}
+          <span aria-hidden="true">✓</span>
+        } @else {
+          {{ 'helpSteps.next' | t }}
+          <generic-icon name="arrow-right" [size]="16" />
+        }
+      </button>
+    </div>
+
+    @if (celebrating()) {
+      <div class="celebration" aria-hidden="true">
+        <span class="celebration-text">{{ 'helpSteps.completed' | t }} ✓</span>
+        @for (spark of sparks; track $index) {
+          <i class="spark" [style.--dx]="spark.dx" [style.--dy]="spark.dy"></i>
+        }
+      </div>
+    }
+  </div>
+
+  <button
+    genericButton
+    type="button"
+    variant="ghost"
+    size="sm"
+    class="toggle"
+    [attr.aria-expanded]="listOpen()"
+    [attr.aria-controls]="listId"
+    (click)="toggleList()"
+  >
+    {{ (listOpen() ? 'helpSteps.hideList' : 'helpSteps.viewAllText') | t }}
+    <span aria-hidden="true">{{ listOpen() ? '▴' : '▾' }}</span>
+  </button>
+  <ol class="all" [id]="listId" [hidden]="!listOpen()">
+    @for (item of textItems(); track item.index) {
+      <li>
+        <button
+          genericButton
+          type="button"
+          variant="link"
+          size="sm"
+          class="all-item"
+          (click)="goTo(item.index)"
+        >
+          <app-help-rich-text [text]="item.step.text" />
+        </button>
+      </li>
+    }
+  </ol>
+
+  <app-help-step-viewer
+    [steps]="steps()"
+    [index]="index()"
+    (indexChange)="goTo($event)"
+    [(open)]="viewerOpen"
+  />
+}
+
+<div class="chips">
+  @if (guide().route; as route) {
+    <button
+      genericButton
+      type="button"
+      variant="ghost"
+      size="sm"
+      class="chip"
+      (click)="openScreen.emit(route)"
+    >
+      {{ 'helpAssistant.openScreen' | t }}
+    </button>
+  }
+  @if (showHelpCenterLink()) {
+    <button
+      genericButton
+      type="button"
+      variant="ghost"
+      size="sm"
+      class="chip"
+      (click)="viewInHelpCenter.emit(guide().featureNumber)"
+    >
+      {{ 'helpAssistant.viewInHelpCenter' | t }}
+    </button>
+  }
+</div>

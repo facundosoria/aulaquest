@@ -1,0 +1,29 @@
+<generic-confirm-modal
+  [(open)]="open"
+  [title]="title()"
+  [confirmLabel]="confirmLabel()"
+  [cancelLabel]="'autoGrading.listTools.bulkDialog.cancel' | t"
+  [confirmDisabled]="count() === 0"
+  (confirmed)="onConfirm()"
+  (cancelled)="onCancel()"
+>
+  <div class="bulk-apply-body">
+    <p class="import-help">{{ helpText() }}</p>
+
+    @if (kind() === 'mode') {
+      <generic-select
+        [label]="'autoGrading.listTools.bulkDialog.labelMode' | t"
+        [options]="modeOptions()"
+        [value]="selectedMode()"
+        (valueChange)="selectedMode.set($event)"
+      />
+    } @else {
+      <generic-select
+        [label]="'autoGrading.listTools.bulkDialog.labelVis' | t"
+        [options]="visOptions()"
+        [value]="selectedVis()"
+        (valueChange)="selectedVis.set($event)"
+      />
+    }
+  </div>
+</generic-confirm-modal>

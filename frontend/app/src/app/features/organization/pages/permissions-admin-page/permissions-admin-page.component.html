@@ -1,0 +1,402 @@
+<section class="page">
+  @if (scope === 'organization') {
+    <h1 class="visually-hidden">{{ 'organization.permissions.title' | t }}</h1>
+  }
+
+  @if (!canRead()) {
+    <generic-empty-state
+      [title]="'organization.permissions.deniedTitle' | t"
+      [description]="'organization.permissions.deniedDescription' | t"
+    />
+  } @else if (catalogue.error() || packs.error()) {
+    <generic-empty-state
+      [title]="'organization.permissions.loadErrorTitle' | t"
+      [description]="'organization.permissions.loadErrorDescription' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (!catalogue.hasValue() || !packs.hasValue()) {
+    <div class="loading" role="status" aria-busy="true">
+      <span class="visually-hidden">{{ 'organization.permissions.loading' | t }}</span>
+      <generic-skeleton variant="text" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else {
+    @switch (view()) {
+      @case ('editor') {
+        <app-page
+          [title]="editorTitle()"
+          [backLink]="[]"
+          [backQueryParams]="{ view: null }"
+          [backLabel]="'organization.permissions.title' | t"
+        >
+          @if (editingFactoryPack()) {
+            <p class="note">
+              {{ 'organization.permissions.view.factoryNote' | t }}
+              @if (editingFactoryPack()?.key?.toUpperCase() === 'ADMIN') {
+                {{ 'organization.permissions.view.adminNote' | t }}
+              }
+            </p>
+          }
+
+          <generic-card>
+            <div class="fields">
+              <generic-input
+                class="wide"
+                name="permissionPackName"
+                [label]="'organization.permissions.nameLabel' | t"
+                [value]="packNameInput()"
+                (valueChange)="packNameInput.set($event)"
+                [error]="shows('permissionPackName') ? nameError() : ''"
+                (focusout)="touch('permissionPackName')"
+                [disabled]="savingPack() || fieldsLocked()"
+                [required]="true"
+              />
+              <generic-input
+                [class.desc]="!editingPackId() || !!editingFactoryPack()"
+                [class.desc-edit]="!!editingPackId() && !editingFactoryPack()"
+                name="permissionPackDescription"
+                [label]="'organization.permissions.descriptionLabel' | t"
+                [value]="packDescriptionInput()"
+                (valueChange)="packDescriptionInput.set($event)"
+                [error]="shows('permissionPackDescription') ? descriptionError() : ''"
+                (focusout)="touch('permissionPackDescription')"
+                [disabled]="savingPack() || fieldsLocked()"
+              />
+              @if (!editingPackId()) {
+                <div class="field from">
+                  <generic-select
+                    [label]="'organization.permissions.view.createdFromLabel' | t"
+                    [options]="createFromOptions()"
+                    [value]="createFrom()"
+                    [disabled]="savingPack()"
+                    (valueChange)="chooseCreateFrom($event)"
+                  />
+                  <app-help-hint
+                    class="hint"
+                    appHelpHintBesideTitle="label"
+                    [title]="'organization.permissions.view.createdFromLabel' | t"
+                    [steps]="['organization.permissions.view.createdFromHint' | t]"
+                  />
+                </div>
+              }
+              @if (!editingFactoryPack()) {
+                <div class="field default-for" [class.compact]="!!editingPackId()">
+                  <generic-select
+                    [label]="'organization.permissions.view.defaultForLabel' | t"
+                    [options]="defaultRoleOptions()"
+                    [value]="defaultRole()"
+                    [disabled]="savingPack()"
+                    (valueChange)="defaultRole.set($event)"
+                  />
+                  <app-help-hint
+                    class="hint"
+                    appHelpHintBesideTitle="label"
+                    [topic]="help.defaultPack"
+                  />
+                </div>
+              }
+            </div>
+          </generic-card>
+
+          <h2 class="section-title">{{ 'organization.permissions.view.permissionsTitle' | t }}</h2>
+
+          <app-permission-browser
+            [items]="editorItems()"
+            [editable]="true"
+            [disabled]="savingPack()"
+            [selected]="selectedCodes()"
+            (toggled)="togglePermission($event)"
+            (bulkToggled)="toggleMany($event)"
+          />
+
+          <app-save-bar
+            [label]="selectedCountLabel()"
+            [discardLabel]="'common.actions.cancel' | t"
+            [saveLabel]="
+              (savingPack()
+                ? 'organization.permissions.view.saveBusy'
+                : editingPackId()
+                  ? 'organization.permissions.savePack'
+                  : 'organization.permissions.createPack'
+              ) | t
+            "
+            [busy]="savingPack()"
+            (discarded)="leaveEditor()"
+            (saved)="savePack()"
+          >
+            @if (editingFactoryPack()?.customized) {
+              <generic-button
+                variant="secondary"
+                [disabled]="savingPack()"
+                (click)="requestResetFactoryPack()"
+              >
+                {{ 'organization.permissions.resetPackAction' | t }}
+              </generic-button>
+            }
+          </app-save-bar>
+        </app-page>
+      }
+      @default {
+        @if (scope === 'platform') {
+          <app-page [title]="'organization.permissions.title' | t">
+            <ng-container *ngTemplateOutlet="packsBody" />
+          </app-page>
+        } @else {
+          <section class="screen">
+            <h2 class="visually-hidden">{{ 'organization.permissions.title' | t }}</h2>
+            <ng-container *ngTemplateOutlet="packsBody" />
+          </section>
+        }
+      }
+    }
+  }
+
+  <ng-template #packsBody>
+    <div class="toolbar" role="search">
+      <generic-search-field
+        class="toolbar-search"
+        [label]="'organization.platform.filters.search' | t"
+        [placeholder]="'organization.permissions.view.searchPacks' | t"
+        [clearLabel]="'organization.platform.filters.clearSearch' | t"
+        [(value)]="query"
+      />
+      <generic-filter-chips
+        class="toolbar-filter"
+        [label]="'organization.permissions.view.tableColumns.type' | t"
+        [multiple]="true"
+        [options]="typeOptions()"
+        [value]="typeFilter()"
+        (valueChange)="typeFilter.set($event)"
+      />
+      @if (scope === 'organization') {
+        <generic-filter-chips
+          class="toolbar-filter"
+          [label]="'organization.permissions.view.tableColumns.default' | t"
+          [multiple]="true"
+          [options]="defaultOptions()"
+          [value]="defaultFilter()"
+          (valueChange)="defaultFilter.set($event)"
+        />
+      }
+      <span class="toolbar-count">
+        <span class="meta">
+          {{ 'organization.permissions.view.packsTotal' | t: { count: visiblePacks().length } }}
+        </span>
+        <app-help-hint [topic]="help.basePack" />
+      </span>
+      <span class="toolbar-actions">
+        @if (scope === 'platform') {
+          <a genericButton variant="ghost" routerLink="/platform/base-packs">
+            {{ 'organization.permissions.view.basePacksLink' | t }}
+          </a>
+          <app-help-hint [topic]="help.organizationBasePacks" placement="bottom" />
+        }
+        @if (canManage()) {
+          <generic-button variant="primary" (click)="startCreate()">
+            {{ 'organization.permissions.view.createTitle' | t }}
+          </generic-button>
+        }
+      </span>
+    </div>
+
+    @if (packRows().length === 0) {
+      <generic-empty-state
+        [title]="
+          (hasFilters()
+            ? 'organization.platform.filters.noResultsTitle'
+            : 'organization.permissions.view.emptyTable'
+          ) | t
+        "
+        [description]="
+          hasFilters() ? ('organization.platform.filters.noResultsDescription' | t) : ''
+        "
+      >
+        @if (hasFilters()) {
+          <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+            {{ 'common.actions.clearFilters' | t }}
+          </generic-button>
+        }
+      </generic-empty-state>
+    } @else {
+      <generic-table
+        [columns]="packColumns()"
+        [rows]="packRows()"
+        [searchable]="false"
+        [(pageSize)]="pageSize"
+        [pageSizeOptions]="pageSizeOptions"
+        allowCustomPageSize
+        [rowKey]="'packId'"
+        [emptyMessage]="'organization.permissions.view.emptyTable' | t"
+        [caption]="'organization.permissions.packTableCaption' | t"
+      >
+        <ng-template genericTableCell="name" let-row>
+          <strong>{{ row['name'] }}</strong>
+        </ng-template>
+        <ng-template genericTableCell="description" let-row>
+          <span class="pack-desc">{{ row['description'] || '—' }}</span>
+        </ng-template>
+        <ng-template genericTableCell="type" let-row>
+          <span class="tags">
+            <generic-badge tone="neutral">{{ row['type'] }}</generic-badge>
+            @if (row['modified']) {
+              <generic-badge tone="gold">
+                {{ 'organization.permissions.view.modified' | t }}
+              </generic-badge>
+            }
+          </span>
+        </ng-template>
+        <ng-template genericTableCell="defaultFor" let-row>
+          @if (row['defaultFor'] === ('organization.permissions.view.none' | t)) {
+            <span class="meta">—</span>
+          } @else {
+            <span class="tags">
+              <generic-badge tone="success">
+                {{ 'organization.permissions.defaultBadge' | t }}
+              </generic-badge>
+              {{ row['defaultFor'] }}
+            </span>
+          }
+        </ng-template>
+        <ng-template genericTableCell="actions" let-row>
+          @if (packFromRow(row); as pack) {
+            <generic-dropdown
+              [iconOnly]="true"
+              [label]="menuLabel(pack)"
+              [menuLabel]="menuLabel(pack)"
+              [items]="menuItems(pack)"
+              align="right"
+              (itemSelect)="runMenu(pack, $event)"
+            />
+          }
+        </ng-template>
+      </generic-table>
+    }
+  </ng-template>
+
+  @if (detailPack(); as pack) {
+    <generic-drawer
+      [open]="true"
+      (openChange)="$event || closeDetail()"
+      [title]="packName(pack)"
+      [closeLabel]="'organization.permissions.view.detailClose' | t"
+    >
+      <div class="detail">
+        <p class="tags">
+          <generic-badge tone="neutral">{{ packTypeLabel(pack) }}</generic-badge>
+          @if (pack.customized) {
+            <generic-badge tone="gold">
+              {{ 'organization.permissions.view.modified' | t }}
+            </generic-badge>
+          }
+          @if (packDefaultRole(pack); as defaultRole) {
+            <generic-badge tone="success">
+              {{ 'organization.permissions.defaultBadge' | t }}
+            </generic-badge>
+            {{ roleLabel(defaultRole) }}
+          }
+        </p>
+        @if (packDescription(pack)) {
+          <p class="meta">{{ packDescription(pack) }}</p>
+        }
+        <h3>
+          {{
+            'organization.permissions.view.includedCount' | t: { count: packPermissionCount(pack) }
+          }}
+        </h3>
+        @for (area of detailAreas(); track area.label) {
+          <generic-disclosure [title]="area.label" [count]="area.items.length">
+            <ul>
+              @for (item of area.items; track item.code) {
+                <li>{{ item.label }}</li>
+              }
+            </ul>
+          </generic-disclosure>
+        }
+      </div>
+      @if (canEditPack(pack)) {
+        <div footer class="actions">
+          <generic-button variant="secondary" (click)="startEdit(pack)">
+            {{ 'organization.permissions.editPack' | t }}
+          </generic-button>
+        </div>
+      }
+    </generic-drawer>
+  }
+
+  @if (resetConfirmationOpen()) {
+    <generic-confirm-modal
+      [(open)]="resetConfirmationOpen"
+      [title]="resetTitle()"
+      [message]="'organization.permissions.resetPackDescription' | t"
+      [confirmLabel]="
+        (savingPack()
+          ? 'organization.permissions.resettingPack'
+          : 'organization.permissions.resetPackAction'
+        ) | t
+      "
+      [cancelLabel]="'common.actions.cancel' | t"
+      [destructive]="true"
+      [closeOnConfirm]="false"
+      (confirmed)="resetFactoryPack()"
+    />
+  }
+
+  @if (deleteConfirmationOpen()) {
+    <generic-confirm-modal
+      [(open)]="deleteConfirmationOpen"
+      [title]="deleteTitle()"
+      [message]="'organization.permissions.deletePackDescription' | t"
+      [confirmLabel]="
+        (deletingPack()
+          ? 'organization.permissions.deletingPack'
+          : 'organization.permissions.deletePack'
+        ) | t
+      "
+      [cancelLabel]="'common.actions.cancel' | t"
+      [destructive]="true"
+      [closeOnConfirm]="false"
+      (confirmed)="confirmDelete()"
+    />
+  }
+
+  @if (defaultConfirmationOpen()) {
+    <generic-modal
+      size="sm"
+      [(open)]="defaultConfirmationOpen"
+      [title]="defaultTitle()"
+      [closeLabel]="'common.actions.close' | t"
+    >
+      <p class="meta">{{ defaultDescription() }}</p>
+      <div class="field-stack">
+        <span class="field-label">{{ 'organization.permissions.defaultRoleLabel' | t }}</span>
+        <generic-dropdown
+          [label]="roleLabel(defaultTargetRole())"
+          [menuLabel]="'organization.permissions.defaultRoleLabel' | t"
+          [items]="roleMenuItems()"
+          (itemSelect)="chooseDefaultRole($event.id)"
+        />
+      </div>
+      <div footer class="actions">
+        <generic-button
+          cdkFocusInitial
+          variant="secondary"
+          [disabled]="settingDefault()"
+          (click)="cancelDefault()"
+        >
+          {{ 'common.actions.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" [disabled]="settingDefault()" (click)="confirmDefault()">
+          {{
+            (settingDefault()
+              ? 'organization.permissions.settingDefault'
+              : 'organization.permissions.confirmDefault'
+            ) | t
+          }}
+        </generic-button>
+      </div>
+    </generic-modal>
+  }
+</section>

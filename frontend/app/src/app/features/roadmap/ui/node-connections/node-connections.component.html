@@ -1,0 +1,40 @@
+<section class="connection-groups" id="graph-connections">
+  <h4 class="connections-title">{{ 'graphEditor.connections.label' | t }}</h4>
+  @for (group of groups(); track group.key) {
+    <section class="connection-group" [attr.aria-labelledby]="'connections-' + group.key">
+      <h5 class="section-label" [id]="'connections-' + group.key">
+        <span aria-hidden="true">{{ group.key === 'in' ? '↑' : '↓' }}</span>
+        {{ group.title | t }}
+      </h5>
+      @if (group.rows.length === 0 && !(group.key === 'in' && minimumXp() !== undefined)) {
+        <p class="empty">{{ 'graphEditor.connections.empty' | t }}</p>
+      }
+      @if (group.key === 'in' && minimumXp() !== undefined) {
+        <p class="xp-pill">{{ 'requirementsPicker.xpValue' | t: { xp: minimumXp() ?? 0 } }}</p>
+      }
+      <ul class="connection-list">
+        @for (row of group.rows; track row.relation.key) {
+          <li>
+            <button
+              type="button"
+              genericButton
+              variant="quiet"
+              size="sm"
+              class="connection"
+              aria-controls="graph-panel"
+              [class.is-hidden]="!row.relation.visible"
+              [attr.data-kind]="row.relation.kind"
+              [attr.aria-pressed]="isSelected(row)"
+              [attr.aria-label]="row.text"
+              [attr.data-relation-key]="row.relation.key"
+              (click)="openRelation.emit(row.relation)"
+            >
+              <span class="connection-name">{{ row.name }}</span>
+              <span class="connection-type">{{ row.type }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</section>

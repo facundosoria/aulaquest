@@ -1,0 +1,82 @@
+<generic-drawer
+  [open]="true"
+  [title]="
+    (isBatch() ? 'studentException.batchTitle' : 'studentException.title')
+      | t: { name: studentName(), count: batchNames().length }
+  "
+  [subtitle]="(isBatch() ? 'studentException.batchSubtitle' : 'studentException.subtitle') | t"
+  [closeLabel]="'studentException.cancel' | t"
+  (closed)="closed.emit()"
+>
+  <form class="exception-body" (submit)="$event.preventDefault(); save()">
+    @if (isBatch()) {
+      <p class="exception-batch">
+        {{ 'studentException.batchNames' | t: { names: batchNames().join(', ') } }}
+      </p>
+    }
+    @if (shownProblem() === 'empty') {
+      <generic-callout tone="warning" [title]="'studentException.validation.empty' | t" />
+    }
+    @if (overwriteCount() > 0) {
+      <generic-callout
+        tone="warning"
+        [title]="'studentException.batch.overwrite' | t: { count: overwriteCount() }"
+      />
+    }
+    @if (failure(); as reason) {
+      <generic-callout tone="danger" [title]="'studentException.failure.' + reason | t" />
+    }
+    <div class="exception-fields">
+      <generic-date-time-field
+        [label]="'studentException.until' | t"
+        [dateLabel]="'studentException.untilDate' | t"
+        [minuteStep]="1"
+        [hint]="'studentException.untilHint' | t"
+        [(value)]="until"
+        [error]="untilError() ? (untilError() | t) : ''"
+        [disabled]="saving()"
+      />
+      <generic-input
+        type="number"
+        [label]="'studentException.retries' | t"
+        [hint]="'studentException.retriesHint' | t"
+        [value]="retries()"
+        (valueChange)="retries.set($event)"
+        [error]="retriesError() ? (retriesError() | t) : ''"
+        [disabled]="saving()"
+      />
+    </div>
+    <generic-textarea
+      [label]="'studentException.note' | t"
+      [placeholder]="'studentException.notePlaceholder' | t"
+      [rows]="3"
+      [maxLength]="noteMaxLength"
+      [showCount]="true"
+      [(value)]="note"
+      [error]="noteError() ? (noteError() | t) : ''"
+      [disabled]="saving()"
+    />
+    <div class="exception-actions">
+      @if (current()) {
+        <generic-button
+          variant="ghost"
+          [destructive]="true"
+          [disabled]="saving()"
+          (click)="removed.emit()"
+        >
+          {{ 'studentException.remove' | t }}
+        </generic-button>
+      }
+      <generic-button variant="primary" type="submit" [disabled]="saving()">
+        {{
+          (saving()
+            ? 'studentException.saving'
+            : overwriteAsked() && overwriteCount() > 0
+              ? 'studentException.batch.overwriteConfirm'
+              : 'studentException.save'
+          ) | t
+        }}
+      </generic-button>
+    </div>
+  </form>
+</generic-drawer>

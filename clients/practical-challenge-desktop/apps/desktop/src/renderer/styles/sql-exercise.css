@@ -1,0 +1,728 @@
+/*
+ * The SQL exercise screen: a work bench. Top bar (title, kind, deadline, save state); on the left the material of the
+ * exercise in tabs, on the right the editor with its actions and, below, the result. Only the panels scroll, never the
+ * window. It uses the colours, spacing and buttons of the rest of the app (tokens.css) and has no colour of its own.
+ */
+
+/* The bench fills what is left under the app header; the loading and error states keep the normal page flow. */
+body:has(> #screen-sql.sql-exercise:not(.sql-exercise--loading, [hidden])) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+body:has(> #screen-sql.sql-exercise:not(.sql-exercise--loading, [hidden])) > .app-header {
+  flex: none;
+  position: static;
+}
+
+main.sql-exercise {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+main.sql-exercise--loading {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+main.sql-exercise:not(.sql-exercise--loading) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sql-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---- Top bar ------------------------------------------------------------------------------- */
+
+.sql-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--divider);
+}
+
+.sql-bar h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sql-kind,
+.sql-deadline,
+.sql-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sql-kind {
+  color: var(--fg);
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+}
+
+.sql-deadline[data-state='soon'] {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.sql-deadline[data-state='closed'] {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--text-danger);
+}
+
+.sql-save-state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.sql-save-state[data-state='saved']::before {
+  background: var(--ok);
+}
+
+.sql-save-state[data-state='dirty']::before,
+.sql-save-state[data-state='saving']::before {
+  background: var(--warn);
+}
+
+.sql-save-state[data-state='conflict']::before {
+  background: var(--bad);
+}
+
+.sql-save-state[data-state='dirty'] {
+  color: var(--warn);
+}
+
+.sql-save-state[data-state='conflict'] {
+  color: var(--text-danger);
+}
+
+/* ---- Body: two zones ----------------------------------------------------------------------- */
+
+.sql-body {
+  display: grid;
+  grid-template-columns: minmax(300px, 38%) minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sql-material,
+.sql-work {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.sql-material {
+  border-right: 1px solid var(--divider);
+  background: var(--surface-2);
+}
+
+.sql-tabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.sql-tablist {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.sql-tab {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-1) var(--radius-1) 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sql-tab:hover {
+  color: var(--fg);
+}
+
+.sql-tab[aria-selected='true'] {
+  border-color: var(--divider);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.sql-tabpanel {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.sql-tabpanel[hidden] {
+  display: none;
+}
+
+.sql-tabpanel p {
+  margin: 0 0 var(--space-3);
+}
+
+.sql-tabpanel h4 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.sql-table-block {
+  margin-bottom: var(--space-5);
+}
+
+.sql-muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---- Data tables ----------------------------------------------------------------------------- */
+
+.sql-grid {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-1);
+  background: var(--surface);
+}
+
+.sql-grid table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.sql-grid th,
+.sql-grid td {
+  max-width: 280px;
+  padding: 5px var(--space-3);
+  border-bottom: 1px solid var(--divider);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sql-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--divider);
+  font-weight: 700;
+}
+
+.sql-grid tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+
+.sql-grid tbody tr:hover td {
+  background: var(--info-bg);
+}
+
+.sql-col-type {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.sql-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sql-null {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.sql-badge {
+  margin-left: var(--space-1);
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--warn);
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: help;
+}
+
+/* ---- Schema code ------------------------------------------------------------------------------ */
+
+.sql-code-block {
+  margin-bottom: var(--space-6);
+}
+
+.sql-code-block:last-child {
+  margin-bottom: 0;
+}
+
+.sql-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+/* El esquema y los datos se leen mejor con más aire: relleno amplio y interlineado holgado. */
+.sql-code-block pre {
+  padding: var(--space-4) var(--space-5);
+  line-height: 1.8;
+}
+
+.sql-code-head h4 {
+  margin: 0;
+}
+
+.sql-material pre,
+.sql-conflict pre {
+  margin: 0;
+  padding: var(--space-3);
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-1);
+  background: var(--code-bg);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* ---- Work zone: environment, actions, editor, result ------------------------------------------- */
+
+.sql-work {
+  padding: var(--space-3) var(--space-4);
+  gap: var(--space-3);
+  overflow: auto;
+}
+
+.sql-env {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+.sql-env[data-tone='ok'] {
+  border-color: transparent;
+  background: transparent;
+  padding-left: 0;
+  color: var(--ok);
+}
+
+.sql-env[data-tone='ok'] .sql-env-title::before {
+  content: '● ';
+}
+
+.sql-env[data-tone='warn'] {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.sql-env[data-tone='bad'] {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.sql-env[data-tone='info'] {
+  border-color: var(--info);
+  background: var(--info-bg);
+}
+
+.sql-env-text {
+  flex: 1 1 240px;
+  color: var(--fg);
+}
+
+.sql-env-progress {
+  flex: 1 1 140px;
+  max-width: 260px;
+  height: 8px;
+  accent-color: var(--info);
+}
+
+.sql-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sql-actions .btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.sql-spacer {
+  flex: 1 1 auto;
+}
+
+.btn--submit {
+  border-color: var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+
+.btn--submit:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.sql-local-note {
+  margin: 0;
+}
+
+.sql-cards:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.sql-editor {
+  flex: 1 1 45%;
+  min-height: 160px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-1);
+  overflow: hidden;
+}
+
+.sql-result {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 40%;
+  min-height: 140px;
+}
+
+.sql-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.sql-result-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.sql-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sql-result-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sql-result-body .sql-grid {
+  max-height: 100%;
+}
+
+.sql-empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--divider);
+  border-radius: var(--radius-1);
+  color: var(--muted);
+}
+
+/* ---- Cards: errors, notices, confirmation, conflict, closed -------------------------------------- */
+
+.sql-card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--info);
+  border-radius: var(--radius-2);
+  background: var(--info-bg);
+}
+
+.sql-card h3,
+.sql-card h4 {
+  margin: 0 0 var(--space-2);
+  font-size: 15px;
+}
+
+.sql-card p {
+  margin: 0 0 var(--space-2);
+}
+
+.sql-card--error {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.sql-card--warn {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.sql-card-where {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.sql-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sql-closed {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.sql-conflict-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.sql-conflict-side {
+  min-width: 0;
+}
+
+/* ---- Relations diagram ------------------------------------------------------------------------ */
+
+.sql-relations {
+  margin: 0;
+}
+
+.sql-relations {
+  overflow-x: auto;
+}
+
+.sql-relations svg {
+  max-width: none;
+  height: auto;
+  background: var(--surface);
+  border-radius: var(--radius-1);
+}
+
+.sql-relation-table rect {
+  fill: var(--surface-2);
+  stroke: var(--divider);
+}
+
+.sql-relation-table text {
+  fill: var(--fg);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.sql-relation-table .sql-relation-name {
+  font-weight: 700;
+}
+
+.sql-relations ul {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.sql-relations figcaption {
+  display: none;
+}
+
+.sql-relation path {
+  stroke: var(--info);
+  stroke-width: 1.5;
+}
+
+.sql-relation-badge {
+  fill: var(--warn);
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: end;
+}
+
+.sql-relation-label {
+  fill: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+
+.sql-relation-table.is-active rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.sql-relation:hover path,
+.sql-relation:focus path {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.sql-relation:focus {
+  outline: 2px solid var(--focus);
+}
+
+/* ---- Skeletons ----------------------------------------------------------------------------------- */
+
+.sql-skeleton {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.sql-skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface-2), var(--divider), var(--surface-2));
+  background-size: 200% 100%;
+  animation: sql-shimmer 1.4s linear infinite;
+}
+
+.sql-skeleton span:nth-child(odd) {
+  width: 90%;
+}
+
+.sql-skeleton span:nth-child(3n) {
+  width: 65%;
+}
+
+@keyframes sql-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---- Focus, small windows, motion, forced colours ----------------------------------------------------- */
+
+.sql-exercise :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sql-card:focus {
+  outline: 2px solid var(--focus);
+}
+
+@media (max-width: 1023px) {
+  body:has(> #screen-sql.sql-exercise:not(.sql-exercise--loading, [hidden])) {
+    height: auto;
+    overflow: auto;
+  }
+
+  .sql-body {
+    grid-template-columns: 1fr;
+  }
+
+  /* One column with the editor first: the work zone goes above the material. */
+  .sql-work {
+    order: -1;
+  }
+
+  .sql-material {
+    border-right: 0;
+    border-top: 1px solid var(--divider);
+  }
+
+  .sql-conflict-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sql-skeleton span {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .sql-relation-table rect,
+  .sql-relation path {
+    stroke: CanvasText;
+  }
+
+  .sql-relation-table rect {
+    fill: Canvas;
+  }
+
+  .sql-relation-table text {
+    fill: CanvasText;
+  }
+
+  .sql-editor,
+  .sql-grid,
+  .sql-card,
+  .sql-env,
+  .sql-kind,
+  .sql-deadline,
+  .sql-save-state {
+    border: 2px solid CanvasText;
+  }
+
+  .sql-tab[aria-selected='true'] {
+    border: 2px solid Highlight;
+    box-shadow: none;
+  }
+
+  .sql-skeleton span {
+    background: GrayText;
+  }
+}

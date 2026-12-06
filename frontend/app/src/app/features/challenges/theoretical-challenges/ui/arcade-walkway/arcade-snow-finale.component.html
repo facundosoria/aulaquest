@@ -1,0 +1,93 @@
+<div
+  class="cable"
+  [style.left.px]="-anchorScreenX()"
+  [style.bottom.px]="cableBottom()"
+  [style.width.px]="sceneWidth() * 2"
+></div>
+<img
+  class="station"
+  [src]="art + '/station.png'"
+  alt=""
+  [style.width.px]="stationWidth()"
+  [style.height.px]="stationHeight()"
+  [style.left.px]="-stationWidth() * 0.12"
+  [style.bottom.px]="(-stationHeight() * 4) / 160"
+/>
+<img
+  class="station bell"
+  [src]="art + '/bell.png'"
+  alt=""
+  [style.width.px]="stationWidth()"
+  [style.height.px]="stationHeight()"
+  [style.left.px]="-stationWidth() * 0.12"
+  [style.bottom.px]="(-stationHeight() * 4) / 160"
+  [style.rotate]="(active() ? frame().bell : 0) + 'deg'"
+/>
+@if (active()) {
+  <img
+    class="cabin"
+    [src]="cabinImage()"
+    alt=""
+    [style.width.px]="cabinWidth()"
+    [style.height.px]="cabinHeight()"
+    [style.left.px]="cabinX()"
+    [style.bottom.px]="cabinY()"
+    [style.rotate]="frame().sway + 'deg'"
+  />
+  <div
+    arcadeActor
+    class="passenger player"
+    [mode]="'player'"
+    [spriteStyle]="sprite()"
+    [facingLeft]="false"
+    [style.visibility]="!frame().open && frame().boarding >= 1 ? 'hidden' : null"
+    [style.left.px]="petX()"
+    [style.bottom.px]="petY()"
+    [style.--sprite]="petSize() + 'px'"
+    [style.--ground]="ground()"
+  ></div>
+  <img
+    class="cabin-front"
+    [src]="cabinImage()"
+    alt=""
+    [style.width.px]="cabinWidth()"
+    [style.height.px]="cabinHeight()"
+    [style.left.px]="cabinX()"
+    [style.bottom.px]="cabinY()"
+    [style.rotate]="frame().sway + 'deg'"
+    [style.clip-path]="frontClip()"
+  />
+  @if (!frame().open) {
+    <img
+      class="cabin-divider"
+      [src]="cabinImage()"
+      alt=""
+      [style.width.px]="cabinWidth()"
+      [style.height.px]="cabinHeight()"
+      [style.left.px]="cabinX()"
+      [style.bottom.px]="cabinY()"
+      [style.rotate]="frame().sway + 'deg'"
+    />
+  }
+  @if (frame().avalanche > 0) {
+    <div
+      class="avalanche-effect"
+      [style.left.px]="-sceneWidth() * 0.32 + frame().avalanche * sceneWidth() * 0.1"
+      [style.bottom.px]="sceneHeight() * (0.5 - frame().avalanche * 0.28)"
+      [style.width.px]="sceneWidth() * (0.3 + frame().avalanche * 0.35)"
+      [style.height.px]="sceneHeight() * 0.25"
+      [style.opacity]="frame().avalanche * 0.9"
+    >
+      <img [src]="art + '/avalanche.png'" alt="" />
+      @for (particle of particles; track particle.index) {
+        <span
+          class="snow-particle"
+          [style.left.%]="particle.x"
+          [style.top.%]="(particle.y + frame().avalanche * 55) % 100"
+          [style.width.px]="particle.size"
+          [style.height.px]="particle.size"
+        ></span>
+      }
+    </div>
+  }
+}

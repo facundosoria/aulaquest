@@ -1,0 +1,140 @@
+<section
+  class="block"
+  aria-labelledby="golden-set-versions-title"
+  [attr.aria-busy]="goldenSets.isLoading()"
+>
+  <span class="tpi-sr-only" role="status">
+    @if (goldenSets.isLoading() && !goldenSets.value()) {
+      {{ 'courses.calibration.loading' | t }}
+    }
+  </span>
+  <h3 id="golden-set-versions-title">{{ 'courses.calibration.goldenSet.title' | t }}</h3>
+  <p class="muted">
+    {{ 'courses.calibration.goldenSet.intro' | t: { min: minCases, max: maxCases } }}
+  </p>
+
+  @if (error(); as message) {
+    <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+  }
+
+  @if (goldenSets.isLoading() && !goldenSets.value()) {
+    <div class="skeletons">
+      <generic-skeleton variant="text" [lines]="4" />
+    </div>
+  } @else if (goldenSets.error()) {
+    <generic-empty-state
+      role="status"
+      [title]="'courses.calibration.errors.loadTitle' | t"
+      [description]="'courses.calibration.errors.load' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="goldenSets.reload()">
+        {{ 'courses.calibration.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (rows().length === 0) {
+    <generic-empty-state
+      [title]="'courses.calibration.goldenSet.empty' | t"
+      [description]="'courses.calibration.goldenSet.emptyBody' | t"
+    />
+  } @else {
+    <generic-table
+      [caption]="'courses.calibration.goldenSet.caption' | t"
+      [columns]="columns()"
+      [rows]="rows()"
+      [(pageSize)]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [paginationLabels]="paginationLabels()"
+      rowKey="id"
+    >
+      <ng-template genericTableCell="state" let-row>
+        <generic-badge size="sm" [tone]="tone(row)">{{ row['stateText'] }}</generic-badge>
+      </ng-template>
+      <!-- ui-review: actions depend on each row's state; GenericTable.actions is the same for every row -->
+      <ng-template genericTableCell="actions" let-row>
+        <span class="row-actions">
+          @if (canWrite() && row['state'] === 'PUBLISHED') {
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [disabled]="busy()"
+              [ariaLabel]="
+                'courses.calibration.goldenSet.nextAria'
+                  | t: { name: row['name'], version: row['version'] }
+              "
+              (click)="nextVersion($any(row['id']))"
+            >
+              {{
+                (busy() && nextFrom() === row['id']
+                  ? 'courses.calibration.creating'
+                  : 'courses.calibration.nextVersion'
+                ) | t
+              }}
+            </generic-button>
+          }
+          @if (canWrite() && row['unused']) {
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [destructive]="true"
+              [disabled]="busy()"
+              [ariaLabel]="
+                'courses.calibration.goldenSet.deleteAria'
+                  | t: { name: row['name'], version: row['version'] }
+              "
+              (click)="askDelete(row)"
+            >
+              {{
+                (busy() && pendingDelete()?.id === row['id']
+                  ? 'courses.calibration.goldenSet.deleting'
+                  : 'courses.calibration.goldenSet.delete'
+                ) | t
+              }}
+            </generic-button>
+          }
+        </span>
+      </ng-template>
+    </generic-table>
+  }
+</section>
+
+@if (canWrite()) {
+  <section class="block" aria-labelledby="golden-set-create-title">
+    <h3 id="golden-set-create-title">{{ 'courses.calibration.goldenSet.createTitle' | t }}</h3>
+
+    <div class="options">
+      <div class="option">
+        <h4>{{ 'courses.calibration.goldenSet.emptyTitle' | t }}</h4>
+        <p class="muted">{{ 'courses.calibration.goldenSet.emptyIntro' | t }}</p>
+        <generic-input
+          [label]="'courses.calibration.goldenSet.name' | t"
+          [required]="true"
+          [maxlength]="160"
+          [(value)]="name"
+        />
+        <div class="actions">
+          <generic-button variant="secondary" [disabled]="busy()" (click)="createEmpty()">
+            {{
+              (busy() ? 'courses.calibration.creating' : 'courses.calibration.goldenSet.create') | t
+            }}
+          </generic-button>
+        </div>
+      </div>
+    </div>
+  </section>
+}
+
+<!-- cancelDelete() clears the pending delete that confirmDelete() needs: only (cancelled) calls it. -->
+<generic-confirm-modal
+  [(open)]="deleteOpen"
+  [title]="
+    'courses.calibration.goldenSet.deleteTitle'
+      | t: { name: pendingDelete()?.name ?? '', version: pendingDelete()?.version ?? '' }
+  "
+  [message]="'courses.calibration.goldenSet.deleteBody' | t"
+  [confirmLabel]="'courses.calibration.goldenSet.deleteConfirm' | t"
+  [cancelLabel]="'courses.calibration.cancel' | t"
+  destructive
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+/>

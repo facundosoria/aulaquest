@@ -1,0 +1,86 @@
+@if (remote.isLoading() && !draft()) {
+  <div class="loading" aria-busy="true">
+    <generic-skeleton variant="card" />
+  </div>
+} @else if (remote.error() && !draft()) {
+  <generic-callout tone="danger" role="alert">
+    {{ 'admin.llm.notebookSettings.pdf.loadError' | t }}
+    <generic-button variant="secondary" size="sm" (click)="remote.reload()">
+      {{ 'common.actions.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (draft(); as values) {
+  <generic-section-card
+    [title]="'admin.llm.notebookSettings.pdf.title' | t"
+    [description]="'admin.llm.notebookSettings.pdf.description' | t"
+    [headingLevel]="2"
+  >
+    @if (serviceOff()) {
+      <generic-callout tone="warning">
+        {{ 'admin.llm.notebookSettings.pdf.serviceOff' | t }}
+      </generic-callout>
+    }
+    <div class="row">
+      <generic-switch
+        [label]="'admin.llm.notebookSettings.pdf.enabled' | t"
+        [hint]="'admin.llm.notebookSettings.pdf.enabledHint' | t"
+        [checked]="values.pdfEnabled"
+        [disabled]="saving()"
+        (checkedChange)="setEnabled($event)"
+      />
+    </div>
+    <div class="row">
+      <div class="text">
+        <p class="name">{{ 'admin.llm.notebookSettings.pdf.maxPages' | t }}</p>
+        <p class="hint">
+          {{ 'admin.llm.notebookSettings.pdf.maxPagesHint' | t: { technical: technicalMax() } }}
+        </p>
+      </div>
+      <generic-input
+        class="number"
+        type="number"
+        [stepper]="false"
+        [min]="1"
+        [max]="technicalMax()"
+        [ariaLabel]="'admin.llm.notebookSettings.pdf.maxPages' | t"
+        [unit]="'admin.llm.notebookSettings.pdf.pagesUnit' | t"
+        [value]="text(values.pdfMaxPages)"
+        [disabled]="saving()"
+        [error]="errorOf('pdfMaxPages')"
+        (valueChange)="setMaxPages($event)"
+      />
+    </div>
+
+    @if (baseline()?.updatedAt; as updatedAt) {
+      <p class="hint">
+        {{ 'admin.llm.notebookSettings.pdf.updated' | t: { date: (updatedAt | appDateTime) } }}
+      </p>
+    }
+
+    @if (saveError()) {
+      <generic-callout tone="danger" role="alert">{{ saveError() }}</generic-callout>
+    }
+    @if (saved()) {
+      <generic-callout tone="success" role="status">
+        {{ 'admin.llm.notebookSettings.pdf.saved' | t }}
+      </generic-callout>
+    }
+    <div class="actions">
+      <generic-button variant="ghost" [disabled]="!dirty() || saving()" (click)="discard()">
+        {{ 'admin.llm.notebookSettings.pdf.discard' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        [disabled]="!dirty() || invalid() || saving()"
+        (click)="save()"
+      >
+        {{
+          (saving()
+            ? 'admin.llm.notebookSettings.pdf.saving'
+            : 'admin.llm.notebookSettings.pdf.save'
+          ) | t
+        }}
+      </generic-button>
+    </div>
+  </generic-section-card>
+}

@@ -1,0 +1,37 @@
+<div class="chip" role="group" [attr.aria-label]="'rubricAuthoring.gradingKey.chip.region' | t">
+  @if (loading()) {
+    <generic-spinner size="sm" [label]="'rubricAuthoring.gradingKey.chip.loading' | t" />
+    <span class="line">{{ 'rubricAuthoring.gradingKey.chip.loading' | t }}</span>
+  } @else if (failed()) {
+    <span class="line">{{ 'rubricAuthoring.gradingKey.chip.unknown' | t }}</span>
+  } @else if (key(); as current) {
+    <span class="line" [class.is-personal]="current.kind === 'personal'">
+      @switch (current.kind) {
+        @case ('personal') {
+          {{ 'rubricAuthoring.gradingKey.chip.personal' | t: { model: current.model ?? '' } }}
+        }
+        @case ('other') {
+          {{ 'rubricAuthoring.gradingKey.chip.other' | t }}
+        }
+        @default {
+          {{ 'rubricAuthoring.gradingKey.chip.organization' | t }}
+        }
+      }
+    </span>
+    @if (editable()) {
+      <generic-button variant="secondary" size="sm" (click)="manage.emit()">
+        {{
+          (hasOwnKey()
+            ? 'rubricAuthoring.gradingKey.chip.change'
+            : 'rubricAuthoring.gradingKey.chip.useMine'
+          ) | t
+        }}
+      </generic-button>
+    }
+    @if (current.issue; as issue) {
+      <p class="issue" role="status">{{ 'rubricAuthoring.gradingKey.issue.' + issue | t }}</p>
+    }
+  } @else {
+    <span class="line">{{ 'rubricAuthoring.gradingKey.chip.unknown' | t }}</span>
+  }
+</div>

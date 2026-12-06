@@ -1,0 +1,103 @@
+@if (cited().length > 0) {
+  <div class="tray" role="region" [attr.aria-label]="'evidencePanel.explorer.marks.trayLabel' | t">
+    <generic-icon name="star" [size]="16" aria-hidden="true" />
+    <b class="tray-count" role="status">{{ trayText() }}</b>
+    <generic-button variant="quiet" size="sm" (click)="cleared.emit()">
+      {{ 'evidencePanel.explorer.marks.clear' | t }}
+    </generic-button>
+    <generic-button variant="primary" size="sm" (click)="openForm()">
+      {{ 'evidencePanel.explorer.marks.create' | t }}
+    </generic-button>
+  </div>
+}
+
+<generic-drawer
+  side="right"
+  [(open)]="open"
+  [dismissable]="!saving()"
+  [title]="'evidencePanel.review.quickMark.title' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <div class="mark" role="group" [attr.aria-label]="'evidencePanel.review.quickMark.title' | t">
+    <p class="mark-notice">{{ 'evidencePanel.review.marks.notice' | t }}</p>
+
+    <generic-select
+      [label]="'evidencePanel.review.marks.motive' | t"
+      [options]="motiveOptions()"
+      [disabled]="saving()"
+      [(value)]="motive"
+    />
+
+    <div class="mark-field">
+      <span class="mark-label" aria-hidden="true">
+        {{ 'evidencePanel.review.marks.severity' | t }}
+      </span>
+      <generic-segmented
+        [label]="'evidencePanel.review.marks.severity' | t"
+        [options]="severityOptions()"
+        [fullWidth]="true"
+        [equalWidth]="true"
+        [disabled]="saving()"
+        [(value)]="severity"
+      />
+      <p class="mark-hint">{{ 'evidencePanel.review.marks.citeHint' | t }}</p>
+    </div>
+
+    <div class="mark-field">
+      <generic-textarea
+        [label]="'evidencePanel.review.marks.rationale' | t"
+        [placeholder]="'evidencePanel.review.quickMark.placeholder' | t"
+        [hint]="'evidencePanel.explorer.marks.rationaleHint' | t"
+        [rows]="6"
+        [maxLength]="maxLength"
+        [showCount]="true"
+        [required]="true"
+        [disabled]="saving()"
+        [invalid]="error() !== ''"
+        [(value)]="rationale"
+      />
+      <p class="mark-error" role="alert">{{ error() }}</p>
+    </div>
+
+    <section class="mark-facts">
+      <h3 class="mark-facts-title">
+        {{ 'evidencePanel.explorer.marks.citedTitle' | t }}
+        <span class="mark-facts-count">{{ citedFacts().length }}</span>
+      </h3>
+      <ul class="mark-facts-list">
+        @for (fact of citedFacts(); track fact.id) {
+          <li class="mark-fact">
+            <span class="mark-fact-time">{{ fact.time }}</span>
+            <span class="mark-fact-text">
+              <b>{{ fact.kind }}</b>
+              <span class="mark-fact-subject">{{ fact.subject }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <p class="mark-hint">{{ 'evidencePanel.review.quickMark.scope' | t }}</p>
+
+    @if (failed()) {
+      <generic-callout
+        tone="danger"
+        density="compact"
+        [title]="'evidencePanel.review.quickMark.failedTitle' | t"
+      >
+        <generic-text [muted]="false">
+          {{ 'evidencePanel.review.quickMark.failedDetail' | t }}
+        </generic-text>
+      </generic-callout>
+    }
+  </div>
+
+  <div class="mark-footer" footer>
+    <generic-button variant="ghost" [disabled]="saving()" (click)="cancel()">
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="saving()" (click)="submit()">
+      {{ (saving() ? 'common.actions.saving' : 'evidencePanel.review.quickMark.save') | t }}
+    </generic-button>
+  </div>
+</generic-drawer>

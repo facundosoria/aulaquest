@@ -1,0 +1,75 @@
+<!-- ui-review: el visor de PDF necesita ancho; un drawer ocuparía lo mismo y aquí solo se mira un documento (UI-046) -->
+<generic-modal
+  size="xl"
+  [attr.aria-modal]="true"
+  [open]="open()"
+  [title]="previewTitle()"
+  [closeLabel]="'organization.helpManuals.preview.close' | t"
+  (openChange)="open.set($event)"
+>
+  <div class="preview-head">
+    <p class="preview-meta">{{ audience() }}</p>
+    @if (formattedSize() && formattedSize() !== '—') {
+      <p class="preview-meta">{{ formattedSize() }}</p>
+    }
+  </div>
+  <div class="preview-stage">
+    @if (loading()) {
+      <div class="preview-loading" role="status" aria-busy="true">
+        <generic-skeleton variant="card" aria-hidden="true" />
+        <p>{{ 'organization.helpManuals.preview.loading' | t }}</p>
+      </div>
+    } @else if (errorMessage()) {
+      <generic-callout tone="danger" role="alert">
+        <p class="preview-unavailable-title">{{ errorMessage() }}</p>
+      </generic-callout>
+    } @else if (!safeSource()) {
+      <generic-callout tone="danger" role="alert">
+        <div>
+          <p class="preview-unavailable-title">
+            {{ 'organization.helpManuals.preview.unavailable' | t }}
+          </p>
+          <p class="preview-unavailable-description">
+            {{ 'organization.helpManuals.preview.unavailableDescription' | t }}
+          </p>
+        </div>
+      </generic-callout>
+    } @else {
+      <!-- ui-review: el title del iframe es su nombre accesible (WCAG 4.1.2), no una ayuda emergente (UI-058) -->
+      <iframe class="preview-frame" [src]="safeSource()" [title]="fileName()"></iframe>
+    }
+  </div>
+  <p class="preview-note">{{ 'organization.helpManuals.preview.note' | t }}</p>
+
+  @if (uploadable() || updatable() || deletable()) {
+    <div footer class="preview-actions">
+      @if (uploadable()) {
+        <generic-button variant="ghost" (click)="open.set(false)">
+          {{ 'common.actions.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" (click)="uploadRequested.emit()">
+          {{ 'organization.helpManuals.upload.buttons.upload' | t }}
+        </generic-button>
+      } @else {
+        @if (deletable()) {
+          <generic-button
+            variant="danger"
+            [disabled]="actionsDisabled()"
+            (click)="deleteRequested.emit()"
+          >
+            {{ 'organization.helpManuals.actions.discard' | t }}
+          </generic-button>
+        }
+        @if (updatable()) {
+          <generic-button
+            variant="primary"
+            [disabled]="actionsDisabled()"
+            (click)="updateRequested.emit()"
+          >
+            {{ 'organization.helpManuals.actions.update' | t }}
+          </generic-button>
+        }
+      }
+    </div>
+  }
+</generic-modal>

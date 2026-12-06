@@ -1,0 +1,63 @@
+@let doc = rendered(); @if (doc.kind === 'plain') {
+<p class="tpi-markup-plain">{{ doc.text }}</p>
+} @else {
+<ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: doc.nodes }" />
+}
+
+<!--
+  Every element is written here, one branch per allowed tag: the source never becomes HTML, and
+  Angular binds (and sanitizes) each href itself. The pipeline only produces the tags listed.
+  Kept on one line per tag (prettier-ignore): a line break inside an inline element would add a
+  space to the text. A wide table scrolls sideways, so it is a focusable region keyboard users can
+  scroll.
+-->
+<!-- prettier-ignore -->
+<ng-template #nodesTemplate let-nodes>
+  @for (node of nodes; track $index) {
+    @switch (node.kind) {
+      @case ('text') {<ng-container>{{ node.text }}</ng-container>}
+      @case ('code') {
+        @let fence = fences().get(node.language.toLowerCase());
+        @if (fence) {<ng-container *ngTemplateOutlet="fence; context: { $implicit: node.code, language: node.language }" />}
+        @else {<generic-code-block [code]="node.code" [language]="node.language" [showCopyButton]="codeCopyButton()" />}
+      }
+      @case ('element') {
+        @switch (node.tag) {
+          @case ('p') {<p><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></p>}
+          @case ('br') {<br />}
+          @case ('img') {<img [src]="node.src" [alt]="node.alt ?? ''" [attr.title]="node.title ?? null" loading="lazy" decoding="async" referrerpolicy="no-referrer" />}
+          @case ('hr') {<hr />}
+          @case ('h2') {<h2 [attr.id]="node.anchor ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" />@if (node.anchor) {<a class="tpi-markup-anchor" [href]="pagePath() + '#' + node.anchor" [attr.aria-label]="anchorLabel()(node.plainText ?? '')">#</a>}</h2>}
+          @case ('h3') {<h3 [attr.id]="node.anchor ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" />@if (node.anchor) {<a class="tpi-markup-anchor" [href]="pagePath() + '#' + node.anchor" [attr.aria-label]="anchorLabel()(node.plainText ?? '')">#</a>}</h3>}
+          @case ('h4') {<h4 [attr.id]="node.anchor ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" />@if (node.anchor) {<a class="tpi-markup-anchor" [href]="pagePath() + '#' + node.anchor" [attr.aria-label]="anchorLabel()(node.plainText ?? '')">#</a>}</h4>}
+          @case ('h5') {<h5 [attr.id]="node.anchor ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" />@if (node.anchor) {<a class="tpi-markup-anchor" [href]="pagePath() + '#' + node.anchor" [attr.aria-label]="anchorLabel()(node.plainText ?? '')">#</a>}</h5>}
+          @case ('h6') {<h6 [attr.id]="node.anchor ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" />@if (node.anchor) {<a class="tpi-markup-anchor" [href]="pagePath() + '#' + node.anchor" [attr.aria-label]="anchorLabel()(node.plainText ?? '')">#</a>}</h6>}
+          @case ('strong') {<strong><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></strong>}
+          @case ('em') {<em><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></em>}
+          @case ('del') {<del><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></del>}
+          @case ('code') {<code><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></code>}
+          @case ('kbd') {<kbd><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></kbd>}
+          @case ('sup') {<sup><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></sup>}
+          @case ('sub') {<sub><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></sub>}
+          @case ('blockquote') {<blockquote><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></blockquote>}
+          @case ('ul') {<ul><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></ul>}
+          @case ('ol') {<ol [attr.start]="node.start ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></ol>}
+          @case ('li') {<li><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></li>}
+          @case ('a') {
+            @if (node.href === undefined) {<ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" />}
+            @else if (node.external) {<a [href]="node.href" [attr.title]="node.title ?? null" target="_blank" rel="noopener noreferrer nofollow ugc"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /><span class="tpi-markup-new-tab">&#32;{{ newTabLabel() }}</span></a>}
+            @else {<a [href]="node.href" [attr.title]="node.title ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></a>}
+          }
+          @case ('table') {<div class="tpi-markup-table" tabindex="0" role="region" [attr.aria-label]="tableLabel()"><table><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></table></div>}
+          @case ('caption') {<caption><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></caption>}
+          @case ('thead') {<thead><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></thead>}
+          @case ('tbody') {<tbody><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></tbody>}
+          @case ('tfoot') {<tfoot><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></tfoot>}
+          @case ('tr') {<tr><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></tr>}
+          @case ('th') {<th [class]="node.align ? 'tpi-markup-align-' + node.align : ''" [attr.colspan]="node.colspan ?? null" [attr.rowspan]="node.rowspan ?? null" [attr.scope]="node.scope ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></th>}
+          @case ('td') {<td [class]="node.align ? 'tpi-markup-align-' + node.align : ''" [attr.colspan]="node.colspan ?? null" [attr.rowspan]="node.rowspan ?? null"><ng-container *ngTemplateOutlet="nodesTemplate; context: { $implicit: node.children }" /></td>}
+        }
+      }
+    }
+  }
+</ng-template>

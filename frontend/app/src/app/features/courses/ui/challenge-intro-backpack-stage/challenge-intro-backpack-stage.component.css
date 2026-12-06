@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  perspective: 28rem;
+  container-type: size;
+}
+
+app-item-viewer-3d {
+  inline-size: min(100%, 18rem);
+  aspect-ratio: 1;
+}
+
+.backpack-fallback {
+  --pack-color: var(--accent-primary-fill);
+
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.backpack {
+  position: relative;
+  inline-size: min(80cqw, 66cqh, 18rem);
+  aspect-ratio: 5 / 6;
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2.25rem;
+  height: 1.25rem;
+  border: 0.35rem solid color-mix(in srgb, var(--pack-color) 58%, black);
+  border-bottom: 0;
+  border-radius: 1rem 1rem 0 0;
+  transform: translateX(-50%);
+}
+
+.body {
+  position: absolute;
+  inset: 0.85rem 0 0;
+  border: 0.2rem solid color-mix(in srgb, var(--pack-color) 65%, black);
+  border-radius: 1.1rem 1.1rem 0.9rem 0.9rem;
+  background: var(--pack-color);
+}
+
+.opening {
+  position: absolute;
+  inset: 0.2rem 0.35rem auto;
+  height: 1.8rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--pack-color) 30%, black);
+}
+
+.lid {
+  position: absolute;
+  z-index: 1;
+  inset: -0.1rem -0.1rem auto;
+  height: 2.8rem;
+  border: 0.18rem solid color-mix(in srgb, var(--pack-color) 65%, black);
+  border-radius: 1rem 1rem 0.65rem 0.65rem;
+  background: color-mix(in srgb, var(--pack-color) 80%, white);
+  transform-origin: center top;
+  backface-visibility: visible;
+}
+
+.lid.is-opening {
+  animation: backpack-lid-open 500ms ease-out forwards;
+}
+
+.clasp {
+  position: absolute;
+  bottom: 0.3rem;
+  left: 50%;
+  width: 0.7rem;
+  height: 0.65rem;
+  border-radius: 0.2rem;
+  background: var(--accent-gold-fill);
+  transform: translateX(-50%);
+}
+
+.pocket {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.65rem;
+  left: 1rem;
+  display: grid;
+  place-items: center;
+  height: 2.35rem;
+  border: 0.16rem solid color-mix(in srgb, var(--pack-color) 55%, black);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--pack-color) 78%, black);
+}
+
+.emblem {
+  color: var(--tpi-text);
+  font-family: var(--font-retro);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+@keyframes backpack-lid-open {
+  to {
+    transform: rotateX(140deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lid.is-opening {
+    animation: none;
+    transform: rotateX(140deg);
+  }
+}

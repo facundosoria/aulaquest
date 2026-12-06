@@ -1,0 +1,73 @@
+<div
+  class="water"
+  [style.left.px]="shoreX()"
+  [style.width.px]="sceneWidth() + boatWidth()"
+  [style.height.px]="waterHeight()"
+  [style.bottom.px]="-waterHeight()"
+  [style.background-image]="'url(' + art + '/water.png)'"
+></div>
+<img
+  class="dock"
+  [src]="art + '/dock.png'"
+  alt=""
+  [style.width.px]="dockWidth()"
+  [style.height.px]="dockHeight()"
+  [style.left.px]="-dockWidth() * 0.6"
+  [style.bottom.px]="-dockHeight() * 0.45"
+/>
+<img
+  class="bell"
+  [src]="art + '/bell-post.png'"
+  alt=""
+  [style.height.px]="bellHeight()"
+  [style.left.px]="-bellHeight() * 0.45"
+/>
+<img
+  class="bell bell-body"
+  [src]="art + '/bell-body.png'"
+  alt=""
+  [style.height.px]="bellHeight()"
+  [style.left.px]="-bellHeight() * 0.45"
+  [style.rotate]="(active() ? frame().bell : 0) + 'deg'"
+/>
+@if (active()) {
+  <img
+    class="boat"
+    [src]="art + '/boat.png'"
+    alt=""
+    [style.width.px]="boatWidth()"
+    [style.height.px]="boatHeight()"
+    [style.left.px]="boatX()"
+    [style.bottom.px]="boatY()"
+  />
+  <div
+    arcadeActor
+    class="passenger player"
+    [style.z-index]="frame().boarding < 1 ? 0 : 2"
+    [mode]="'player'"
+    [spriteStyle]="sprite()"
+    [facingLeft]="false"
+    [style.left.px]="petX()"
+    [style.bottom.px]="petY()"
+    [style.--sprite]="petSize() + 'px'"
+    [style.--ground]="ground()"
+  ></div>
+  <img
+    class="gunwale"
+    [src]="art + '/boat.png'"
+    alt=""
+    [style.width.px]="boatWidth()"
+    [style.height.px]="boatHeight()"
+    [style.left.px]="boatX()"
+    [style.bottom.px]="boatY()"
+  />
+  <img
+    class="fog"
+    [src]="art + '/fog.png'"
+    alt=""
+    [style.width.px]="boatWidth() * 1.7"
+    [style.left.px]="boatX() - boatWidth() * 0.3"
+    [style.bottom.px]="boatY() - boatHeight() * 0.1"
+    [style.opacity]="frame().fog * 0.85"
+  />
+}

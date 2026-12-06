@@ -1,0 +1,75 @@
+<generic-modal
+  size="lg"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="(editing() ? 'courses.notebook.note.editTitle' : 'courses.notebook.note.title') | t"
+  [subtitle]="'courses.notebook.note.subtitle' | t: { format: format().toUpperCase() }"
+>
+  @if (loading()) {
+    <p class="loading" aria-busy="true">
+      <generic-spinner size="sm" />
+      {{ 'courses.notebook.note.loading' | t }}
+    </p>
+  } @else {
+    <div class="body">
+      <generic-input
+        [label]="'courses.notebook.note.name' | t"
+        [required]="true"
+        [value]="title()"
+        [error]="touched() && problem() === 'noTitle' ? ('courses.notebook.note.noTitle' | t) : ''"
+        (valueChange)="title.set($event.slice(0, titleMax))"
+      />
+
+      <!-- The preview never renders HTML: Markdown goes through GenericMarkupView, the rest as text. -->
+      <generic-markdown-editor
+        [label]="'courses.notebook.note.content' | t"
+        [required]="true"
+        [placeholder]="'courses.notebook.note.placeholder' | t"
+        [hint]="
+          missing() > 0
+            ? ('courses.notebook.note.missing' | t: { count: missing(), min: minChars })
+            : ('courses.notebook.note.plain' | t)
+        "
+        [error]="
+          touched() && problem() !== null && problem() !== 'noTitle'
+            ? ('courses.notebook.note.' + problem() | t: { min: minChars, max: maxChars() })
+            : ''
+        "
+        [rows]="14"
+        [maxLength]="maxChars()"
+        [showCount]="true"
+        [writeLabel]="'courses.notebook.note.write' | t"
+        [previewLabel]="'courses.notebook.note.preview' | t"
+        [emptyPreviewLabel]="'courses.notebook.note.emptyPreview' | t"
+        [countLabel]="'courses.notebook.note.count' | t"
+        [limitLabel]="'courses.notebook.note.limit' | t"
+        [nearLimitLabel]="'courses.notebook.note.nearLimit' | t"
+        [value]="content()"
+        (valueChange)="content.set($event)"
+      >
+        <ng-template genericMarkdownPreview let-markdown>
+          <generic-markup-view [source]="markdown" [format]="previewFormat()" />
+        </ng-template>
+      </generic-markdown-editor>
+
+      @if (editing()) {
+        <p class="hint">{{ 'courses.notebook.note.reread' | t }}</p>
+      }
+
+      @if (failure(); as failure) {
+        <generic-callout tone="danger" density="compact" [live]="true">
+          {{ 'courses.notebook.note.failure.' + failure | t }}
+        </generic-callout>
+      }
+    </div>
+  }
+
+  <div footer class="actions">
+    <generic-button variant="secondary" [disabled]="busy()" (click)="open.set(false)">
+      {{ 'courses.notebook.note.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="!canSave()" (click)="save()">
+      {{ (busy() ? 'courses.notebook.note.saving' : 'courses.notebook.note.save') | t }}
+    </generic-button>
+  </div>
+</generic-modal>

@@ -1,0 +1,127 @@
+# Infra local: la app y PostgreSQL arrancan juntos. El micro queda en la red
+# privada de Compose; en el entorno integrado se accede a través del Gateway.
+name: base_de_roadmap
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-roadmap}
+      POSTGRES_USER: ${POSTGRES_USER:-roadmap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cambiar-esto}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Estructura del roadmap en grafo (DEC-016, T-16.1): la usa solo roadmap-service. Versión fija y la
+  # misma que la de Testcontainers, para que los tests corran contra lo que corre local.
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      # Neo4j 5 rechaza contraseñas de menos de 8 caracteres y no arranca.
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-demo-fxevCBrq9W}
+      # Sin tope, Neo4j dimensiona la memoria según el host. Alcanza para roadmaps de cientos de nodos.
+      NEO4J_server_memory_heap_initial__size: ${NEO4J_HEAP:-512m}
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP:-512m}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE:-256m}
+    ports:
+      - "7474:7474"   # Neo4j Browser (HTTP)
+      - "7687:7687"   # Bolt: el protocolo con el que se conecta la app
+    volumes:
+      - neo4j_data:/data
+    healthcheck:
+      # Ejecuta una consulta con las credenciales de NEO4J_AUTH: confirma que la base acepta Cypher,
+      # no solo que la consola web responde.
+      test: ["CMD-SHELL", "cypher-shell -u \"$${NEO4J_AUTH%%/*}\" -p \"$${NEO4J_AUTH#*/}\" 'RETURN 1' > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # Broker en modo KRaft (sin Zookeeper), agent.md §6.
+  event-bus:
+    image: apache/kafka:latest
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://event-bus:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@event-bus:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "29092:29092"
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-roadmap}
+      DB_USERNAME: ${POSTGRES_USER:-roadmap}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-cambiar-esto}
+      EUREKA_CLIENT_ENABLED: "false"
+      # Toda llamada saliente va por el Gateway (agent.md §4.1). Dentro del contenedor localhost es la
+      # propia app: sin esto los clientes le pegaban a sí mismos. Por defecto, el Gateway del host.
+      GATEWAY_URL: ${GATEWAY_URL:-http://host.docker.internal:8080}
+      # Tema 01: permisos de persona y organización. off conserva el comportamiento legacy.
+      USERS_AUTHZ_BASE_URL: ${USERS_AUTHZ_BASE_URL:-http://host.docker.internal:8080/api/users}
+      AUTHZ_MODE: ${AUTHZ_MODE:-off}
+      AUTHZ_CACHE_TTL: ${AUTHZ_CACHE_TTL:-60s}
+      AUTHZ_STALE_GRACE: ${AUTHZ_STALE_GRACE:-5m}
+      AUTHZ_CATALOG_PATH: ${AUTHZ_CATALOG_PATH:-}
+      AUTHZ_KAFKA_ENABLED: ${AUTHZ_KAFKA_ENABLED:-false}
+      # HU-16: identidad M2M contra Accounting (valores acordados con la plataforma:
+      # registry/generated/platform.env trae accounting.account.read:accounting-service;
+      # vidas.read / inventario.read no existen en el catálogo y users-service los rechazaría).
+      # Credenciales del token técnico de Roadmap (client_credentials): sin nombrarlas acá, las del .env no
+      # llegan al contenedor y ninguna llamada M2M (Motor, Accounting, Courses, Users) consigue token.
+      # Vacías, la app no pide token y el ranking por notas con MOTOR sale DEGRADED.
+      ROADMAP_TECHNICAL_CLIENT_ID: ${ROADMAP_TECHNICAL_CLIENT_ID:-}
+      ROADMAP_TECHNICAL_CLIENT_SECRET: ${ROADMAP_TECHNICAL_CLIENT_SECRET:-}
+      ACCOUNTING_TOKEN_AUDIENCE: accounting-service
+      ACCOUNTING_TOKEN_SCOPE: accounting.account.read
+      # dev habilita el historial de XP de depuración (HU3-T03.4); nunca en producción.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      KAFKA_BOOTSTRAP: event-bus:9092
+      KAFKA_CONCURRENCY: ${KAFKA_CONCURRENCY:-3}
+      KAFKA_TOPIC_CHALLENGE_EVENTS: ${KAFKA_TOPIC_CHALLENGE_EVENTS:-challenges.events}
+      KAFKA_TOPIC_ROADMAP: ${KAFKA_TOPIC_ROADMAP:-roadmap.events}
+      OUTBOX_DLT_TOPIC: ${OUTBOX_DLT_TOPIC:-roadmap.events.DLT}
+      OUTBOX_LOCK_DURATION: ${OUTBOX_LOCK_DURATION:-30s}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-true}
+      # Estructura del roadmap en Neo4j (T-18.1): local sí hay Neo4j, así que el esquema se aplica al
+      # arrancar y su salud cuenta. En la plataforma quedan apagados hasta T-16.2.
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-demo-fxevCBrq9W}
+      NEO4J_MIGRATIONS_ENABLED: "true"
+      NEO4J_HEALTH_ENABLED: "true"
+      # Fuente de la nota del ranking por notas (T-45.11): LOCAL o MOTOR. Mismos defaults que application.properties.
+      RANKING_SCORE_SOURCE: ${RANKING_SCORE_SOURCE:-LOCAL}
+      MOTOR_GRADES_TIMEOUT: ${MOTOR_GRADES_TIMEOUT:-5s}
+      RANKING_MOTOR_SCORES_TTL: ${RANKING_MOTOR_SCORES_TTL:-10s}
+      RANKING_MOTOR_SCORES_MAX_STALE: ${RANKING_MOTOR_SCORES_MAX_STALE:-60s}
+      RANKING_MOTOR_SCORES_MAX_SIZE: ${RANKING_MOTOR_SCORES_MAX_SIZE:-200}
+      # #438: ruta de consulta fija en application.properties; Compose solo propaga scope y timeout.
+      MOTOR_ATTEMPT_STAKES_SCOPE: ${MOTOR_ATTEMPT_STAKES_SCOPE:-engine-challenge.attempt.stakes.read}
+      MOTOR_ATTEMPT_STAKES_TIMEOUT: ${MOTOR_ATTEMPT_STAKES_TIMEOUT:-2s}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      event-bus:
+        condition: service_started
+      neo4j:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  neo4j_data:

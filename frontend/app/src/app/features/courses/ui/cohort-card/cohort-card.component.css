@@ -1,0 +1,302 @@
+:host {
+  display: block;
+}
+
+:host:not(:has(.cohort-card-row)) {
+  height: 100%;
+}
+
+/* One layout for both appearances; the kit's tpi-card/tpi-studs classes carry the look
+   (studs and hard shadow only in arcade). */
+.cohort-card {
+  --tile-accent: var(--border-subtle);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 1.25rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 5px solid var(--tile-accent);
+  border-radius: var(--radius-card);
+}
+
+.cohort-card:not(.cohort-card-row) {
+  height: 100%;
+  min-height: 20rem;
+  gap: 0.75rem;
+}
+
+.cohort-card.summary-card {
+  min-height: 20rem;
+}
+
+.summary-body {
+  gap: var(--space-2);
+}
+
+.summary-foot {
+  margin-top: auto;
+}
+
+.status-active {
+  --tile-accent: var(--accent-success-fill);
+}
+
+.status-draft {
+  --tile-accent: var(--accent-gold-fill);
+}
+
+/* The configured cohort color provides both an accent and a subtle gradient fill. */
+.has-color {
+  --tile-accent: var(--cohort-color);
+
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--cohort-color) 16%, var(--bg-surface)) 0%,
+    color-mix(in srgb, var(--cohort-color) 4%, var(--bg-surface)) 100%
+  );
+  border-color: color-mix(in srgb, var(--cohort-color) 40%, var(--border-subtle));
+}
+
+.cohort-card:not(.cohort-card-row):hover {
+  transform: translateY(-2px);
+}
+
+:root:not([data-appearance='sober']) .cohort-card:not(.cohort-card-row):hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--tpi-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cohort-card {
+    transition:
+      transform 120ms cubic-bezier(0.25, 1, 0.5, 1),
+      box-shadow 120ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.course-name {
+  margin: 0;
+  font-size: var(--fs-h2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.color-mark {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+}
+
+.course-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--fs-ui);
+  line-height: 1.45;
+  color: var(--tpi-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.badge-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.duration-hint {
+  font-size: var(--fs-micro);
+  color: var(--tpi-primary);
+  font-weight: 600;
+}
+
+.prof-text {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.read-only-indicator {
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+  font-style: italic;
+}
+
+.tile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tile-head .header-main {
+  min-width: 0;
+}
+
+.tile-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+}
+
+.tile-period,
+.tile-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.tile-period generic-icon {
+  color: var(--tpi-text-secondary);
+}
+
+.tile-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: auto;
+}
+
+/* Same grid as the student card: Adventure Mode + ranking on top, the course button below. */
+.tile-foot .actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: stretch;
+}
+
+.actions-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.tile-foot .actions-end {
+  grid-column: 1 / -1;
+  margin-left: 0;
+}
+
+.tile-foot .actions-end generic-button {
+  flex: 1;
+}
+
+.arrow-icon {
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.35rem;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Row / List layout matching GenericCourseCard aesthetics */
+.cohort-card-row {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 1rem 1.25rem;
+  min-height: auto;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--accent-primary-fill) 16%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--accent-primary-fill) 35%, var(--border-subtle));
+  border-top: 1px solid color-mix(in srgb, var(--accent-primary-fill) 35%, var(--border-subtle));
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-ui);
+  text-align: left;
+  transition: box-shadow var(--duration-fast) ease;
+  cursor: pointer;
+}
+
+.cohort-card-row:hover,
+.cohort-card-row:focus-within {
+  transform: none;
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--focus-glow);
+}
+
+.cohort-card-row .row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.cohort-card-row .row-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cohort-card-row .row-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cohort-card-row .course-name {
+  margin: 0;
+  font-size: var(--fs-title-3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.cohort-card-row .dates {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+.cohort-card-row .row-head-side {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cohort-card-row .row-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.cohort-card-row .row-chevron {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}

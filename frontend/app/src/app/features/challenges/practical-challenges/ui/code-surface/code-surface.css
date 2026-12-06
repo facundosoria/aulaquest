@@ -1,0 +1,98 @@
+/*
+ * Shared look of the read-only code of the inline workbench: one row per line, its number in the
+ * gutter and the colored code. Imported by every code view of the workbench, so the bug marker, the
+ * blank editor and the student answer read as the same editor. The surface follows the Monaco
+ * theme of the app through --editor-background.
+ */
+
+.code {
+  margin: 0;
+  padding: var(--space-3) 0;
+  list-style: none;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  line-height: 1.9;
+  color: var(--tpi-text);
+  background: var(--editor-background);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: max-content;
+  min-height: 2rem;
+  padding-inline-end: var(--space-4);
+  border-inline-start: 3px solid transparent;
+}
+
+.gutter {
+  flex: none;
+  width: 3.5rem;
+  padding-inline-end: var(--space-2);
+  text-align: end;
+  color: var(--tpi-text-secondary);
+  user-select: none;
+}
+
+.text {
+  flex: 1 0 auto;
+  white-space: pre;
+}
+
+/*
+ * One color per kind of code, taken from the accents that stay colored in every appearance
+ * (primary, gold, danger, success; the sober one turns the secondary gray) and mixed with the text
+ * color, so each theme keeps them readable on the editor background.
+ */
+.tok-keyword {
+  color: color-mix(in srgb, var(--accent-danger) 72%, var(--tpi-text));
+  font-weight: 600;
+}
+
+.tok-type {
+  color: var(--accent-primary-text);
+}
+
+.tok-function {
+  color: color-mix(in srgb, var(--accent-gold) 82%, var(--tpi-text));
+}
+
+.tok-string {
+  color: color-mix(in srgb, var(--accent-success) 75%, var(--tpi-text));
+}
+
+/* Orange: the gold and danger accents mixed. */
+.tok-number {
+  color: color-mix(in srgb, var(--accent-gold) 60%, var(--accent-danger));
+}
+
+.tok-comment {
+  color: var(--tpi-text-secondary);
+  font-style: italic;
+}
+
+.row-marked {
+  border-inline-start-color: var(--tpi-warning);
+  background: color-mix(in srgb, var(--tpi-warning) 20%, transparent);
+}
+
+.tag {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--tpi-warning);
+  border-radius: var(--radius-control);
+  font-family: var(--tpi-font-family);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--tpi-text);
+  background: color-mix(in srgb, var(--tpi-warning) 22%, var(--editor-background));
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row {
+    transition: background-color 120ms ease;
+  }
+}

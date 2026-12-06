@@ -1,0 +1,48 @@
+@if (groups().length === 0) {
+  <generic-empty-state
+    [title]="'ranking.groups.emptyTitle' | t"
+    [description]="'ranking.groups.emptyBody' | t"
+  />
+} @else {
+  <ol class="groups" role="list" [attr.aria-label]="'ranking.groups.listLabel' | t">
+    @for (group of groups(); track group.id) {
+      <li>
+        <generic-card padding="sm" class="group-card">
+          <div class="group-row">
+            <generic-badge class="group-place" [tone]="tone(group.position)" size="md">
+              #{{ group.position }}
+            </generic-badge>
+            <div class="group-who">
+              <button
+                type="button"
+                genericButton
+                variant="link"
+                class="group-name"
+                [attr.aria-label]="'ranking.groups.open' | t: { name: group.name }"
+                (click)="opened.emit(group)"
+              >
+                {{ group.name }}
+              </button>
+              <span class="group-size">
+                {{
+                  (group.size === 1 ? 'ranking.groups.member' : 'ranking.groups.members')
+                    | t: { count: group.size }
+                }}
+              </span>
+            </div>
+            <dl class="group-metrics">
+              <div class="metric" [class.lead]="order() !== 'SCORE'">
+                <dt>{{ 'ranking.groups.avgXp' | t }}</dt>
+                <dd>{{ group.avgXp }}</dd>
+              </div>
+              <div class="metric" [class.lead]="order() === 'SCORE'">
+                <dt>{{ 'ranking.groups.avgScore' | t }}</dt>
+                <dd>{{ group.avgScore ?? ('ranking.groups.noScore' | t) }}</dd>
+              </div>
+            </dl>
+          </div>
+        </generic-card>
+      </li>
+    }
+  </ol>
+}

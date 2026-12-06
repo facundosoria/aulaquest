@@ -1,0 +1,222 @@
+:host {
+  display: grid;
+  grid-template-columns: auto 2.25rem minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+  background: var(--tpi-surface);
+}
+
+.question-number {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+  color: var(--tpi-primary);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.question-content {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.statement {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+/* The points and the actions share one line, centred on the row. */
+.points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  align-self: center;
+}
+
+/* The shared-out points, as text: the same height whatever the value, so the row never changes size. */
+.points-value {
+  min-width: 4.5rem;
+  text-align: end;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.points-value.is-changed {
+  animation: points-pulse 0.7s ease-out;
+}
+
+@keyframes points-pulse {
+  0% {
+    transform: scale(1.25);
+    color: var(--tpi-primary);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .points-value.is-changed {
+    animation: none;
+  }
+}
+
+.points-value.is-error {
+  color: var(--tpi-danger);
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  align-self: center;
+}
+
+/*
+ * By the width of the quiz list, not of the window: with the bank beside it the list is much
+ * narrower than the screen. Narrow, the points and actions go under the statement.
+ */
+@container (width < 40rem) {
+  :host {
+    grid-template-columns: auto 2.25rem minmax(0, 1fr) auto;
+  }
+
+  .question-content {
+    grid-column: 3 / -1;
+  }
+
+  .points {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .row-actions {
+    grid-column: 4;
+    grid-row: 2;
+  }
+}
+
+@container (width < 26rem) {
+  .row-actions {
+    grid-column: 3 / -1;
+    grid-row: 3;
+  }
+}
+
+/* The menu layout (Figma 2.8b): a plain number, «Tipo · Categoría» as text, «Puntos» beside the box.
+   The handle column stays in the grid, empty: the wizard reorders from the menu. */
+:host(.is-menu) .question-number {
+  width: auto;
+  border: 0;
+  color: var(--tpi-text-secondary);
+  font-weight: 600;
+}
+
+/* Under the statement the points sit at the right of the card, next to the actions, not at its left. */
+:host(.is-menu) .points {
+  justify-content: flex-end;
+}
+
+/*
+ * The wizard draws no drag handle, so the grid has no column for it: the number, the statement,
+ * the points and the actions take the four columns. With the handle's column kept, the statement
+ * fell into the number's 2.25rem one and the points took all the room.
+ */
+:host(.is-menu) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+@container (width < 40rem) {
+  :host(.is-menu) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  :host(.is-menu) .question-content {
+    grid-column: 2 / -1;
+  }
+
+  :host(.is-menu) .points {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  :host(.is-menu) .row-actions {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+
+.meta-line,
+.points-caption {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* In the wizard the statement is bold and, with its type under it, a little smaller. */
+:host(.is-menu) .statement {
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+:host(.is-menu) .meta-line {
+  font-size: var(--fs-micro);
+}
+
+/* A compact card of the grid view: the statement, then the points and actions on one line. */
+:host(.is-compact) {
+  /* The statement column keeps room for the points box, so the actions never cover it. */
+  grid-template-columns: auto 2.25rem minmax(5rem, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem 0.5rem;
+  padding: 0.6rem 0.75rem;
+}
+
+:host(.is-compact) .question-content {
+  grid-column: 3 / -1;
+}
+
+:host(.is-compact) .statement {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--fs-ui);
+}
+
+:host(.is-compact) .points {
+  grid-column: 1 / 4;
+  grid-row: 2;
+  align-items: center;
+  justify-self: start;
+}
+
+:host(.is-compact) .row-actions {
+  grid-column: 4;
+  grid-row: 2;
+  align-self: center;
+}
+
+/* A card without points (a generated question under review): its actions take that line. */
+:host(.is-compact) .question-content + .row-actions {
+  grid-column: 1 / -1;
+  justify-self: end;
+}

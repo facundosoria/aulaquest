@@ -1,0 +1,473 @@
+:host {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Visible to assistive technology only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * The board takes the biggest square-celled rectangle that fits its container: the width is the
+ * smaller of the container width and the container height scaled by the grid ratio. The page makes
+ * the container a size container, so this needs no fixed numbers.
+ */
+.board {
+  --board-size: min(100cqw, var(--board-height-limit, 100cqh) * var(--cols) / var(--rows));
+  --tile: calc(var(--board-size) / var(--cols));
+
+  width: var(--board-size);
+  margin-inline: auto;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: var(--cols) / var(--rows);
+  padding: calc(var(--tile) * 0.06);
+  border-radius: calc(var(--tile) * 0.18);
+  background: color-mix(in srgb, var(--tpi-text) 14%, var(--tpi-bg));
+  box-shadow:
+    0 0 0 1px var(--tpi-border),
+    0 calc(var(--tile) * 0.3) calc(var(--tile) * 0.6) calc(var(--tile) * -0.3)
+      color-mix(in srgb, black 55%, transparent);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--tile) * 0.12);
+}
+
+.tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Floor: two quiet tones in a checkered pattern plus a faint dot texture. */
+.tile-floor-a {
+  background: color-mix(in srgb, var(--tpi-text) 5%, var(--bg-surface-alt));
+}
+
+.tile-floor-b {
+  background: color-mix(in srgb, var(--tpi-text) 9%, var(--bg-surface-alt));
+}
+
+.tile-floor-a::before,
+.tile-floor-b::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tpi-text) 22%, transparent) 0.7px,
+    transparent 1.2px
+  );
+  background-size: 25% 25%;
+  background-position: 12.5% 12.5%;
+  opacity: 0.55;
+}
+
+/* Walls: a raised block with a lit top edge, a dark underside, an inset panel and four rivets. */
+.tile-wall {
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--tpi-text) 30%, var(--tpi-bg)),
+    color-mix(in srgb, var(--tpi-text) 16%, var(--tpi-bg))
+  );
+  box-shadow:
+    inset 0 calc(var(--tile) * 0.045) 0 color-mix(in srgb, white 16%, transparent),
+    inset 0 calc(var(--tile) * -0.09) 0 color-mix(in srgb, black 32%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, black 24%, transparent);
+}
+
+.tile-wall::before {
+  content: '';
+  position: absolute;
+  inset: 16% 16% 22%;
+  border: 1px solid color-mix(in srgb, black 22%, transparent);
+  border-radius: calc(var(--tile) * 0.06);
+  background:
+    radial-gradient(
+      circle at 12% 14%,
+      color-mix(in srgb, white 30%, transparent) 0 6%,
+      transparent 7%
+    ),
+    radial-gradient(
+      circle at 88% 14%,
+      color-mix(in srgb, white 30%, transparent) 0 6%,
+      transparent 7%
+    ),
+    radial-gradient(
+      circle at 12% 86%,
+      color-mix(in srgb, white 30%, transparent) 0 6%,
+      transparent 7%
+    ),
+    radial-gradient(
+      circle at 88% 86%,
+      color-mix(in srgb, white 30%, transparent) 0 6%,
+      transparent 7%
+    ),
+    color-mix(in srgb, black 10%, transparent);
+}
+
+/* Goal: a target reticle (rings, ticks and corner brackets) that breathes slowly. */
+.goal {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+}
+
+.goal-halo {
+  fill: color-mix(in srgb, var(--tpi-warning) 12%, transparent);
+  stroke: none;
+  transform-origin: 32px 32px;
+  animation: goal-breathe 2.6s ease-in-out infinite;
+}
+
+.goal-ring {
+  fill: none;
+  stroke: var(--tpi-warning);
+  stroke-width: 2.2;
+  stroke-dasharray: 5 4;
+}
+
+.goal-core {
+  fill: var(--tpi-warning);
+}
+
+.goal-ticks,
+.goal-brackets {
+  fill: none;
+  stroke: var(--tpi-warning);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.goal-brackets {
+  opacity: 0.55;
+}
+
+@keyframes goal-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+/*
+ * Gates: a locked one is a hazard-striped frame around a padlock plate; a solved one drops the
+ * stripes, gets a dashed success outline and an open padlock with a check.
+ */
+.gate {
+  position: absolute;
+  inset: 7%;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--tile) * 0.14);
+  transition:
+    background 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
+}
+
+.gate-locked {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--tpi-danger) 0 calc(var(--tile) * 0.09),
+    color-mix(in srgb, black 55%, var(--tpi-danger)) calc(var(--tile) * 0.09)
+      calc(var(--tile) * 0.18)
+  );
+  box-shadow: 0 0 calc(var(--tile) * 0.3) color-mix(in srgb, var(--tpi-danger) 45%, transparent);
+  animation: gate-pulse 2s ease-in-out infinite;
+}
+
+.gate-open {
+  border: calc(var(--tile) * 0.04) dashed var(--tpi-success);
+  background: color-mix(in srgb, var(--tpi-success) 10%, transparent);
+}
+
+.gate-core {
+  display: grid;
+  place-items: center;
+  width: 70%;
+  height: 70%;
+  border-radius: calc(var(--tile) * 0.1);
+  background: color-mix(in srgb, var(--tpi-surface) 92%, black);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, white 10%, transparent);
+}
+
+.gate-open .gate-core {
+  background: transparent;
+  box-shadow: none;
+}
+
+.gate-icon {
+  width: 72%;
+  height: 72%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.gate-locked .gate-icon {
+  color: var(--tpi-danger);
+  stroke: currentcolor;
+}
+
+.gate-open .gate-icon {
+  color: var(--tpi-success);
+  stroke: currentcolor;
+}
+
+.lock-body {
+  fill: color-mix(in srgb, currentcolor 18%, transparent);
+}
+
+.gate-locked .lock-mark-dot {
+  fill: var(--tpi-danger);
+  stroke: none;
+}
+
+@keyframes gate-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+
+  50% {
+    filter: brightness(1.25);
+  }
+}
+
+/* Sprites sit over the grid and glide to their cell with a small overshoot. */
+.sprite {
+  position: absolute;
+  top: calc(var(--row) * 100% / var(--rows));
+  left: calc(var(--col) * 100% / var(--cols));
+  z-index: 5;
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  transition:
+    left 0.22s cubic-bezier(0.4, 1.5, 0.5, 1),
+    top 0.22s cubic-bezier(0.4, 1.5, 0.5, 1);
+  will-change: left, top;
+}
+
+.sprite-player {
+  z-index: 6;
+}
+
+.sprite svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sprite-bumped {
+  animation: sprite-bump 0.2s ease;
+}
+
+@keyframes sprite-bump {
+  50% {
+    transform: scale(0.93);
+  }
+}
+
+.shadow {
+  fill: black;
+  opacity: 0.28;
+}
+
+/* Player: a small rover. The visor and the pointer mark the front, so facing never depends on color. */
+.facing {
+  transform-origin: 32px 32px;
+  transition: transform 0.16s ease;
+}
+
+.pad {
+  fill: color-mix(in srgb, var(--tpi-primary) 28%, black);
+}
+
+.sprite-walking .pad-left {
+  animation: pad-left 0.36s ease-in-out infinite;
+}
+
+.sprite-walking .pad-right {
+  animation: pad-right 0.36s ease-in-out infinite;
+}
+
+@keyframes pad-left {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes pad-right {
+  0%,
+  100% {
+    transform: translateY(2px);
+  }
+
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.hull-shade {
+  fill: color-mix(in srgb, var(--tpi-primary) 24%, black);
+}
+
+.hull {
+  fill: url('#sokoban-hull');
+}
+
+.hull-light {
+  stop-color: color-mix(in srgb, var(--tpi-primary) 55%, white);
+}
+
+.hull-mid {
+  stop-color: var(--tpi-primary);
+}
+
+.hull-dark {
+  stop-color: color-mix(in srgb, var(--tpi-primary) 62%, black);
+}
+
+.hull-sheen {
+  fill: color-mix(in srgb, white 24%, transparent);
+}
+
+.visor {
+  fill: color-mix(in srgb, var(--tpi-primary) 20%, black);
+}
+
+.lamp {
+  fill: color-mix(in srgb, white 90%, var(--tpi-primary));
+}
+
+.dome {
+  fill: color-mix(in srgb, var(--tpi-primary) 35%, black);
+  stroke: color-mix(in srgb, var(--tpi-primary) 45%, white);
+  stroke-width: 1.4;
+}
+
+.dome-dot {
+  fill: var(--tpi-warning);
+}
+
+.pointer {
+  fill: var(--tpi-warning);
+  stroke: color-mix(in srgb, var(--tpi-warning) 40%, black);
+  stroke-linejoin: round;
+  stroke-width: 1;
+}
+
+/* Box: a strapped crate with a diamond label. */
+.crate-base {
+  fill: color-mix(in srgb, var(--tpi-warning) 38%, black);
+}
+
+.crate-face {
+  fill: url('#sokoban-wood');
+  stroke: color-mix(in srgb, var(--tpi-warning) 22%, black);
+  stroke-width: 1.6;
+}
+
+.wood-light {
+  stop-color: color-mix(in srgb, var(--tpi-warning) 78%, black);
+}
+
+.wood-dark {
+  stop-color: color-mix(in srgb, var(--tpi-warning) 50%, black);
+}
+
+.crate-plank {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tpi-warning) 22%, black);
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+
+.crate-strap {
+  fill: color-mix(in srgb, var(--tpi-warning) 30%, black);
+  stroke: color-mix(in srgb, var(--tpi-warning) 15%, black);
+  stroke-width: 1;
+}
+
+.crate-label {
+  fill: color-mix(in srgb, var(--tpi-warning) 70%, white);
+  stroke: color-mix(in srgb, var(--tpi-warning) 25%, black);
+  stroke-linejoin: round;
+  stroke-width: 1.2;
+}
+
+.crate-bolt {
+  fill: color-mix(in srgb, white 55%, var(--tpi-warning));
+}
+
+/* Overlay slot: victory card, centered over the stage without touching the layout. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.overlay > * {
+  pointer-events: auto;
+}
+
+.overlay:has(> *) {
+  background: color-mix(in srgb, var(--tpi-bg) 55%, transparent);
+  backdrop-filter: blur(2px);
+  border-radius: calc(var(--tile) * 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-halo,
+  .gate-locked,
+  .sprite-bumped,
+  .sprite-walking .pad-left,
+  .sprite-walking .pad-right {
+    animation: none;
+  }
+
+  .sprite,
+  .facing,
+  .gate {
+    transition: none;
+  }
+}

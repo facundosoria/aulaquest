@@ -1,0 +1,86 @@
+<generic-widget
+  [title]="title()"
+  [subtitle]="subtitle()"
+  [size]="size()"
+  [scrollable]="!loading() && !isEmpty()"
+  [actionLabel]="actionLabel()"
+  [showAction]="showAction() && !isEmpty()"
+  [showMenu]="showMenu()"
+  [labels]="widgetLabels()"
+  (actionClicked)="actionClicked.emit()"
+  (sizeChange)="sizeChange.emit($event)"
+  (removed)="removed.emit()"
+>
+  @if (loading()) {
+  <div class="loading" role="status" [attr.aria-label]="text().loading">
+    <generic-skeleton [lines]="3" />
+  </div>
+  } @else if (isEmpty()) {
+  <!-- Own compact empty state: the widget also holds an action, and the padding of the shared
+       empty state does not leave room for it in mini. -->
+  <div class="empty">
+    <div class="empty-texts">
+      <generic-icon class="empty-icon" name="calendar" [size]="24" />
+      <p class="empty-title">{{ text().empty }}</p>
+      <p class="empty-description">{{ text().emptyDescription }}</p>
+    </div>
+    @if (emptyActionLabel()) {
+    <generic-button class="empty-action" size="sm" (click)="emptyActionClicked.emit()"
+      >{{ emptyActionLabel() }}</generic-button
+    >
+    }
+  </div>
+  } @else {
+  <div class="layout" [class.is-split]="size() === 'large'">
+    <div class="courses">
+      @for (row of rows(); track row.id) {
+      <div class="course" [class.is-below]="row.below">
+        <div class="head">
+          <span class="name" [attr.title]="row.course">{{ row.course }}</span>
+          @if (size() !== 'mini' && row.classes) {
+          <span class="classes">{{ row.classes }}</span>
+          }
+          <span class="percent">{{ row.percent }} %</span>
+        </div>
+        <div
+          class="bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="row.percent"
+          [attr.aria-valuetext]="row.valueText"
+          [attr.aria-label]="row.label"
+        >
+          <span class="fill" [style.width.%]="row.percent"></span>
+        </div>
+        @if (size() === 'medium' && row.belowMinimum) {
+        <generic-badge class="below-badge" size="sm" [tone]="row.badgeTone"
+          >{{ row.belowMinimum }}</generic-badge
+        >
+        }
+      </div>
+      } @if (size() === 'mini') {
+      <p class="note">{{ text().minimumNote(min()) }}</p>
+      }
+    </div>
+
+    @if (size() === 'large') {
+    <!-- The student list is a named region with a heading under the widget title, so a screen
+         reader can jump to it. -->
+    <section class="students" [attr.aria-labelledby]="studentsId">
+      <h4 class="students-title" [id]="studentsId">{{ text().studentsTitle }}</h4>
+      @for (student of studentRows(); track student.id) {
+      <generic-widget-row
+        tone="danger"
+        [title]="student.name"
+        [subtitle]="student.subtitle"
+        [value]="student.value"
+      />
+      } @empty {
+      <p class="students-empty">{{ text().noStudents }}</p>
+      }
+    </section>
+    }
+  </div>
+  }
+</generic-widget>

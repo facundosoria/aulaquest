@@ -1,0 +1,116 @@
+<ng-template #group let-list>
+  @for (item of list; track item.id) {
+  <!-- Collapsed rail is icon only: the tooltip shows the label on hover and focus. -->
+  <generic-tooltip
+    class="shell-tip"
+    [text]="item.label"
+    position="right"
+    [disabled]="expanded()"
+    [describe]="false"
+  >
+    @if (item.href) {
+    <a
+      class="shell-item"
+      [href]="item.href"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+      (click)="select(item, $event)"
+    >
+      <ng-container *ngTemplateOutlet="content; context: { $implicit: item }" />
+    </a>
+    } @else {
+    <button
+      type="button"
+      class="shell-item"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+      (click)="select(item, $event)"
+    >
+      <ng-container *ngTemplateOutlet="content; context: { $implicit: item }" />
+    </button>
+    }
+  </generic-tooltip>
+  }
+</ng-template>
+<ng-template #content let-item>
+  <span class="shell-indicator" aria-hidden="true">
+    @if (itemIcon(); as custom) {
+    <ng-container *ngTemplateOutlet="custom.template; context: { $implicit: item }" />
+    } @else {
+    <generic-icon [name]="item.icon" [size]="20" />
+    }
+  </span>
+  <span class="shell-label" [class.tpi-sr-only]="!expanded()">{{ item.label }}</span>
+</ng-template>
+
+<div #rail class="shell-rail" [class.is-expanded]="expanded()">
+  <button
+    #foldButton
+    type="button"
+    class="shell-fold"
+    [attr.aria-label]="expanded() ? collapseLabel() : expandLabel()"
+    [attr.aria-expanded]="expanded()"
+    (click)="toggle()"
+  >
+    <span aria-hidden="true">{{ expanded() ? '«' : '»' }}</span>
+  </button>
+  <div class="shell-brand"><ng-content select="[shellBrand]" /></div>
+  <nav class="shell-nav" [attr.aria-label]="navLabel()">
+    <span class="shell-spacer"></span>
+    <div class="shell-group shell-primary">
+      <ng-container *ngTemplateOutlet="group; context: { $implicit: items() }" />
+    </div>
+    <span class="shell-spacer"></span>
+    @if (secondaryItems().length) {
+    <div class="shell-group shell-secondary">
+      <ng-container *ngTemplateOutlet="group; context: { $implicit: secondaryItems() }" />
+    </div>
+    }
+  </nav>
+</div>
+
+<header #header class="shell-header">
+  <div class="shell-context"><ng-content select="[shellHeader]" /></div>
+  <div #actions class="shell-actions">
+    <ng-content select="[shellActions]">
+      @if (messages() !== null) {
+      <button
+        type="button"
+        class="shell-bell shell-messages"
+        [attr.aria-label]="messagesName()"
+        (click)="messagesClick.emit()"
+      >
+        <generic-icon name="chat" [size]="20" />
+        @if (messagesCount(); as text) {
+        <span class="shell-count" aria-hidden="true">{{ text }}</span>
+        }
+      </button>
+      }
+      <button
+        type="button"
+        class="shell-bell"
+        [attr.aria-label]="notificationsName()"
+        (click)="notificationsClick.emit()"
+      >
+        <generic-icon name="bell" [size]="20" />
+        @if (notificationsCount(); as text) {
+        <span class="shell-count" aria-hidden="true">{{ text }}</span>
+        }
+      </button>
+    </ng-content>
+    <ng-content select="[shellAccount]">
+      @if (account()) {
+      <button
+        type="button"
+        class="shell-avatar"
+        [attr.aria-label]="accountLabel()"
+        (click)="accountClick.emit()"
+      >
+        @if (accountInitials()) {{{ accountInitials() }}} @else {
+        <generic-icon name="user" [size]="20" />
+        }
+      </button>
+      }
+    </ng-content>
+  </div>
+</header>
+
+<div class="shell-panel"><ng-content /></div>

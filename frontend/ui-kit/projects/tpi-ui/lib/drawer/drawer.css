@@ -1,0 +1,133 @@
+:host {
+  display: contents;
+}
+
+.overlay {
+  /* Also resets the UA [popover] sheet (fit-content size, padding, overflow, border, Canvas). */
+  border: 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: block !important;
+}
+
+/* Non-modal: the overlay must not catch clicks meant for the page; only the panel does. */
+.overlay.non-modal {
+  pointer-events: none;
+}
+
+.overlay.non-modal .panel {
+  pointer-events: auto;
+  box-shadow: var(--tpi-drawer-shadow, var(--shadow-card));
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--tpi-drawer-backdrop, var(--tpi-overlay));
+  backdrop-filter: var(--tpi-drawer-backdrop-filter, blur(3px));
+}
+
+.panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  overscroll-behavior: contain;
+  box-shadow: var(--tpi-drawer-shadow, none);
+  animation: drawer-in 0.3s var(--ease-out);
+}
+
+.side-right,
+.side-left {
+  top: 0;
+  bottom: 0;
+  width: min(var(--drawer-width, 520px), 100vw);
+  max-width: 100vw;
+}
+
+.side-right {
+  right: 0;
+  border-left: var(--border-width) solid var(--border-subtle);
+}
+
+.side-left {
+  left: 0;
+  border-right: var(--border-width) solid var(--border-subtle);
+}
+
+.side-top,
+.side-bottom {
+  left: 0;
+  right: 0;
+  max-height: 80vh;
+}
+
+.side-top {
+  top: 0;
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+
+.side-bottom {
+  bottom: 0;
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+
+.side-right.size-sm,
+.side-left.size-sm {
+  width: min(380px, 100vw);
+}
+
+.side-right.size-lg,
+.side-left.size-lg {
+  width: min(720px, 100vw);
+}
+
+.side-right.size-xl,
+.side-left.size-xl {
+  width: min(1080px, 100vw);
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+}
+
+.tpi-drawer-foot:empty {
+  display: none;
+}
+
+.tpi-icon-btn .tpi-icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

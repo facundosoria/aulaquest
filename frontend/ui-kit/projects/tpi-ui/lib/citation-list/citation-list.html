@@ -1,0 +1,100 @@
+@if (citations().length > 0) {
+<div
+  class="tpi-citation-list"
+  [attr.data-mode]="mode()"
+  [class.is-open]="isOpen()"
+  (mouseenter)="onMouseEnter()"
+  (mouseleave)="onMouseLeave()"
+  (focusout)="onFocusOut($event)"
+>
+  @if (mode() === 'chips') {
+  <div class="tpi-citation-chips" role="list" [attr.aria-label]="label()">
+    @for (citation of citations(); track citation.id) {
+    <span class="tpi-citation-chip-item" role="listitem">
+      @if (citation.excerpt) {
+      <generic-tooltip [text]="citation.excerpt" position="top">
+        <button type="button" class="tpi-citation-chip" (click)="onCitationClick(citation, $event)">
+          <generic-icon [name]="iconFor(citation.documentType)" [size]="14" />
+          <span class="tpi-chip-title">{{ citation.title }}</span>
+          @if (citation.pageNumber) {
+          <span class="tpi-chip-page">p.{{ citation.pageNumber }}</span>
+          }
+        </button>
+      </generic-tooltip>
+      } @else {
+      <button type="button" class="tpi-citation-chip" (click)="onCitationClick(citation, $event)">
+        <generic-icon [name]="iconFor(citation.documentType)" [size]="14" />
+        <span class="tpi-chip-title">{{ citation.title }}</span>
+        @if (citation.pageNumber) {
+        <span class="tpi-chip-page">p.{{ citation.pageNumber }}</span>
+        }
+      </button>
+      }
+    </span>
+    }
+  </div>
+  } @else {
+  <div class="tpi-citation-trigger-wrap">
+    <button
+      #triggerBtn
+      type="button"
+      class="tpi-citation-trigger"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-controls]="isOpen() ? contentId : null"
+      (click)="toggle()"
+    >
+      <generic-icon name="book" [size]="14" />
+      <span class="tpi-trigger-label">{{ label() }}</span>
+      <generic-badge tone="neutral" appearance="soft" size="sm"
+        >{{ citations().length }}</generic-badge
+      >
+      <generic-icon class="tpi-chevron" [class.is-open]="isOpen()" name="chevron" [size]="14" />
+    </button>
+  </div>
+
+  @if (isOpen()) {
+  <div [id]="contentId" class="tpi-citation-dropdown" [class.is-accordion]="mode() === 'accordion'">
+    <ol class="tpi-citation-items">
+      @for (citation of citations(); track citation.id) {
+      <li class="tpi-citation-item">
+        <div class="tpi-item-head">
+          <generic-icon [name]="iconFor(citation.documentType)" [size]="16" />
+          @if (citation.url) {
+          <a
+            [href]="citation.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="tpi-item-link"
+            [attr.aria-label]="citation.title + ' (se abre en una nueva pestaña)'"
+            (click)="onCitationClick(citation, $event)"
+          >
+            {{ citation.title }}
+            <generic-icon name="link" [size]="12" />
+          </a>
+          } @else {
+          <span
+            class="tpi-item-title"
+            tabindex="0"
+            role="button"
+            (click)="onCitationClick(citation, $event)"
+            (keydown.enter)="onCitationClick(citation, $event)"
+            (keydown.space)="onCitationClick(citation, $event)"
+          >
+            {{ citation.title }}
+          </span>
+          } @if (citation.pageNumber) {
+          <generic-badge tone="neutral" appearance="outline" size="sm">
+            Pág. {{ citation.pageNumber }}
+          </generic-badge>
+          }
+        </div>
+        @if (citation.excerpt) {
+        <blockquote class="tpi-item-excerpt">{{ citation.excerpt }}</blockquote>
+        }
+      </li>
+      }
+    </ol>
+  </div>
+  } }
+</div>
+}

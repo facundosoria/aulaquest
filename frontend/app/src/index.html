@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <title>TPI 2026 - Plataforma Educativa</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="alternate icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Base fonts (Inter + IBM Plex Mono), same URL as TPI_BASE_FONTS_URL in @2026-p4-fe/ui -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap"
+    />
+    <!-- Arcade fonts (Chakra Petch + Press Start 2P) only when the stored appearance is not sober.
+         AppearanceService adds the same link (by id) when switching to arcade later. -->
+    <script>
+      // Storage can be blocked (privacy settings): fall back to the default arcade appearance.
+      (function () {
+        var appearance = null;
+        try {
+          appearance = localStorage.getItem('generic-ui-appearance');
+        } catch (e) {}
+        if (appearance !== 'sober') {
+          var l = document.createElement('link');
+          l.id = 'tpi-arcade-fonts';
+          l.rel = 'stylesheet';
+          l.href =
+            'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Press+Start+2P&display=swap';
+          document.head.appendChild(l);
+        }
+      })();
+    </script>
+    <!-- Color blind mode before the first paint, so the page does not flash the default palette.
+         VisionService reads the same key and keeps the attribute in sync afterwards. -->
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('tpi-vision') === 'colorblind') {
+            document.documentElement.setAttribute('data-vision', 'colorblind');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Dyslexia mode before the first paint, so text never flashes in the default fonts.
+         DyslexiaModeService reads the same key and keeps the attribute in sync afterwards. -->
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('tpi-dyslexia-mode') === 'on') {
+            document.documentElement.setAttribute('data-dyslexia', 'on');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

@@ -1,0 +1,73 @@
+@if (loading()) {
+  <generic-page-loading [title]="'courses.streaks.progress.loading' | t" [level]="2" />
+} @else if (error()) {
+  <generic-callout tone="danger" [title]="'courses.streaks.progress.title' | t" role="alert">
+    <p>{{ error() }}</p>
+    @if (retryAllowed()) {
+      <generic-button variant="ghost" size="sm" (click)="retry.emit()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    }
+  </generic-callout>
+} @else if (blocks().length) {
+  <generic-section-card
+    [title]="'courses.streaks.progress.title' | t"
+    [description]="'courses.streaks.progress.description' | t"
+    icon="fire"
+    [headingLevel]="2"
+  >
+    <div class="streak-blocks">
+      @for (block of blocks(); track block.kind) {
+        <section class="streak-block">
+          <h3>{{ 'courses.streaks.progress.' + block.kind | t }}</h3>
+          <p class="streak-count">
+            {{
+              'courses.streaks.progress.' + block.kind + 'Count'
+                | t: { count: block.count, target: block.target }
+            }}
+          </p>
+          <generic-progress
+            [value]="block.count"
+            [max]="block.target"
+            size="lg"
+            [showValue]="true"
+            valueSize="large"
+            [ariaLabel]="'courses.streaks.progress.' + block.kind | t"
+            [valueText]="
+              'courses.streaks.progress.' + block.kind + 'Count'
+                | t: { count: block.count, target: block.target }
+            "
+          />
+          @if (block.dayRule) {
+            <p>{{ 'courses.streaks.rules.' + block.dayRule | t }}</p>
+          }
+          <p>
+            {{
+              'courses.streaks.progress.reward' | t: { xp: block.bonusXp, coins: block.bonusCoins }
+            }}
+          </p>
+          @if (block.claimedToday !== null) {
+            <p>
+              {{
+                (block.claimedToday
+                  ? 'courses.streaks.progress.claimed'
+                  : 'courses.streaks.progress.notClaimed'
+                ) | t
+              }}
+            </p>
+          }
+          @if (block.boostPercent !== null) {
+            <p>{{ 'courses.streaks.progress.boost' | t: { percent: block.boostPercent } }}</p>
+          }
+          @if (block.nextBoostAt !== null) {
+            <p>
+              {{
+                'courses.streaks.progress.' + block.kind + 'Next' | t: { count: block.nextBoostAt }
+              }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+  </generic-section-card>
+}

@@ -1,0 +1,898 @@
+@if (isEditingSession()) {
+  <generic-callout
+    class="editing-banner"
+    tabindex="-1"
+    tone="info"
+    [title]="'practicalReview.resultBreakdown.editor.editingBannerTitle' | t"
+  >
+    {{ 'practicalReview.resultBreakdown.editor.editingBannerBody' | t }}
+    <generic-button
+      action
+      variant="ghost"
+      size="sm"
+      [ariaExpanded]="allRowsExpanded()"
+      [ariaControls]="tableBodyId"
+      (click)="toggleAllRows()"
+    >
+      <generic-icon
+        [name]="allRowsExpanded() ? 'arrow-up' : 'arrow-down'"
+        [size]="14"
+        aria-hidden="true"
+      />
+      {{
+        (allRowsExpanded()
+          ? 'practicalReview.resultBreakdown.editor.collapseAll'
+          : 'practicalReview.resultBreakdown.editor.expandAll'
+        ) | t
+      }}
+    </generic-button>
+  </generic-callout>
+}
+
+<div class="breakdown">
+  @if (variant() === 'aiUse') {
+    <div class="panel-head">
+      <p class="hint" id="result-breakdown-hint">{{ textKey() + '.hint' | t }}</p>
+    </div>
+  }
+
+  <div class="table-fill">
+    <!-- ui-kit#270: GenericTable has no header help, footer row nor in-place detail yet. -->
+    <table
+      #breakdownTable
+      class="table"
+      tabindex="-1"
+      [attr.aria-describedby]="variant() === 'aiUse' ? 'result-breakdown-hint' : null"
+    >
+      <caption class="visually-hidden">
+        {{ textKey() + '.caption' | t }}
+      </caption>
+      <colgroup>
+        <col />
+        @if (showWeight()) {
+          <col class="w-weight" />
+        }
+        <col class="w-score" />
+        @if (showContribution()) {
+          <col class="w-contrib" />
+        }
+      </colgroup>
+      <thead>
+        <tr>
+          @for (column of columns(); track column.key) {
+            <th scope="col" [class.r]="column.numeric" [attr.aria-sort]="ariaSort(column.key)">
+              @if (column.sortable) {
+                <!-- ui-kit#270: GenericTable has no sortable header yet. -->
+                <button
+                  type="button"
+                  genericButton
+                  variant="quiet"
+                  size="sm"
+                  class="sort-button"
+                  [attr.aria-label]="sortLabel(column.header)"
+                  (click)="sortBy(column.key)"
+                >
+                  <span class="th-content">{{ column.header }}</span>
+                  <generic-icon
+                    class="tpi-sort-icon"
+                    [name]="sortIcon(column.key)"
+                    [size]="14"
+                    aria-hidden="true"
+                  />
+                </button>
+              } @else {
+                <span class="th-content">{{ column.header }}</span>
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody [id]="tableBodyId">
+        @for (item of sortedViews(); track item.id) {
+          <tr
+            #criterionRow
+            class="row"
+            [class.is-open]="isOpen(item.id)"
+            [class.is-linked]="activeRowId() === item.id"
+            [attr.data-row-id]="item.id"
+            [attr.data-tone]="item.tone"
+            (mouseenter)="rowHovered.emit(item.id)"
+            (mouseleave)="rowHovered.emit(null)"
+            (click)="onRowClick($event, item.id)"
+          >
+            <td class="cell-name">
+              <span class="name">
+                <!-- ui-kit#270: the row toggle of GenericTable cannot hold the name and its dot. -->
+                <button
+                  type="button"
+                  class="row-toggle"
+                  [attr.aria-expanded]="isOpen(item.id)"
+                  [attr.aria-controls]="'result-breakdown-detail-' + item.id"
+                  (click)="toggle(item.id)"
+                >
+                  <generic-icon class="chev" name="chevron" [size]="14" />
+                  <span class="dot" aria-hidden="true" [style.background-color]="item.color"></span>
+                  <span class="eval-name">{{ item.name }}</span>
+                </button>
+                @if (activeRowId() === item.id) {
+                  <generic-badge tone="primary" size="sm">
+                    {{ 'practicalReview.resultBreakdown.selectedCriterion' | t }}
+                  </generic-badge>
+                }
+                @if (item.unpublished) {
+                  <!-- Saved in the teacher's preview, not sent yet: the row already shows the edited values. -->
+                  <generic-badge
+                    tone="gold"
+                    size="sm"
+                    [explanation]="'practicalReview.resultBreakdown.editor.unpublishedHelp' | t"
+                  >
+                    {{ 'practicalReview.resultBreakdown.editor.unpublished' | t }}
+                  </generic-badge>
+                }
+                @if (item.tone === 'danger') {
+                  <generic-badge tone="danger" size="sm">
+                    {{ 'practicalReview.resultBreakdown.belowMinimum' | t }}
+                  </generic-badge>
+                } @else if (item.tone === 'success') {
+                  <span class="visually-hidden">
+                    {{ 'practicalReview.resultBreakdown.meetsMinimumMarker' | t }}
+                  </span>
+                }
+              </span>
+            </td>
+            @if (showWeight()) {
+              <td class="r num cell-weight">
+                {{ item.weightText ?? ('practicalReview.resultBreakdown.state.unavailable' | t) }}
+              </td>
+            }
+            <td>
+              @if (isEditingSession() && hasScoreControl(item.row)) {
+                @let liveScore = directMode() ? (item.row.score ?? 0) : previewScore(item);
+                @let liveFail = directMode() ? item.row.belowMinimum : previewBelowMinimum(item);
+                @let barDisabled = anyEditorBusy();
+                <span class="score" [class.fail]="liveFail">
+                  <span class="num">
+                    @if (item.originalScoreText && !item.unpublished) {
+                      <span class="rectified-origin">
+                        <span class="visually-hidden">
+                          {{
+                            'practicalReview.resultBreakdown.originalScoreBefore'
+                              | t: { original: item.originalScoreText, current: liveScore }
+                          }}
+                        </span>
+                        <span aria-hidden="true">{{ item.originalScoreText }} →</span>
+                      </span>
+                    }
+                    {{ directMode() ? item.row.score : formattedPreviewScore(item) }}
+                    <span class="of">/ 100</span>
+                  </span>
+                  <span
+                    class="mini is-editable"
+                    role="slider"
+                    [class.is-disabled]="barDisabled"
+                    [class.is-dragging]="draggingMiniBarId() === item.id"
+                    [attr.tabindex]="barDisabled ? null : 0"
+                    [attr.aria-label]="
+                      'practicalReview.resultBreakdown.editor.scoreOfCriterion'
+                        | t: { criterion: item.name }
+                    "
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="liveScore"
+                    [attr.aria-valuetext]="
+                      'practicalReview.resultBreakdown.editor.scoreValueText'
+                        | t: { score: directMode() ? liveScore : formattedPreviewScore(item) }
+                    "
+                    [attr.aria-disabled]="barDisabled ? 'true' : null"
+                    [attr.aria-readonly]="barDisabled ? 'true' : null"
+                    (pointerdown)="onMiniBarPointerDown($event, item)"
+                    (pointermove)="onMiniBarPointerMove($event, item)"
+                    (pointerup)="onMiniBarPointerEnd($event)"
+                    (pointercancel)="onMiniBarPointerEnd($event)"
+                    (keydown)="onMiniBarKeydown($event, item)"
+                  >
+                    <i
+                      [style.width.%]="liveScore"
+                      [style.background-color]="liveFail ? null : item.color"
+                    ></i>
+                    @if (item.row.minimum !== null) {
+                      <span class="mini-min" [style.left.%]="item.row.minimum"></span>
+                    }
+                    <span
+                      class="mini-thumb"
+                      aria-hidden="true"
+                      [style.left.%]="liveScore"
+                      [style.border-color]="liveFail ? null : item.color"
+                    ></span>
+                  </span>
+                </span>
+              } @else if (item.stateText) {
+                <span
+                  class="note"
+                  [class.pending]="item.row.state === 'pending' || item.row.state === 'aiPending'"
+                >
+                  {{ item.stateText }}
+                </span>
+                @if (item.nextAttemptText) {
+                  <span class="note next-attempt">{{ item.nextAttemptText }}</span>
+                }
+              } @else if (item.row.score !== null) {
+                <span class="score" [class.fail]="item.row.belowMinimum">
+                  <span class="num">
+                    @if (item.originalScoreText && !item.unpublished) {
+                      <span class="rectified-origin">
+                        <span class="visually-hidden">
+                          {{
+                            'practicalReview.resultBreakdown.originalScoreBefore'
+                              | t: { original: item.originalScoreText, current: item.row.score }
+                          }}
+                        </span>
+                        <span aria-hidden="true">{{ item.originalScoreText }} →</span>
+                      </span>
+                    }
+                    {{ item.row.score }}
+                    <span class="of">/ 100</span>
+                  </span>
+                  <span class="mini" aria-hidden="true">
+                    <i
+                      [style.width.%]="item.row.score"
+                      [style.background-color]="item.row.belowMinimum ? null : item.color"
+                    ></i>
+                    @if (item.row.minimum !== null) {
+                      <span class="mini-min" [style.left.%]="item.row.minimum"></span>
+                    }
+                  </span>
+                </span>
+              }
+            </td>
+            @if (showContribution()) {
+              <td class="r">
+                @if (item.originalContributionText && !item.unpublished) {
+                  <span class="rectified-origin num">
+                    <span class="visually-hidden">
+                      {{
+                        'practicalReview.resultBreakdown.originalContributionBefore'
+                          | t
+                            : {
+                                original: item.originalContributionText,
+                                current: isRowCappedDisplay(item)
+                                  ? ('practicalReview.resultBreakdown.capped' | t)
+                                  : (rowContributionText(item) ?? ''),
+                              }
+                      }}
+                    </span>
+                    <span aria-hidden="true">{{ item.originalContributionText }} →</span>
+                  </span>
+                }
+                @if (isRowCappedDisplay(item)) {
+                  <span class="contrib zero">
+                    {{ 'practicalReview.resultBreakdown.capped' | t }}
+                  </span>
+                } @else {
+                  @let displayedContribution = rowContributionText(item);
+                  <span class="contrib num" [class.zero]="displayedContribution === '0'">
+                    {{
+                      displayedContribution ??
+                        ('practicalReview.resultBreakdown.state.unavailable' | t)
+                    }}
+                  </span>
+                }
+              </td>
+            }
+          </tr>
+          @if (isOpen(item.id)) {
+            <tr class="detail-row" [id]="'result-breakdown-detail-' + item.id">
+              <td class="detail-cell" [attr.colspan]="columns().length">
+                <div
+                  class="eval-detail"
+                  [class.is-pass]="item.tone === 'success'"
+                  [class.is-fail]="item.tone === 'danger'"
+                >
+                  @if (canEditRow(item.row)) {
+                    @if (editingRow(item.id); as rowEdit) {
+                      <section
+                        class="criterion-preview"
+                        [attr.aria-label]="'practicalReview.resultBreakdown.editor.title' | t"
+                      >
+                        @let hasContext =
+                          !!item.description ||
+                          item.strengths.length > 0 ||
+                          item.improvements.length > 0;
+                        <div class="preview-text">
+                          <div class="preview-heading-row">
+                            <h4 class="preview-heading">
+                              {{ 'practicalReview.resultBreakdown.editor.feedback' | t }}
+                            </h4>
+                            @if (canEditFeedback(item.row)) {
+                              <generic-dropdown
+                                variant="quiet"
+                                size="sm"
+                                align="right"
+                                [label]="'practicalReview.resultBreakdown.codeLinks.add' | t"
+                                [menuLabel]="
+                                  'practicalReview.resultBreakdown.codeLinks.menuLabel' | t
+                                "
+                                [items]="codeCommentItems()"
+                                [disabled]="anyEditorBusy() || codeCommentItems().length === 0"
+                                [ariaDescribedBy]="
+                                  codeCommentItems().length === 0
+                                    ? 'code-links-empty-' + item.id
+                                    : ''
+                                "
+                                (itemSelect)="addCodeCommentLink(item.id, $event)"
+                              />
+                              @if (codeCommentItems().length === 0) {
+                                <span class="tpi-sr-only" [id]="'code-links-empty-' + item.id">
+                                  {{ 'practicalReview.resultBreakdown.codeLinks.empty' | t }}
+                                </span>
+                              }
+                            }
+                          </div>
+
+                          @if (canEditFeedback(item.row)) {
+                            <generic-textarea
+                              [label]="'practicalReview.resultBreakdown.editor.feedbackText' | t"
+                              [value]="effectiveFeedback(item.id)"
+                              [rows]="feedbackRows(effectiveFeedback(item.id))"
+                              [disabled]="anyEditorBusy()"
+                              (valueChange)="changePreview(item.id, { feedback: $event })"
+                            />
+                          } @else {
+                            <p class="preview-note preview-note-muted">
+                              {{ 'practicalReview.resultBreakdown.editor.feedbackUnavailable' | t }}
+                            </p>
+                          }
+                          @if (hasContext) {
+                            <generic-disclosure
+                              density="compact"
+                              [title]="'practicalReview.resultBreakdown.editor.context' | t"
+                              [summary]="contextSummary(item)"
+                            >
+                              <div class="preview-context">
+                                @if (item.description; as description) {
+                                  <div class="preview-context-block">
+                                    <h5 class="evidence-title">
+                                      {{ 'practicalReview.resultBreakdown.whatIsEvaluated' | t }}
+                                    </h5>
+                                    <p class="guidance-text">{{ description }}</p>
+                                  </div>
+                                }
+                                @if (item.strengths.length > 0) {
+                                  <div class="preview-context-block">
+                                    <h5 class="evidence-title">
+                                      {{ 'practicalReview.criterion.strengths' | t }}
+                                    </h5>
+                                    <ul class="points">
+                                      @for (point of item.strengths; track $index) {
+                                        <li class="guidance-text">{{ point }}</li>
+                                      }
+                                    </ul>
+                                  </div>
+                                }
+                                @if (item.improvements.length > 0) {
+                                  <div class="preview-context-block">
+                                    <h5 class="evidence-title">
+                                      {{ 'practicalReview.criterion.improvements' | t }}
+                                    </h5>
+                                    <ul class="points">
+                                      @for (point of item.improvements; track $index) {
+                                        <li class="guidance-text">{{ point }}</li>
+                                      }
+                                    </ul>
+                                  </div>
+                                }
+                              </div>
+                            </generic-disclosure>
+                          }
+                          <ng-template #studentToggle>
+                            <div class="preview-student-toggle">
+                              <span class="preview-student-toggle-text">
+                                {{ 'practicalReview.resultBreakdown.editor.studentTitle' | t }}
+                              </span>
+                              <button
+                                genericIconButton
+                                type="button"
+                                size="sm"
+                                class="preview-student-toggle-btn"
+                                [class.is-active]="isStudentPreviewOpen(item.id)"
+                                [attr.aria-expanded]="isStudentPreviewOpen(item.id)"
+                                [attr.aria-controls]="'student-view-' + item.id"
+                                [attr.aria-label]="
+                                  (isStudentPreviewOpen(item.id)
+                                    ? 'practicalReview.resultBreakdown.editor.hideStudentView'
+                                    : 'practicalReview.resultBreakdown.editor.showStudentView'
+                                  ) | t
+                                "
+                                (click)="toggleStudentPreview(item.id)"
+                              >
+                                <generic-icon name="eye" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </ng-template>
+                          @if (!hasScoreControl(item.row)) {
+                            <ng-container [ngTemplateOutlet]="studentToggle" />
+                          }
+                        </div>
+                        @if (hasScoreControl(item.row)) {
+                          <div class="preview-aside">
+                            <div class="preview-figures">
+                              <div class="preview-figure-slider">
+                                <h4 class="preview-strip-label">
+                                  {{ 'practicalReview.resultBreakdown.editor.score' | t }}
+                                </h4>
+                                <app-rubric-weight-slider
+                                  class="preview-bar"
+                                  layout="track"
+                                  size="sm"
+                                  [label]="'practicalReview.resultBreakdown.editor.score' | t"
+                                  [description]="scoreDescription(item)"
+                                  [value]="previewScore(item)"
+                                  [disabled]="anyEditorBusy()"
+                                  [marker]="passingMark(item)?.value ?? null"
+                                  [markerLabel]="passingMark(item)?.label ?? ''"
+                                  [style.--weight-color]="
+                                    previewBelowMinimum(item) ? 'var(--tpi-danger)' : item.color
+                                  "
+                                  (valueChange)="changeScore(item, $event)"
+                                />
+                              </div>
+                              <div class="preview-figure-rows">
+                                <span class="preview-strip-label" aria-hidden="true">
+                                  {{ 'practicalReview.resultBreakdown.editor.exactShort' | t }}
+                                </span>
+                                <generic-input
+                                  class="preview-figure-input"
+                                  type="number"
+                                  inputmode="decimal"
+                                  step="any"
+                                  unit="/ 100"
+                                  labelHidden
+                                  [attr.data-invalid-score-id]="item.id"
+                                  [stepper]="false"
+                                  [label]="'practicalReview.resultBreakdown.editor.scoreExact' | t"
+                                  [value]="rowEdit.scoreText"
+                                  [error]="scoreError(item)"
+                                  [disabled]="anyEditorBusy()"
+                                  [min]="0"
+                                  [max]="100"
+                                  (valueChange)="changeScoreText(item, $event)"
+                                />
+                                <span class="preview-strip-label" aria-hidden="true">
+                                  {{
+                                    'practicalReview.resultBreakdown.editor.contributionShort' | t
+                                  }}
+                                </span>
+                                <generic-input
+                                  class="preview-figure-input"
+                                  type="number"
+                                  inputmode="decimal"
+                                  step="any"
+                                  labelHidden
+                                  [attr.data-invalid-contribution-id]="item.id"
+                                  [stepper]="false"
+                                  [label]="
+                                    'practicalReview.resultBreakdown.editor.contribution' | t
+                                  "
+                                  [unit]="
+                                    ('practicalReview.resultBreakdown.editor.contributionOf' | t) +
+                                    ' ' +
+                                    item.weightText
+                                  "
+                                  [value]="rowEdit.contributionText"
+                                  [error]="contributionError(item)"
+                                  [disabled]="anyEditorBusy() || isRowCapped(item.row, true)"
+                                  [min]="0"
+                                  [max]="item.row.weight ?? undefined"
+                                  (valueChange)="changeContributionText(item, $event)"
+                                />
+                              </div>
+                              @if (previewNumbers(item) !== null && previewBelowMinimum(item)) {
+                                <generic-callout tone="danger" density="compact">
+                                  {{
+                                    (item.row.dimension === 'CORRECTNESS' &&
+                                    item.row.minimum !== null
+                                      ? 'practicalReview.resultBreakdown.editor.correctnessBelowCapHint'
+                                      : 'practicalReview.resultBreakdown.editor.belowMinimum'
+                                    ) | t
+                                  }}
+                                </generic-callout>
+                              }
+                              @if (previewNumbers(item) === null) {
+                                <generic-callout tone="warning" density="compact">
+                                  {{
+                                    'practicalReview.resultBreakdown.editor.range'
+                                      | t: { max: item.weightText ?? '' }
+                                  }}
+                                </generic-callout>
+                              }
+                              @if (isRowCapped(item.row, true)) {
+                                <generic-callout tone="warning" density="compact" [live]="false">
+                                  {{
+                                    'practicalReview.resultBreakdown.editor.cappedDimensionHint' | t
+                                  }}
+                                </generic-callout>
+                              }
+                            </div>
+                            <ng-container [ngTemplateOutlet]="studentToggle" />
+                          </div>
+                        }
+                      </section>
+                    }
+                  }
+                  <!--
+                    While the teacher edits this row, the sections below show it as the student will read it:
+                    the same row view, built from the edited values, refreshed on every change.
+                  -->
+                  @let previewing = isEditingRow(item.id);
+                  @let shown = previewing ? (studentPreviewFor(item.id) ?? item) : item;
+                  @if (!previewing || isStudentPreviewOpen(item.id)) {
+                    <div
+                      class="student-view"
+                      [id]="'student-view-' + item.id"
+                      [class.is-preview]="previewing"
+                      [attr.role]="previewing ? 'region' : null"
+                      [attr.aria-labelledby]="previewing ? 'student-preview-' + item.id : null"
+                    >
+                      @if (previewing) {
+                        <div class="student-preview-head">
+                          <h3 class="student-preview-title" [id]="'student-preview-' + item.id">
+                            {{ 'practicalReview.resultBreakdown.editor.studentTitle' | t }}
+                          </h3>
+                          <p class="muted">
+                            {{ 'practicalReview.resultBreakdown.editor.studentHint' | t }}
+                          </p>
+                          <div class="student-preview-figures">
+                            <span class="student-figure">
+                              <span class="student-figure-label">
+                                {{ 'practicalReview.resultBreakdown.columns.score' | t }}
+                              </span>
+                              <span class="score" [class.fail]="shown.row.belowMinimum">
+                                <span class="num">
+                                  {{ shown.scoreText }}
+                                </span>
+                                <span class="mini" aria-hidden="true">
+                                  <i
+                                    [style.width.%]="shown.row.score ?? 0"
+                                    [style.background-color]="
+                                      shown.row.belowMinimum ? null : shown.color
+                                    "
+                                  ></i>
+                                  @if (shown.row.minimum !== null) {
+                                    <span
+                                      class="mini-min"
+                                      [style.left.%]="shown.row.minimum"
+                                    ></span>
+                                  }
+                                </span>
+                              </span>
+                            </span>
+                            <span class="student-figure">
+                              <span class="student-figure-label">
+                                {{ 'practicalReview.resultBreakdown.columns.contribution' | t }}
+                              </span>
+                              <span>
+                                <span class="contrib num">{{ shown.contributionText }}</span>
+                                <span class="preview-of">
+                                  {{ 'practicalReview.resultBreakdown.editor.contributionOf' | t }}
+                                  <span class="num">{{ shown.weightText }}</span>
+                                </span>
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      }
+                      @if (shown.description; as description) {
+                        <section
+                          class="guidance"
+                          [attr.aria-labelledby]="'breakdown-evaluated-' + shown.id"
+                        >
+                          <h3 class="evidence-title" [id]="'breakdown-evaluated-' + shown.id">
+                            {{ 'practicalReview.resultBreakdown.whatIsEvaluated' | t }}
+                          </h3>
+                          <p class="guidance-text">{{ description }}</p>
+                        </section>
+                      }
+                      <section
+                        class="evidence"
+                        [attr.aria-labelledby]="'breakdown-found-' + shown.id"
+                      >
+                        <h3 class="evidence-title" [id]="'breakdown-found-' + shown.id">
+                          {{ textKey() + '.found' | t }}
+                        </h3>
+                        @if (shown.components.length > 0) {
+                          <div class="components">
+                            <h4 class="evidence-title">
+                              {{ textKey() + '.components.title' | t }}
+                            </h4>
+                            <ul class="component-list">
+                              @for (part of shown.components; track part.id) {
+                                <li class="component">
+                                  <div class="component-head">
+                                    <span class="component-name">{{ part.id }}</span>
+                                    @if (part.stateText; as state) {
+                                      <generic-badge [tone]="part.tone ?? 'neutral'" size="sm">
+                                        {{ state }}
+                                      </generic-badge>
+                                    }
+                                    @if (part.pointsText; as points) {
+                                      <span class="component-points num">{{ points }}</span>
+                                    }
+                                  </div>
+                                  @if (part.lines.length > 0) {
+                                    <ul class="lines component-lines">
+                                      @for (line of part.lines; track line.key) {
+                                        <li class="line">
+                                          <span class="line-text">{{ line.text }}</span>
+                                        </li>
+                                      }
+                                    </ul>
+                                  }
+                                </li>
+                              }
+                            </ul>
+                          </div>
+                        }
+                        @if (shown.lines.length === 0 && shown.components.length === 0) {
+                          <p class="muted">
+                            {{ shown.reasonText ?? (textKey() + '.noEvidence' | t) }}
+                          </p>
+                        } @else if (shown.lines.length > 0) {
+                          <ul class="lines">
+                            @for (line of visibleLines(shown); track line.key) {
+                              <li class="line">
+                                @if (line.severity && line.tone) {
+                                  <generic-badge [tone]="line.tone" size="sm">
+                                    {{ 'practicalReview.severity.' + line.severity | t }}
+                                  </generic-badge>
+                                }
+                                <span class="line-body">
+                                  <span class="line-text">
+                                    @if (line.segments; as segments) {
+                                      @for (segment of segments; track $index) {
+                                        @if (segment.kind === 'text') {
+                                          {{ segment.text }}
+                                        } @else if (codeViewable()) {
+                                          <app-code-comment-card
+                                            [path]="segment.path"
+                                            [line]="segment.startLine"
+                                            (activate)="
+                                              codeCommentOpen.emit({
+                                                path: segment.path,
+                                                line: segment.startLine,
+                                              })
+                                            "
+                                          />
+                                        } @else {
+                                          {{ segment.label }}
+                                        }
+                                      }
+                                    } @else {
+                                      {{ line.text }}
+                                    }
+                                  </span>
+                                  @if (
+                                    line.key === 'feedback' && shown.feedbackLanguageNote;
+                                    as langNote
+                                  ) {
+                                    <span class="language-note">{{ langNote }}</span>
+                                  }
+                                  @if (line.location) {
+                                    <span class="location">{{ line.location }}</span>
+                                  }
+                                  @if (canCommentCode() && line.file) {
+                                    <button
+                                      type="button"
+                                      genericButton
+                                      variant="link"
+                                      size="sm"
+                                      class="comment-code"
+                                      (click)="
+                                        codeCommentRequest.emit({
+                                          path: line.file,
+                                          line: line.line,
+                                        })
+                                      "
+                                    >
+                                      {{ 'practicalReview.resultBreakdown.commentCode' | t }}
+                                    </button>
+                                  }
+                                </span>
+                              </li>
+                            }
+                          </ul>
+                          @if (hiddenCount(shown) > 0) {
+                            <generic-button variant="link" size="sm" (click)="showAll(shown.id)">
+                              {{
+                                'practicalReview.resultBreakdown.showMore'
+                                  | t: { count: hiddenCount(shown) }
+                              }}
+                            </generic-button>
+                          }
+                        }
+                      </section>
+                      @if (shown.strengths.length > 0) {
+                        <section
+                          class="guidance"
+                          [attr.aria-labelledby]="'breakdown-strengths-' + shown.id"
+                        >
+                          <h3 class="evidence-title" [id]="'breakdown-strengths-' + shown.id">
+                            {{ 'practicalReview.criterion.strengths' | t }}
+                          </h3>
+                          <ul class="points">
+                            @for (point of shown.strengths; track $index) {
+                              <li class="guidance-text">{{ point }}</li>
+                            }
+                          </ul>
+                        </section>
+                      }
+                      @if (shown.improvements.length > 0) {
+                        <section
+                          class="guidance"
+                          [attr.aria-labelledby]="'breakdown-improvements-' + shown.id"
+                        >
+                          <h3 class="evidence-title" [id]="'breakdown-improvements-' + shown.id">
+                            {{ 'practicalReview.criterion.improvements' | t }}
+                          </h3>
+                          <ul class="points">
+                            @for (point of shown.improvements; track $index) {
+                              <li class="guidance-text">{{ point }}</li>
+                            }
+                          </ul>
+                        </section>
+                      }
+                      @if (shown.scoringGuidance; as guidance) {
+                        <section
+                          class="guidance"
+                          [attr.aria-labelledby]="'breakdown-guidance-' + shown.id"
+                        >
+                          <h3 class="evidence-title" [id]="'breakdown-guidance-' + shown.id">
+                            {{ 'practicalReview.resultBreakdown.howToScoreMore' | t }}
+                          </h3>
+                          <p class="guidance-text">{{ guidance }}</p>
+                        </section>
+                      }
+                      @if (shown.facts.length > 0) {
+                        <generic-data-list
+                          class="facts"
+                          [class.facts-compact]="shown.facts.length === 1"
+                          [items]="shown.facts"
+                          [columns]="4"
+                          dense
+                        >
+                          <ng-template genericDataValue="grader">
+                            @if (shown.graderText) {
+                              <generic-badge
+                                [tone]="shown.row.grader === 'ai' ? 'secondary' : 'neutral'"
+                                size="sm"
+                                [explanation]="shown.graderHelp ?? ''"
+                              >
+                                {{ shown.graderText }}
+                              </generic-badge>
+                            }
+                          </ng-template>
+                        </generic-data-list>
+                      }
+                    </div>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+      @if (totalText(); as total) {
+        <tfoot>
+          <tr>
+            <th class="foot" scope="row">{{ totalLabelKey() | t }}</th>
+            @for (column of columns().slice(1); track column.key; let last = $last) {
+              @if (column.key === 'contribution') {
+                <td class="foot foot-total">
+                  @if (isEditingSession() && teacherPreview()) {
+                    <div class="final-grade">
+                      <generic-input
+                        inputmode="decimal"
+                        autocomplete="off"
+                        unit="/ 100"
+                        [label]="'practicalReview.resultBreakdown.editor.finalLabel' | t"
+                        [ariaDescribedBy]="finalGradeHelpId"
+                        [value]="finalInputText()"
+                        [error]="finalInputError()"
+                        [disabled]="anyEditorBusy()"
+                        (valueChange)="onFinalInput($event)"
+                      />
+                      <span class="visually-hidden" [id]="finalGradeHelpId">
+                        {{ 'practicalReview.resultBreakdown.editor.finalDirectHelp' | t }}
+                      </span>
+                    </div>
+                  } @else {
+                    <span class="total num">{{ total }}</span>
+                  }
+                </td>
+              } @else if (last && !showContribution()) {
+                <td class="foot foot-total">
+                  <span class="total num">{{ total }}</span>
+                </td>
+              } @else {
+                <td class="foot"></td>
+              }
+            }
+          </tr>
+        </tfoot>
+      }
+    </table>
+  </div>
+
+  @if (teacherPreview() && variant() === 'result' && criteriaEditingDisabled()) {
+    <div class="rectification-notice">
+      <generic-callout tone="info" density="compact">
+        {{ 'practicalReview.resultBreakdown.editor.disabledNotice' | t }}
+      </generic-callout>
+    </div>
+  }
+  @if (
+    teacherPreview() &&
+    variant() === 'result' &&
+    (isEditingSession() ||
+      hasAnyPublishableEdits() ||
+      (!criteriaEditingDisabled() && hasAnySavedScoreEdits()))
+  ) {
+    <div class="rectification-footer">
+      @if (isEditingSession()) {
+        <div
+          class="criterion-actions"
+          role="group"
+          [attr.aria-label]="'practicalReview.resultBreakdown.editor.sessionActionsLabel' | t"
+        >
+          <generic-button
+            variant="danger"
+            size="sm"
+            [disabled]="anyEditorBusy()"
+            (click)="cancelEditingSession()"
+          >
+            {{ 'practicalReview.resultBreakdown.editor.cancel' | t }}
+          </generic-button>
+          <generic-button
+            variant="primary"
+            size="sm"
+            [disabled]="anyEditorBusy() || !sessionChanged()"
+            (click)="requestPublish()"
+          >
+            {{ 'practicalReview.code.review.rectification.publishAction' | t }}
+          </generic-button>
+        </div>
+      } @else if (!criteriaEditingDisabled() && invalidSavedEdits().length > 0) {
+        <generic-callout tone="warning" density="compact">
+          {{
+            'practicalReview.resultBreakdown.editor.staleSavedEdits'
+              | t: { items: invalidSavedEditsNames() }
+          }}
+        </generic-callout>
+      }
+      <!-- Global session cancel confirmation: drops only unsaved session edits. -->
+      <generic-confirm-modal
+        destructive
+        [open]="cancelOpen()"
+        [title]="'practicalReview.resultBreakdown.editor.cancelTitle' | t"
+        [message]="'practicalReview.resultBreakdown.editor.cancelSessionBody' | t"
+        [confirmLabel]="'practicalReview.resultBreakdown.editor.cancelConfirm' | t"
+        [cancelLabel]="'practicalReview.resultBreakdown.editor.cancelKeep' | t"
+        (confirmed)="confirmCancelSession()"
+        (cancelled)="cancelOpen.set(false)"
+      />
+      @if (isEditingSession() || hasAnyPublishableEdits() || publishOpen()) {
+        <app-rectification-publish-modal
+          [open]="publishOpen()"
+          [hasScoreEdits]="publishHasScores()"
+          [linksDraftComments]="publishLinksDraftComments()"
+          [belowMinimum]="publishBelowMinimum()"
+          [summary]="publishSummary()"
+          [aiGrade]="directFinal() === null ? null : aiGrade()"
+          [requiredMinimumsMet]="requiredMinimumsMet()"
+          [waivedBefore]="minimumsWaived()"
+          (published)="publishRectification($event)"
+          (cancelled)="cancelPublish()"
+        />
+      }
+    </div>
+  }
+</div>

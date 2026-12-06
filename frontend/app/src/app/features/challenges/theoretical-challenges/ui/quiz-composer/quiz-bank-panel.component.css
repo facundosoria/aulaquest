@@ -1,0 +1,266 @@
+/* Fills the drawer: the filters on top, the list scrolls, the add button stays at the bottom. */
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.panel-search-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex: 1 1 12rem;
+}
+
+.panel-search {
+  flex: 1 1 auto;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+}
+
+.creating {
+  margin: 0 0 0.75rem;
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+}
+
+.panel-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.bank-results {
+  /* The rows lay out by the width of the panel, not of the window. */
+  container-type: inline-size;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.skeletons {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bank-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * A card: the statement with its tick and add button, a divider, then the type and the preview.
+ * The cards share the height the list has left, up to a limit, so the page looks full.
+ */
+.bank-row {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(auto, 1fr) auto auto;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+  background: var(--tpi-bg);
+}
+
+.row-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+}
+
+/* Only the tick shows: its name, with the statement, stays for screen readers. */
+.row-check ::ng-deep .tpi-check-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.statement {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.row-meta {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.75rem;
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The type, in the primary colour with its icon in front: easy to spot without a badge's frame. */
+.row-type {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--tpi-primary);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+/*
+ * A closed card has a fixed height: a long statement is cut at three lines with an ellipsis instead
+ * of spilling over the next card. "Ver" opens the whole question.
+ */
+.bank-row:not(.has-preview) {
+  max-height: 8.5rem;
+  overflow: hidden;
+}
+
+.bank-row:not(.has-preview) .statement {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* Already in the quiz: the card steps back. */
+
+.bank-row.is-added .row-head,
+.bank-row.is-added .row-type {
+  opacity: 0.6;
+}
+
+.row-preview {
+  padding: 0.75rem;
+  border-top: 1px dashed var(--tpi-border);
+  font-size: var(--fs-ui);
+}
+
+.panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The page selector gets a row of its own above the buttons: squeezed between them it stacks up. */
+.panel-foot generic-pagination {
+  flex-basis: 100%;
+  order: -1;
+}
+
+/* In the panel, the page you are on takes the primary color (the kit draws it in another one).
+   ui-review: UI-004; pending ui-kit#572. */
+.panel-foot.is-picker generic-pagination ::ng-deep .tpi-num[aria-current='page'] {
+  border-color: var(--accent-primary-fill);
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+/* The main action goes in the bottom right corner; "Volver al cuestionario" sits to its left. */
+.panel-foot .add-checked-button {
+  margin-left: auto;
+}
+
+/* With marks, "Deseleccionar todas" sits right before the main action and both go to the right. */
+.panel-foot .clear-checked-button {
+  margin-left: auto;
+}
+
+.panel-foot .clear-checked-button + .add-checked-button {
+  margin-left: 0;
+}
+
+@media (width <= 30rem) {
+  .panel-tools {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A narrow panel puts the add button under the statement instead of squeezing it. */
+@container (width < 24rem) {
+  .row-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .row-head > generic-button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+/* The search takes the room left; each select keeps a readable width and wraps when narrow. */
+.panel-tools > generic-search-field {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.panel-tools > generic-select {
+  flex: 1 1 9rem;
+  max-width: 12rem;
+  min-width: 0;
+}
+
+.add-all-error {
+  margin: 0;
+  color: var(--tpi-danger);
+  font-size: var(--fs-small);
+}
+
+.picker-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.picker-total,
+.picker-meta {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* Air between "Seleccionar todas" and the first card. */
+.bank-list.is-picker {
+  margin-top: var(--space-3);
+}
+
+.bank-list.is-picker .row-head {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  row-gap: 0;
+}
+
+.bank-list.is-picker .picker-meta {
+  grid-column: 2;
+}
+
+/* In the panel the statement is a smaller line, the same size as its type under it. */
+.bank-list.is-picker .statement {
+  font-size: var(--fs-small);
+}
+
+.bank-list.is-picker .bank-row.is-checked {
+  border-color: var(--tpi-primary);
+}

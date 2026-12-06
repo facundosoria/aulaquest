@@ -1,0 +1,558 @@
+<div class="shell">
+  @if (searchable() || filterableColumns().length || exportable()) {
+  <div class="toolbar">
+    @if (searchable()) {
+    <span class="tpi-search-bar tpi-sm">
+      <svg class="tpi-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input
+        class="tpi-search-input"
+        type="search"
+        [placeholder]="searchPlaceholder()"
+        [attr.aria-label]="searchPlaceholder()"
+        [value]="query()"
+        (input)="setQuery($any($event.target).value)"
+      />
+    </span>
+    } @for (col of filterableColumns(); track col.key) {
+    <select
+      class="tpi-control filter"
+      [attr.aria-label]="col.header"
+      [value]="filterValue(col.key)"
+      (change)="setFilter(col.key, $any($event.target).value)"
+    >
+      <option value="">{{ col.header }}: todos</option>
+      @for (option of filterOptions()[col.key]; track option) {
+      <option [value]="option">{{ option }}</option>
+      }
+    </select>
+    } @if (exportable()) {
+    <button type="button" class="tpi-btn tpi-btn-sm export-btn" (click)="exportToCsv()">
+      <generic-icon name="download" [size]="14" />
+      <span>{{ exportLabel() }}</span>
+    </button>
+    }
+  </div>
+  }
+
+  <div
+    #wrapEl
+    class="tpi-table-wrap"
+    [class.is-scroll]="scrolls()"
+    [class.is-sticky]="stickyActive()"
+    [class.is-virtual]="virtualActive()"
+    [style.--tpi-row-height.px]="virtualActive() ? rowHeight() : null"
+    [class.has-sticky-header]="stickyHeader() && scrolls()"
+    [style.max-height]="maxHeight() || null"
+    [attr.tabindex]="scrolls() ? 0 : null"
+    [attr.role]="scrolls() ? 'region' : null"
+    [attr.aria-label]="scrolls() ? caption() || scrollLabel() : null"
+    (scroll)="onVirtualScroll($event)"
+  >
+    <table
+      #tableEl
+      class="tpi-data"
+      [class.tpi-table-striped]="striped()"
+      [attr.tabindex]="expansionEnabled() || externalPagination() ? -1 : null"
+      [attr.aria-rowcount]="ariaRowCount()"
+    >
+      @if (caption()) {
+      <caption class="tpi-sr-only">
+        {{ caption() }}
+      </caption>
+      }
+      <thead>
+        <tr [attr.aria-rowindex]="virtualActive() ? 1 : null">
+          @if (selectable()) {
+          <th
+            scope="col"
+            class="select-col"
+            data-col="__select"
+            [attr.data-sticky]="selectSticky() ? 'start' : null"
+            [class.sticky-start]="selectSticky()"
+            [style.left.px]="selectSticky() ? stickyOffset('__select') : null"
+          >
+            <input
+              type="checkbox"
+              class="tpi-table-checkbox"
+              [checked]="allSelected()"
+              [indeterminate]="someSelected()"
+              [disabled]="selectablePageRows().length === 0"
+              [attr.aria-label]="selectAllLabel()"
+              (click)="$event.stopPropagation()"
+              (keydown.enter)="$event.preventDefault(); $event.stopPropagation(); toggleSelectAll($event)"
+              (change)="toggleSelectAll($event)"
+            />
+          </th>
+          } @if (toggleColumn()) {
+          <th
+            scope="col"
+            class="toggle-col"
+            data-col="__toggle"
+            [attr.data-sticky]="toggleSticky() ? 'start' : null"
+            [class.sticky-start]="toggleSticky()"
+            [style.left.px]="toggleSticky() ? stickyOffset('__toggle') : null"
+          >
+            <span class="tpi-sr-only">{{ expandHeader() }}</span>
+          </th>
+          } @for (col of visibleColumns(); track col.key) {
+          <th
+            scope="col"
+            [attr.data-col]="col.key"
+            [attr.data-sticky]="col.sticky ?? null"
+            [style.width]="headerWidth(col)"
+            [style.min-width]="resizedWidth(col) === null ? col.minWidth : null"
+            [style.max-width.px]="resizedWidth(col)"
+            [class.is-resizable]="isResizable(col)"
+            [style.left.px]="col.sticky === 'start' ? stickyOffset(col.key) : null"
+            [style.right.px]="col.sticky === 'end' ? stickyOffset(col.key) : null"
+            [class.sticky-start]="col.sticky === 'start'"
+            [class.sticky-end]="col.sticky === 'end'"
+            [class.tpi-r]="col.align === 'right'"
+            [class.center]="col.align === 'center'"
+            [class.tpi-sortable-th]="col.sortable"
+            [attr.aria-sort]="sortKey() === col.key ? (sortDir() === 'asc' ? 'ascending' : 'descending') : null"
+            (click)="onHeaderCellClick($event, col)"
+          >
+            @if (col.sortable) {
+            <button type="button" class="tpi-th-content sort" (click)="sort(col)">
+              {{ col.header }}
+              <generic-icon class="tpi-sort-icon" [name]="sortIcon(col)" [size]="14" />
+            </button>
+            } @else { {{ col.header }} } @if (col.help) {
+            <generic-tooltip [text]="col.help" position="top">
+              <button
+                type="button"
+                class="tpi-th-help-btn"
+                [attr.aria-label]="helpAriaLabel(col)"
+                (click)="$event.stopPropagation()"
+              >
+                <svg
+                  class="tpi-th-help-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v5" />
+                  <path d="M12 8h.01" />
+                </svg>
+              </button>
+            </generic-tooltip>
+            } @if (col.filter === 'text') {
+            <input
+              class="tpi-control col-filter"
+              type="search"
+              [attr.aria-label]="columnFilterLabel()(col.header)"
+              [value]="columnFilterValue(col.key)"
+              (input)="setColumnFilter(col.key, $any($event.target).value)"
+            />
+            } @if (isPinnable(col)) {
+            <button
+              type="button"
+              class="tpi-th-pin-btn"
+              [attr.data-pin]="col.sticky ?? null"
+              [attr.aria-label]="pinLabel()(col.header, nextPin(col))"
+              (click)="cyclePin(col)"
+            >
+              <svg class="tpi-th-pin-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M9 3h6l-1 6 3 3H7l3-3-1-6Z" />
+                <path d="M12 12v9" />
+              </svg>
+            </button>
+            } @if (isResizable(col)) {
+            <span
+              class="resize-handle"
+              role="separator"
+              aria-orientation="vertical"
+              tabindex="0"
+              [attr.aria-label]="resizeHandleLabel()(col.header)"
+              [attr.aria-valuenow]="resizedWidth(col)"
+              [attr.aria-valuetext]="resizedWidth(col) === null ? null : resizedWidth(col) + ' px'"
+              [attr.aria-valuemin]="minColumnWidth()"
+              [attr.aria-valuemax]="maxColumnWidth()"
+              (focus)="onResizeFocus(col, $event)"
+              (keydown)="onResizeKeydown(col, $event)"
+              (pointerdown)="onResizePointerDown(col, $event)"
+              (pointermove)="onResizePointerMove(col, $event)"
+              (pointerup)="onResizePointerUp()"
+              (pointercancel)="onResizePointerUp()"
+              (lostpointercapture)="onResizePointerUp()"
+              (pointercancel)="onResizePointerUp()"
+              (click)="$event.stopPropagation()"
+            ></span>
+            }
+          </th>
+          } @if (actionsColumnVisible()) {
+          <th
+            scope="col"
+            class="tpi-r"
+            data-col="__actions"
+            [attr.data-sticky]="actionsSticky() ? 'end' : null"
+            [class.sticky-end]="actionsSticky()"
+            [style.right.px]="actionsSticky() ? stickyOffset('__actions') : null"
+          >
+            {{ actionsHeader() }}
+          </th>
+          }
+        </tr>
+      </thead>
+      <ng-template #dataRow let-row>
+        @let toggles = rowToggles(row); @let expanded = isExpanded(row); @let tone = toneOf(row);
+        @let hl = highlightOf(row);
+        <tr
+          [class.tpi-row-flash]="hl"
+          [attr.data-flash-tone]="hl?.tone ?? null"
+          [attr.data-flash-phase]="hl?.phase ?? null"
+          [class.tpi-row-selected]="isHighlighted(row)"
+          [class.tpi-row-toggles]="toggles"
+          [class.tpi-row-tone]="tone"
+          [attr.data-row-tone]="tone"
+          [attr.id]="expansionEnabled() ? rowId(row) : null"
+          [attr.aria-rowindex]="ariaRowIndex(row)"
+          [attr.tabindex]="toggles ? 0 : null"
+          [attr.aria-current]="isSelected(row) ? 'true' : null"
+          [attr.aria-expanded]="toggles ? expanded : null"
+          [attr.aria-controls]="toggles && expanded ? detailId(row) : null"
+          (click)="onRowClick($event, row)"
+          (keydown)="onRowKeydown($event, row)"
+          (focusin)="onRowFocus(row, $event)"
+        >
+          @if (selectable()) {
+          <td
+            class="select-col"
+            [class.sticky-start]="selectSticky()"
+            [style.left.px]="selectSticky() ? stickyOffset('__select') : null"
+            (click)="$event.stopPropagation()"
+          >
+            <input
+              type="checkbox"
+              class="tpi-table-checkbox"
+              [checked]="isRowChecked(row)"
+              [disabled]="!canSelect(row)"
+              [attr.aria-label]="rowSelectionLabel(row)"
+              (click)="$event.stopPropagation()"
+              (keydown.enter)="$event.preventDefault(); $event.stopPropagation(); toggleRowSelection($event, row)"
+              (change)="toggleRowSelection($event, row)"
+            />
+          </td>
+          } @if (toggleColumn()) {
+          <td
+            class="toggle-col"
+            [class.sticky-start]="toggleSticky()"
+            [style.left.px]="toggleSticky() ? stickyOffset('__toggle') : null"
+          >
+            @if (canExpand(row)) {
+            <button
+              type="button"
+              class="row-toggle tpi-btn tpi-btn-quiet tpi-btn-sm"
+              [id]="toggleId(row)"
+              [attr.aria-expanded]="isExpanded(row)"
+              [attr.aria-controls]="isExpanded(row) ? detailId(row) : null"
+              [attr.aria-label]="isExpanded(row) ? collapseLabel() : expandLabel()"
+              (click)="toggleRow($event, row)"
+            >
+              <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+            }
+          </td>
+          } @for (col of visibleColumns(); track col.key) {
+          <td
+            [style.min-width]="resizedWidth(col) === null ? col.minWidth : null"
+            [style.max-width.px]="resizedWidth(col)"
+            [class.resized]="resizedWidth(col) !== null"
+            [style.left.px]="col.sticky === 'start' ? stickyOffset(col.key) : null"
+            [style.right.px]="col.sticky === 'end' ? stickyOffset(col.key) : null"
+            [class.sticky-start]="col.sticky === 'start'"
+            [class.sticky-end]="col.sticky === 'end'"
+            [class.tpi-r]="col.align === 'right'"
+            [class.center]="col.align === 'center'"
+          >
+            @if ($first && tone) {
+            <span class="tpi-sr-only">{{ toneLabel(tone) }}: </span>
+            } @if ($first && hl?.label) {
+            <span class="tpi-sr-only">{{ hl?.label }}: </span>
+            } @if (col.dot && col.dot(row); as dotColor) {
+            <span
+              class="tpi-table-dot"
+              [style.background-color]="dotColor"
+              aria-hidden="true"
+            ></span>
+            } @if (cellTemplate(col.key); as tpl) {
+            <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit: row }" />
+            } @else if (isEmpty(row, col.key)) {
+            <span class="tpi-empty-cell">{{ emptyCell() }}</span>
+            } @else { {{ cell(row, col.key) }} }
+          </td>
+          } @if (actionsColumnVisible()) {
+          <td
+            class="tpi-r"
+            [class.sticky-end]="actionsSticky()"
+            [style.right.px]="actionsSticky() ? stickyOffset('__actions') : null"
+          >
+            <div class="tpi-row-actions">
+              @if (actionsMode() === 'menu') {
+              <generic-dropdown
+                iconOnly
+                align="right"
+                [label]="actionsLabel(row)"
+                [items]="menuItems()"
+                (itemSelect)="emitAction(row, $event)"
+              />
+              } @else { @for (action of visibleActions(); track action.id) {
+              <button
+                type="button"
+                class="action tpi-btn tpi-btn-quiet tpi-btn-sm"
+                [class.danger]="action.danger"
+                (click)="emitAction(row, action, $event)"
+              >
+                @if (action.icon) {
+                <generic-icon [name]="action.icon" [size]="14" />
+                }
+                <span>{{ action.label }}</span>
+              </button>
+              } }
+            </div>
+          </td>
+          }
+        </tr>
+        @if (isExpanded(row)) {
+        <tr
+          class="tpi-table-detail-row"
+          [class.tpi-row-tone]="tone"
+          [attr.data-row-tone]="tone"
+          [class.no-detail-animation]="!detailAnimation()"
+          [id]="detailId(row)"
+          (focusin)="onRowFocus(row, $event)"
+          (keydown.escape)="onDetailEscape($event, row)"
+        >
+          <!-- An empty cell under the toggle lines the detail up with the first data column. -->
+          @if (selectable()) {
+          <td
+            class="select-col"
+            [class.sticky-start]="selectSticky()"
+            [style.left.px]="selectSticky() ? stickyOffset('__select') : null"
+            aria-hidden="true"
+          ></td>
+          } @if (toggleColumn()) {
+          <td
+            class="toggle-col"
+            [class.sticky-start]="toggleSticky()"
+            [style.left.px]="toggleSticky() ? stickyOffset('__toggle') : null"
+            aria-hidden="true"
+          ></td>
+          }
+          <td [attr.colspan]="detailColspan()" [class.has-close]="detailClose()">
+            <ng-container
+              [ngTemplateOutlet]="rowDetail()!.template"
+              [ngTemplateOutletContext]="{ $implicit: row }"
+            />
+            @if (detailClose()) {
+            <button
+              type="button"
+              class="detail-close tpi-icon-btn tpi-sm"
+              [attr.aria-label]="collapseLabel()"
+              (click)="onDetailEscape($event, row)"
+            >
+              <generic-icon name="close" [size]="16" />
+            </button>
+            }
+          </td>
+        </tr>
+        }
+      </ng-template>
+      @if (groupBy()) { @for (group of rowGroups(); track group.value) { @let collapsed =
+      isGroupCollapsed(group.value); @let headerText = groupHeaderLabel()(group.value,
+      group.rows.length);
+      <tbody class="tpi-row-group tpi-grouped">
+        <tr class="tpi-group-header">
+          <th scope="rowgroup" [attr.colspan]="colCount()">
+            <button
+              type="button"
+              class="group-toggle"
+              [attr.aria-expanded]="!collapsed"
+              [attr.aria-label]="(collapsed ? expandGroupLabel() : collapseGroupLabel())(headerText)"
+              (click)="toggleGroup(group.value)"
+            >
+              <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+              <span>{{ headerText }}</span>
+            </button>
+          </th>
+        </tr>
+        @if (!collapsed) { @for (row of group.rows; track trackRow(row, $index)) {
+        <ng-container [ngTemplateOutlet]="dataRow" [ngTemplateOutletContext]="{ $implicit: row }" />
+        } }
+      </tbody>
+      } @empty {
+      <tbody>
+        <tr>
+          <td class="empty" [attr.colspan]="colCount()">{{ emptyMessage() }}</td>
+        </tr>
+      </tbody>
+      } } @else if (separatorAsRowGroup()) { @for (group of pageGroups(); track trackGroup(group,
+      $index)) {
+      <tbody class="tpi-row-group">
+        @if (group.separator; as separator) {
+        <tr class="tpi-table-separator-row">
+          <th scope="rowgroup" [attr.colspan]="colCount()">
+            <ng-container
+              [ngTemplateOutlet]="separatorTemplate()!.template"
+              [ngTemplateOutletContext]="{ $implicit: separator }"
+            />
+          </th>
+        </tr>
+        } @for (row of group.rows; track trackRow(row, $index)) {
+        <ng-container [ngTemplateOutlet]="dataRow" [ngTemplateOutletContext]="{ $implicit: row }" />
+        }
+      </tbody>
+      } @empty {
+      <tbody>
+        <tr>
+          <td class="empty" [attr.colspan]="colCount()">{{ emptyMessage() }}</td>
+        </tr>
+      </tbody>
+      } } @else {
+      <tbody>
+        @if (topSpacer() > 0) {
+        <tr class="tpi-virtual-spacer" aria-hidden="true">
+          <td [attr.colspan]="colCount()" [style.height.px]="topSpacer()"></td>
+        </tr>
+        } @for (row of renderedRows(); track trackRow(row, $index)) { @if (isSeparator(row)) {
+        <tr class="tpi-table-separator-row">
+          <td [attr.colspan]="colCount()">
+            <ng-container
+              [ngTemplateOutlet]="separatorTemplate()!.template"
+              [ngTemplateOutletContext]="{ $implicit: row }"
+            />
+          </td>
+        </tr>
+        } @else {
+        <ng-container [ngTemplateOutlet]="dataRow" [ngTemplateOutletContext]="{ $implicit: row }" />
+        } } @empty {
+        <tr>
+          <td class="empty" [attr.colspan]="colCount()">{{ emptyMessage() }}</td>
+        </tr>
+        } @if (bottomSpacer() > 0) {
+        <tr class="tpi-virtual-spacer" aria-hidden="true">
+          <td [attr.colspan]="colCount()" [style.height.px]="bottomSpacer()"></td>
+        </tr>
+        }
+      </tbody>
+      } @if (footerRow(); as fRow) {
+      <tfoot [class.is-sticky]="stickyHeader() && scrolls()">
+        <tr [attr.aria-rowindex]="ariaRowCount()">
+          @if (selectable()) {
+          <td
+            class="select-col"
+            [class.sticky-start]="selectSticky()"
+            [style.left.px]="selectSticky() ? stickyOffset('__select') : null"
+            aria-hidden="true"
+          ></td>
+          } @if (toggleColumn()) {
+          <td
+            class="toggle-col"
+            [class.sticky-start]="toggleSticky()"
+            [style.left.px]="toggleSticky() ? stickyOffset('__toggle') : null"
+            aria-hidden="true"
+          ></td>
+          } @for (col of visibleColumns(); track col.key; let first = $first) { @if (first) {
+          <th
+            scope="row"
+            [attr.data-col]="col.key"
+            [style.min-width]="col.minWidth"
+            [style.left.px]="col.sticky === 'start' ? stickyOffset(col.key) : null"
+            [style.right.px]="col.sticky === 'end' ? stickyOffset(col.key) : null"
+            [class.sticky-start]="col.sticky === 'start'"
+            [class.sticky-end]="col.sticky === 'end'"
+            [class.tpi-r]="col.align === 'right'"
+            [class.center]="col.align === 'center'"
+          >
+            @if (col.dot && col.dot(fRow); as dotColor) {
+            <span
+              class="tpi-table-dot"
+              [style.background-color]="dotColor"
+              aria-hidden="true"
+            ></span>
+            } @if (cellTemplate(col.key); as tpl) {
+            <ng-container
+              [ngTemplateOutlet]="tpl"
+              [ngTemplateOutletContext]="{ $implicit: fRow }"
+            />
+            } @else if (isEmpty(fRow, col.key)) {
+            <span class="tpi-empty-cell">{{ emptyCell() }}</span>
+            } @else { {{ cell(fRow, col.key) }} }
+          </th>
+          } @else {
+          <td
+            [attr.data-col]="col.key"
+            [style.min-width]="col.minWidth"
+            [style.left.px]="col.sticky === 'start' ? stickyOffset(col.key) : null"
+            [style.right.px]="col.sticky === 'end' ? stickyOffset(col.key) : null"
+            [class.sticky-start]="col.sticky === 'start'"
+            [class.sticky-end]="col.sticky === 'end'"
+            [class.tpi-r]="col.align === 'right'"
+            [class.center]="col.align === 'center'"
+          >
+            @if (col.dot && col.dot(fRow); as dotColor) {
+            <span
+              class="tpi-table-dot"
+              [style.background-color]="dotColor"
+              aria-hidden="true"
+            ></span>
+            } @if (cellTemplate(col.key); as tpl) {
+            <ng-container
+              [ngTemplateOutlet]="tpl"
+              [ngTemplateOutletContext]="{ $implicit: fRow }"
+            />
+            } @else if (isEmpty(fRow, col.key)) {
+            <span class="tpi-empty-cell">{{ emptyCell() }}</span>
+            } @else { {{ cell(fRow, col.key) }} }
+          </td>
+          } } @if (actionsColumnVisible()) {
+          <td
+            class="tpi-r"
+            [class.sticky-end]="actionsSticky()"
+            [style.right.px]="actionsSticky() ? stickyOffset('__actions') : null"
+          ></td>
+          }
+        </tr>
+      </tfoot>
+      }
+    </table>
+  </div>
+
+  @if (selectable()) {
+  <div class="tpi-sr-only" role="status" aria-live="polite">{{ selectionAnnouncement() }}</div>
+  } @if (externalPagination()) {
+  <div class="tpi-sr-only" role="status" aria-live="polite">{{ rangeText() }}</div>
+  } @if (pageCount() > 1 || (pageSizeOptions().length && countedRows() > 0)) {
+  <generic-pagination
+    [page]="currentPage() - 1"
+    (pageChange)="go($event + 1)"
+    [total]="countedRows()"
+    [pageSize]="pageSize()"
+    (pageSizeChange)="pageSize.set($event)"
+    [pageSizeOptions]="pageSizeOptions()"
+    [allowCustomPageSize]="allowCustomPageSize()"
+    [minPageSize]="minPageSize()"
+    [maxPageSize]="maxPageSize()"
+    [customPageSizeLabel]="customPageSizeLabel()"
+    [customPageSizeInvalidLabel]="customPageSizeInvalidLabel()"
+    [customPageSizeOptionLabel]="paginationLabels().customPageSizeOptionLabel ?? 'Otro…'"
+    [noun]="paginationLabels().noun ?? 'filas'"
+    [showingLabel]="paginationLabels().showingLabel ?? 'Mostrando'"
+    [ofLabel]="paginationLabels().ofLabel ?? 'de'"
+    [pageSizeLabel]="paginationLabels().pageSizeLabel ?? 'Por página:'"
+    [navLabel]="paginationLabels().navLabel ?? 'Paginación de'"
+    [previousLabel]="paginationLabels().previousLabel ?? 'Página anterior'"
+    [nextLabel]="paginationLabels().nextLabel ?? 'Página siguiente'"
+    [pageLabel]="paginationLabels().pageLabel ?? 'Página'"
+  />
+  }
+</div>

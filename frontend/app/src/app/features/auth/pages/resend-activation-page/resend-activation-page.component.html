@@ -1,0 +1,47 @@
+<app-auth-shell
+  [title]="'auth.resendActivation.title' | t"
+  [subtitle]="'auth.resendActivation.subtitle' | t"
+>
+  @if (sent()) {
+    <div class="notice">
+      <div class="notice-icon" aria-hidden="true">📨</div>
+      <p>{{ 'auth.resendActivation.successText' | t }}</p>
+    </div>
+    <a genericButton variant="ghost" class="submit" [routerLink]="loginUrl">
+      {{ 'auth.resendActivation.backToLogin' | t }}
+    </a>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form" novalidate>
+      <generic-input
+        [label]="'auth.resendActivation.email' | t"
+        type="email"
+        [required]="true"
+        [value]="form.controls.email.value"
+        (valueChange)="form.controls.email.setValue($event)"
+        (focusout)="form.controls.email.markAsTouched()"
+        [error]="
+          form.controls.email.invalid && form.controls.email.touched
+            ? ('auth.resendActivation.emailValid' | t)
+            : ''
+        "
+      />
+
+      @if (errorMessage(); as message) {
+        <generic-callout tone="danger">{{ message | t }}</generic-callout>
+      }
+
+      <generic-button
+        type="submit"
+        variant="primary"
+        size="lg"
+        [disabled]="loading()"
+        class="submit"
+      >
+        {{ (loading() ? 'auth.resendActivation.sending' : 'auth.resendActivation.send') | t }}
+      </generic-button>
+    </form>
+    <p class="footer-line">
+      <a [routerLink]="loginUrl">{{ 'auth.resendActivation.backToLogin' | t }}</a>
+    </p>
+  }
+</app-auth-shell>

@@ -1,0 +1,236 @@
+<section class="invitations-page">
+  <!-- No title of its own: the module header above (Participantes + tabs) gives the context. -->
+  @if (summary(); as counters) {
+    <!-- Context in one compact line, not a dashboard: numbers first, then what they count. -->
+    <p class="summary-line">
+      @for (stat of summaryStats(); track stat.id; let first = $first) {
+        @if (!first) {
+          <span class="summary-separator" aria-hidden="true">·</span>
+        }
+        <span class="summary-item">
+          <strong>{{ stat.value }}</strong>
+          {{ stat.label }}
+        </span>
+      }
+      @if (counters.registrationAlertDays && counters.unfinishedAfterAlertDays > 0) {
+        <span class="summary-separator" aria-hidden="true">·</span>
+        <span class="summary-item summary-warning">
+          <strong>{{ counters.unfinishedAfterAlertDays }}</strong>
+          {{
+            'cohort.invitations.summary.stats.unfinished'
+              | t: { days: counters.registrationAlertDays }
+          }}
+        </span>
+      }
+    </p>
+  } @else if (summaryFailed() && !error()) {
+    <!-- Partial failure: the list below loaded, only the totals did not. -->
+    <generic-callout tone="danger">
+      <p>{{ 'cohort.invitations.errors.summaryFailed' | t }}</p>
+      <div class="retry-action">
+        <generic-button variant="ghost" size="sm" (click)="reload()">
+          {{ 'cohort.invitations.retry' | t }}
+        </generic-button>
+      </div>
+    </generic-callout>
+  }
+
+  <!-- Same toolbar as Participantes: search, filters, then the actions. -->
+  <div class="toolbar">
+    <generic-search-field
+      class="search-box"
+      [label]="'cohort.invitations.search' | t"
+      [placeholder]="'cohort.invitations.searchPlaceholder' | t"
+      [clearLabel]="'cohort.invitations.searchClear' | t"
+      [value]="search()"
+      (valueChange)="onSearchChange($event)"
+    />
+    <generic-popover
+      [(open)]="filtersOpen"
+      [triggerLabel]="filtersButtonLabel()"
+      [panelLabel]="'cohort.invitations.filtersTitle' | t"
+      placement="bottom"
+      alignment="end"
+      [width]="320"
+    >
+      <span popoverTrigger class="filters-trigger">
+        <generic-icon name="sliders" [size]="14" label="" />
+        {{ 'cohort.invitations.filtersButton' | t }}
+        @if (statusFilter() !== 'ALL') {
+          <generic-badge tone="primary" size="sm">1</generic-badge>
+        }
+      </span>
+      <div class="filters-panel">
+        <generic-select
+          [label]="'cohort.invitations.status.label' | t"
+          [options]="statusOptions()"
+          [value]="statusFilter()"
+          (valueChange)="onStatusChange($event)"
+        />
+        <!-- The filter applies as soon as it changes; "Listo" only closes the panel. -->
+        <div class="filters-actions">
+          <generic-button
+            variant="ghost"
+            size="sm"
+            [disabled]="statusFilter() === 'ALL'"
+            (click)="onStatusChange('ALL')"
+          >
+            {{ 'cohort.invitations.clearFilters' | t }}
+          </generic-button>
+          <generic-button variant="secondary" size="sm" (click)="filtersOpen.set(false)">
+            {{ 'cohort.invitations.filtersDone' | t }}
+          </generic-button>
+        </div>
+      </div>
+    </generic-popover>
+    <!-- Same place as Import/Export in Participantes: the one primary action, the rest in a menu. -->
+    <div class="toolbar-actions">
+      @if (canWrite()) {
+        <generic-button
+          type="button"
+          variant="primary"
+          size="sm"
+          [disabled]="isLoadingActions() || isResending()"
+          (click)="openSendConfirmation()"
+        >
+          {{ 'cohort.invitations.sendToNotInvited' | t }}
+        </generic-button>
+      }
+      <generic-dropdown
+        [label]="'cohort.invitations.moreActions' | t"
+        align="right"
+        [items]="headerMenuItems()"
+        (itemSelect)="onHeaderAction($event)"
+      />
+    </div>
+  </div>
+
+  <p class="tpi-sr-only" role="status">
+    {{ isFirstLoad() ? ('cohort.invitations.loadingDescription' | t) : '' }}
+  </p>
+  <section class="panel-section">
+    @if (isFirstLoad()) {
+      <div class="loading-skeleton">
+        <generic-skeleton variant="title" aria-hidden="true" />
+        <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+      </div>
+    } @else if (error()) {
+      <generic-callout tone="danger" [title]="'cohort.invitations.loadFailed' | t">
+        <p>{{ errorMessage() }}</p>
+        <div class="retry-action">
+          <generic-button variant="ghost" size="sm" (click)="reload()">
+            {{ 'cohort.invitations.retry' | t }}
+          </generic-button>
+        </div>
+      </generic-callout>
+    } @else if (isEmpty()) {
+      <generic-empty-state
+        [title]="
+          (hasActiveSearch()
+            ? 'cohort.invitations.empty.filteredTitle'
+            : 'cohort.invitations.empty.title'
+          ) | t
+        "
+        [description]="
+          hasActiveSearch()
+            ? ('cohort.invitations.empty.filteredDescription' | t)
+            : ('cohort.invitations.empty.description' | t)
+        "
+      >
+        @if (!hasActiveSearch() && canWrite()) {
+          <generic-button action variant="ghost" size="sm" (click)="goToRoster()">
+            {{ 'cohort.invitations.goToRoster' | t }}
+          </generic-button>
+        }
+      </generic-empty-state>
+    } @else {
+      <generic-table
+        [columns]="columns()"
+        [rows]="tableRows()"
+        [caption]="'cohort.invitations.title' | t"
+        [searchable]="false"
+        [pageSize]="pageSize()"
+        rowKey="id"
+      >
+        <ng-template genericTableCell="participant" let-row>
+          <generic-cell-name [name]="$any(row['name'])" [sub]="$any(row['identity'])" />
+        </ng-template>
+        <ng-template genericTableCell="status" let-row>
+          <generic-badge [tone]="toneOfRow(row)" size="sm">
+            {{ row['status'] }}
+          </generic-badge>
+        </ng-template>
+        <ng-template genericTableCell="actions" let-row>
+          @if (canWrite() && row['canResend']) {
+            <!-- Row actions in a ⋮ menu, like Participantes. -->
+            <generic-dropdown
+              iconOnly
+              align="right"
+              [label]="'cohort.invitations.rowActionsAria' | t: { email: row['email'] }"
+              [items]="rowMenuItems()"
+              (itemSelect)="resend(row)"
+            />
+          } @else {
+            <span class="muted">—</span>
+          }
+        </ng-template>
+      </generic-table>
+
+      @if (totalElements() > pageSizeOptions[0]) {
+        <generic-pagination
+          class="pager"
+          [noun]="'cohort.invitations.pagination.noun' | t"
+          [showingLabel]="'cohort.invitations.pagination.showing' | t"
+          [ofLabel]="'cohort.invitations.pagination.of' | t"
+          [navLabel]="'cohort.invitations.pagination.label' | t"
+          [previousLabel]="'cohort.invitations.pagination.previous' | t"
+          [nextLabel]="'cohort.invitations.pagination.next' | t"
+          [pageLabel]="'cohort.invitations.pagination.page' | t"
+          [page]="page()"
+          [(pageSize)]="pageSize"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [total]="totalElements()"
+          (pageChange)="page.set($event)"
+          (pageSizeChange)="page.set(0)"
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+        />
+      }
+    }
+  </section>
+
+  <generic-modal
+    [(open)]="confirmSendOpen"
+    [title]="'cohort.invitations.confirm.title' | t"
+    [subtitle]="'cohort.invitations.confirm.subtitle' | t"
+    tone="primary"
+    size="md"
+    [dismissable]="!isLoadingActions()"
+    [closeLabel]="'cohort.invitations.confirm.close' | t"
+  >
+    <p class="modal-message">
+      {{ 'cohort.invitations.confirm.message' | t }}
+    </p>
+    <div footer class="modal-actions">
+      <generic-button
+        variant="ghost"
+        [disabled]="isLoadingActions()"
+        (click)="closeSendConfirmation()"
+      >
+        {{ 'cohort.invitations.confirm.cancel' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        [disabled]="isLoadingActions() || isResending()"
+        (click)="sendPending()"
+      >
+        {{
+          (isLoadingActions()
+            ? 'cohort.invitations.confirm.sending'
+            : 'cohort.invitations.confirm.submit'
+          ) | t
+        }}
+      </generic-button>
+    </div>
+  </generic-modal>
+</section>

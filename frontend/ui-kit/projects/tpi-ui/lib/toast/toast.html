@@ -1,0 +1,41 @@
+<div
+  class="tpi-toast-container"
+  role="region"
+  [attr.aria-label]="regionLabel()"
+  aria-live="polite"
+  (mouseenter)="onHover(true)"
+  (mouseleave)="onHover(false)"
+  (focusin)="onFocusChange($event, true)"
+  (focusout)="onFocusChange($event, false)"
+>
+  @for (item of toast.toasts(); track item.id) {
+  <div
+    class="tpi-toast"
+    [class.tpi-toast-success]="item.tone === 'success'"
+    [class.tpi-toast-info]="item.tone === 'info'"
+    [class.tpi-toast-warning]="item.tone === 'warning'"
+    [class.tpi-toast-danger]="item.tone === 'danger'"
+    [attr.role]="item.tone === 'danger' ? 'alert' : null"
+  >
+    @if (item.tone !== 'neutral') {
+    <generic-status-icon [tone]="item.tone" [size]="18" />
+    }
+    <span class="msg">
+      @if (item.title) {
+      <b class="title">{{ item.title }}</b>
+      } {{ item.message }}
+    </span>
+    @if (item.action; as action) {
+    <button type="button" class="action" (click)="runAction(item)">{{ action.label }}</button>
+    }
+    <button
+      type="button"
+      class="close"
+      [attr.aria-label]="dismissLabel()"
+      (click)="toast.dismiss(item.id)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+    </button>
+  </div>
+  }
+</div>

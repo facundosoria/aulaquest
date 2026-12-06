@@ -1,0 +1,133 @@
+/* The Texto / HTML editor of step 1, right side: the format and view switches, and the source and the
+   preview, which fill the height the panel has left. Each one scrolls on its own. The layout rules of
+   resource-wizard.component.css for `.text-editor` are replaced here. */
+
+.text-head {
+  align-items: flex-start;
+}
+
+.text-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.text-editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 320px;
+}
+
+.text-editor[data-view='split'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+  /* One row as tall as the editor, so the source and the preview scroll inside it. */
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.text-pane,
+.preview-box {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 320px;
+}
+
+.text-editor[data-view='split'] > .preview-box {
+  position: relative;
+}
+
+.text-editor[data-view='split'] > .preview-box::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--space-4) / -2);
+  width: 1px;
+  background: var(--color-line);
+}
+
+.text-pane generic-textarea {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.text-pane ::ng-deep .tpi-field {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.text-pane ::ng-deep textarea.tpi-control {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 280px;
+  max-width: 100%;
+  overflow: auto;
+  resize: none;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.text-pane ::ng-deep textarea.tpi-control:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--accent-primary));
+  outline-offset: var(--focus-ring-offset, 2px);
+  border-color: var(--accent-primary);
+}
+
+.preview-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.interactive-preview {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 280px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+}
+
+.interactive-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.preview-box .preview {
+  flex: 1 1 auto;
+  min-height: 280px;
+  overflow: auto;
+  border-color: var(--color-line);
+  background: var(--color-surface-2);
+}
+
+@media (width <= 900px) {
+  .text-editor[data-view='split'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .text-editor[data-view='split'] > .preview-box::before {
+    display: none;
+  }
+}

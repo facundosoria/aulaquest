@@ -1,0 +1,152 @@
+<div class="tpi-field">
+  @if (label()) {
+  <ng-template #labelTpl
+    ><label [attr.for]="inputId" [class.tpi-req]="required()" [class.tpi-sr-only]="labelHidden()"
+      >{{ label() }}</label
+    ></ng-template
+  >
+  @if (showLabelInfo()) {
+  <div class="tpi-label-row">
+    <ng-container [ngTemplateOutlet]="labelTpl" /><generic-label-info
+      [text]="labelInfo()"
+      [label]="label()"
+      [buttonLabel]="labelInfoLabel()"
+    /><span class="tpi-sr-only" [id]="labelInfoId">{{ labelInfo() }}</span>
+  </div>
+  } @else {
+  <ng-container [ngTemplateOutlet]="labelTpl" />
+  } }
+  <!-- A number field gets − and + beside its box; every other field renders the box alone. -->
+  @if (showStepper()) {
+  <div class="stepper-row">
+    <button
+      class="tpi-input-stepper"
+      type="button"
+      tabindex="-1"
+      [attr.aria-label]="decreaseLabel()"
+      [disabled]="disabled() || atMin()"
+      (mousedown)="$event.preventDefault()"
+      (click)="stepBy(-1)"
+    >
+      <generic-icon name="minus" [size]="16" />
+    </button>
+    <ng-container [ngTemplateOutlet]="controlBox" />
+    <button
+      class="tpi-input-stepper"
+      type="button"
+      tabindex="-1"
+      [attr.aria-label]="increaseLabel()"
+      [disabled]="disabled() || atMax()"
+      (mousedown)="$event.preventDefault()"
+      (click)="stepBy(1)"
+    >
+      <generic-icon name="plus" [size]="16" />
+    </button>
+  </div>
+  } @else {
+  <ng-container [ngTemplateOutlet]="controlBox" />
+  }
+  <ng-template #controlBox>
+    <div
+      class="control-slot"
+      [class.has-reveal]="showReveal()"
+      [class.has-affix]="hasAffix()"
+      (click)="onSlotClick($event)"
+    >
+      @if (prefix()) {
+      <span class="affix" [id]="prefixId" aria-hidden="true">{{ prefix() }}</span>
+      }
+      <input
+        #control
+        class="tpi-control"
+        [class.tpi-num]="type() === 'number'"
+        [id]="inputId"
+        [type]="resolvedType()"
+        [placeholder]="placeholder()"
+        [disabled]="disabled()"
+        [required]="required()"
+        [attr.name]="name() || null"
+        [attr.autocomplete]="autocomplete() || null"
+        [attr.inputmode]="inputmode() || null"
+        [attr.minlength]="minlength() ?? null"
+        [attr.maxlength]="maxlength() ?? null"
+        [attr.min]="min() ?? null"
+        [attr.max]="max() ?? null"
+        [attr.step]="step() ?? null"
+        [attr.aria-label]="!label() && ariaLabel() ? ariaLabel() : null"
+        [attr.aria-describedby]="describedBy()"
+        [attr.aria-invalid]="isInvalid() ? 'true' : null"
+        [readOnly]="readonly()"
+        [value]="value()"
+        (input)="onInput($any($event.target).value)"
+        (blur)="touch.emit()"
+      />
+      @if (coin()) {
+      <generic-item-icon class="affix coin" kind="coin" [size]="coinSize()" />
+      @if (coinLabel()) {
+      <span class="tpi-sr-only" [id]="coinId">{{ coinLabel() }}</span>
+      } } @if (unit()) {
+      <span class="affix" [id]="unitId" aria-hidden="true">{{ unit() }}</span>
+      } @if (showReveal()) {
+      <button
+        class="reveal"
+        type="button"
+        [attr.aria-label]="toggleLabel()"
+        [attr.aria-pressed]="isRevealed()"
+        [disabled]="disabled()"
+        (click)="toggleReveal()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 12 C5 7 8.5 5 12 5 C15.5 5 19 7 22 12 C19 17 15.5 19 12 19 C8.5 19 5 17 2 12 Z"
+          />
+          <circle cx="12" cy="12" r="3" />
+          @if (isRevealed()) {
+          <path d="M4 20 L20 4" />
+          }
+        </svg>
+      </button>
+      }
+    </div>
+  </ng-template>
+  @if (showQuickAmounts()) {
+  <div class="quick-amounts" role="group" [attr.aria-label]="label() || ariaLabel() || null">
+    @for (button of quickButtons(); track $index) {
+    <button
+      class="quick-amount"
+      type="button"
+      [attr.aria-label]="button.ariaLabel"
+      [disabled]="button.disabled"
+      (click)="addAmount(button.amount)"
+    >
+      {{ button.text }}
+    </button>
+    } @if (maxAmountLabel()) {
+    <button
+      class="quick-amount"
+      type="button"
+      [attr.aria-label]="maxAmountAriaLabel() || null"
+      [disabled]="maxAmountDisabled()"
+      (click)="setMaxAmount()"
+    >
+      {{ maxAmountLabel() }}
+    </button>
+    }
+  </div>
+  }
+  <div class="tpi-messages" [class.tpi-sr-only]="inline()" aria-live="polite">
+    @if (announcement()) {
+    <span class="tpi-sr-only">{{ announcement() }}</span>
+    } @if (shownError()) {
+    <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+    } @if (hint()) {
+    <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </div>
+</div>

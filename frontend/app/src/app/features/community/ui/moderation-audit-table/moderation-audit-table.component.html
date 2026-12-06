@@ -1,0 +1,163 @@
+<app-community-moderation-filters
+  class="audit-toolbar"
+  [searchValue]="searchValue()"
+  [searchLabel]="'community.moderation.audit.search.label' | t"
+  [searchPlaceholder]="'community.moderation.audit.search.placeholder' | t"
+  [clearLabel]="'community.moderation.search.clear' | t"
+  [searchFeedback]="searchFeedback()"
+  (searchChange)="searchChange.emit($event)"
+  (searchSubmit)="searchSubmit.emit($event)"
+  (searchClear)="searchClear.emit()"
+>
+  <generic-select
+    class="filter-select"
+    [label]="'community.moderation.audit.filterActionLabel' | t"
+    [options]="actionOptions()"
+    [value]="actionFilter() ?? ''"
+    (valueChange)="onActionChange($event)"
+  />
+  @if (moderatorOptions().length > 1) {
+    <generic-select
+      class="filter-select"
+      [label]="'community.moderation.audit.filterModeratorLabel' | t"
+      [options]="moderatorOptions()"
+      [value]="moderatorFilter() ?? ''"
+      (valueChange)="onModeratorChange($event)"
+    />
+  }
+</app-community-moderation-filters>
+
+@if (loading() && items().length === 0) {
+  <div class="audit-loading" role="status" [attr.aria-label]="'community.moderation.loading' | t">
+    <generic-skeleton [lines]="6" />
+  </div>
+} @else if (items().length === 0) {
+  @if (hasActiveFilters()) {
+    <generic-empty-state
+      [title]="'community.moderation.audit.filteredEmptyTitle' | t"
+      [description]="'community.moderation.audit.filteredEmptyDescription' | t"
+    >
+      <button action genericButton type="button" variant="secondary" (click)="resetFilters.emit()">
+        {{ 'community.moderation.audit.filterReset' | t }}
+      </button>
+    </generic-empty-state>
+  } @else {
+    <generic-empty-state
+      [title]="'community.moderation.audit.emptyTitle' | t"
+      [description]="'community.moderation.audit.emptyDescription' | t"
+    />
+  }
+} @else {
+  <div class="table-scroll" [attr.aria-busy]="loading()">
+    <generic-table
+      [caption]="'community.moderation.audit.table.caption' | t"
+      [columns]="columns()"
+      [rows]="tableRows()"
+      rowKey="id"
+      [searchable]="false"
+      [pageSize]="pageSize()"
+      [emptyCell]="'—'"
+    >
+      <ng-template genericTableCell="createdAt" let-row>
+        @let item = itemOf(row);
+        @if (item) {
+          {{ item.createdAt | appDateTime }}
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="moderator" let-row>
+        @let item = itemOf(row);
+        @if (item) {
+          @if (item.moderatorDisplayName) {
+            {{ item.moderatorDisplayName }}
+          } @else {
+            <app-resolved-person-name [userId]="item.moderatorUserId" />
+          }
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="role" let-row>
+        @let item = itemOf(row);
+        @if (item) {
+          <generic-badge [tone]="roleTone(item.moderatorRole)">
+            {{ roleLabel(item.moderatorRole) }}
+          </generic-badge>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="delegated" let-row>
+        @let item = itemOf(row);
+        @if (item) {
+          <generic-badge [tone]="item.isDelegated ? 'primary' : 'neutral'">
+            {{
+              (item.isDelegated
+                ? 'community.moderation.audit.delegated.yes'
+                : 'community.moderation.audit.delegated.no'
+              ) | t
+            }}
+          </generic-badge>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="action" let-row>
+        @let item = itemOf(row);
+        @if (item) {
+          <generic-badge [tone]="actionTone(item.action)">
+            {{ actionLabel(item.action) }}
+          </generic-badge>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="target" let-row>
+        @let item = itemOf(row);
+        @if (item) {
+          @let link = targetLink(item);
+          @if (link) {
+            <a
+              genericButton
+              variant="secondary"
+              size="sm"
+              [routerLink]="link"
+              [queryParams]="targetQuery()"
+              [fragment]="targetFragment(item)"
+            >
+              {{ targetLabel(item) }}
+            </a>
+          } @else {
+            {{ targetLabel(item) }}
+          }
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="reason" let-row>
+        @let item = itemOf(row);
+        @if (item) {
+          <span class="reason-cell">{{ item.reason || '—' }}</span>
+        }
+      </ng-template>
+    </generic-table>
+  </div>
+
+  @if (showPagination()) {
+    <generic-pagination
+      class="pagination"
+      appAnnouncePagination
+      [total]="total()"
+      [noun]="'community.moderation.audit.pagination.noun' | t"
+      [showingLabel]="'community.moderation.audit.pagination.showing' | t"
+      [ofLabel]="'community.moderation.audit.pagination.of' | t"
+      [pageSizeLabel]="'community.moderation.audit.pagination.pageSize' | t"
+      [navLabel]="'community.moderation.audit.pagination.nav' | t"
+      [previousLabel]="'community.moderation.audit.pagination.previous' | t"
+      [nextLabel]="'community.moderation.audit.pagination.next' | t"
+      [pageLabel]="'community.moderation.audit.pagination.page' | t"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [maxPageSize]="maxPageSize"
+      [page]="page()"
+      (pageChange)="pageChange.emit($event)"
+      (pageSizeChange)="pageSizeChange.emit($event)"
+    />
+  }
+}

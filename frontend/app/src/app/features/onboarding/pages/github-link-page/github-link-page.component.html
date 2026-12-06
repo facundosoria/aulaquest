@@ -1,0 +1,129 @@
+@if (phase() === 'checking' || phase() === 'entering') {
+  <div class="working">
+    <generic-spinner size="md" [label]="loadingLabel()" />
+    <p role="status">{{ loadingLabel() }}</p>
+  </div>
+} @else {
+  <div class="stage">
+    <div class="rig" [class.has-mascot]="mascot() !== 'NONE'">
+      @if (mascot() !== 'NONE') {
+        <!-- Decorative: the organization's mascot peeks over the card, in both appearances. -->
+        <app-platform-mascot
+          aria-hidden="true"
+          [kind]="mascot()"
+          [mood]="cheering() ? 'happy' : 'idle'"
+        />
+      }
+      <div class="onboarding-step">
+        <header class="step-header">
+          <generic-title [level]="1">{{ 'onboarding.welcomeTitle' | t }}</generic-title>
+          <p class="subtitle">{{ 'onboarding.welcomeSubtitle' | t }}</p>
+
+          <div aria-hidden="true">
+            <generic-stepper [steps]="progressSteps()" [currentIndex]="shownStep()" />
+          </div>
+          <p class="step-count">
+            {{
+              'onboarding.stepCount'
+                | t: { current: shownStep() + 1, total: progressSteps().length }
+            }}
+          </p>
+        </header>
+
+        <!-- Short copy and chips; only the welcome title keeps the pixel face. -->
+        <section class="step-content" [attr.aria-label]="currentStep().titleKey | t">
+          <div class="step-heading">
+            <span class="step-icon">
+              <generic-icon [name]="currentStep().icon" [size]="20" aria-hidden="true" />
+            </span>
+            <generic-title [level]="2" fontFamily="display">
+              {{ currentStep().titleKey | t }}
+            </generic-title>
+          </div>
+          <p class="step-body">{{ currentStep().bodyKey | t }}</p>
+
+          @if (currentStep().picksStyle) {
+            <generic-option-cards
+              name="onboarding-appearance"
+              density="compact"
+              [label]="'onboarding.wizard.style.label' | t"
+              [options]="styleOptions()"
+              [value]="appearance()"
+              (valueChange)="pickStyle($event)"
+            />
+          } @else if (currentStep().chips.length > 0) {
+            <ul class="chips">
+              @for (chip of currentStep().chips; track chip.labelKey) {
+                <li>
+                  <generic-badge [tone]="chip.tone" appearance="soft">
+                    <!-- Sober hides "decorative" glyphs (trophy); the line set keeps every icon. -->
+                    <generic-icon
+                      [name]="chip.icon"
+                      [size]="14"
+                      [rendering]="appearance() === 'sober' ? 'line' : 'adaptive'"
+                      aria-hidden="true"
+                    />
+                    {{ chip.labelKey | t }}
+                  </generic-badge>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        @if (phase() === 'equipment') {
+          <app-desktop-setup-panel [framed]="false" [showWhat]="false" />
+
+          <div class="actions">
+            <generic-button variant="secondary" size="md" [disabled]="loading()" (click)="enter()">
+              {{ 'desktopSetup.actions.skip' | t }}
+            </generic-button>
+            <generic-button variant="primary" size="md" [disabled]="loading()" (click)="enter()">
+              {{ 'onboarding.wizard.equipment.continue' | t }}
+            </generic-button>
+          </div>
+        } @else if (phase() === 'tour') {
+          @if (errorMessage()) {
+            <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
+          }
+
+          <div class="actions">
+            @if (stepIndex() > 0) {
+              <generic-button variant="secondary" size="md" [disabled]="loading()" (click)="back()">
+                {{ 'onboarding.back' | t }}
+              </generic-button>
+            }
+            <generic-button variant="primary" size="md" [disabled]="loading()" (click)="next()">
+              {{
+                (stepIndex() === steps().length - 1 ? 'onboarding.continue' : 'onboarding.next') | t
+              }}
+            </generic-button>
+          </div>
+        } @else {
+          <app-linked-providers
+            returnTo="onboarding"
+            [framed]="false"
+            (click)="rememberRobot()"
+            (linked)="enter()"
+            (unavailable)="markUnavailable($event)"
+          />
+
+          @if (providersUnavailable()) {
+            <p class="subtitle">{{ 'onboarding.providersUnavailable' | t }}</p>
+          }
+
+          <div class="actions">
+            <generic-button variant="secondary" size="md" [disabled]="loading()" (click)="back()">
+              {{ 'onboarding.back' | t }}
+            </generic-button>
+            @if (providersUnavailable()) {
+              <generic-button variant="primary" size="md" [disabled]="loading()" (click)="enter()">
+                {{ 'onboarding.finishAndEnter' | t }}
+              </generic-button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

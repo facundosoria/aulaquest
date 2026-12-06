@@ -1,0 +1,2 @@
+ALTER TABLE course_cohort
+    ADD COLUMN ai_enabled BOOLEAN NOT NULL DEFAULT TRUE;

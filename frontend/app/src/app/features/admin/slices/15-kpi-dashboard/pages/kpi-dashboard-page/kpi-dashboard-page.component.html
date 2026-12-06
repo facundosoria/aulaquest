@@ -1,0 +1,347 @@
+<section class="kpi-dashboard-page">
+  <header class="page-head">
+    <div class="head-titles">
+      <!-- The help sits beside the heading, never inside it, so the page keeps its own name. -->
+      <div class="title-row">
+        <generic-title [level]="1">{{ 'admin.kpiDashboard.title' | t }}</generic-title>
+        <app-help-hint [topic]="help.satisfactionKpis" />
+      </div>
+      <generic-subtitle>{{ 'admin.kpiDashboard.subtitle' | t }}</generic-subtitle>
+    </div>
+  </header>
+
+  <generic-tabs
+    idPrefix="kpi-dashboard"
+    [tabs]="tabs()"
+    [activeId]="activeTab()"
+    (activeIdChange)="selectTab($event)"
+  />
+
+  <section
+    class="tab-panel"
+    role="tabpanel"
+    [id]="'kpi-dashboard-panel-' + activeTab()"
+    [attr.aria-labelledby]="'kpi-dashboard-tab-' + activeTab()"
+  >
+    <!-- The picker stays out of the loading and error states: a course that fails or is on its
+         way never hides the way back to the platform or to another course. -->
+    @if (activeTab() === 'general') {
+      <div class="course-actions">
+        <div class="course-filter">
+          <app-course-picker
+            [label]="'admin.kpiDashboard.courseFilter' | t"
+            [allowAll]="true"
+            [value]="course()"
+            (valueChange)="pickCourse($event)"
+          />
+        </div>
+        <!-- Nothing to download while the figures load, fail or have no answer yet. -->
+        @if (kpi() && !noData()) {
+          <div class="export-action">
+            <!-- "Toda la plataforma" downloads the platform; a picked course downloads that course. -->
+            <app-kpi-export-menu
+              [courseId]="generalExportCourseId()"
+              [disabled]="isDownloading()"
+              [downloading]="generalDownloading()"
+              (exportRequested)="downloadExport($event)"
+            />
+          </div>
+        }
+      </div>
+    }
+
+    @if (isLoading() && !kpi()) {
+      <div role="status" aria-busy="true">
+        <span class="tpi-sr-only">{{ 'admin.kpiDashboard.loading' | t }}</span>
+        <div class="kpi-cards" aria-hidden="true">
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+        </div>
+      </div>
+    } @else if (loadError()) {
+      <generic-callout tone="danger" [title]="'admin.kpiDashboard.loadError.title' | t">
+        <p>{{ 'admin.kpiDashboard.loadError.body' | t }} {{ loadErrorReason() }}</p>
+        <div class="retry-action">
+          <generic-button variant="ghost" size="sm" (click)="reload()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </div>
+      </generic-callout>
+    } @else if (activeTab() === 'courses') {
+      <generic-title [level]="2" class="tpi-sr-only">
+        {{ 'admin.kpiDashboard.tabs.courses' | t }}
+      </generic-title>
+      @if (!noCourseKpis()) {
+        <div class="courses-toolbar">
+          <div class="courses-search">
+            <generic-search-field
+              [label]="'admin.kpiDashboard.courses.searchLabel' | t"
+              [showLabel]="true"
+              [placeholder]="'admin.kpiDashboard.courses.searchPlaceholder' | t"
+              [clearLabel]="'admin.kpiDashboard.courses.clearSearch' | t"
+              [value]="courseSearch()"
+              (valueChange)="courseSearch.set($event)"
+            />
+          </div>
+          <div class="toolbar-field">
+            <generic-input
+              type="date"
+              [label]="'admin.kpiDashboard.period.from' | t"
+              [value]="courseFromDate()"
+              [error]="coursePeriodError() ? (coursePeriodError()! | t) : ''"
+              [ariaDescribedBy]="'kpi-courses-date-hint kpi-courses-period-error'"
+              (valueChange)="courseFromDate.set($event)"
+            />
+          </div>
+          <div class="toolbar-field">
+            <generic-input
+              type="date"
+              [label]="'admin.kpiDashboard.period.to' | t"
+              [value]="courseToDate()"
+              [error]="coursePeriodError() ? (coursePeriodError()! | t) : ''"
+              [ariaDescribedBy]="'kpi-courses-date-hint kpi-courses-period-error'"
+              (valueChange)="courseToDate.set($event)"
+            />
+          </div>
+          <div class="courses-view-toggle">
+            <generic-view-toggle
+              size="control"
+              [mode]="coursesViewMode()"
+              (modeChange)="setCoursesViewMode($event)"
+              [groupLabel]="'admin.kpiDashboard.courses.view.label' | t"
+              [cardsLabel]="'admin.kpiDashboard.courses.view.cards' | t"
+              [cardsTitle]="'admin.kpiDashboard.courses.view.cardsTitle' | t"
+              [listLabel]="'admin.kpiDashboard.courses.view.list' | t"
+              [listTitle]="'admin.kpiDashboard.courses.view.listTitle' | t"
+            />
+          </div>
+        </div>
+
+        <p id="kpi-courses-date-hint" class="courses-date-hint">
+          {{ 'admin.kpiDashboard.courses.dateHint' | t }}
+        </p>
+        <div id="kpi-courses-period-error" aria-live="polite" aria-atomic="true">
+          @if (coursePeriodError(); as periodErr) {
+            <generic-callout tone="warning" [live]="false">
+              {{ periodErr | t }}
+            </generic-callout>
+          }
+        </div>
+
+        <p
+          id="kpi-courses-result-count"
+          class="tpi-sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {{ 'admin.kpiDashboard.courses.resultCount' | t: { count: coursesTotal() } }}
+        </p>
+        <div
+          class="courses-results"
+          tabindex="-1"
+          [attr.aria-busy]="coursePage.isLoading() ? 'true' : null"
+        >
+          @if (coursesLoading()) {
+            <div role="status">
+              <span class="tpi-sr-only">{{ 'admin.kpiDashboard.loading' | t }}</span>
+              <generic-skeleton variant="card" aria-hidden="true" />
+            </div>
+          } @else if (coursesError()) {
+            <generic-callout tone="danger" [title]="'admin.kpiDashboard.loadError.title' | t">
+              <p>{{ 'admin.kpiDashboard.loadError.body' | t }} {{ coursesErrorReason() }}</p>
+              <div class="retry-action">
+                <generic-button variant="ghost" size="sm" (click)="reloadCoursePage()">
+                  {{ 'common.actions.retry' | t }}
+                </generic-button>
+              </div>
+            </generic-callout>
+          } @else if (coursesTotal() === 0) {
+            <generic-empty-state
+              [title]="'admin.kpiDashboard.courses.filteredEmpty.title' | t"
+              [description]="'admin.kpiDashboard.courses.filteredEmpty.description' | t"
+            >
+              <generic-button action variant="ghost" size="sm" (click)="clearCourseFilters()">
+                {{ 'common.actions.clearFilters' | t }}
+              </generic-button>
+            </generic-empty-state>
+          } @else {
+            @if (coursesViewMode() === 'cards') {
+              <ul
+                class="course-cards"
+                [attr.aria-label]="'admin.kpiDashboard.courses.listLabel' | t"
+              >
+                @for (entry of visibleCourseKpis(); track entry.courseId) {
+                  <li class="course-card-item">
+                    <app-course-kpi-card
+                      [kpi]="entry"
+                      [courseName]="courseName(entry.courseId)"
+                      [disabled]="isDownloading()"
+                      [downloading]="downloadingCourseId() === entry.courseId"
+                      (download)="downloadExport($event)"
+                    />
+                  </li>
+                }
+              </ul>
+            } @else {
+              <app-course-kpi-table
+                [courses]="visibleCourseKpis()"
+                [courseNames]="courseNamesMap()"
+                [sort]="coursesSort()"
+                (sortChange)="coursesSort.set($event)"
+                [disabled]="isDownloading()"
+                [downloadingCourseId]="downloadingCourseId()"
+                (download)="downloadExport($event)"
+              />
+            }
+
+            @if (showCoursesPagination()) {
+              <div class="courses-pagination">
+                <generic-pagination
+                  appAnnouncePagination
+                  [page]="coursesPage()"
+                  [pageSize]="coursesPageSize()"
+                  [pageSizeOptions]="coursesPageSizeOptions()"
+                  [maxPageSize]="maxPageSize"
+                  [total]="coursesTotal()"
+                  [noun]="'admin.kpiDashboard.courses.noun' | t"
+                  [showingLabel]="'common.pagination.showing' | t"
+                  [ofLabel]="'common.pagination.of' | t"
+                  [pageSizeLabel]="'common.pagination.pageSize' | t"
+                  [navLabel]="'common.pagination.nav' | t"
+                  [previousLabel]="'common.pagination.previous' | t"
+                  [nextLabel]="'common.pagination.next' | t"
+                  [pageLabel]="'common.pagination.page' | t"
+                  (pageChange)="changeCoursesPage($event)"
+                  (pageSizeChange)="changeCoursesPageSize($event)"
+                />
+              </div>
+            }
+          }
+        </div>
+      } @else {
+        <generic-empty-state
+          [title]="'admin.kpiDashboard.emptyCourses.title' | t"
+          [description]="'admin.kpiDashboard.emptyCourses.description' | t"
+        />
+      }
+    } @else {
+      @if (insufficientSample()) {
+        <generic-callout tone="danger" [title]="'admin.kpiDashboard.insufficientSample.title' | t">
+          <p>{{ 'admin.kpiDashboard.insufficientSample.body' | t }}</p>
+        </generic-callout>
+      }
+
+      @if (availableAfterCourseClose()) {
+        <generic-callout
+          tone="warning"
+          [title]="'admin.kpiDashboard.availableAfterClose.title' | t"
+        >
+          <p>{{ 'admin.kpiDashboard.availableAfterClose.body' | t }}</p>
+        </generic-callout>
+      }
+
+      @if (noData()) {
+        <generic-empty-state
+          [title]="'admin.kpiDashboard.noData.title' | t"
+          [description]="'admin.kpiDashboard.noData.description' | t"
+        />
+      } @else if (kpi(); as kpi) {
+        <div class="kpi-cards">
+          <app-kpi-stat-card
+            [label]="'admin.kpiDashboard.kpi.satisfaction.label' | t"
+            [value]="formatPercent(kpi.satisfiedPct)"
+            [hint]="'admin.kpiDashboard.kpi.satisfaction.hint' | t"
+            [tone]="kpi.satisfiedPct === null ? 'neutral' : 'success'"
+          />
+          <app-kpi-stat-card
+            [label]="'admin.kpiDashboard.kpi.detractors.label' | t"
+            [value]="formatPercent(kpi.detractorPct)"
+            [hint]="'admin.kpiDashboard.kpi.detractors.hint' | t"
+            [tone]="
+              kpi.detractorPct === null ? 'neutral' : kpi.detractorPct > 0 ? 'danger' : 'success'
+            "
+          />
+          <app-kpi-stat-card
+            [label]="'admin.kpiDashboard.kpi.responses.label' | t"
+            [value]="kpi.responses.toString()"
+            [hint]="'admin.kpiDashboard.kpi.responses.hint' | t"
+            tone="primary"
+          />
+          <app-kpi-stat-card
+            [label]="'admin.kpiDashboard.kpi.abstentions.label' | t"
+            [value]="formatCount(kpi.abstentions)"
+            [hint]="'admin.kpiDashboard.kpi.abstentions.hint' | t"
+            [tone]="kpi.abstentions === null ? 'neutral' : 'gold'"
+          />
+          @if (kpi.nps) {
+            <app-kpi-stat-card
+              [label]="'admin.kpiDashboard.kpi.nps.label' | t"
+              [value]="formatNps(kpi.nps.score)"
+              [hint]="'admin.kpiDashboard.kpi.nps.hint' | t"
+              [tone]="kpi.nps.score === null ? 'neutral' : kpi.nps.score < 0 ? 'danger' : 'success'"
+            />
+          }
+          @if (kpi.participation) {
+            <app-kpi-stat-card
+              [label]="'admin.kpiDashboard.kpi.participation.label' | t"
+              [value]="formatPercent(kpi.participation.ratePct)"
+              [hint]="'admin.kpiDashboard.kpi.participation.hint' | t"
+              [tone]="kpi.participation.ratePct === null ? 'neutral' : 'primary'"
+            />
+          }
+        </div>
+
+        @if (!insufficientSample() && !availableAfterCourseClose()) {
+          <div class="kpi-charts">
+            <div class="kpi-distribution">
+              <div class="title-row">
+                <generic-title [level]="2">
+                  {{ 'admin.kpiDashboard.distribution.title' | t }}
+                </generic-title>
+                <app-help-hint [topic]="help.starDistribution" />
+              </div>
+              <!-- ui-kit#360: in the donut view the kit clips the fifth legend entry (fixed viewBox). -->
+              <app-dashboard-accessible-chart
+                chartType="bar"
+                [caption]="'admin.kpiDashboard.distribution.chartCaption' | t"
+                [chartData]="starChartPoints()"
+                [height]="chartHeight"
+                [viewHeight]="chartViewHeight"
+              />
+            </div>
+
+            @if (npsChartPoints().length > 0) {
+              <div class="kpi-nps">
+                <div class="title-row">
+                  <generic-title [level]="2">
+                    {{ 'admin.kpiDashboard.npsChart.title' | t }}
+                  </generic-title>
+                  <app-help-hint [topic]="help.npsDistribution" />
+                </div>
+                <app-dashboard-accessible-chart
+                  chartType="donut"
+                  [caption]="'admin.kpiDashboard.npsChart.caption' | t"
+                  [chartData]="npsChartPoints()"
+                  [height]="chartHeight"
+                  [viewHeight]="chartViewHeight"
+                />
+              </div>
+            }
+          </div>
+
+          @if (commentsCohortId(); as cohortId) {
+            <app-survey-comments-block [cohortId]="cohortId" />
+          }
+        }
+      } @else {
+        <generic-empty-state
+          [title]="'admin.kpiDashboard.empty.title' | t"
+          [description]="'admin.kpiDashboard.empty.description' | t"
+        />
+      }
+    }
+  </section>
+</section>

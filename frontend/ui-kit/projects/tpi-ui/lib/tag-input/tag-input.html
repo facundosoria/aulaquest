@@ -1,0 +1,101 @@
+<div class="tpi-field">
+  <label [attr.for]="inputId">{{ label() }}</label>
+  <div
+    class="tpi-tag-box"
+    [class.is-invalid]="isInvalid()"
+    [class.is-disabled]="disabled()"
+    [class.is-mono]="mono()"
+    (click)="focusField($event)"
+  >
+    <ul class="tags" role="list" [attr.aria-label]="label()">
+      @for (tag of value(); track tag; let i = $index) {
+      <li class="tag tpi-badge">
+        <span class="tag-text">{{ tag }}</span>
+        <button
+          type="button"
+          class="tag-remove"
+          [attr.aria-label]="removeName(tag)"
+          [disabled]="disabled()"
+          (click)="remove(i)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
+      </li>
+      }
+    </ul>
+    <input
+      #field
+      class="tag-field"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-haspopup="listbox"
+      [id]="inputId"
+      [attr.aria-expanded]="listVisible()"
+      [attr.aria-controls]="listVisible() && available().length ? listId : null"
+      [attr.aria-activedescendant]="listVisible() && shownIndex() >= 0 ? optionId(shownIndex()) : null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [placeholder]="value().length ? '' : placeholder()"
+      [disabled]="disabled()"
+      [value]="draft()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    />
+    @if (addLabel()) {
+    <button
+      type="button"
+      class="tag-add-btn tpi-btn tpi-btn-secondary"
+      [disabled]="!canAdd()"
+      (mousedown)="$event.preventDefault()"
+      (click)="onAddClick($event)"
+    >
+      {{ addLabel() }}
+    </button>
+    } @if (listVisible()) {
+    <div class="popup">
+      @if (loading()) {
+      <div class="loading" aria-hidden="true">{{ loadingLabel() }}</div>
+      } @if (available().length) {
+      <ul
+        class="options"
+        role="listbox"
+        [id]="listId"
+        [attr.aria-label]="suggestionsLabel()"
+        [attr.aria-busy]="loading() ? 'true' : null"
+      >
+        @for (item of available(); track item.id; let i = $index) {
+        <li
+          class="option"
+          role="option"
+          [attr.aria-selected]="i === shownIndex()"
+          [id]="optionId(i)"
+          [class.active]="i === shownIndex()"
+          (mousedown)="$event.preventDefault()"
+          (click)="pick(item)"
+        >
+          {{ item.name }}
+        </li>
+        }
+      </ul>
+      }
+    </div>
+    }
+  </div>
+  <div class="tpi-messages">
+    @if (shownError()) {
+    <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+    } @if (hint()) {
+    <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </div>
+  @if (maxTags() !== undefined) {
+  <span class="counter tpi-num" aria-hidden="true">{{ value().length }}/{{ maxTags() }}</span>
+  }
+  <div class="tpi-sr-only" role="status" aria-live="polite">
+    {{ announcement() }} @if (loading()) {
+    <span>{{ loadingLabel() }}</span>
+    }
+  </div>
+</div>

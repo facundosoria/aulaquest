@@ -1,0 +1,61 @@
+<generic-disclosure
+  [title]="'organization.platform.attention.title' | t"
+  [count]="total()"
+  [(open)]="open"
+>
+  <generic-status-icon disclosureLead aria-hidden="true" tone="warning" [size]="18" />
+  <div class="groups">
+    @for (group of groups(); track group.kind) {
+      <section
+        class="group"
+        [attr.aria-label]="'organization.platform.attention.' + group.kind + '.title' | t"
+      >
+        <p class="hint">{{ 'organization.platform.attention.' + group.kind + '.hint' | t }}</p>
+        <ul class="rows">
+          @for (organization of group.organizations; track organization.id) {
+            <li class="row">
+              <generic-avatar
+                size="sm"
+                [name]="brandName(organization)"
+                [src]="logoSrc(organization)"
+              />
+              <span class="identity">
+                <strong class="name">{{ organization.name }}</strong>
+                <code class="slug">{{ organization.slug }}</code>
+              </span>
+              <span class="actions">
+                @if (editsInPlace(group.kind)) {
+                  <a
+                    genericButton
+                    variant="secondary"
+                    size="sm"
+                    [routerLink]="['/platform/organizations', organization.id]"
+                    [queryParams]="{ edit: '1' }"
+                    [attr.aria-label]="
+                      'organization.platform.attention.' + group.kind + '.actionFor'
+                        | t: { name: organization.name }
+                    "
+                  >
+                    {{ 'organization.platform.attention.' + group.kind + '.action' | t }}
+                  </a>
+                } @else {
+                  <a
+                    genericButton
+                    variant="ghost"
+                    size="sm"
+                    [routerLink]="['/platform/organizations', organization.id]"
+                    [attr.aria-label]="
+                      'organization.platform.attention.viewFor' | t: { name: organization.name }
+                    "
+                  >
+                    {{ 'organization.platform.viewDetails' | t }}
+                  </a>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+</generic-disclosure>

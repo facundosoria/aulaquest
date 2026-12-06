@@ -1,0 +1,35 @@
+<div class="tpi-field">
+  @if (label()) {
+  <label [attr.for]="inputId" [class.tpi-req]="required()">{{ label() }}</label>
+  }
+  <div class="color-slot">
+    <input
+      class="swatch"
+      type="color"
+      [id]="swatchId"
+      [value]="swatchValue()"
+      [disabled]="disabled()"
+      [attr.aria-label]="swatchLabel()"
+      (input)="setFromSwatch($any($event.target).value)"
+    />
+    <input
+      class="tpi-control"
+      [id]="inputId"
+      type="text"
+      [value]="value()"
+      [disabled]="disabled()"
+      [required]="required()"
+      [attr.name]="name() || null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      (input)="setFromText($any($event.target).value)"
+    />
+  </div>
+  <div class="tpi-messages" aria-live="polite">
+    @if (shownError()) {
+    <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+    } @if (hint()) {
+    <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </div>
+</div>

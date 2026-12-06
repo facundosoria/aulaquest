@@ -1,0 +1,253 @@
+:host {
+  display: block;
+}
+
+.inline-title {
+  margin: 0 0 var(--space-3);
+  color: var(--tpi-text);
+  font-size: var(--fs-lead);
+}
+
+/*
+ * Same width as the node editor drawer (lg, 720px): the repository form is a short column of
+ * fields, so a full-width page left most of the screen empty.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  max-width: 45rem;
+  margin-inline: auto;
+}
+
+/* As a page it uses the whole width: the tree and what is chosen sit side by side. */
+:host(:not(.embedded)) .page {
+  max-width: none;
+  margin-inline: 0;
+}
+
+.callout-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.source {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.source-name {
+  margin: 0;
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+}
+
+/* Title and link share one row while there is room. */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.field {
+  flex: 1 1 20rem;
+  min-width: min(20rem, 100%);
+}
+
+.url-field {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.token-link {
+  justify-self: start;
+  color: var(--tpi-primary);
+  font-size: var(--fs-small);
+  text-decoration: underline;
+}
+
+.source-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The tree on the left and what is chosen on the right; one column on narrow screens. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+
+  /* Both panes share one bounded height, so the cards stay even and never grow with content. */
+  --board-pane-height: clamp(20rem, 100dvh - 20rem, 44rem);
+}
+
+.pane {
+  display: block;
+  min-width: 0;
+}
+
+.pane-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  height: var(--board-pane-height);
+}
+
+/* Header and tab list stay put; only the tree and the tab panels scroll. */
+.pane-head,
+.pane-body > generic-tabs {
+  flex: none;
+}
+
+.pane-body > app-repository-tree-picker {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pane-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+}
+
+.pane-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tab-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.summary {
+  margin: 0;
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.empty,
+.rules-lead {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.rules {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+
+/* The action bar closes the page: a note on the left, Cancel then the primary on the right. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+}
+
+/*
+ * In a drawer the bar sticks inside the scrolling body, which has its own padding at the bottom:
+ * the bar would stop short of the edge and the list would show through below it. It takes the
+ * colour of the panel, and its shadow, which adds no scroll, paints over that strip.
+ */
+:host(.embedded) .actions {
+  background: var(--bg-surface);
+  box-shadow: 0 var(--space-5) 0 0 var(--bg-surface);
+}
+
+.actions-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.actions-buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (width <= 960px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Inside a drawer: the context line and the help button sit above the board, no page header. */
+.embedded-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.embedded-context {
+  margin: 0;
+  min-width: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}

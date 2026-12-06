@@ -1,0 +1,93 @@
+<div class="rm-page">
+  <app-back-link [to]="courseLink()" [label]="backLabel()" />
+  <header class="editor-head">
+    <generic-title [level]="1" class="editor-title">
+      🗺️
+      @if (courseName() === undefined) {
+        <!-- The name comes from Courses: a placeholder until it arrives, never a fallback. -->
+        <generic-spinner class="title-loading" size="sm" [label]="'common.states.loading' | t" />
+      } @else if (courseName() === null) {
+        {{ 'courseEditor.nameUnavailable' | t }}
+      } @else {
+        {{ courseName() || ('courseEditor.newCourse' | t) }}
+      }
+    </generic-title>
+    @if (courseName() === null) {
+      <p class="name-note" role="status">{{ 'courseEditor.nameUnavailableHint' | t }}</p>
+    }
+    @if (store.roadmap()) {
+      <div class="editor-counts">
+        @for (badge of countBadges(); track badge.key) {
+          <generic-badge tone="primary">{{ badge.key | t: { n: badge.n } }}</generic-badge>
+        }
+      </div>
+    }
+    <!-- On the nodes view the way to edit them in the course lives here, off the tab row. -->
+    @if (activeTab() === 'nodes') {
+      <a genericButton variant="ghost" size="sm" class="manage-units" [routerLink]="courseLink()">
+        {{ 'courseEditor.editInCourse' | t }}
+      </a>
+    }
+    <!-- Level and streak are student data: professors get a 403 and the HUD stays hidden. -->
+    @if (store.progress(); as progress) {
+      <div class="editor-hud">
+        <app-level-hud [level]="store.level()" [xpTotal]="progress.xpTotal" />
+        <app-streak [current]="progress.currentStreak" [max]="progress.maxStreak" />
+      </div>
+    }
+  </header>
+
+  <!-- Each tab that draws the roadmap shows a failed read itself. -->
+  <app-roadmap-course-status
+    [courseCohortId]="courseCohortId()"
+    [roadmapId]="roadmapId()"
+    [reportLoadError]="false"
+  />
+
+  @if (showOtherRoadmap()) {
+    <generic-callout
+      class="other-roadmap"
+      tone="info"
+      [title]="'courseEditor.otherRoadmap.title' | t"
+    >
+      <p>{{ 'courseEditor.otherRoadmap.body' | t }}</p>
+      <a action genericButton variant="ghost" size="sm" routerLink="roadmaps">
+        {{ 'courseEditor.otherRoadmap.back' | t }}
+      </a>
+    </generic-callout>
+  }
+
+  <!-- The tabs sit alone on their row, centered, so no tab ever shifts when another is selected -->
+  <div class="editor-tabbar">
+    <generic-tabs
+      class="editor-tabs"
+      idPrefix="course-editor"
+      align="center"
+      [tabs]="tabs()"
+      [activeId]="activeTab()"
+      (activeIdChange)="selectTab($event)"
+    />
+  </div>
+
+  <!-- The map (or the roadmaps list, T-57.3) stays mounted while the chest tab is open, so it keeps its zoom and position -->
+  <section
+    class="editor-view"
+    role="tabpanel"
+    [id]="'course-editor-panel-' + outletTab()"
+    [attr.aria-labelledby]="'course-editor-tab-' + outletTab()"
+    [hidden]="activeTab() === 'chest'"
+  >
+    <router-outlet />
+  </section>
+
+  @if (activeTab() === 'chest') {
+    <section
+      class="editor-view"
+      role="tabpanel"
+      id="course-editor-panel-chest"
+      aria-labelledby="course-editor-tab-chest"
+    >
+      <app-course-chest-settings [courseId]="courseCohortId()" />
+    </section>
+  }
+</div>

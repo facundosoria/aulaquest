@@ -1,0 +1,94 @@
+<generic-modal
+  [size]="hasPreview() ? 'lg' : 'md'"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="'autoGrading.listTools.importModal.title' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <div class="import-body">
+    <div class="import-intro">
+      <p class="import-help">{{ helpText() }}</p>
+      <app-help-hint [topic]="helpTopic" [params]="helpParams()" />
+    </div>
+
+    @if (noFreeMethods()) {
+      <generic-callout tone="warning" data-testid="import-no-free-methods">
+        {{ 'autoGrading.listTools.importModal.noFreeMethods' | t }}
+      </generic-callout>
+    }
+
+    <div class="import-links">
+      <generic-button variant="secondary" size="sm" (click)="downloadTemplate('json')">
+        {{ 'autoGrading.listTools.importModal.downloadJson' | t }}
+      </generic-button>
+      <generic-button variant="secondary" size="sm" (click)="downloadTemplate('csv')">
+        {{ 'autoGrading.listTools.importModal.downloadCsv' | t }}
+      </generic-button>
+    </div>
+
+    <div
+      class="import-dropzone"
+      data-testid="import-dropzone"
+      [class.is-over]="dragging()"
+      (dragenter)="onDragEnter($event)"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <generic-icon class="import-dropzone-icon" name="upload" [size]="28" aria-hidden="true" />
+      <div class="import-dropzone-text">
+        <span>{{ 'autoGrading.listTools.importModal.dropzonePrompt' | t }}</span>
+        <span class="import-formats">
+          {{ 'autoGrading.listTools.importModal.acceptedFormats' | t }}
+        </span>
+      </div>
+      <generic-import-button
+        variant="secondary"
+        size="sm"
+        [accept]="acceptedTypes"
+        [label]="'autoGrading.listTools.importModal.chooseFile' | t"
+        (filesSelected)="onFilesSelected($event)"
+      />
+    </div>
+
+    <div class="import-result" role="status" aria-live="polite">
+      @if (errorText(); as error) {
+        <generic-callout tone="danger">{{ error }}</generic-callout>
+      } @else if (summary(); as summary) {
+        <p class="import-summary">{{ summary }}</p>
+      }
+    </div>
+
+    @if (replaceWarning(); as warning) {
+      <generic-callout tone="warning">
+        {{ warning }}
+      </generic-callout>
+    }
+
+    @if (hasPreview()) {
+      <div class="import-table">
+        <generic-table
+          [columns]="columns()"
+          [rows]="tableRows()"
+          rowKey="number"
+          [caption]="'autoGrading.listTools.importModal.title' | t"
+          [compact]="true"
+        />
+      </div>
+    }
+  </div>
+
+  <div footer class="import-actions">
+    <generic-button data-testid="import-cancel" variant="secondary" (click)="onCancel()">
+      {{ 'autoGrading.listTools.importModal.cancel' | t }}
+    </generic-button>
+    <generic-button
+      data-testid="import-confirm"
+      variant="primary"
+      [disabled]="!canImport()"
+      (click)="onConfirm()"
+    >
+      {{ confirmLabel() }}
+    </generic-button>
+  </div>
+</generic-modal>

@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.shell-page-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tpi-text);
+}
+
+/* The section tabs stay under the top bar while the screen scrolls: the strip is opaque and runs
+   to the edges of the shell padding, so the content passes under it and is hidden at its line. */
+.section-header {
+  margin-bottom: var(--space-6);
+  margin-inline: calc(-1 * var(--shell-pad-inline));
+  padding-inline: var(--shell-pad-inline);
+  background: var(--bg-surface);
+}
+
+/* Only where there is room to read under it: on a very short screen or at a high zoom it scrolls away. */
+@media (height > 30rem) {
+  .section-header {
+    position: sticky;
+    top: var(--shell-header-height);
+    z-index: 25;
+  }
+}
+
+generic-nav-tabs {
+  display: block;
+  overflow-x: auto;
+}
+
+/* Left-align sub-section tabs inside Backoffice pages and make their full-width bottom track
+   very subtle, without affecting the centered primary section-header bar or active blue indicator. */
+:host ::ng-deep router-outlet ~ * generic-tabs,
+:host ::ng-deep router-outlet ~ * generic-nav-tabs {
+  --border-subtle: color-mix(in srgb, var(--text-secondary) 6%, transparent);
+}
+
+:host ::ng-deep router-outlet ~ * generic-tabs .tpi-tabs,
+:host ::ng-deep router-outlet ~ * generic-nav-tabs .tpi-tabs {
+  justify-content: flex-start;
+}

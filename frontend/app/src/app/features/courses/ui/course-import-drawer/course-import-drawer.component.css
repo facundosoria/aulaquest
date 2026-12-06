@@ -1,0 +1,245 @@
+:host {
+  display: contents;
+}
+
+.import-stepper {
+  display: block;
+  flex-shrink: 0;
+  margin-block-end: var(--space-3);
+}
+
+.step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+
+/* The panel's own display would win over the hidden attribute: only the active step shows. */
+.step-panel[hidden] {
+  display: none;
+}
+
+.lead,
+.hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-secondary, var(--tpi-text-secondary));
+  line-height: 1.4;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  min-height: 9rem;
+  border: 1.5px dashed var(--tpi-border);
+  border-radius: var(--radius-card);
+  text-align: center;
+  background: var(--bg-surface-alt, var(--tpi-surface));
+}
+
+.drop-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+  color: var(--text-secondary, var(--tpi-text-secondary));
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.file-name {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.issues {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+}
+
+/* Errors line up with the callout title: no bullet and no indent, each part with room to breathe. */
+.issues-errors {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+/* One error per block: the path (when it has one), the message, and the go-to button. */
+.issue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.issue-path {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.1em 0.4em;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface-alt, var(--tpi-surface));
+  font-family: inherit;
+}
+
+.issue-message {
+  overflow-wrap: anywhere;
+}
+
+/* The "and N more" row ends the list as plain text: no marker, quieter than the issues. */
+.issue-more {
+  list-style: none;
+  color: var(--tpi-text-secondary);
+}
+
+/* Lives in the button row, so the viewer can reach the bottom of the step. */
+.feedback {
+  font-size: var(--fs-small);
+}
+
+.confirm-message {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.confirm-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Every step fills the drawer down to the footer; the viewer takes whatever height is left. */
+.step-panel.fill {
+  flex: 1 1 auto;
+  min-height: 22rem;
+}
+
+/* Restore sits on the opposite side of the copy and download buttons. */
+.push-end {
+  margin-inline-start: auto;
+}
+
+.viewer {
+  flex: 1;
+  min-height: 12rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewer ::ng-deep .tpi-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.viewer ::ng-deep textarea.tpi-control {
+  flex: 1;
+  min-height: 10rem;
+  resize: none;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+.drawer-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Cancel stays on the left; Back and Next/Apply sit together on the right. */
+.cancel-action {
+  margin-inline-end: auto;
+}
+
+/* Caret position of the JSON field, on the side opposite to the Review button. */
+.cursor-pos {
+  font-size: var(--fs-small);
+  color: var(--text-secondary, var(--tpi-text-secondary));
+}
+
+/*
+ * Files and the preview lists share one row format: a grid with the name (one line, ellipsis) and
+ * optional meta columns, a fixed minimum height and a hairline between rows. A long list scrolls
+ * inside its own max height, so the drawer does not grow with the number of files.
+ */
+.item-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 15rem;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  font-size: var(--fs-small);
+}
+
+.item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding-inline: var(--space-3);
+  border-block-end: var(--border-width) solid var(--border-subtle);
+}
+
+.item-row:last-child {
+  border-block-end: 0;
+}
+
+/* Rejections: the name, then the reason on the right; there is no size column. */
+.item-row-reason {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.item-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.item-meta {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary, var(--tpi-text-secondary));
+}
+
+/* Icon-only remove button: a fixed square, the same for every row. */
+.remove-file {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.remove-file ::ng-deep .tpi-btn {
+  width: 100%;
+  height: 100%;
+}
+
+.plan-title {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}

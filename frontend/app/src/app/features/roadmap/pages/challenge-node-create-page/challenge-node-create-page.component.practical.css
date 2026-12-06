@@ -1,0 +1,525 @@
+app-challenge-node-create-page {
+  .cn-tech-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+    font-size: var(--fs-small);
+    font-weight: 400;
+    color: var(--tpi-text-secondary);
+  }
+
+  /* One row per technology in a framed list: the pick, what it runs as, and the web stacks of the
+     technology once it is picked, in three columns of the same width on every row so the
+     checkboxes and badges line up. A row without stacks leaves its last column empty on purpose:
+     it is the room the chips take when the technology is picked, so the rows never jump. */
+  .cn-tech-rows {
+    display: grid;
+    border: 1px solid var(--tpi-border);
+    border-radius: 8px;
+  }
+
+  .cn-tech-row {
+    display: grid;
+    grid-template-columns: 12rem 10.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: var(--space-1) var(--space-3);
+  }
+
+  /* The brand icon sits with the pick, so the row reads technology → what it runs as → its stacks. */
+  .cn-tech-pick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .cn-tech-pick[tabindex]:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+    border-radius: var(--radius-control);
+  }
+
+  .cn-tech-pick generic-checkbox,
+  .cn-tech-pick generic-radio-group {
+    min-width: 0;
+  }
+
+  .cn-tech-row + .cn-tech-row {
+    border-top: 1px solid var(--tpi-border);
+  }
+
+  .cn-tech-kind {
+    display: flex;
+    align-items: center;
+  }
+
+  .cn-tech-stacks {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .cn-tech-stack-notice {
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--tpi-warning);
+  }
+
+  /* Why the last row the user reached cannot be picked, never only by colour or a disabled control. */
+  .cn-tech-feedback {
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--tpi-warning);
+  }
+
+  .cn-tech-feedback:empty {
+    display: none;
+  }
+
+  @media (width <= 40rem) {
+    .cn-tech-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-2);
+    }
+
+    .cn-tech-stacks {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .cn-tech-answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* The bug-fixing tutor warning: under the modality, as wide as its column, never the whole row. */
+  .cn-tutor-warning {
+    display: block;
+    max-inline-size: 40rem;
+    margin-top: var(--space-2);
+  }
+
+  /* Its three choices on one row under the text, wrapping only when the column is narrow. */
+  .cn-tutor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  /* The wizard (Figma 2.10a–c): the technologies as cards that fill the row, wrapping when narrow. */
+  .cn-tech-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* Each card grows to share the row, so the cards always fill the width of the container. */
+  .cn-tech-card {
+    flex: 1 1 11rem;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--tpi-border);
+    border-radius: var(--radius-control);
+    background: var(--tpi-surface);
+  }
+
+  .cn-tech-card.is-picked {
+    border-color: var(--accent-primary-fill);
+    background: color-mix(in srgb, var(--accent-primary-fill) 8%, var(--tpi-surface));
+  }
+
+  .cn-tech-card.is-invalid {
+    border-color: var(--tpi-danger);
+  }
+
+  .cn-tech-card-body {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  /* Why a technology cannot be picked: a small inline error, as under an input. */
+  .cn-tech-reason {
+    margin: 0;
+    font-size: var(--fs-micro);
+    line-height: 1.3;
+    color: var(--tpi-danger);
+  }
+
+  .cn-field-error {
+    margin: 0;
+    font-size: var(--fs-small);
+    color: var(--tpi-danger);
+  }
+
+  /* Modality, backend stack and how it runs, side by side; one under the other when narrow. */
+  .cn-practical-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+    align-items: start;
+  }
+
+  /* The selector brings a top margin of its own (for under the stack cards); in this row it is a column. */
+  .cn-practical-row app-web-stack-selector {
+    margin-top: 0;
+  }
+
+  @media (width <= 56rem) {
+    .cn-practical-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .cn-runs {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-4);
+  }
+
+  /* What the stack decides, as a plain list: the mark, the technology and what it runs as. */
+  .cn-runs-card {
+    display: grid;
+    padding: var(--space-1) var(--space-4);
+    border: var(--border-width, 1px) solid var(--tpi-border);
+    border-radius: var(--tpi-radius-md);
+    background: var(--tpi-surface);
+  }
+
+  .cn-runs-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding-block: var(--space-2);
+  }
+
+  .cn-runs-row + .cn-runs-row {
+    border-top: var(--border-width, 1px) solid var(--tpi-border);
+  }
+
+  .cn-runs-tech {
+    font-size: var(--fs-body);
+    font-weight: 700;
+    color: var(--tpi-text);
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * The titles of the row (Modalidad, Stack) and the one of «Cómo se ejecuta» come from different
+   * components: they share one size, weight and line height, and the gap to what is under them.
+   */
+  .cn-practical-row .tpi-field > label,
+  .cn-practical-row .pick-title {
+    font-size: var(--fs-small);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--tpi-text);
+  }
+
+  /* «Cómo se ejecuta» is a section of its own: its title is as big as «Cómo se arma el práctico». */
+  .cn-runs-label {
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--tpi-text);
+  }
+
+  .cn-practical-row .tpi-field,
+  .cn-practical-row .pick {
+    gap: var(--space-1);
+  }
+
+  /* The catalog notice only takes room when it has something to say. */
+  .cn-catalog-notice:not(:has(*)) {
+    display: none;
+  }
+
+  /* Generating: its state and, at the end, the action. */
+  .cn-generate {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  /* The summary beside the generation: one row per technology with its role, then how it is left.
+     The rows take the card's width instead of one joined line, and wrap their text on narrow ones. */
+  .cn-generate-summary {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .cn-summary-block {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .cn-summary-label {
+    font-size: var(--fs-small);
+    font-weight: 600;
+    color: var(--tpi-text-secondary);
+  }
+
+  .cn-summary-tech {
+    display: grid;
+
+    /* ui-review: UI-003; the 1px gap is the hairline between rows, drawn by the list's border colour. */
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--tpi-border);
+    border-radius: var(--radius-control);
+    background: var(--tpi-border);
+    overflow: hidden;
+  }
+
+  .cn-summary-tech li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--tpi-surface-2, var(--tpi-surface));
+  }
+
+  .cn-summary-name {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .cn-summary-empty {
+    margin: 0;
+    color: var(--tpi-text-secondary);
+  }
+
+  @media (width <= 30rem) {
+    .cn-summary-tech li {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .cn-summary-tech li generic-badge {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+
+  .cn-generate-error {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--tpi-danger);
+  }
+
+  /* The review: the banner across the top, then what the challenge and the node keep side by side. */
+  .cn-grid.cn-grid-review {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    margin-top: var(--space-4);
+  }
+
+  @media (width <= 56rem) {
+    .cn-grid.cn-grid-review {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* The banner: one low band in columns (the node and its content, the quiz, what saving does), so
+     the review uses the width instead of the height. Each column after the first is set off by a
+     rule; on a narrow screen they wrap under each other. */
+  .cn-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .cn-banner-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .cn-banner-col + .cn-banner-col {
+    padding-inline-start: var(--space-5);
+    border-inline-start: 1px solid var(--tpi-border);
+  }
+
+  .cn-banner-main {
+    flex: 1 1 18rem;
+  }
+
+  .cn-banner-quiz {
+    flex: 1 1 16rem;
+  }
+
+  /* The figures of the content, beside its chip. */
+  .cn-content-detail {
+    color: var(--tpi-text-secondary);
+    font-size: var(--fs-small);
+  }
+
+  .cn-banner-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .cn-question-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cn-quiz-mode {
+    margin: 0;
+    color: var(--tpi-text-secondary);
+    font-size: var(--fs-small);
+  }
+
+  /* The node's icon in the review banner, small enough to keep the band low. */
+  .cn-hero-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      var(--tpi-surface-2, var(--tpi-surface)) 0%,
+      transparent 70%
+    );
+  }
+
+  .cn-hero-name {
+    margin: 0;
+    color: var(--tpi-text);
+    font-size: var(--fs-title-3, var(--fs-body));
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .cn-badges,
+  .cn-review-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1);
+  }
+
+  .cn-review-chips {
+    justify-content: flex-start;
+  }
+
+  /* In the review banner the badges start at the left, under the node's columns. */
+  .cn-banner .cn-badges {
+    justify-content: flex-start;
+  }
+
+  /* The chosen existing challenge: its name, type and difficulty, and that it keeps its rules. It
+     takes the rest of the card, centred, so the card has no empty block under the search; before a
+     choice it is a dashed frame with what to do. */
+  .cn-existing {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--tpi-border);
+    border-radius: var(--radius-control);
+    background: var(--tpi-surface-2, var(--tpi-surface));
+    text-align: center;
+  }
+
+  .cn-existing.is-empty {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .cn-existing-name {
+    margin: 0;
+    color: var(--tpi-text);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .cn-existing-note {
+    margin: 0;
+    color: var(--tpi-text-secondary);
+    font-size: var(--fs-small);
+  }
+
+  /* «Contenido» of a practical challenge: the hint of what it takes, on one line. */
+  .cn-content-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .cn-content-hint {
+    flex: 1;
+    min-width: 12rem;
+    margin: 0;
+    color: var(--tpi-text-secondary);
+  }
+
+  /* The quiz composer takes the step's free height; its own list scrolls inside it. */
+  .cn-quiz {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /*
+   * The quiz's own list does not scroll inside a box here: the page does, so the questions get the
+   * whole window. Its score bar stays at the window's foot, right over the wizard bar.
+   */
+  .cn-quiz .quiz-list-frame {
+    /* It grows but never shrinks: the score and «Cómo se responde» close the card at its foot. */
+    flex: 1 0 auto;
+    overflow-y: visible;
+  }
+
+  @media (width > 820px) {
+    .cn-quiz app-quiz-score-footer {
+      position: sticky;
+
+      /* The wizard bar's height: a control and its padding, plus its top border. The kit only sets
+         --control-height inside its components, so its 38px stands in here. */
+      bottom: calc(var(--control-height, 38px) + 2 * var(--space-3) + var(--border-width, 1px));
+      z-index: 1;
+
+      /* Fills the bar's rounded corners, so the questions pass under it unseen. */
+      background: var(--tpi-surface);
+      border-radius: 0 0 var(--tpi-radius-lg) var(--tpi-radius-lg);
+    }
+  }
+
+  
+}

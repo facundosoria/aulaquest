@@ -1,0 +1,1028 @@
+/*
+ * The guided flow: one window, one card per step, a fixed header with the progress, and a closed
+ * drawer with the technical details. Colours, spacing and radii come from tokens.css.
+ */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-1);
+}
+
+/* The title takes focus when the step changes; it needs no ring for that. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ---- Header ------------------------------------------------------------------------------ */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--divider);
+}
+
+body[data-screen='professor'] .app-header,
+body[data-screen='data-removal'] .app-header {
+  display: none;
+}
+
+.app-header__brand {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepper__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stepper__item + .stepper__item::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  margin-right: 2px;
+  background: var(--divider);
+}
+
+.stepper__n {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.stepper__item[data-state='done'] {
+  color: var(--fg);
+}
+
+.stepper__item[data-state='done'] .stepper__n {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--on-status);
+}
+
+.stepper__item[aria-current='step'] {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.stepper__item[aria-current='step'] .stepper__n {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* The label of the other steps gives way first when the window is narrow. */
+@media (max-width: 720px) {
+  .stepper__item:not([aria-current='step']) .stepper__label {
+    display: none;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.chip[data-tone='ok'] i {
+  background: var(--ok);
+}
+
+.chip[data-tone='warn'] i {
+  background: var(--warn);
+}
+
+.chip[data-tone='bad'] i {
+  background: var(--bad);
+}
+
+.chip[data-tone='info'] i {
+  background: var(--info);
+}
+
+/* ---- Layout ------------------------------------------------------------------------------ */
+
+main.flow {
+  max-width: 860px;
+  padding-top: var(--space-5);
+}
+
+/* VM workbench owns the complete window; the guided-flow chrome must not consume editor space. */
+body[data-screen='workbench'] {
+  overflow: hidden;
+}
+
+body[data-screen='workbench'] .app-header,
+body[data-screen='workbench'] .drawer-wrap {
+  display: none;
+}
+
+main.workbench-screen {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+main.workbench-screen > #workbench-root {
+  display: flex;
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+body[data-screen='professor'] main.flow,
+body[data-screen='data-removal'] main.flow,
+body[data-screen='professor'] .drawer__student {
+  display: none;
+}
+
+/* Reviewer mode is not the student flow: its stepper and evidence chip are not part of the review. */
+body[data-screen='review'] #progress-nav,
+body[data-screen='review'] #evidence-chip,
+body[data-screen='review'] .drawer-wrap {
+  display: none;
+}
+
+body[data-screen='data-removal'] .drawer-wrap {
+  display: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.step__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.step .lead {
+  max-width: 62ch;
+  margin: 0;
+}
+
+main.flow .panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-3);
+  background: var(--surface);
+}
+
+.panel__heading {
+  margin: 0;
+  font-size: 17px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3) var(--space-4);
+}
+
+.text {
+  margin: 0;
+}
+
+.text--muted,
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.hint {
+  margin: 0;
+}
+
+/* ---- Buttons and links --------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-2);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover:not(:disabled):not([aria-disabled]) {
+  background: var(--accent-hover);
+}
+
+.btn--primary:active:not(:disabled):not([aria-disabled]) {
+  background: var(--accent-active);
+}
+
+.btn--ghost {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--fg);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn--ghost:active:not(:disabled) {
+  background: var(--divider);
+}
+
+.btn--danger {
+  border-color: var(--bad);
+  background: transparent;
+  color: var(--text-danger);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: var(--bad-bg);
+}
+
+.btn--small {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.btn:disabled {
+  border-color: var(--divider);
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.link {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent-link, var(--accent));
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--accent-link);
+}
+
+.link:active {
+  color: var(--accent-link);
+}
+
+/* ---- Banners ------------------------------------------------------------------------------- */
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 14px var(--space-4);
+  border: 1px solid;
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+}
+
+.banner__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--on-status);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.banner__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner__title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.banner__text,
+.banner__code {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.banner__code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.banner--ok {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.banner--ok .banner__icon {
+  background: var(--ok);
+}
+
+.banner--warn {
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.banner--warn .banner__icon {
+  background: var(--warn);
+}
+
+.banner--bad {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.banner--bad .banner__icon {
+  background: var(--bad);
+}
+
+.banner--info {
+  border-color: var(--info);
+  background: var(--info-bg);
+}
+
+.banner--info .banner__icon {
+  background: var(--info);
+}
+
+/* ---- Fixes (step 1) ------------------------------------------------------------------------ */
+
+.fixes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 14px var(--space-4);
+  border: 1px solid var(--divider);
+  border-left: 4px solid var(--bad);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+
+.fix__title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.fix__problem {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.fix__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.fix__detail {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.rows__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  padding: 6px 0;
+  border-top: 1px solid var(--divider);
+}
+
+.rows__label {
+  flex: 1 1 220px;
+}
+
+.rows__status {
+  color: var(--muted);
+}
+
+.rows__detail {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Disclosure --------------------------------------------------------------------------- */
+
+.disclosure {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+
+.disclosure > summary,
+.drawer > summary {
+  border-radius: calc(var(--radius-2) - 1px);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drawer > summary {
+  border-radius: calc(var(--radius-3) - 1px);
+}
+
+.disclosure[open] > summary,
+.drawer[open] > summary {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.disclosure > summary:hover,
+.drawer > summary:hover {
+  background: var(--surface-2);
+}
+
+.disclosure__aside,
+.drawer__aside {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.disclosure__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* ---- Pairing code (step 2) ------------------------------------------------------------------ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 380px;
+  margin: 0;
+}
+
+.field label {
+  font-size: 14px;
+}
+
+.code-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  background: var(--code-bg);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 22px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.code-input:hover {
+  border-color: var(--muted);
+}
+
+.code-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.code-input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.field .hint {
+  font-size: 13px;
+}
+
+/* ---- Consent (step 3) ----------------------------------------------------------------------- */
+
+.points-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.points__badge {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.points__text {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.points__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.legal {
+  max-height: 260px;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-2);
+  background: var(--code-bg);
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.legal h3,
+.legal h4 {
+  margin: 12px 0 4px;
+  color: var(--fg);
+}
+
+.legal p,
+.legal ul {
+  margin: 4px 0 8px;
+}
+
+/* ---- Progress and checklist (step 4) ----------------------------------------------------------- */
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.progress__now {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px var(--space-4);
+  font-size: 14px;
+}
+
+.progress__now span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.checklist__item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: var(--space-2);
+  color: var(--muted);
+}
+
+.checklist__item--done,
+.checklist__item--now,
+.checklist__item--fail {
+  color: var(--fg);
+}
+
+.checklist__item--now .checklist__label {
+  font-weight: 600;
+}
+
+.checklist__mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.checklist__item--done .checklist__mark {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--on-status);
+}
+
+.checklist__item--fail .checklist__mark {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: var(--on-status);
+}
+
+.checklist__item--now .checklist__mark {
+  border-color: var(--accent);
+  border-top-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+
+.checklist__detail {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.busy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--muted);
+}
+
+.step .spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 3px solid var(--divider);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The spinner is the only sign that a setup step is still running: keeping it moving is the
+     accessible choice here, at a slower pace. */
+  .step .spinner,
+  .checklist__item--now .checklist__mark {
+    animation-duration: 1.8s;
+  }
+
+  .bar > i {
+    transition: none;
+  }
+}
+
+/* ---- Resolve (step 5) ------------------------------------------------------------------------- */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) 14px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-2);
+  background: var(--surface-2);
+}
+
+.kv small {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kv b {
+  font-weight: 600;
+}
+
+.step[data-step='5'] .panel:first-of-type .btn--primary {
+  min-height: 52px;
+  padding-inline: 28px;
+  font-size: 17px;
+}
+
+code {
+  padding: 2px 6px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-1);
+  background: var(--code-bg);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Technical drawer --------------------------------------------------------------------- */
+
+.drawer-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 var(--space-5) var(--space-6);
+}
+
+.drawer {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-3);
+  background: var(--surface);
+}
+
+.drawer__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+  font-size: 14px;
+}
+
+.drawer__body h2 {
+  margin: var(--space-2) 0 0;
+  font-size: 15px;
+}
+
+.drawer__body section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.drawer__body .hint {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.drawer__body .actions {
+  margin-top: var(--space-2);
+  gap: var(--space-3);
+}
+
+.drawer__strong {
+  margin: 0;
+  font-weight: 600;
+}
+
+.risk-zone {
+  padding: var(--space-4);
+  border: 1px solid var(--bad);
+  border-radius: var(--radius-2);
+  background: var(--bad-bg);
+}
+
+.risk-zone h2 {
+  margin-top: 0;
+}
+
+.risk-zone .hint {
+  color: var(--muted);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 6px 8px;
+  border-top: 1px solid var(--divider);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data-table td:nth-child(4) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.data-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---- Small windows ------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  main.flow {
+    padding-inline: var(--space-4);
+  }
+
+  main.flow .panel {
+    padding: var(--space-4);
+  }
+
+  .app-header {
+    padding-inline: var(--space-4);
+  }
+
+  .drawer-wrap {
+    padding-inline: var(--space-4);
+  }
+}
+
+/* ---- Forced colors (Windows high contrast) -----------------------------------------------------
+ * The system replaces backgrounds, so state and progress must not rely on a background alone: the
+ * chip and the banner keep a border, the dots and the bar are drawn with system colors, and the
+ * words of the state (always present) carry the meaning. */
+@media (forced-colors: active) {
+  .chip,
+  .banner,
+  .bar,
+  .checklist__mark,
+  .stepper__n {
+    border: 2px solid CanvasText;
+  }
+
+  .chip i,
+  .bar > i,
+  .banner__icon,
+  .stepper__item[data-state='done'] .stepper__n,
+  .stepper__item[aria-current='step'] .stepper__n,
+  .checklist__item--done .checklist__mark,
+  .checklist__item--now .checklist__mark,
+  .checklist__item--fail .checklist__mark {
+    forced-color-adjust: none;
+  }
+
+  .chip i {
+    border: 2px solid CanvasText;
+    background: CanvasText;
+  }
+
+  .chip[data-tone='ok'] i,
+  .chip[data-tone='info'] i {
+    background: Highlight;
+    border-color: Highlight;
+  }
+
+  .chip[data-tone='warn'] i,
+  .chip[data-tone='bad'] i {
+    background: Mark;
+    border-color: CanvasText;
+  }
+
+  .bar > i {
+    background: Highlight;
+  }
+
+  .banner__icon {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  .stepper__item[data-state='done'] .stepper__n,
+  .stepper__item[aria-current='step'] .stepper__n,
+  .checklist__item--done .checklist__mark,
+  .checklist__item--fail .checklist__mark {
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .stepper__item[aria-current='step'] {
+    text-decoration: underline;
+  }
+}

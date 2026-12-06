@@ -1,0 +1,263 @@
+<!-- overlays -->
+<section id="overlays" class="tpi-card tpi-studs kit-section">
+  <h2>Superposiciones</h2>
+  <tpi-uses
+    [components]="['generic-avatar', 'generic-button', 'generic-confirm-modal', 'generic-course-modal', 'generic-drawer', 'generic-file-modal', 'generic-icon', 'generic-import-button', 'generic-input', 'generic-modal', 'generic-popover', 'generic-text', 'generic-textarea', 'generic-tooltip']"
+  />
+  <tpi-event [text]="overlaysEvent()" />
+  <div class="row">
+    <generic-button (click)="modalOpen.set(true)">Abrir modal</generic-button>
+    <generic-button variant="secondary" (click)="themedModalOpen.set(true)"
+      >Modal temático (bioma)</generic-button
+    >
+    <generic-button variant="danger" (click)="confirmDeleteOpen.set(true)"
+      >Eliminar (confirmación)</generic-button
+    >
+    <generic-button variant="secondary" (click)="confirmSaveOpen.set(true)"
+      >Publicar (confirmación)</generic-button
+    >
+    <generic-button variant="secondary" (click)="drawerOpen.set(true)">Abrir drawer</generic-button>
+    <generic-button variant="secondary" (click)="detailDrawerOpen.set(true)"
+      >Ver detalle (drawer xl)</generic-button
+    >
+    <generic-button variant="secondary" (click)="styledDrawerOpen.set(true)"
+      >Drawer con variables</generic-button
+    >
+    <generic-button variant="ghost" (click)="fileModalOpen.set(true)"
+      >Subir archivos…</generic-button
+    >
+    <generic-import-button
+      accept=".csv,.xlsx"
+      label="Importar CSV"
+      (filesSelected)="onFiles($event)"
+    />
+    <generic-text size="sm" [muted]="true">{{ lastFiles() }}</generic-text>
+    <generic-button variant="ghost" (click)="courseModalOpen.set(true)"
+      >Modal de curso</generic-button
+    >
+    <generic-tooltip appearance="surface" maxWidth="24rem" position="top">
+      <generic-button variant="secondary">Tooltip enriquecido</generic-button>
+      <div tooltipContent>
+        <strong>Recompensa del desafío</strong> · 60 XP y 20 monedas al aprobar.
+      </div>
+    </generic-tooltip>
+    <generic-tooltip text="Descargar CSV">
+      <generic-button variant="ghost" [iconOnly]="true" ariaLabel="Descargar CSV"
+        ><generic-icon name="upload" [size]="16"
+      /></generic-button>
+    </generic-tooltip>
+    <generic-tooltip text="Se abre debajo" position="bottom"
+      ><generic-button variant="quiet">Tooltip abajo</generic-button></generic-tooltip
+    >
+    <generic-popover
+      triggerLabel="Abrir perfil de Ana Torres"
+      panelLabel="Perfil breve de Ana Torres"
+      placement="right"
+      (opened)="overlaysEvent.set('Popover abierto')"
+      (closed)="overlaysEvent.set('Popover cerrado')"
+    >
+      <generic-avatar popoverTrigger name="Ana Torres" size="sm" ring="primary" />
+      <article class="popover-profile">
+        <div class="popover-profile__banner" aria-hidden="true"></div>
+        <div class="popover-profile__body">
+          <generic-avatar name="Ana Torres" size="lg" ring="primary" />
+          <div>
+            <strong>Ana Torres</strong>
+            <p>&#64;ana-torres</p>
+          </div>
+          <generic-text size="sm">Estudiante de Programación IV.</generic-text>
+          <generic-button size="sm" variant="secondary">Ver perfil</generic-button>
+        </div>
+      </article>
+    </generic-popover>
+    <generic-popover triggerLabel="Abrir tienda" triggerAppearance="ghost-icon" placement="bottom">
+      <generic-icon popoverTrigger name="store" />
+      <generic-text size="sm">Contenido de la tienda.</generic-text>
+    </generic-popover>
+  </div>
+  @if (confirmResult()) {
+  <p class="tpi-hint">Último resultado: {{ confirmResult() }}</p>
+  }
+  <generic-confirm-modal
+    [(open)]="confirmDeleteOpen"
+    title="Eliminar entrega"
+    message="Se borra la entrega y su corrección. No se puede deshacer."
+    confirmLabel="Eliminar"
+    destructive
+    (confirmed)="confirmResult.set('entrega eliminada')"
+    (cancelled)="confirmResult.set('eliminación cancelada')"
+  />
+  <generic-confirm-modal
+    [(open)]="confirmSaveOpen"
+    title="Publicar el desafío"
+    message="Los alumnos lo ven apenas lo publiques."
+    confirmLabel="Publicar"
+    (confirmed)="confirmResult.set('desafío publicado')"
+    (cancelled)="confirmResult.set('publicación cancelada')"
+  />
+  <generic-modal
+    [(open)]="modalOpen"
+    title="Confirmar compra"
+    (closed)="overlaysEvent.set('Modal cerrado')"
+    subtitle="Escudo rúnico de laboratorio"
+  >
+    <generic-text>Tu saldo queda en 890 monedas.</generic-text>
+    <div footer class="row end">
+      <generic-button
+        variant="quiet"
+        (click)="modalOpen.set(false); overlaysEvent.set('Cancelaste la compra')"
+        >Cancelar</generic-button
+      >
+      <generic-button (click)="modalOpen.set(false); overlaysEvent.set('Compra confirmada')"
+        >Comprar por 350 monedas</generic-button
+      >
+    </div>
+  </generic-modal>
+  <generic-modal
+    [(open)]="themedModalOpen"
+    title="Insignia desbloqueada"
+    subtitle="Bioma bosque místico"
+    tone="#10b981"
+    (closed)="overlaysEvent.set('Modal temático cerrado')"
+  >
+    <div
+      hero
+      style="
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: color-mix(in srgb, #10b981 12%, transparent);
+      "
+    >
+      <generic-icon name="trophy" [size]="48" />
+    </div>
+    <generic-text>¡Completaste con éxito todos los desafíos de la unidad!</generic-text>
+    <div footer class="row end">
+      <generic-button
+        variant="secondary"
+        (click)="themedModalOpen.set(false); overlaysEvent.set('Volviste de la insignia')"
+        >Volver</generic-button
+      >
+      <generic-button
+        variant="primary"
+        (click)="themedModalOpen.set(false); overlaysEvent.set('Insignia reclamada')"
+        >Reclamar recompensa</generic-button
+      >
+    </div>
+  </generic-modal>
+  <!-- `confirmClose`: X, Esc and backdrop only emit `closeRequested`; the page decides to close. -->
+  <generic-drawer
+    [(open)]="drawerOpen"
+    [confirmClose]="true"
+    title="Nuevo desafío práctico"
+    (closeRequested)="requestDrawerClose()"
+    subtitle="El alumno escribe código y lo corrigen pruebas automáticas."
+  >
+    <generic-input label="Título" [required]="true" [(value)]="drawerTitle" />
+    <generic-textarea label="Consigna" resize="none" [(value)]="drawerBrief" />
+    <div footer class="row end">
+      <generic-button variant="quiet" (click)="requestDrawerClose()">Cancelar</generic-button>
+      <generic-button
+        [disabled]="!drawerTitle().trim()"
+        (click)="drawerOpen.set(false); resetDrawer(); overlaysEvent.set('Creaste el desafío')"
+        >Crear desafío práctico</generic-button
+      >
+    </div>
+  </generic-drawer>
+  <!-- The --tpi-drawer-* custom properties restyle the parts of the drawer from outside. -->
+  <generic-drawer
+    [(open)]="styledDrawerOpen"
+    title="Movimientos de ítems"
+    subtitle="Lo que ganaste y gastaste esta semana."
+    style="
+      --tpi-drawer-body-padding: 8px 20px 20px;
+      --tpi-drawer-body-gap: 0;
+      --tpi-drawer-backdrop: color-mix(in srgb, black 45%, transparent);
+      --tpi-drawer-backdrop-filter: none;
+      --tpi-drawer-shadow: -8px 0 32px color-mix(in srgb, black 25%, transparent);
+      --tpi-drawer-foot-min-height: 4.125rem;
+      --tpi-drawer-foot-align: center;
+      --tpi-drawer-title-line-height: 1.5rem;
+      --tpi-drawer-subtitle-color: var(--text-secondary, var(--text-muted));
+      --tpi-drawer-subtitle-line-height: normal;
+    "
+  >
+    <p>+120 monedas · Desafío práctico corregido</p>
+    <p>−45 monedas · Escudo reforzado</p>
+    <p>+30 monedas · Racha de 7 días</p>
+    <div footer class="row end">
+      <generic-button variant="quiet" (click)="styledDrawerOpen.set(false)">Cerrar</generic-button>
+    </div>
+  </generic-drawer>
+  <generic-confirm-modal
+    [(open)]="discardOpen"
+    title="¿Descartar los cambios?"
+    message="Hay cambios sin guardar en el desafío. Si salís ahora se pierden."
+    confirmLabel="Descartar"
+    cancelLabel="Seguir editando"
+    destructive
+    (confirmed)="drawerOpen.set(false); resetDrawer(); overlaysEvent.set('Descartaste el desafío')"
+  />
+  <generic-drawer
+    [(open)]="detailDrawerOpen"
+    size="xl"
+    title="Búsqueda binaria recursiva"
+    (closed)="overlaysEvent.set('Detalle cerrado')"
+    subtitle="Panel ancho para ver el detalle sin salir del listado."
+  >
+    <p>Cohorte MSI · 60 XP · 4 intentos entregados.</p>
+  </generic-drawer>
+  <generic-file-modal [(open)]="fileModalOpen" accept=".pdf,.png,.zip" />
+  <generic-course-modal
+    [(open)]="courseModalOpen"
+    kicker="4to cuatrimestre"
+    title="Programación IV"
+    subtitle="Prof. Carlos Gómez"
+    (closed)="overlaysEvent.set('Modal de curso cerrado')"
+    (actionClick)="overlaysEvent.set('Acción del modal de curso')"
+    [lives]="2"
+    [coins]="1240"
+    [badges]="[{ label: 'Activa', tone: 'success' }, { label: '2 pendientes', tone: 'danger' }]"
+    [progressValue]="64"
+  />
+</section>
+
+<!-- tooltips -->
+<section id="tooltips" class="tpi-card tpi-studs kit-section">
+  <h2>Tooltip</h2>
+  <tpi-uses [components]="['generic-button', 'generic-tooltip', 'genericIconButton']" />
+  <p class="tpi-hint lead">
+    Ayuda corta al pasar el mouse o llegar con el teclado, en cuatro posiciones. Para descripciones
+    largas usá una tarjeta de detalle que se abra al tocar (funciona también en celulares).
+  </p>
+  <div class="row tip-row">
+    <generic-tooltip text="Guarda los cambios" position="top"
+      ><generic-button variant="ghost">Arriba</generic-button></generic-tooltip
+    >
+    <generic-tooltip text="Se abre debajo" position="bottom"
+      ><generic-button variant="ghost">Abajo</generic-button></generic-tooltip
+    >
+    <generic-tooltip text="A la izquierda" position="left"
+      ><generic-button variant="ghost">Izquierda</generic-button></generic-tooltip
+    >
+    <generic-tooltip text="A la derecha" position="right"
+      ><generic-button variant="ghost">Derecha</generic-button></generic-tooltip
+    >
+    <generic-tooltip appearance="surface" maxWidth="24rem" position="top">
+      <generic-button variant="secondary">Tooltip enriquecido</generic-button>
+      <div tooltipContent>
+        <strong>Recompensa del desafío</strong> · 60 XP y 20 monedas al aprobar.
+      </div>
+    </generic-tooltip>
+    <generic-tooltip text="Descargar CSV">
+      <button type="button" genericIconButton aria-label="Descargar">
+        <svg class="tpi-icon tpi-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M12 15V3" />
+        </svg>
+      </button>
+    </generic-tooltip>
+  </div>
+</section>

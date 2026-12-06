@@ -1,0 +1,54 @@
+@if (letter(); as sign) {
+  <span class="door-sign">{{ sign }}</span>
+}
+@if (gapLabel(); as label) {
+  <span class="gap-tag">{{ label }}</span>
+}
+@if (gold() && space()) {
+  <span class="lunar-dust" aria-hidden="true">
+    <i class="dust-particle"></i>
+    <i class="dust-particle"></i>
+    <i class="dust-particle"></i>
+    <i class="dust-particle"></i>
+    <i class="dust-particle"></i>
+  </span>
+} @else if (gold() && pirate()) {
+  <span class="pirate-sparks" aria-hidden="true">
+    @for (spark of coins; track $index) {
+      <i
+        class="pirate-spark"
+        [style.--dx.cqh]="spark.dx"
+        [style.--rise.cqh]="spark.rise"
+        [style.--delay.s]="spark.delay"
+      ></i>
+    }
+  </span>
+} @else if (gold() && cemetery()) {
+  <span class="ghosts" aria-hidden="true">
+    <i class="ghost"></i>
+    <i class="ghost second"></i>
+  </span>
+} @else if (gold() && meadow()) {
+  <span class="petals" aria-hidden="true">
+    @for (coin of coins; track $index) {
+      <i
+        class="petal"
+        [style.--dx.cqh]="coin.dx"
+        [style.--rise.cqh]="coin.rise"
+        [style.--delay.s]="coin.delay"
+      ></i>
+    }
+  </span>
+} @else if (gold() && !desert() && !zombie()) {
+  <span class="gold" aria-hidden="true">
+    <i class="glint"></i>
+    @for (coin of coins; track $index) {
+      <i
+        class="coin"
+        [style.--dx.cqh]="coin.dx"
+        [style.--rise.cqh]="coin.rise"
+        [style.--delay.s]="coin.delay"
+      ></i>
+    }
+  </span>
+}

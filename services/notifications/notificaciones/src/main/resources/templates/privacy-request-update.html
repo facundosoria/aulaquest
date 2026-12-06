@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body th:with="lang=${locale != null ? #strings.toLowerCase(locale) : 'es'}">
+
+<!-- English -->
+<th:block th:if="${#strings.startsWith(lang, 'en')}">
+    <p>Hello <strong th:text="${firstNames}">Name</strong>,</p>
+    <th:block th:switch="${kind}">
+        <p th:case="'RECEIVED'">We have received your personal data rights request under Law 25.326.</p>
+        <p th:case="'IDENTITY_VERIFIED'">Your identity has been verified for your personal data rights request.</p>
+        <p th:case="'INFO_REQUESTED'">Additional information has been requested for your personal data rights request. The legal deadline continues to run.</p>
+        <p th:case="'APPROVED'">Your personal data rights request has been approved and is queued for execution.</p>
+        <p th:case="'REJECTED'">Your personal data rights request has been rejected.</p>
+        <p th:case="'CANCELLED'">Your personal data rights request has been cancelled following your withdrawal.</p>
+        <p th:case="'EXPIRED'">The legal response deadline for your personal data rights request has expired; the request remains open for urgent resolution.</p>
+        <p th:case="'DEADLINE_WARNING'">The legal response deadline for your personal data rights request is approaching.</p>
+        <p th:case="'COMPLETED'">Your personal data rights request has been completed.</p>
+        <p th:case="*">There is an update on your personal data rights request.</p>
+    </th:block>
+    <ul>
+        <li><strong>Request number:</strong> <span th:text="${number}">DR-2026-000001</span></li>
+        <li><strong>Right exercised:</strong> <span th:text="${type}">ACCESS</span></li>
+        <li><strong>Status:</strong> <span th:text="${status}">RECEIVED</span></li>
+        <li th:if="${dueAt != null and !#strings.isEmpty(dueAt)}">
+            <strong>Legal due date:</strong> <span th:text="${dueAt}">2026-11-20T00:00:00Z</span>
+        </li>
+        <li th:if="${norm != null and !#strings.isEmpty(norm)}">
+            <strong>Legal basis:</strong> <span th:text="${norm}">art. 17</span>
+        </li>
+    </ul>
+    <p th:if="${kind == 'REJECTED' or kind == 'EXPIRED'}">
+        You have the right to file a complaint before the Agencia de Acceso a la Informaci&oacute;n P&uacute;blica (AAIP), supervisory authority of Law 25.326, or to initiate a judicial h&aacute;beas data action.
+    </p>
+</th:block>
+
+<!-- Portuguese -->
+<th:block th:if="${#strings.startsWith(lang, 'pt')}">
+    <p>Ol&aacute; <strong th:text="${firstNames}">Nome</strong>,</p>
+    <th:block th:switch="${kind}">
+        <p th:case="'RECEIVED'">Recebemos a sua solicita&ccedil;&atilde;o de exerc&iacute;cio de direitos sobre dados pessoais (Lei 25.326).</p>
+        <p th:case="'IDENTITY_VERIFIED'">A sua identidade foi verificada na sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais.</p>
+        <p th:case="'INFO_REQUESTED'">Foram solicitadas informa&ccedil;&otilde;es adicionais sobre a sua solicita&ccedil;&atilde;o de dados pessoais. O prazo legal continua correndo.</p>
+        <p th:case="'APPROVED'">A sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais foi aprovada e aguarda execu&ccedil;&atilde;o.</p>
+        <p th:case="'REJECTED'">A sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais foi rejeitada.</p>
+        <p th:case="'CANCELLED'">A sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais foi cancelada por desist&ecirc;ncia.</p>
+        <p th:case="'EXPIRED'">O prazo legal de resposta da sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais expirou; a solicita&ccedil;&atilde;o permanece aberta em car&aacute;ter urgente.</p>
+        <p th:case="'DEADLINE_WARNING'">O prazo legal de resposta para a sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais est&aacute; pr&oacute;ximo do vencimento.</p>
+        <p th:case="'COMPLETED'">A sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais foi conclu&iacute;da.</p>
+        <p th:case="*">Houve uma atualiza&ccedil;&atilde;o na sua solicita&ccedil;&atilde;o de direitos sobre dados pessoais.</p>
+    </th:block>
+    <ul>
+        <li><strong>N&uacute;mero da solicita&ccedil;&atilde;o:</strong> <span th:text="${number}">DR-2026-000001</span></li>
+        <li><strong>Direito exercido:</strong> <span th:text="${type}">ACCESS</span></li>
+        <li><strong>Estado:</strong> <span th:text="${status}">RECEIVED</span></li>
+        <li th:if="${dueAt != null and !#strings.isEmpty(dueAt)}">
+            <strong>Prazo legal:</strong> <span th:text="${dueAt}">2026-11-20T00:00:00Z</span>
+        </li>
+        <li th:if="${norm != null and !#strings.isEmpty(norm)}">
+            <strong>Fundamento legal:</strong> <span th:text="${norm}">art. 17</span>
+        </li>
+    </ul>
+    <p th:if="${kind == 'REJECTED' or kind == 'EXPIRED'}">
+        Voc&ecirc; tem o direito de apresentar uma reclama&ccedil;&atilde;o perante a Agencia de Acceso a la Informaci&oacute;n P&uacute;blica (AAIP), &oacute;rg&atilde;o de controle da Lei 25.326, ou de iniciar uma a&ccedil;&atilde;o judicial de h&aacute;beas data.
+    </p>
+</th:block>
+
+<!-- Spanish (default) -->
+<th:block th:if="${!#strings.startsWith(lang, 'en') and !#strings.startsWith(lang, 'pt')}">
+    <p>Hola <strong th:text="${firstNames}">Nombre</strong>,</p>
+    <th:block th:switch="${kind}">
+        <p th:case="'RECEIVED'">Recibimos tu solicitud de ejercicio de derechos sobre tus datos personales (Ley 25.326).</p>
+        <p th:case="'IDENTITY_VERIFIED'">Verificamos tu identidad para continuar con el tratamiento de tu solicitud de datos personales.</p>
+        <p th:case="'INFO_REQUESTED'">Se solicit&oacute; informaci&oacute;n adicional sobre tu solicitud de datos personales. El plazo legal contin&uacute;a corriendo.</p>
+        <p th:case="'APPROVED'">Tu solicitud de derechos sobre datos personales fue aprobada y pas&oacute; a etapa de ejecuci&oacute;n.</p>
+        <p th:case="'REJECTED'">Tu solicitud de derechos sobre datos personales fue rechazada.</p>
+        <p th:case="'CANCELLED'">Tu solicitud de derechos sobre datos personales fue cancelada por desistimiento.</p>
+        <p th:case="'EXPIRED'">Venci&oacute; el plazo legal de respuesta de tu solicitud de derechos sobre datos personales; la solicitud contin&uacute;a abierta con prioridad urgente.</p>
+        <p th:case="'DEADLINE_WARNING'">El plazo legal de respuesta para tu solicitud de derechos sobre datos personales est&aacute; pr&oacute;ximo a vencer.</p>
+        <p th:case="'COMPLETED'">Tu solicitud de derechos sobre datos personales fue completada.</p>
+        <p th:case="*">Se registr&oacute; una actualizaci&oacute;n en tu solicitud de derechos sobre datos personales.</p>
+    </th:block>
+    <ul>
+        <li><strong>N&uacute;mero de solicitud:</strong> <span th:text="${number}">DR-2026-000001</span></li>
+        <li><strong>Derecho ejercido:</strong> <span th:text="${type}">ACCESS</span></li>
+        <li><strong>Estado:</strong> <span th:text="${status}">RECEIVED</span></li>
+        <li th:if="${dueAt != null and !#strings.isEmpty(dueAt)}">
+            <strong>Vencimiento legal:</strong> <span th:text="${dueAt}">2026-11-20T00:00:00Z</span>
+        </li>
+        <li th:if="${norm != null and !#strings.isEmpty(norm)}">
+            <strong>Norma invocada:</strong> <span th:text="${norm}">art. 17</span>
+        </li>
+    </ul>
+    <p th:if="${kind == 'REJECTED' or kind == 'EXPIRED'}">
+        Te informamos que ten&eacute;s derecho a presentar un reclamo ante la Agencia de Acceso a la Informaci&oacute;n P&uacute;blica (AAIP), &oacute;rgano de control de la Ley 25.326, o a iniciar una acci&oacute;n judicial de h&aacute;beas data.
+    </p>
+</th:block>
+
+</body>
+</html>

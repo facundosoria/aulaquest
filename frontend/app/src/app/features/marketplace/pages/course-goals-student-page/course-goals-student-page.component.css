@@ -1,0 +1,252 @@
+:host {
+  display: block;
+  padding: var(--space-5);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+:host-context(main.content) {
+  padding: 0;
+}
+
+/* minmax(0, 1fr): a long title or a wide table never makes the column wider than the page. */
+.goals-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.head-block {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.head-text {
+  min-width: 0;
+}
+
+.page-title {
+  margin: 0;
+  color: var(--tpi-text);
+  font-family: var(--font-retro);
+  font-size: var(--fs-h1-px);
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+}
+
+:host-context([data-appearance='sober']) .page-title {
+  font-size: var(--fs-h1);
+  line-height: 1.15;
+}
+
+.subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--tpi-text-secondary);
+}
+
+/* The shop's body: the same filters column on the side, the results beside it. */
+.store-body {
+  display: grid;
+
+  /* Same side column in every market page, so the results start at the same x. */
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--space-4);
+  padding-right: var(--space-4);
+  border-right: var(--border-width) solid var(--border-subtle);
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checks legend {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.results-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.toolbar-card {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.search {
+  flex: 1;
+}
+
+.count {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The view switch is a separate control from the order. */
+.view-switch {
+  padding-left: var(--space-3);
+  border-left: var(--border-width) solid var(--border-subtle);
+}
+
+.loading-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (width <= 1200px) {
+  .goals-grid,
+  .loading-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.goals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goals-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-item {
+  display: grid;
+  min-width: 0;
+}
+
+.results:focus {
+  outline: none;
+}
+
+.results:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 3px;
+}
+
+/* The full width, as in the shop: the kit pager lays itself out and has no width of its own. */
+.pagination-wrapper {
+  margin-top: var(--space-4);
+}
+
+/* Desktop market viewport, as in the showcase, the shop and the orders: the shell stops scrolling
+   and the page takes what its header leaves; the fit directive zooms it into that room. Past the
+   smallest zoom it scrolls inside instead of cutting anything off. */
+@media (width > 900px) and (height > 600px) {
+  :host {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+  }
+
+  /* The host clips: this room keeps the shadow of the right-most cards and of the last row visible.
+     The padding keeps it inside the clip, the negative margin leaves the page where it was (both
+     appearances, visually neutral). Declared after the reset above so it wins. */
+  :host-context(main.content) {
+    padding: 0 var(--space-2) var(--space-2);
+    margin: 0 calc(var(--space-2) * -1) calc(var(--space-2) * -1);
+  }
+
+  /* As in the shop: the page is as tall as its area and the pager sits at its foot, so it stays
+     at the same height whatever the goals on the page. */
+  .goals-page {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+
+    /* The pager ends where the shop's does: on the foot of the area. */
+    padding-bottom: 0;
+  }
+
+  .store-body,
+  .results-col,
+  .results {
+    flex: 1;
+  }
+
+  .results {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pagination-wrapper {
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+}
+
+/* Where the market scrolls, as in the shop: the filters go above the results. */
+@media (width <= 900px), (height <= 600px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .store-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters {
+    padding-right: 0;
+    border-right: 0;
+  }
+}
+
+@media (width <= 700px) {
+  .goals-grid,
+  .loading-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.title-with-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -1,0 +1,92 @@
+<generic-modal
+  size="xl"
+  [open]="open()"
+  [title]="title()"
+  [closeLabel]="'community.thread.attachments.preview.close' | t"
+  (openChange)="open.set($event)"
+  (keydown.arrowleft)="onArrow($event, -1)"
+  (keydown.arrowright)="onArrow($event, 1)"
+>
+  @if (current(); as image) {
+    <div class="lightbox-container">
+      <div class="lightbox-toolbar">
+        <button
+          type="button"
+          genericButton
+          variant="secondary"
+          size="sm"
+          class="lightbox-download-btn"
+          [disabled]="!image.url"
+          (click)="downloadRequested.emit(image.id)"
+        >
+          <generic-icon name="arrow-down" [size]="14" aria-hidden="true" />
+          <span>{{ 'community.thread.attachments.download' | t }}</span>
+        </button>
+      </div>
+
+      <div class="lightbox">
+        @if (hasSeveral()) {
+          <button
+            type="button"
+            genericButton
+            variant="secondary"
+            size="md"
+            iconOnly
+            class="nav nav-previous"
+            [attr.aria-label]="'community.thread.attachments.preview.previous' | t"
+            (click)="previous()"
+          >
+            <generic-icon name="arrow-left" [size]="18" aria-hidden="true" />
+          </button>
+        }
+
+        <figure class="stage">
+          @if (isBroken()) {
+            <generic-callout tone="danger" role="alert">
+              {{ 'community.thread.attachments.preview.error' | t: { filename: image.name } }}
+            </generic-callout>
+          } @else if (image.url) {
+            <img
+              class="picture"
+              [src]="image.url"
+              [alt]="image.name"
+              (error)="onImageError(image.id)"
+            />
+          } @else {
+            <div class="loading">
+              <generic-spinner
+                size="sm"
+                [label]="'community.thread.attachments.preview.loading' | t"
+              />
+            </div>
+          }
+          @if (hasSeveral()) {
+            <figcaption class="caption">
+              <span aria-live="polite">
+                {{
+                  'community.thread.attachments.preview.position'
+                    | t: { current: position().current, total: position().total }
+                }}
+              </span>
+            </figcaption>
+          }
+        </figure>
+
+        @if (hasSeveral()) {
+          <button
+            type="button"
+            genericButton
+            variant="secondary"
+            size="md"
+            iconOnly
+            class="nav nav-next"
+            [attr.aria-label]="'community.thread.attachments.preview.next' | t"
+            (click)="next()"
+          >
+            <generic-icon name="arrow-right" [size]="18" aria-hidden="true" />
+          </button>
+        }
+      </div>
+    </div>
+  }
+</generic-modal>

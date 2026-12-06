@@ -1,0 +1,64 @@
+@if (barVisible()) {
+  <div
+    class="save-bar"
+    id="editor-bar"
+    role="region"
+    [attr.aria-label]="'autoGrading.saveBar.regionAria' | t"
+  >
+    <span
+      class="save-bar-status"
+      [class.is-ok]="isSaved()"
+      role="status"
+      aria-live="polite"
+      id="save-status"
+    >
+      @switch (status()) {
+        @case ('none') {
+          {{ 'autoGrading.saveBar.noChanges' | t }}
+        }
+        @case ('saved') {
+          {{ 'autoGrading.saveBar.saved' | t }}
+        }
+        @case ('saving') {
+          {{ 'autoGrading.saveBar.saving' | t }}
+        }
+        @case ('ready') {
+          {{ 'autoGrading.saveBar.ready' | t }}
+        }
+        @case ('blocked') {
+          {{ 'autoGrading.saveBar.blockedPrefix' | t }}{{ blockerText() }}
+          @if (hasReviewLink()) {
+            <a href="#" data-act="review" (click)="$event.preventDefault(); review.emit()">
+              {{ 'autoGrading.saveBar.review' | t }}
+            </a>
+          }
+        }
+      }
+    </span>
+
+    <!-- It stays focusable while blocked, so a click can explain why: the status line, with the
+         reason, describes the real button. -->
+    <generic-button
+      variant="primary"
+      [class.is-unavailable]="ariaDisabled()"
+      [disabled]="isSaving()"
+      [ariaDescribedBy]="ariaDisabled() ? 'save-status' : null"
+      (click)="onSaveClick()"
+    >
+      {{ 'autoGrading.saveBar.save' | t }}
+    </generic-button>
+  </div>
+}
+
+@if (showToTop()) {
+  <generic-button
+    id="to-top"
+    class="to-top-btn"
+    [class.is-bare]="!barVisible()"
+    variant="secondary"
+    (click)="toTop.emit()"
+    [attr.aria-label]="'autoGrading.saveBar.toTop' | t"
+  >
+    <generic-icon name="arrow-up" [size]="16" aria-hidden="true" />
+  </generic-button>
+}

@@ -1,0 +1,40 @@
+<!-- What the centre of the donut counts, then every level by its name with what puts a student in
+     it: the help of the donut. -->
+<ng-template #riskHelpLines>
+  <span class="risk-help">
+    <span class="risk-help-entry">{{ studentsHelp() }}</span>
+    @for (entry of riskHelp(); track entry.level) {
+      <span class="risk-help-entry">
+        <strong class="risk-help-name">{{ entry.name }}</strong>
+        {{ entry.text }}
+      </span>
+    }
+  </span>
+</ng-template>
+
+<!-- The stat has no slot for a help, so it sits in the top corner of each card. The donut has one:
+     the chart offers the place right after its heading, away from its view selector. -->
+<ul class="summary" [attr.aria-label]="'admin.teacherPanel.summary.label' | t">
+  <li class="risk">
+    <app-dashboard-accessible-chart
+      chartType="donut"
+      [heading]="riskChartTitle()"
+      [caption]="riskChartCaption()"
+      [chartData]="riskSlices()"
+      [viewHeight]="chartHeight"
+    >
+      <app-staff-hint
+        position="top"
+        headingEnd
+        [label]="riskHelpLabel()"
+        [content]="riskHelpLines"
+      />
+    </app-dashboard-accessible-chart>
+  </li>
+  @for (card of cards(); track card.key) {
+    <li>
+      <generic-stat [label]="card.label" [value]="card.value" [tone]="card.tone" />
+      <app-staff-hint position="top" class="help" [label]="card.helpLabel" [text]="card.help" />
+    </li>
+  }
+</ul>

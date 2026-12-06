@@ -1,0 +1,90 @@
+<article class="side-card archive-card">
+  <div class="card-title">
+    <generic-icon name="lock" [size]="20" [label]="'courses.archive.title' | t" />
+    <h3>{{ 'courses.archive.title' | t }}</h3>
+    <app-help-hint [topic]="help.archiveCohort" />
+  </div>
+
+  <p class="card-desc">{{ 'courses.archive.description' | t }}</p>
+
+  <ul class="requirements" [attr.aria-label]="'courses.archive.requirementsAria' | t">
+    <li>{{ 'courses.archive.requirements.active' | t }}</li>
+    <li>{{ 'courses.archive.requirements.noPending' | t }}</li>
+    <li>{{ 'courses.archive.requirements.finalStatus' | t }}</li>
+    <li>{{ 'courses.archive.requirements.quizzes' | t }}</li>
+    <li>{{ 'courses.archive.requirements.evaluations' | t }}</li>
+  </ul>
+
+  @if (archiveError() && !confirmationOpen()) {
+    <generic-callout
+      class="card-callout"
+      tone="danger"
+      [title]="'courses.settings.archiveErrorTitle' | t"
+    >
+      <p>{{ archiveError() }}</p>
+      @if (finalStatusMissing()) {
+        <generic-button variant="secondary" size="sm" (click)="goToFinalStatus.emit()">
+          {{ 'courses.finalStatus.goTo' | t }}
+        </generic-button>
+      }
+    </generic-callout>
+  }
+
+  <div class="card-footer-action">
+    <generic-button
+      variant="danger"
+      size="sm"
+      [disabled]="archiveDisabled()"
+      [attr.aria-label]="'courses.archive.title' | t"
+      (click)="openConfirmation()"
+    >
+      {{ 'courses.archive.title' | t }}
+    </generic-button>
+
+    @if (status() === 'ARCHIVED') {
+      <span class="action-hint">{{ 'courses.archive.alreadyArchived' | t }}</span>
+    } @else if (!canWrite()) {
+      <span class="action-hint">{{ 'courses.archive.noPermission' | t }}</span>
+    } @else if (status() !== 'ACTIVE') {
+      <span class="action-hint">{{ 'courses.archive.onlyActive' | t }}</span>
+    }
+  </div>
+</article>
+
+<!-- Archiving cannot be undone: destructive, so the focus starts on cancel. It waits for the
+     server, so it stays open and cannot be cancelled until the archive answers. -->
+<generic-confirm-modal
+  destructive
+  [(open)]="confirmationOpen"
+  [title]="'courses.archive.title' | t"
+  [message]="confirmationQuestion() + ' ' + ('courses.archive.readOnlyAfter' | t)"
+  [confirmLabel]="(archiving() ? 'courses.archive.archiving' : 'courses.archive.confirm') | t"
+  [cancelLabel]="'courses.common.cancel' | t"
+  [closeOnConfirm]="false"
+  [confirmDisabled]="confirmDisabled()"
+  [cancelDisabled]="archiving()"
+  (confirmed)="archive.emit()"
+  (cancelled)="closeConfirmation()"
+>
+  @if (archiveError()) {
+    <generic-callout tone="danger" [title]="'courses.settings.archiveErrorTitle' | t">
+      <p>{{ archiveError() }}</p>
+      @if (finalStatusMissing()) {
+        <generic-button variant="secondary" size="sm" (click)="goToFinalStatus.emit()">
+          {{ 'courses.finalStatus.goTo' | t }}
+        </generic-button>
+      }
+    </generic-callout>
+  }
+
+  @if (endsInFuture()) {
+    <generic-callout tone="warning" [title]="'courses.archive.earlyTitle' | t">
+      <p>{{ earlyArchiveWarning() }}</p>
+    </generic-callout>
+    <generic-checkbox
+      [label]="'courses.archive.earlyAck' | t"
+      [(checked)]="earlyArchiveAcknowledged"
+      [disabled]="archiving()"
+    />
+  }
+</generic-confirm-modal>

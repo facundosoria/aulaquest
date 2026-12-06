@@ -1,0 +1,127 @@
+<section
+  class="contact"
+  [attr.aria-labelledby]="resolved() && !expanded() ? null : titleId()"
+  [attr.aria-label]="resolved() && !expanded() ? ('integrityContactUi.title' | t) : null"
+>
+  @if (resolved()) {
+    <generic-callout tone="info" [live]="false" [title]="'integrityContactUi.resolvedTitle' | t">
+      <p class="contact-text">{{ 'integrityContactUi.resolved' | t }}</p>
+    </generic-callout>
+  }
+  @if (canContact() && !expanded() && !resolved()) {
+    <div class="contact-opener">
+      <generic-button
+        #contactOpener
+        variant="secondary"
+        size="sm"
+        type="button"
+        [ariaExpanded]="false"
+        (click)="expanded.set(true)"
+      >
+        <span [id]="titleId()">{{ 'integrityContactUi.title' | t }}</span>
+      </generic-button>
+    </div>
+  } @else if (canContact() && expanded()) {
+    <h4 [id]="titleId()" class="contact-title">{{ 'integrityContactUi.title' | t }}</h4>
+    <p class="contact-text">{{ 'integrityContactUi.help' | t }}</p>
+
+    <generic-textarea
+      class="contact-message"
+      [label]="'integrityContactUi.messageLabel' | t"
+      [hint]="'integrityContactUi.messageHint' | t"
+      [maxLength]="maxLength"
+      [showCount]="true"
+      [rows]="3"
+      [required]="true"
+      [disabled]="sending()"
+      [error]="
+        errorKey() === 'integrityContactUi.invalid' ? ('integrityContactUi.invalid' | t) : ''
+      "
+      [(value)]="message"
+    />
+
+    <div class="contact-actions">
+      <generic-button variant="ghost" type="button" [disabled]="sending()" (click)="cancel()">
+        {{ 'integrityContactUi.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" type="button" [disabled]="!canSend()" (click)="send()">
+        {{ (sending() ? 'integrityContactUi.sending' : 'integrityContactUi.send') | t }}
+      </generic-button>
+    </div>
+  }
+
+  @if (lastResult(); as result) {
+    @if (result.notified) {
+      <generic-callout tone="success" [live]="true" [title]="'integrityContactUi.sentTitle' | t">
+        <p class="contact-text">{{ 'integrityContactUi.sent' | t }}</p>
+      </generic-callout>
+    } @else {
+      <generic-callout
+        tone="warning"
+        [live]="true"
+        [title]="'integrityContactUi.recordedTitle' | t"
+      >
+        <p class="contact-text">{{ 'integrityContactUi.recorded' | t }}</p>
+      </generic-callout>
+    }
+  }
+
+  @if (errorKey(); as key) {
+    @if (key !== 'integrityContactUi.invalid') {
+      <generic-callout tone="danger" [live]="true" [title]="'integrityContactUi.failedTitle' | t">
+        <p class="contact-text">{{ key | t }}</p>
+      </generic-callout>
+    }
+  }
+
+  <section
+    class="contact-history"
+    [attr.aria-labelledby]="historyTitleId()"
+    [attr.aria-busy]="historyStatus() === 'loading'"
+  >
+    <div class="contact-history-head">
+      <h4 #historyHeading tabindex="-1" [id]="historyTitleId()" class="contact-history-title">
+        {{ 'integrityContactUi.historyTitle' | t }}
+      </h4>
+      @if (historyStatus() === 'error') {
+        <generic-button
+          variant="ghost"
+          size="sm"
+          type="button"
+          (click)="historyRefreshRequested.emit()"
+        >
+          {{ 'integrityContactUi.historyRetry' | t }}
+        </generic-button>
+      }
+    </div>
+    @if (historyStatus() === 'error') {
+      <generic-callout
+        tone="danger"
+        [live]="true"
+        [title]="'integrityContactUi.historyErrorTitle' | t"
+      >
+        <p>{{ 'integrityContactUi.historyError' | t }}</p>
+      </generic-callout>
+    }
+    @if (historyStatus() === 'loading') {
+      <p class="contact-text" role="status">{{ 'integrityContactUi.historyLoading' | t }}</p>
+    } @else if (historyHasSnapshot() && historyStatus() !== 'loaded') {
+      <p class="contact-text" role="status">{{ 'integrityContactUi.historyStale' | t }}</p>
+    }
+    @if (historyStatus() === 'loaded' && history().length === 0) {
+      <p class="contact-text" role="status">{{ 'integrityContactUi.historyEmpty' | t }}</p>
+    }
+    @if (history().length > 0) {
+      <ol class="contact-history-list">
+        @for (entry of history(); track entry.contactId) {
+          <li class="contact-history-item">
+            <time class="contact-history-date" [attr.datetime]="entry.contactedAt">
+              {{ entry.contactedAt | appDateTime }}
+            </time>
+            <span class="contact-history-text">{{ entry.message }}</span>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</section>

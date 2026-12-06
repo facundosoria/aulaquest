@@ -1,0 +1,271 @@
+<generic-drawer
+  [open]="row() !== null"
+  [title]="row()?.name ?? ''"
+  [subtitle]="row()?.email ?? ''"
+  size="lg"
+  [closeLabel]="'admin.teacherPanel.detail.closeLabel' | t"
+  (closed)="closed.emit()"
+>
+  @if (row(); as student) {
+    <div class="detail">
+      <section class="block panel identity" aria-labelledby="detail-identity">
+        <h3 id="detail-identity">{{ 'admin.teacherPanel.detail.studentSection' | t }}</h3>
+        <div class="who">
+          <generic-avatar [name]="student.name" [src]="avatarSrc()" size="md" />
+          <dl>
+            <div>
+              <dt>{{ 'admin.teacherPanel.detail.legajo' | t }}</dt>
+              <dd>{{ student.legajo }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'admin.teacherPanel.detail.lastActivity' | t }}</dt>
+              <dd>{{ student.lastActivity }}</dd>
+            </div>
+          </dl>
+        </div>
+        @if (!student.hasAccount) {
+          <!-- The id is an internal code that tells a teacher nothing, so it is never shown. -->
+          <p class="muted">{{ 'admin.teacherPanel.detail.noAccount' | t }}</p>
+        }
+        @if (canOpenProgress()) {
+          <generic-button
+            class="progress-link"
+            variant="secondary"
+            size="sm"
+            type="button"
+            (click)="openProgress.emit()"
+          >
+            {{ 'admin.teacherPanel.detail.openProgress' | t }}
+          </generic-button>
+        }
+      </section>
+
+      <section class="block panel" aria-labelledby="detail-challenges">
+        <h3 id="detail-challenges">{{ 'admin.teacherPanel.detail.challengesSection' | t }}</h3>
+        <generic-progress
+          size="md"
+          [value]="student.passed"
+          [max]="student.progressMax"
+          [tone]="student.progressTone"
+          [label]="
+            'admin.teacherPanel.attemptsPassedRatio'
+              | t: { passed: student.passed, total: student.attempts }
+          "
+          [showPercent]="true"
+        />
+        <p class="chips">
+          <generic-badge tone="success">
+            <generic-icon name="check" [size]="12" />
+            {{ student.passedText }}
+          </generic-badge>
+          <generic-badge tone="danger">
+            <generic-icon name="close" [size]="12" />
+            {{ student.failedText }}
+          </generic-badge>
+          <span class="muted">
+            {{ student.attempts }} {{ 'admin.teacherPanel.detail.totalAttempts' | t }}
+          </span>
+        </p>
+        @if (student.lives !== null && student.maxLives !== null) {
+          <div class="lives-loss-indicator">
+            <generic-badge
+              [tone]="
+                student.livesExhausted > 0 || student.lives === 0
+                  ? 'danger'
+                  : student.lives < student.maxLives
+                    ? 'gold'
+                    : 'neutral'
+              "
+            >
+              <generic-icon
+                [name]="student.livesExhausted > 0 || student.lives === 0 ? 'heart-empty' : 'heart'"
+                [size]="12"
+              />
+              {{ 'admin.teacherPanel.detail.livesExhaustedPrefix' | t
+              }}{{ student.livesExhaustedText }}.
+            </generic-badge>
+          </div>
+        } @else if (student.livesExhausted > 0) {
+          <div class="lives-loss-indicator">
+            <generic-badge tone="danger">
+              <generic-icon name="heart-empty" [size]="12" />
+              {{ 'admin.teacherPanel.detail.livesExhaustedPrefix' | t
+              }}{{ student.livesExhaustedText }}.
+            </generic-badge>
+          </div>
+        } @else {
+          <!-- A missing balance or maximum only means the panel did not report it: the lives of a
+               cohort always resolve (its own PAR-12, the global one or the factory default). -->
+          <p class="muted lives-unavailable">
+            {{ 'admin.teacherPanel.detail.livesUnavailable' | t }}
+          </p>
+        }
+      </section>
+
+      <section class="block wide panel risk" aria-labelledby="detail-risk">
+        <h3 id="detail-risk">{{ 'admin.teacherPanel.detail.riskSection' | t }}</h3>
+        <div class="risk-meta-row">
+          <generic-badge [tone]="student.riskTone">{{ student.riskWords }}</generic-badge>
+          <div class="trend" [attr.data-trend]="student.evolution.trend">
+            @if (student.evolution.trend === 'SAME') {
+              <generic-badge tone="neutral">{{ student.evolution.words }}</generic-badge>
+            } @else {
+              <span aria-hidden="true">{{ student.evolution.symbol }}</span>
+              {{ student.evolution.words }}
+              @if (student.evolution.from && student.evolution.from !== student.evolution.to) {
+                <span class="muted">
+                  ({{ student.evolution.from }}
+                  <generic-icon name="arrow-right" [size]="12" />
+                  <span class="tpi-sr-only">{{ 'admin.teacherPanel.detail.movedTo' | t }}</span>
+                  {{ student.evolution.to }})
+                </span>
+              }
+            }
+          </div>
+          <span class="muted risk-computed">
+            {{ 'admin.teacherPanel.detail.comparedPrefix' | t }}{{ student.computedAt }}.
+          </span>
+        </div>
+        @if (student.factorList.length > 0) {
+          <ul class="factors">
+            @for (factor of student.factorList; track factor) {
+              <li>{{ factor }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">{{ 'admin.teacherPanel.detail.noRiskFactors' | t }}</p>
+        }
+      </section>
+
+      @if (
+        student.level !== null ||
+        (student.lives !== null && student.maxLives !== null) ||
+        student.coins !== null ||
+        (student.currentXp !== null && student.levelXp !== null && student.level !== null)
+      ) {
+        <section class="block wide panel" aria-labelledby="detail-gamification">
+          <h3 id="detail-gamification">
+            {{ 'admin.teacherPanel.detail.gamificationSection' | t }}
+          </h3>
+          <div class="gamification-row">
+            @if (student.level !== null) {
+              <generic-level-badge [level]="student.level!" size="md" />
+            }
+            @if (student.coins !== null) {
+              <generic-coin-counter [count]="student.coins!" size="md" />
+            }
+            @if (student.lives !== null && student.maxLives !== null) {
+              <app-teacher-panel-lives-hearts
+                class="lives-badge-container"
+                [current]="student.lives"
+                [max]="student.maxLives"
+                size="md"
+                [showValue]="true"
+              />
+            }
+          </div>
+          @if (student.lives !== null && student.maxLives !== null && livesSourceNote(); as note) {
+            <p class="muted lives-source">{{ note | t }}</p>
+          }
+          @if (student.currentXp !== null && student.levelXp !== null && student.level !== null) {
+            <div class="detail-xp">
+              <generic-xp-bar
+                [currentXp]="student.currentXp!"
+                [levelXp]="student.levelXp!"
+                [level]="student.level!"
+                tone="primary"
+              />
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Activity Summary -->
+      <section class="block wide" aria-labelledby="detail-actions-history">
+        <h3 id="detail-actions-history">
+          {{ 'admin.teacherPanel.detail.actionsHistorySection' | t }}
+        </h3>
+        @if (student.actions.length > 0) {
+          <ul class="action-timeline">
+            @for (action of student.actions; track action.id) {
+              <li class="action-item">
+                <div class="action-meta">
+                  <generic-badge [tone]="action.badgeTone">{{ action.action }}</generic-badge>
+                  @if (action.timestamp) {
+                    <span class="action-time">{{ action.timestamp }}</span>
+                  }
+                </div>
+                @if (action.detail) {
+                  <p class="action-detail">{{ action.detail }}</p>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">{{ 'admin.teacherPanel.detail.noActions' | t }}</p>
+        }
+      </section>
+
+      <!-- Inline Pedagogical Notice (Taiga #11596: no modal); only for who may send it -->
+      @if (canNotify()) {
+        <section class="block wide notice-section" aria-labelledby="detail-notice-heading">
+          <div class="notice-header">
+            <h3 id="detail-notice-heading">{{ 'admin.teacherPanel.detail.noticeSection' | t }}</h3>
+            @if (!showNoticeForm()) {
+              <generic-button
+                variant="secondary"
+                size="sm"
+                type="button"
+                (click)="toggleNoticeForm()"
+              >
+                <generic-icon name="edit" tone="primary" />
+                {{ 'admin.teacherPanel.detail.composeNotice' | t }}
+              </generic-button>
+            }
+          </div>
+
+          @if (showNoticeForm()) {
+            <div class="notice-inline-form">
+              <p class="muted">
+                {{ 'admin.teacherPanel.detail.noticeHelp' | t }}
+              </p>
+              <generic-textarea
+                [label]="'admin.teacherPanel.detail.noticeReasonLabel' | t"
+                [maxLength]="noticeMaxLength"
+                [showCount]="true"
+                [rows]="3"
+                [disabled]="sendingNotice()"
+                [value]="noticeReason()"
+                (valueChange)="onReasonInput($event)"
+              />
+              <div class="notice-form-actions">
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [disabled]="sendingNotice()"
+                  (click)="cancelNotice()"
+                >
+                  {{ 'admin.teacherPanel.detail.cancel' | t }}
+                </generic-button>
+                <generic-button
+                  variant="primary"
+                  size="sm"
+                  type="button"
+                  [disabled]="!canSendNotice()"
+                  (click)="submitNotice()"
+                >
+                  @if (sendingNotice()) {
+                    {{ 'admin.teacherPanel.detail.sending' | t }}
+                  } @else {
+                    {{ 'admin.teacherPanel.detail.confirmSend' | t }}
+                  }
+                </generic-button>
+              </div>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</generic-drawer>

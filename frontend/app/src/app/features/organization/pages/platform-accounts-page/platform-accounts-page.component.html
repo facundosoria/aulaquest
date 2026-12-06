@@ -1,0 +1,255 @@
+<app-page [title]="'organization.platformAccounts.title' | t">
+  @if (!canRead()) {
+    <generic-empty-state
+      [title]="'organization.platformAccounts.readDeniedTitle' | t"
+      [description]="'organization.platformAccounts.readDeniedDescription' | t"
+    />
+  } @else if (page.error()) {
+    <generic-empty-state
+      [title]="'organization.platformAccounts.errorTitle' | t"
+      [description]="'organization.platformAccounts.errorDescription' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (!page.hasValue()) {
+    <div class="loading" role="status" aria-busy="true">
+      <span class="visually-hidden">{{ 'organization.platformAccounts.loading' | t }}</span>
+      <generic-skeleton variant="text" aria-hidden="true" />
+      <generic-skeleton variant="text" aria-hidden="true" />
+    </div>
+  } @else {
+    @if (incomplete()) {
+      <generic-callout tone="warning" [title]="'organization.platform.incompleteTitle' | t">
+        {{ incompleteDescription() }}
+      </generic-callout>
+    }
+    <div class="toolbar" role="search">
+      <generic-search-field
+        class="toolbar-search"
+        [label]="'organization.platform.filters.search' | t"
+        [placeholder]="'organization.platformAccounts.table.search' | t"
+        [clearLabel]="'organization.platform.filters.clearSearch' | t"
+        [(value)]="query"
+      />
+      <generic-filter-chips
+        class="toolbar-filter"
+        [label]="'organization.platform.filters.status' | t"
+        [multiple]="true"
+        [options]="statusOptions()"
+        [value]="statusFilter()"
+        (valueChange)="statusFilter.set($event)"
+      />
+      @if (canManage()) {
+        <generic-button class="toolbar-new" variant="primary" (click)="openInvite()">
+          {{ 'organization.platformAccounts.inviteAction' | t }}
+        </generic-button>
+      }
+    </div>
+    @if (rows().length === 0) {
+      <generic-empty-state
+        [title]="
+          (hasFilters()
+            ? 'organization.platform.filters.noResultsTitle'
+            : 'organization.platformAccounts.emptyTitle'
+          ) | t
+        "
+        [description]="
+          hasFilters() ? ('organization.platform.filters.noResultsDescription' | t) : ''
+        "
+      >
+        @if (hasFilters()) {
+          <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+            {{ 'common.actions.clearFilters' | t }}
+          </generic-button>
+        }
+      </generic-empty-state>
+    } @else {
+      <generic-table
+        [columns]="columns()"
+        [rows]="rows()"
+        [searchable]="false"
+        [(pageSize)]="pageSize"
+        [pageSizeOptions]="pageSizeOptions"
+        allowCustomPageSize
+        [rowKey]="'id'"
+        [emptyMessage]="'organization.platformAccounts.emptyTitle' | t"
+        [caption]="'organization.platformAccounts.listLabel' | t"
+      >
+        <ng-template genericTableCell="status" let-row>
+          <generic-badge [tone]="row['active'] ? 'success' : 'neutral'">
+            {{ row['status'] }}
+          </generic-badge>
+        </ng-template>
+        <ng-template genericTableCell="createdAt" let-row>
+          {{ row['createdAt'] | localDateTime }}
+        </ng-template>
+        <ng-template genericTableCell="actions" let-row>
+          @if (accountFromRow(row); as account) {
+            <generic-dropdown
+              [iconOnly]="true"
+              [label]="menuLabel(account)"
+              [menuLabel]="menuLabel(account)"
+              [items]="menuItems(account)"
+              align="right"
+              (itemSelect)="runMenu(account, $event)"
+            />
+          }
+        </ng-template>
+      </generic-table>
+    }
+    @if (invitations().length > 0) {
+      <section
+        class="invitations"
+        [attr.aria-label]="'organization.platformAccounts.invitations.title' | t"
+      >
+        <h2 class="invitations-title">
+          {{ 'organization.platformAccounts.invitations.title' | t }}
+        </h2>
+        <generic-card padding="none">
+          <div class="invitation-list" role="list">
+            @for (invitation of invitations(); track invitation.id) {
+              <generic-list-item
+                [title]="invitation.email"
+                [meta]="
+                  ('organization.platformAccounts.invitations.sent' | t) +
+                  ' ' +
+                  (invitation.createdAt | localDateTime) +
+                  ' · ' +
+                  ('organization.platformAccounts.invitations.expires' | t) +
+                  ' ' +
+                  (invitation.expiresAt | localDateTime)
+                "
+              >
+                @if (canManage()) {
+                  <span trailing>
+                    <generic-dropdown
+                      [iconOnly]="true"
+                      [label]="invitationMenuLabel(invitation)"
+                      [menuLabel]="invitationMenuLabel(invitation)"
+                      [items]="invitationMenuItems()"
+                      align="right"
+                      (itemSelect)="runInvitationMenu(invitation, $event)"
+                    />
+                  </span>
+                }
+              </generic-list-item>
+            }
+          </div>
+        </generic-card>
+      </section>
+    }
+  }
+
+  @if (inviteOpen()) {
+    <generic-drawer
+      [open]="true"
+      (openChange)="closeInvite($event)"
+      [ariaLabel]="'organization.platformAccounts.inviteTitle' | t"
+      [closeLabel]="'common.actions.close' | t"
+    >
+      <div class="invite-head">
+        <h2 class="invite-title">{{ 'organization.platformAccounts.inviteTitle' | t }}</h2>
+        <app-help-hint
+          class="hint"
+          appHelpHintBesideTitle="h2"
+          placement="bottom"
+          [title]="'organization.platformAccounts.inviteTitle' | t"
+          [steps]="['organization.platformAccounts.inviteDescription' | t]"
+        />
+      </div>
+      <form id="invite-account-form" class="form" (submit)="invite($event)">
+        <generic-input
+          name="email"
+          type="email"
+          autocomplete="email"
+          [label]="'organization.platformAccounts.emailLabel' | t"
+          [value]="email()"
+          (valueChange)="email.set($event)"
+          [error]="shows('email') ? emailError() : ''"
+          (focusout)="touch('email')"
+          [disabled]="inviting()"
+          [required]="true"
+        />
+        @if (packsFailed()) {
+          <generic-callout tone="danger">
+            {{ 'organization.platformAccounts.packsError' | t }}
+            <generic-button variant="link" size="sm" (click)="packs.reload()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else if (canManageAccess() && invitePacks().length > 0) {
+          <div class="packs">
+            <generic-radio-group
+              name="invite-pack"
+              [label]="'organization.platformAccounts.packsLabel' | t"
+              [options]="packOptions()"
+              [value]="effectivePackId() ?? undefined"
+              (valueChange)="selectedPackId.set($event ?? null)"
+              [required]="true"
+            />
+            @for (pack of invitePacks(); track pack.id; let i = $index) {
+              @if (packDescription(pack)) {
+                <app-help-hint
+                  class="hint"
+                  placement="bottom"
+                  [appHelpHintBesideTitle]="
+                    'label.tpi-radio:nth-of-type(' + (i + 1) + ') .tpi-check-text > span'
+                  "
+                  [title]="packName(pack)"
+                  [steps]="[packDescription(pack)]"
+                />
+              }
+            }
+            <p class="packs-hint">{{ 'organization.platformAccounts.packsHint' | t }}</p>
+            @if (selectedPack(); as pack) {
+              @if (pack.permissions.length > 0) {
+                <generic-disclosure
+                  [title]="'organization.platformAccounts.packIncludes' | t"
+                  [count]="pack.permissions.length"
+                >
+                  <ul class="pack-permissions">
+                    @for (code of pack.permissions; track code) {
+                      <li>{{ permissionLabel(code) }}</li>
+                    }
+                  </ul>
+                </generic-disclosure>
+              }
+            }
+          </div>
+        }
+      </form>
+      <div footer class="actions">
+        <generic-button variant="ghost" [disabled]="inviting()" (click)="closeInvite(false)">
+          {{ 'common.actions.close' | t }}
+        </generic-button>
+        <generic-button
+          variant="primary"
+          [disabled]="inviting() || packsLoading() || packsFailed()"
+          (click)="invite()"
+        >
+          {{
+            (inviting()
+              ? 'organization.platformAccounts.inviting'
+              : 'organization.platformAccounts.inviteSubmit'
+            ) | t
+          }}
+        </generic-button>
+      </div>
+    </generic-drawer>
+  }
+
+  @if (suspendConfirmationOpen()) {
+    <generic-confirm-modal
+      [(open)]="suspendConfirmationOpen"
+      [title]="suspendTitle()"
+      [message]="'organization.platformAccounts.suspendConfirmDescription' | t"
+      [confirmLabel]="'organization.platformAccounts.confirmSuspend' | t"
+      [cancelLabel]="'common.actions.cancel' | t"
+      [destructive]="true"
+      [closeOnConfirm]="false"
+      (confirmed)="confirmSuspend()"
+    />
+  }
+</app-page>

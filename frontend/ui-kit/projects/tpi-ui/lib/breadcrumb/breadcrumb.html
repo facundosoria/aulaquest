@@ -1,0 +1,104 @@
+<nav class="tpi-campus-breadcrumb" [attr.aria-label]="navLabel()">
+  @if (showHome()) { @if (homeLink() !== undefined) {
+  <a class="crumb" [routerLink]="homeTarget()" [queryParams]="homeQuery()" (click)="selectHome()">
+    <generic-icon name="home" [size]="16" />
+    {{ homeLabel() }}
+  </a>
+  } @else {
+  <button type="button" class="crumb" (click)="selectHome()">
+    <generic-icon name="home" [size]="16" />
+    {{ homeLabel() }}
+  </button>
+  } @if (items().length > 0) {
+  <generic-icon class="tpi-sep" name="chevron" [size]="14" />
+  } } @for (crumb of crumbs(); track $index; let i = $index; let last = $last) { @let item =
+  crumb.item; @if (last) {
+  <span class="tpi-current" aria-current="page">{{ item.label }}</span>
+  } @else if (item.link !== undefined) {
+  <a class="crumb" [routerLink]="crumb.target" [queryParams]="crumb.query" (click)="select(item, i)"
+    >{{ item.label }}</a
+  >
+  } @else if (item.href) {
+  <a class="crumb" [href]="item.href" (click)="select(item, i)">{{ item.label }}</a>
+  } @else {
+  <button type="button" class="crumb" (click)="select(item, i)">{{ item.label }}</button>
+  } @if (item.menu?.length) { @let menu = item.menu;
+  <span class="menu-wrap" (keydown)="onMenuKeydown($event, i)">
+    <button
+      type="button"
+      class="menu-trigger"
+      cdkOverlayOrigin
+      #origin="cdkOverlayOrigin"
+      [attr.data-menu-trigger]="i"
+      [class.is-open]="openMenuIndex() === i"
+      [attr.aria-label]="menuName(item)"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="openMenuIndex() === i"
+      [attr.aria-controls]="openMenuIndex() === i ? menuId(i) : null"
+      (click)="toggleMenu(i)"
+    >
+      <generic-icon name="chevron" [size]="14" />
+    </button>
+    <ng-template
+      cdk-connected-overlay
+      [cdkConnectedOverlayOrigin]="origin"
+      [cdkConnectedOverlayOpen]="openMenuIndex() === i"
+      [cdkConnectedOverlayPositions]="positions"
+      [cdkConnectedOverlayScrollStrategy]="scrollStrategyFor(item)"
+      (overlayOutsideClick)="onMenuOutsideClick(i, $event)"
+      (detach)="onMenuDetach(i)"
+    >
+      <ul
+        class="tpi-action-dropdown-menu menu"
+        role="menu"
+        [id]="menuId(i)"
+        [attr.aria-label]="menuName(item)"
+        (keydown)="onMenuKeydown($event, i)"
+      >
+        @for (resolved of crumb.menu; track $index; let j = $index) { @let entry = resolved.entry;
+        <li role="none" [class.has-divider]="entry.footer && j > 0 && !menu[j - 1].footer">
+          @if (entry.link !== undefined) {
+          <a
+            role="menuitem"
+            class="tpi-action-dropdown-item entry"
+            [class.is-footer]="entry.footer"
+            [attr.aria-current]="entry.current ? 'page' : null"
+            [routerLink]="resolved.target"
+            [queryParams]="resolved.query"
+            (click)="pick(i, entry)"
+          >
+            @if (entry.dotColor) {
+            <span class="dot" aria-hidden="true" [style.background-color]="entry.dotColor"></span>
+            }
+            <span class="entry-label">{{ entry.label }}</span>
+            @if (entry.current) {
+            <generic-icon class="entry-mark" name="check" [size]="14" />
+            }
+          </a>
+          } @else {
+          <button
+            type="button"
+            role="menuitem"
+            class="tpi-action-dropdown-item entry"
+            [class.is-footer]="entry.footer"
+            [attr.aria-current]="entry.current ? 'page' : null"
+            (click)="pick(i, entry)"
+          >
+            @if (entry.dotColor) {
+            <span class="dot" aria-hidden="true" [style.background-color]="entry.dotColor"></span>
+            }
+            <span class="entry-label">{{ entry.label }}</span>
+            @if (entry.current) {
+            <generic-icon class="entry-mark" name="check" [size]="14" />
+            }
+          </button>
+          }
+        </li>
+        }
+      </ul>
+    </ng-template>
+  </span>
+  } @if (!last) {
+  <generic-icon class="tpi-sep" name="chevron" [size]="14" />
+  } }
+</nav>

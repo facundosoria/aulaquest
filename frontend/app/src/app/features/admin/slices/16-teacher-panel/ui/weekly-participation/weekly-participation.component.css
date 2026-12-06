@@ -1,0 +1,103 @@
+/* The layout follows the width of the block, not the one of the window: the page has a sidebar
+   that takes room of its own. */
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* Narrow: the cards of the last full week first and the charts under them. */
+.weekly {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* The line that says which week the cards are about, over the cards. Beside the charts the cards
+   take the rest of the height of the row. */
+.last-week {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The cards, loose and all of the same size, one per row. */
+.last-week-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each card fills its row, so the three are the same size whether or not they say how the figure
+   moved. The card is also what its help is placed against. */
+.last-week-cards > li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.last-week-cards generic-stat {
+  display: grid;
+  min-width: 0;
+}
+
+.help {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+
+/* The line and the donut side by side while each has room to be read, one under the other when
+   it has not. Without the donut the line takes the whole of the row.
+
+   The charts keep their own fixed height, the same in every view: they are never stretched to a
+   taller column of cards, which would leave an empty band under the caption. Beside the cards,
+   the cards are the ones that stretch. */
+.weekly-charts {
+  display: grid;
+  align-self: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Each chart fills its cell. The text of the kit chart keeps its own size: the fixed height of the
+   drawing caps how much it grows on a wide row. */
+.weekly-chart {
+  display: grid;
+  min-width: 0;
+}
+
+.weekly-donut {
+  display: block;
+  min-width: 0;
+}
+
+/* The layouts by width go last, so they win over the single column above.
+
+   Medium: the three cards in one row over the charts. */
+@container (width >= 36rem) {
+  .last-week-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Wide: the cards take a third of the row, on the left, one per row and sharing the height of the
+   charts, which take the other two thirds. The row is only split from the width at which the two
+   charts, side by side in those two thirds, are at least as tall as the three cards: from there
+   the charts set the height of the row and the cards fill it. */
+@container (width >= 72rem) {
+  .weekly {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  .last-week-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

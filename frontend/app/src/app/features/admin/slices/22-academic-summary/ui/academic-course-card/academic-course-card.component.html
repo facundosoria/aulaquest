@@ -1,0 +1,46 @@
+<generic-card [fill]="true" [stack]="true" padding="md" class="course-card">
+  <div class="card-header">
+    <div class="title-area">
+      <h3 class="course-title">{{ course().courseName }}</h3>
+    </div>
+    <generic-dropdown
+      align="right"
+      iconOnly
+      [label]="'admin.academicSummary.table.actionsAria' | t: { name: course().courseName }"
+      [items]="menuItems()"
+      (itemSelect)="onAction($event.id)"
+    />
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-item">
+      <span class="metric-label">{{ 'admin.academicSummary.card.activeStudents' | t }}</span>
+      <span class="metric-value">{{ course().activeStudents ?? '—' }}</span>
+    </div>
+
+    <div class="metric-item">
+      <span class="metric-label">{{ 'admin.academicSummary.card.approval' | t }}</span>
+      <span class="metric-value">{{ formatPct(course().approvalRate) }}</span>
+    </div>
+
+    <div class="metric-item">
+      <span class="metric-label">{{ 'admin.academicSummary.card.failure' | t }}</span>
+      <span class="metric-value">{{ formatPct(course().failureRate) }}</span>
+    </div>
+
+    <div class="metric-item">
+      <span class="metric-label">{{ 'admin.academicSummary.card.promotion' | t }}</span>
+      <span class="metric-value">{{ formatPct(course().promotionRate) }}</span>
+    </div>
+
+    <div class="metric-item">
+      <span class="metric-label">{{ 'admin.academicSummary.card.dropout' | t }}</span>
+      <span class="metric-value">{{ formatPct(course().dropoutRate) }}</span>
+    </div>
+
+    <div class="metric-item">
+      <span class="metric-label">{{ 'admin.academicSummary.card.lateSubmissions' | t }}</span>
+      <span class="metric-value">{{ course().lateSubmissions ?? '—' }}</span>
+    </div>
+  </div>
+</generic-card>

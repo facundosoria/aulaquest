@@ -1,0 +1,50 @@
+<div class="photo">
+  <generic-avatar [name]="name()" [src]="preview() ?? undefined" size="lg" ring="primary" />
+  <p class="photo-pick">{{ 'auth.invitationFlow.photoPick' | t }}</p>
+  <p class="hint">{{ keyPrefix() + '.photoHint' | t }}</p>
+  <div class="photo-actions">
+    <generic-import-button
+      accept="image/jpeg,image/png,image/webp"
+      variant="ghost"
+      [disabled]="uploading()"
+      [label]="
+        (uploading()
+          ? keyPrefix() + '.uploadingPhoto'
+          : hasPhoto()
+            ? 'auth.invitationFlow.changePhoto'
+            : keyPrefix() + '.choosePhoto'
+        ) | t
+      "
+      (filesSelected)="onSelected($event)"
+    />
+    @if (hasPhoto()) {
+      <generic-button type="button" variant="ghost" (click)="remove()">
+        {{ keyPrefix() + '.removePhoto' | t }}
+      </generic-button>
+    }
+  </div>
+  @if (!hasPhoto()) {
+    <p class="hint">{{ keyPrefix() + '.noPhotoNotice' | t }}</p>
+  }
+  <ng-content />
+</div>
+
+@if (shownError(); as message) {
+  <generic-callout tone="danger">{{ message }}</generic-callout>
+}
+
+@if (draft(); as file) {
+  <app-image-crop-dialog
+    [source]="file"
+    [aspectRatio]="1"
+    [outputWidth]="512"
+    [maxFrameWidth]="300"
+    [round]="true"
+    fileName="avatar.jpg"
+    keyPrefix="profile.photo"
+    [uploading]="uploading()"
+    [uploadError]="uploadError()"
+    (applied)="photoApplied.emit($event)"
+    (cancelled)="cancel()"
+  />
+}

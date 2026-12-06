@@ -1,0 +1,62 @@
+<section class="chat" [attr.aria-label]="'admin.llm.functions.chat.heading' | t">
+  <header class="chat-head">
+    <div class="chat-identity">
+      <h3 class="chat-title">{{ 'admin.llm.functions.chat.heading' | t }}</h3>
+      <p class="chat-model mono">{{ chat().modelLabel }}</p>
+    </div>
+    <generic-button variant="ghost" size="sm" (click)="closeRequested.emit()">
+      {{ 'admin.llm.common.close' | t }}
+    </generic-button>
+  </header>
+
+  <!-- `aria-busy` while the answer streams: the log updates on every delta, and assistive
+       technology should read the answer once it is complete instead of token by token. -->
+  <div class="chat-history" [attr.aria-busy]="chat().sending()">
+    <generic-chat [name]="chat().modelLabel" [messages]="chat().messages()" />
+    @if (chat().sending()) {
+      <p class="chat-status" role="status">
+        <generic-spinner
+          size="sm"
+          aria-hidden="true"
+          [label]="'admin.llm.functions.chat.thinking' | t"
+        />
+        <span>{{ 'admin.llm.functions.chat.thinking' | t }}</span>
+      </p>
+    }
+  </div>
+
+  @if (chat().error(); as error) {
+    <generic-callout tone="danger" [title]="'admin.llm.functions.chat.errorTitle' | t">
+      <p class="chat-note">{{ error }}</p>
+    </generic-callout>
+  }
+
+  @if (chat().tokens(); as tokens) {
+    <p class="chat-tokens" role="status">
+      {{
+        'admin.llm.functions.chat.tokens'
+          | t: { input: tokens.inputTokens, output: tokens.outputTokens }
+      }}
+    </p>
+  }
+
+  <form class="chat-composer" (ngSubmit)="submit()">
+    <generic-textarea
+      [label]="'admin.llm.functions.chat.messageLabel' | t"
+      [placeholder]="'admin.llm.functions.chat.placeholder' | t"
+      [rows]="3"
+      [maxLength]="maxLength"
+      [showCount]="true"
+      [value]="draft()"
+      (valueChange)="draft.set($event)"
+      (keydown)="onComposerKeydown($event)"
+    />
+
+    <div class="chat-actions">
+      <p class="chat-hint">{{ 'admin.llm.functions.chat.hint' | t }}</p>
+      <generic-button type="submit" variant="primary" size="sm" [disabled]="!canSend()">
+        {{ sendLabel() }}
+      </generic-button>
+    </div>
+  </form>
+</section>

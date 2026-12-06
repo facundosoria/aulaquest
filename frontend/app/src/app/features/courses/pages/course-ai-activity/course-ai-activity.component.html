@@ -1,0 +1,116 @@
+<section class="block" aria-labelledby="ai-evolution-title" [attr.aria-busy]="summary.isLoading()">
+  <div class="section-head">
+    <h2 id="ai-evolution-title">{{ 'courseAiCredits.physical.evolution' | t }}</h2>
+    <generic-select
+      [label]="'courseAiCredits.period.granularity' | t"
+      [options]="granularityOptions()"
+      [value]="granularity()"
+      (valueChange)="setGranularity($event)"
+    />
+  </div>
+  @if (summary.error(); as error) {
+    @if (evolution() && canRetry(error)) {
+      <generic-callout tone="danger">{{ errorMessage(error) }}</generic-callout>
+    } @else {
+      <app-error-state
+        [title]="'aiCredits.errors.title' | t"
+        [description]="errorMessage(error)"
+        [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+        (retry)="summary.reload()"
+      />
+    }
+  }
+  @if (evolution(); as report) {
+    @if (canRetry(summary.error())) {
+      <app-course-credit-physical [report]="report" breakdown="periods" [breakdownOnly]="true" />
+    }
+  } @else if (summary.isLoading()) {
+    <generic-skeleton variant="card" aria-hidden="true" />
+  }
+</section>
+
+<section
+  class="block"
+  aria-labelledby="ai-student-spend-title"
+  [attr.aria-busy]="students.isLoading()"
+>
+  <h2 id="ai-student-spend-title">{{ 'courseAiCredits.students.title' | t }}</h2>
+  <div class="search">
+    <generic-input
+      [label]="'courses.aiConsumption.search' | t"
+      [placeholder]="'courses.aiConsumption.searchPlaceholder' | t"
+      [(value)]="search"
+    />
+  </div>
+  @if (students.error(); as error) {
+    @if (rosterTable.result() && rows().length) {
+      <generic-callout tone="danger" [title]="'aiCredits.errors.title' | t">
+        <p>{{ errorMessage(error) }}</p>
+        @if (canRetry(error)) {
+          <generic-button action variant="ghost" (click)="students.reload()">
+            {{ 'aiCredits.retry' | t }}
+          </generic-button>
+        }
+      </generic-callout>
+    } @else {
+      <app-error-state
+        [title]="'aiCredits.errors.title' | t"
+        [description]="errorMessage(error)"
+        [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+        (retry)="students.reload()"
+      />
+    }
+  }
+  @if (!rosterTable.result()) {
+    @if (students.isLoading()) {
+      <div role="status">
+        <span class="tpi-sr-only">{{ 'aiCredits.loading' | t }}</span>
+        @for (item of [0, 1, 2, 3, 4]; track item) {
+          <generic-skeleton variant="text" [lines]="1" />
+        }
+      </div>
+    }
+  } @else {
+    <generic-table
+      rowKey="id"
+      [columns]="columns()"
+      [rows]="rows()"
+      [searchable]="false"
+      [manualSort]="true"
+      [sortKey]="sort().key"
+      [sortDir]="sort().direction"
+      [pageSize]="pageSize()"
+      [caption]="'courseAiCredits.students.title' | t"
+      [emptyMessage]="
+        (search() ? 'courseAiCredits.students.noMatches' : 'courseAiCredits.students.noStudents')
+          | t
+      "
+      (sortChange)="onSort($event)"
+    >
+      <ng-template genericTableCell="name" let-row>
+        <a class="student-link" [routerLink]="studentLink(row.id)">{{ row.name }}</a>
+      </ng-template>
+      <ng-template genericTableCell="cost" let-row>{{ row.cost }}</ng-template>
+    </generic-table>
+    @if (rosterTable.total() > pageSize() || pageSize() !== pageSizeOptions[0]) {
+      <div class="pagination">
+        <generic-pagination
+          [page]="rosterTable.result()?.page.number ?? page()"
+          (pageChange)="page.set($event)"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [total]="rosterTable.total()"
+          [(pageSize)]="pageSize"
+          [noun]="'courses.aiConsumption.studentsNoun' | t"
+          [navLabel]="'courses.aiConsumption.pagination' | t"
+          [previousLabel]="'courses.aiConsumption.previous' | t"
+          [nextLabel]="'courses.aiConsumption.next' | t"
+          [pageLabel]="'courses.aiConsumption.page' | t"
+          [showingLabel]="'courses.aiConsumption.showing' | t"
+          [ofLabel]="'courses.aiConsumption.of' | t"
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+        />
+      </div>
+    }
+  }
+</section>

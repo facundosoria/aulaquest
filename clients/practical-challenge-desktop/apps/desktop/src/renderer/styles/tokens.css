@@ -1,0 +1,85 @@
+/*
+ * Design tokens. The app is ALWAYS dark: it follows the institutional UI Kit (`@2026-p4-fe/ui` 0.3.2,
+ * `theme.css`, `:root[data-theme='dark']`) and there is no light set and no manual toggle. See
+ * `docs/ui-theme.md` to refresh the kit values.
+ *
+ * Colours are plain hex on purpose: `contrast.test.ts` and `theme.test.ts` read this file and check
+ * the pairs that carry text against WCAG AA, so a value cannot drift below 4.5:1 unnoticed.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Kit palette, copied under the kit names (it is an Angular package, so it is not imported). */
+  --bg-app: #141516;
+  --bg-surface: #1e1f21;
+  --bg-surface-alt: #18191b;
+  --border-subtle: #3a3b3e;
+  --border-highlight: #b8a87a;
+  --text-primary: #e4e2dc;
+  --text-muted: #8f918e;
+  --accent-primary: #c47a68;
+  --accent-secondary: #6a92a3;
+  --accent-gold: #c4ae78;
+  --accent-danger: #c45c52;
+  --accent-success: #7a9450;
+  /*
+   * Deviation from the kit: derived from the kit danger colour and lightened only to reach WCAG AA
+   * (4.5:1) as TEXT on the dark surfaces. The kit --accent-danger measures 3.93:1 on --bg-surface.
+   * Remove it if the kit fixes its danger colour. Borders and fills keep --accent-danger.
+   */
+  --text-danger: #d2695f;
+
+  /* The names the stylesheets use, mapped onto the kit palette. */
+  --bg: var(--bg-app);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-surface-alt);
+  /* The kit has no recessed colour for code; this one is derived and darker than --bg. */
+  --code-bg: #101112;
+  /* Decorative separators: the kit subtle border (1.6:1, below 3:1 on purpose, never a control edge). */
+  --divider: var(--border-subtle);
+  /* Control edges must be perceivable (3:1); the kit subtle border is not, so this one is derived. */
+  --border: #7a7c7a;
+  --fg: var(--text-primary);
+  --muted: var(--text-muted);
+  --focus: var(--accent-secondary);
+
+  --accent: var(--accent-primary);
+  /* Label drawn on a solid accent fill (derived: near-black so it reaches 4.5:1 on every accent state). */
+  --accent-ink: #0b0c0d;
+  --accent-hover: #d08a78;
+  --accent-active: #b36c5a;
+
+  --ok: var(--accent-success);
+  --warn: var(--accent-gold);
+  --bad: var(--accent-danger);
+  --info: var(--accent-secondary);
+  /* Status tints: each kit hue at 12% over --bg-app (derived). */
+  --ok-bg: #20241d;
+  --warn-bg: #292722;
+  --bad-bg: #291e1d;
+  --info-bg: #1e2427;
+  /* Text or glyph drawn on a solid ok / warn / bad / info fill. */
+  --on-status: #0b0c0d;
+
+  /* Legacy names still used by the professor screen. */
+  --text: var(--fg);
+  --fail: var(--text-danger);
+  --skip: var(--muted);
+
+  --font:
+    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+
+  /* Spacing and radius scales. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-1: 6px;
+  --radius-2: 10px;
+  --radius-3: 14px;
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+}

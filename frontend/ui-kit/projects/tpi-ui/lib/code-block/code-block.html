@@ -1,0 +1,33 @@
+<div class="tpi-code-block" [class.tpi-code-terminal]="appearance() === 'terminal'">
+  @if (language() || filename() || showCopyButton()) {
+  <div class="tpi-code-head">
+    @if (language()) {
+    <span class="tpi-code-lang">{{ language() }}</span>
+    } @if (filename()) {
+    <span class="tpi-code-file">{{ filename() }}</span>
+    } @if (showCopyButton()) {
+    <button type="button" class="tpi-btn tpi-btn-quiet tpi-btn-sm" (click)="copy()">
+      <svg class="tpi-icon tpi-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+        @if (justCopied()) {
+        <path d="M20 6 9 17l-5-5" />
+        } @else {
+        <rect width="14" height="14" x="8" y="8" rx="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        }
+      </svg>
+      <span>{{ justCopied() ? 'Copiado' : 'Copiar' }}</span>
+    </button>
+    }
+  </div>
+  }
+  <!-- An alert, so a screen reader says it as soon as it appears. -->
+  @if (copyError()) {
+  <p class="tpi-code-error" role="alert">{{ copyFailedLabel() }}</p>
+  }
+  <!-- Long lines scroll horizontally, so keyboard users need a tab stop to scroll them. -->
+  <pre
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="regionLabel()"
+  ><code #codeElement>{{ code() }}</code></pre>
+</div>

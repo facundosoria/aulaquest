@@ -1,0 +1,35 @@
+@if (successSummary(); as summary) {
+  <generic-callout tone="success" [title]="summary">
+    {{ 'practicalReview.findings.passedScope' | t }}
+  </generic-callout>
+} @else {
+  <generic-title [level]="3">{{ 'practicalReview.findings.title' | t }}</generic-title>
+  @for (group of views(); track group.dimension) {
+    <section class="group" [attr.aria-labelledby]="'findings-' + group.dimension">
+      <h3 class="group-title" [id]="'findings-' + group.dimension">
+        {{ 'practicalReview.dimension.' + group.dimension | t }}
+        <span class="count">({{ group.total }})</span>
+      </h3>
+      @for (bucket of group.buckets; track bucket.severity) {
+        <div class="bucket">
+          <h4 class="bucket-title">
+            <generic-badge [tone]="bucket.tone" size="sm">
+              {{ 'practicalReview.severity.' + bucket.severity | t }}
+            </generic-badge>
+            <span class="count">({{ bucket.findings.length }})</span>
+          </h4>
+          <ul class="findings">
+            @for (finding of bucket.findings; track finding.key) {
+              <li class="finding">
+                <p class="text">{{ finding.text }}</p>
+                @if (finding.location) {
+                  <p class="location">{{ finding.location }}</p>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+  }
+}

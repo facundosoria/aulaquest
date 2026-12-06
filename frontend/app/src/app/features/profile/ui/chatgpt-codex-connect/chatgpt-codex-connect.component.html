@@ -1,0 +1,187 @@
+<generic-drawer
+  [open]="true"
+  size="md"
+  [title]="'profile.assistantKey.codex.title' | t"
+  [subtitle]="'profile.assistantKey.provider.method.account' | t"
+  [closeLabel]="'profile.assistantKey.drawer.close' | t"
+  (closed)="close()"
+>
+  <div class="body">
+    <generic-stepper [steps]="steps()" [currentIndex]="stepIndex()" readonly />
+
+    @if (feedback(); as message) {
+      <generic-callout [tone]="message.tone" density="compact" [live]="true">
+        <p>{{ message.key | t: message.params ?? {} }}</p>
+      </generic-callout>
+    }
+
+    @switch (login.phase()) {
+      @case ('idle') {
+        <p class="lead">{{ 'profile.assistantKey.codex.lead' | t }}</p>
+        @if (storedKey(); as key) {
+          <generic-callout tone="success" density="compact">
+            <p>{{ 'profile.assistantKey.codex.connectedAs' | t: { mask: key.maskedKey } }}</p>
+            @if (key.priority === 2) {
+              <generic-button
+                action
+                variant="ghost"
+                size="sm"
+                [disabled]="busy()"
+                (click)="promoteRequested.emit()"
+              >
+                {{ 'profile.assistantKey.actions.makePrimary' | t }}
+              </generic-button>
+            }
+          </generic-callout>
+        }
+        <generic-checkbox
+          [label]="'profile.assistantKey.consent.label' | t"
+          [description]="
+            ('profile.assistantKey.consent.text' | t) +
+            ' ' +
+            ('profile.assistantKey.codex.consent.extra' | t)
+          "
+          [checked]="consentAccepted()"
+          (checkedChange)="consentAccepted.set($event)"
+        />
+      }
+      @case ('starting') {
+        <generic-spinner [label]="'profile.assistantKey.codex.status.starting' | t" />
+      }
+      @case ('waiting') {
+        <h3 #stepsHeading tabindex="-1" class="steps-title visually-hidden">
+          {{ 'profile.assistantKey.codex.steps.title' | t }}
+        </h3>
+        <ol class="steps">
+          <li>
+            <strong>{{ 'profile.assistantKey.codex.steps.open' | t }}</strong>
+            <a
+              class="page-link"
+              [href]="login.verificationUri()"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ login.verificationUri() }}
+              <span class="visually-hidden">
+                {{ 'profile.assistantKey.codex.steps.newTab' | t }}
+              </span>
+            </a>
+          </li>
+          <li>{{ 'profile.assistantKey.codex.steps.signIn' | t }}</li>
+          <li>
+            <strong>{{ 'profile.assistantKey.codex.steps.code' | t }}</strong>
+            <div class="code-box">
+              <code
+                class="user-code"
+                [attr.aria-label]="'profile.assistantKey.codex.steps.codeLabel' | t"
+              >
+                {{ login.userCode() }}
+              </code>
+              <generic-copy-button
+                [value]="login.userCode() ?? ''"
+                [label]="'profile.assistantKey.codex.steps.copy' | t"
+                [copiedLabel]="'profile.assistantKey.codex.steps.copied' | t"
+                [errorLabel]="'profile.assistantKey.codex.steps.copyError' | t"
+              />
+            </div>
+          </li>
+          <li>{{ 'profile.assistantKey.codex.steps.confirm' | t }}</li>
+        </ol>
+        <div class="wait">
+          <p class="status" role="status">
+            {{ 'profile.assistantKey.codex.status.waiting' | t }}
+          </p>
+          <generic-countdown-timer
+            [endsAt]="login.expiresAt()"
+            format="clock"
+            [autoStart]="true"
+            [label]="'profile.assistantKey.codex.status.timeLeft' | t"
+            [expiredLabel]="'profile.assistantKey.codex.status.timeExpired' | t"
+          />
+        </div>
+      }
+      @case ('connected') {
+        <generic-callout
+          tone="success"
+          [live]="true"
+          [title]="'profile.assistantKey.codex.status.connected' | t"
+        />
+      }
+      @case ('expired') {
+        <generic-callout tone="danger" [live]="true">
+          @if (login.error(); as error) {
+            <p>{{ error.key | t: error.params ?? {} }}</p>
+          }
+        </generic-callout>
+      }
+      @case ('error') {
+        <generic-callout tone="danger" [live]="true">
+          @if (login.error(); as error) {
+            <p>{{ error.key | t: error.params ?? {} }}</p>
+          }
+        </generic-callout>
+      }
+    }
+  </div>
+
+  <div footer class="foot">
+    @switch (login.phase()) {
+      @case ('idle') {
+        @if (storedKey()) {
+          <generic-button variant="danger" (click)="removeRequested.emit()">
+            {{ 'profile.assistantKey.codex.actions.disconnect' | t }}
+          </generic-button>
+        } @else {
+          <generic-button variant="ghost" (click)="close()">
+            {{ 'profile.assistantKey.codex.actions.cancel' | t }}
+          </generic-button>
+        }
+        <generic-button variant="primary" [disabled]="!canStart()" (click)="login.start()">
+          {{ startLabel() | t }}
+        </generic-button>
+      }
+      @case ('waiting') {
+        <generic-button variant="ghost" size="sm" (click)="close()">
+          {{ 'profile.assistantKey.codex.actions.cancel' | t }}
+        </generic-button>
+        <a
+          genericButton
+          variant="primary"
+          size="sm"
+          target="_blank"
+          rel="noopener noreferrer"
+          [href]="login.verificationUri()"
+        >
+          {{ 'profile.assistantKey.codex.steps.openLink' | t }}
+          <span class="visually-hidden">
+            {{ 'profile.assistantKey.codex.steps.newTab' | t }}
+          </span>
+        </a>
+      }
+      @case ('connected') {
+        <generic-button variant="danger" (click)="removeRequested.emit()">
+          {{ 'profile.assistantKey.codex.actions.disconnect' | t }}
+        </generic-button>
+        <generic-button variant="primary" (click)="close()">
+          {{ 'profile.assistantKey.drawer.close' | t }}
+        </generic-button>
+      }
+      @case ('expired') {
+        <generic-button variant="ghost" (click)="close()">
+          {{ 'profile.assistantKey.codex.actions.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" (click)="login.retry()">
+          {{ 'profile.assistantKey.codex.actions.newCode' | t }}
+        </generic-button>
+      }
+      @case ('error') {
+        <generic-button variant="ghost" (click)="close()">
+          {{ 'profile.assistantKey.codex.actions.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" (click)="login.retry()">
+          {{ 'profile.assistantKey.codex.actions.retry' | t }}
+        </generic-button>
+      }
+    }
+  </div>
+</generic-drawer>

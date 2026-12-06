@@ -1,0 +1,128 @@
+<div
+  class="tpi-action-dropdown"
+  [class.is-truncate]="truncate() && !iconOnly()"
+  (keydown)="onKeydown($event)"
+>
+  <button
+    #trigger
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+    type="button"
+    class="tpi-btn tpi-btn-{{ variant() }}"
+    [class.tpi-btn-sm]="size() === 'sm'"
+    [class.tpi-btn-icon]="iconOnly()"
+    [class.tpi-btn-icon-touch]="iconOnly() && iconOnlyTouchTarget()"
+    [class.is-truncate]="truncate() && !iconOnly()"
+    [attr.aria-label]="iconOnly() ? label() : null"
+    [attr.title]="truncate() && !iconOnly() ? label() : null"
+    [attr.aria-disabled]="disabled() ? 'true' : null"
+    [attr.aria-describedby]="ariaDescribedBy() || null"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="menu"
+    [attr.aria-controls]="open() ? menuId : null"
+    (click)="toggle()"
+  >
+    @if (iconOnly()) {
+    <generic-icon [name]="iconOnlyIcon()" [size]="18" />
+    } @else {
+    <ng-content />
+    <span class="label">{{ label() }}</span>
+    <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    }
+  </button>
+  <ng-template
+    cdk-connected-overlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="open()"
+    [cdkConnectedOverlayPositions]="positions()"
+    [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+    [cdkConnectedOverlayWidth]="menuWidth()"
+    (overlayOutsideClick)="open.set(false)"
+    (detach)="onDetach()"
+  >
+    <ul
+      #menu
+      [id]="menuId"
+      class="tpi-action-dropdown-menu"
+      [class.is-matched]="menuWidth() !== ''"
+      role="menu"
+      [attr.aria-label]="menuLabel() || label()"
+      (keydown)="onKeydown($event)"
+    >
+      @for (item of items(); track item.id; let i = $index) {
+      <li role="none" [class.has-divider]="item.danger && i > 0 && !items()[i - 1].danger">
+        <button
+          type="button"
+          class="tpi-action-dropdown-item"
+          [attr.data-item-id]="item.id"
+          [attr.role]="roleOf(item)"
+          [attr.aria-checked]="item.checked === undefined ? null : item.checked"
+          [attr.aria-haspopup]="item.children?.length ? 'menu' : null"
+          [attr.aria-expanded]="item.children?.length ? submenu()?.item === item : null"
+          [class.danger]="item.danger"
+          [disabled]="item.disabled"
+          (click)="pick(item, $event)"
+        >
+          @if (item.checked !== undefined) {
+          <generic-icon
+            class="item-check"
+            [class.is-off]="!item.checked"
+            name="check"
+            [size]="14"
+            aria-hidden="true"
+          />
+          }
+          <span class="item-label">{{ item.label }}</span>
+          @if (item.children?.length) {
+          <svg class="item-arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+          }
+        </button>
+      </li>
+      }
+    </ul>
+  </ng-template>
+  <ng-template
+    cdk-connected-overlay
+    [cdkConnectedOverlayOrigin]="submenu()?.origin ?? origin"
+    [cdkConnectedOverlayOpen]="!!submenu()"
+    [cdkConnectedOverlayPositions]="submenuPositions"
+    [cdkConnectedOverlayScrollStrategy]="submenuScrollStrategy"
+    (detach)="submenu.set(null)"
+  >
+    <ul
+      #submenuList
+      class="tpi-action-dropdown-menu"
+      role="menu"
+      [attr.aria-label]="submenu()?.item?.label"
+      (keydown)="onSubmenuKeydown($event)"
+    >
+      @for (child of submenu()?.item?.children ?? []; track child.id) {
+      <li role="none">
+        <button
+          type="button"
+          class="tpi-action-dropdown-item"
+          [attr.data-item-id]="child.id"
+          [attr.role]="roleOf(child)"
+          [attr.aria-checked]="child.checked === undefined ? null : child.checked"
+          [class.danger]="child.danger"
+          [disabled]="child.disabled"
+          (click)="pick(child)"
+        >
+          @if (child.checked !== undefined) {
+          <generic-icon
+            class="item-check"
+            [class.is-off]="!child.checked"
+            name="check"
+            [size]="14"
+            aria-hidden="true"
+          />
+          }
+          <span class="item-label">{{ child.label }}</span>
+        </button>
+      </li>
+      }
+    </ul>
+  </ng-template>
+</div>

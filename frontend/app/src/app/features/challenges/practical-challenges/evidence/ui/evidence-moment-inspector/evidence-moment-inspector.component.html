@@ -1,0 +1,306 @@
+<generic-card padding="none" [fill]="true" [stack]="true" class="inspector-card">
+  <section
+    #pane
+    class="pane"
+    role="region"
+    tabindex="-1"
+    [attr.aria-label]="'evidencePanel.explorer.inspector.label' | t"
+    (keydown.escape)="close()"
+  >
+    @if (head(); as view) {
+      <header class="head">
+        <span
+          class="tile"
+          [class.tile-technical]="view.technical"
+          [attr.data-category]="view.category"
+          aria-hidden="true"
+        >
+          <generic-icon [name]="view.icon" [size]="20" />
+        </span>
+        <div class="head-text">
+          <p class="head-kind">
+            {{ view.kind }} ·
+            <time class="head-time" [attr.datetime]="view.iso">{{ view.time }}</time>
+          </p>
+          <h3 class="head-title">{{ view.title }}</h3>
+        </div>
+        <div class="head-actions">
+          @if (canCite()) {
+            <generic-button
+              size="sm"
+              icon="star"
+              [variant]="cited() ? 'primary' : 'secondary'"
+              [pressed]="cited()"
+              (click)="citeToggled.emit()"
+            >
+              {{
+                (cited()
+                  ? 'evidencePanel.explorer.inspector.cited'
+                  : 'evidencePanel.explorer.inspector.cite'
+                ) | t
+              }}
+            </generic-button>
+          }
+          <generic-button
+            variant="quiet"
+            size="sm"
+            icon="close"
+            [iconOnly]="true"
+            [ariaLabel]="'evidencePanel.explorer.inspector.close' | t"
+            (click)="close()"
+          />
+        </div>
+        <div class="head-badges">
+          <generic-badge appearance="outline" size="sm">{{ view.actor }}</generic-badge>
+          @if (view.folder) {
+            <span class="head-folder">{{ view.folder }}</span>
+          }
+        </div>
+      </header>
+
+      <div class="body">
+        @if (reasons().length > 0) {
+          <generic-callout
+            tone="warning"
+            [title]="'evidencePanel.explorer.inspector.why.title' | t"
+          >
+            <div class="why">
+              @for (reason of reasons(); track reason.code) {
+                <div class="why-item">
+                  <b>{{ reason.title }}</b>
+                  @if (reason.text) {
+                    <p>{{ reason.text }}</p>
+                  }
+                  @if (reason.limit) {
+                    <p class="why-limit">
+                      {{ 'evidencePanel.explorer.inspector.why.limit' | t: { text: reason.limit } }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          </generic-callout>
+        }
+
+        @if (subject(); as quote) {
+          <section class="block">
+            <h4 class="block-title">{{ quote.label }}</h4>
+            <p class="quote" [class.quote-mono]="quote.mono" [attr.data-category]="view.category">
+              {{ quote.text }}
+            </p>
+          </section>
+        }
+
+        @if (facts().length > 0) {
+          <dl class="facts">
+            @for (fact of facts(); track fact.key) {
+              <div class="fact">
+                <dt>{{ fact.label }}</dt>
+                <dd>
+                  @if (fact.lines; as lines) {
+                    <span class="lines">
+                      <span class="lines-added">+{{ lines.added }}</span>
+                      <span class="lines-removed">−{{ lines.removed }}</span>
+                    </span>
+                  } @else {
+                    <span>{{ fact.text }}</span>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        }
+
+        @if (view.moment.kind === 'focusAway') {
+          <p class="hint">{{ 'evidencePanel.explorer.inspector.focusHint' | t }}</p>
+        }
+
+        @if (view.moment.kind === 'turn') {
+          @if (children().length > 0) {
+            <section class="block">
+              <h4 class="block-title">
+                {{ 'evidencePanel.explorer.inspector.turn.did' | t }}
+                <span class="block-count">{{ children().length }}</span>
+              </h4>
+              <div class="links">
+                @for (link of children(); track link.id) {
+                  <generic-button
+                    variant="secondary"
+                    size="sm"
+                    [icon]="link.icon"
+                    (click)="momentRequested.emit(link.id)"
+                  >
+                    {{ link.label }}
+                  </generic-button>
+                }
+              </div>
+            </section>
+          } @else {
+            <p class="hint">
+              @if (turnReads() > 0) {
+                {{ 'evidencePanel.explorer.inspector.turn.readOnly' | t: { count: turnReads() } }}
+              } @else {
+                {{ 'evidencePanel.explorer.inspector.turn.noActions' | t }}
+              }
+            </p>
+          }
+        }
+
+        @if (parentTurn(); as turn) {
+          <div class="links">
+            <generic-button
+              variant="ghost"
+              size="sm"
+              icon="chat"
+              (click)="momentRequested.emit(turn.id)"
+            >
+              {{ turn.label }}
+            </generic-button>
+          </div>
+        }
+
+        @if (meanwhile(); as during) {
+          <section class="block">
+            <h4 class="block-title">
+              {{ 'evidencePanel.explorer.inspector.meanwhile.title' | t }}
+            </h4>
+            @if (during.summary) {
+              <p class="block-text">{{ during.summary }}</p>
+              <div class="links">
+                @for (link of during.links; track link.id) {
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    [icon]="link.icon"
+                    (click)="momentRequested.emit(link.id)"
+                  >
+                    {{ link.label }}
+                  </generic-button>
+                }
+              </div>
+            } @else {
+              <p class="hint">{{ 'evidencePanel.explorer.inspector.meanwhile.none' | t }}</p>
+            }
+          </section>
+        }
+
+        @if (view.moment.gap; as gap) {
+          <app-evidence-gap-block [gap]="gap" />
+        } @else {
+          <section class="block">
+            @if (detailItem(); as item) {
+              <app-evidence-event-detail
+                [embedded]="true"
+                [attemptId]="attemptId()"
+                [timelineItems]="timelineItems()"
+                [item]="item"
+                [state]="detailState()"
+                [payload]="detailPayload()"
+                [audit]="detailAudit()"
+                [flags]="flags()"
+                (eventSelected)="referenceRequested.emit({ eventId: $event })"
+                (outputRequested)="referenceRequested.emit({ eventId: $event, output: true })"
+                (closed)="detailClosed.emit()"
+                (retry)="detailRetry.emit()"
+              />
+            } @else if (contentOffer() === 'load') {
+              <div class="lazy">
+                <p class="hint">{{ 'evidencePanel.timeline.inspector.openHint' | t }}</p>
+                <generic-button variant="secondary" size="sm" (click)="requestContent()">
+                  {{ 'evidencePanel.detail.titleAvailable' | t }}
+                </generic-button>
+              </div>
+            } @else if (contentOffer() === 'unavailable') {
+              <p class="hint">{{ 'evidencePanel.timeline.inspector.unavailable' | t }}</p>
+            }
+          </section>
+
+          @if (view.moment.primary?.confidence; as confidence) {
+            <section class="block origin">
+              <h4 class="block-title">{{ 'evidencePanel.explorer.inspector.origin' | t }}</h4>
+              <app-confidence-label [label]="confidence" />
+            </section>
+          }
+
+          <generic-disclosure
+            [title]="'evidencePanel.explorer.inspector.evidence.title' | t"
+            [count]="view.moment.events.length"
+            density="compact"
+          >
+            <app-evidence-linked-events
+              [eventIds]="listedEventIds()"
+              [metadata]="view.moment.events"
+              (eventSelected)="openEvent($event)"
+            />
+            @if (unlistedEvents() > 0) {
+              <p class="hint">
+                {{
+                  'evidencePanel.explorer.inspector.evidence.more' | t: { count: unlistedEvents() }
+                }}
+              </p>
+            }
+          </generic-disclosure>
+        }
+      </div>
+
+      <footer class="foot">
+        <span class="foot-position" role="status">{{ positionText() }}</span>
+        <div class="foot-nav">
+          <generic-button
+            variant="secondary"
+            size="sm"
+            icon="arrow-left"
+            [disabled]="!canGoPrevious()"
+            (click)="stepRequested.emit(-1)"
+          >
+            {{ 'common.actions.previous' | t }}
+          </generic-button>
+          <generic-button
+            variant="primary"
+            size="sm"
+            icon="arrow-right"
+            iconPosition="end"
+            [disabled]="!canGoNext()"
+            (click)="stepRequested.emit(1)"
+          >
+            {{ 'common.actions.next' | t }}
+          </generic-button>
+        </div>
+      </footer>
+    } @else {
+      <header class="head head-summary">
+        <div class="head-text">
+          <p class="head-kind">{{ 'evidencePanel.explorer.inspector.summary.title' | t }}</p>
+          <h3 class="head-title">
+            {{ 'evidencePanel.explorer.inspector.summary.heading' | t }}
+          </h3>
+        </div>
+      </header>
+      <div class="body">
+        <p class="hint">{{ 'evidencePanel.explorer.inspector.summary.hint' | t }}</p>
+        <ol class="phases">
+          @for (phase of phaseViews(); track phase.id) {
+            <li class="phases-item">
+              <span class="phases-when">{{ phase.range }} · {{ phase.duration }}</span>
+              <p class="phases-text">
+                <b>{{ phase.title }}.</b>
+                {{ phase.description }}
+              </p>
+              <generic-button
+                variant="ghost"
+                size="sm"
+                [ariaLabel]="
+                  'evidencePanel.explorer.inspector.summary.viewPhaseAria'
+                    | t: { title: phase.title }
+                "
+                (click)="phaseRequested.emit(phase.id)"
+              >
+                {{ 'evidencePanel.explorer.inspector.summary.viewPhase' | t }}
+              </generic-button>
+            </li>
+          }
+        </ol>
+      </div>
+    }
+  </section>
+</generic-card>

@@ -1,0 +1,136 @@
+<section id="market-capabilities" class="kit-section">
+  <h2>Variantes reutilizables del mercado</h2>
+  <generic-nav-tabs
+    navLabel="Ejemplo de secciones"
+    activeId="shop"
+    [items]="[
+        { id: 'home', label: 'Vitrina', href: '#market-capabilities' },
+        { id: 'shop', label: 'Tienda', href: '#economy', count: 6 },
+        { id: 'soon', label: 'Próximamente', href: '#', disabled: true }
+      ]"
+  />
+  <div class="row">
+    <generic-wallet amount="1.240" [reservedAmount]="300" />
+    <generic-stat label="Vidas" [value]="0" of="/ 5" itemKind="heart" layout="inline" />
+    <generic-stat label="Escudos" [value]="3" itemKind="shield" [itemTier]="2" layout="inline" />
+    <generic-countdown-timer [endsAt]="demoDeadline" format="compact" />
+    <generic-countdown-timer [endsAt]="demoDeadline" format="compact" size="lg" />
+    <generic-badge explanation="Las pujas no son visibles para los demás participantes."
+      >Modo ciego</generic-badge
+    >
+  </div>
+  <generic-filter-chips
+    label="Tipos de objeto"
+    [multiple]="true"
+    [options]="[
+        { value: 'shield', label: 'Escudos', count: 4 },
+        { value: 'heart', label: 'Vidas', count: 0 },
+        { value: 'boost', label: 'Impulsos', count: 2 },
+        { value: 'locked', label: 'No disponible', disabled: true }
+      ]"
+  />
+  <div class="market-demo-grid">
+    <generic-offer-card
+      density="compact"
+      name="Impulso de XP"
+      typeLabel="Impulso"
+      effect="Duplicá la experiencia de tu próxima actividad."
+      [price]="180"
+      [discount]="{ was: 225, endsLabel: 'Termina en 2 h' }"
+      [facts]="['10 disponibles']"
+    >
+      <generic-item-icon art kind="xp-boost" [tier]="2" /><generic-item-icon
+        coin
+        kind="coin"
+        [size]="18"
+      />
+      <generic-button actions size="sm">Comprar impulso</generic-button>
+    </generic-offer-card>
+    <generic-offer-card
+      density="compact"
+      name="Escudo de protección con un nombre largo"
+      typeLabel="Protección"
+      effect="Conservá tus vidas al resolver una actividad."
+      [price]="300"
+      hint="Te faltan 120 monedas"
+      [facts]="['2 disponibles']"
+    >
+      <generic-item-icon art kind="shield" [tier]="3" /><generic-item-icon
+        coin
+        kind="coin"
+        [size]="18"
+      />
+      <generic-button actions size="sm" [disabled]="true">Comprar escudo</generic-button>
+    </generic-offer-card>
+  </div>
+  <generic-offer-card
+    view="list"
+    density="compact"
+    name="Recuperar una vida"
+    typeLabel="Vida"
+    effect="Una oferta en vista de lista que se adapta al ancho disponible."
+    [price]="90"
+    [facts]="['5 disponibles']"
+  >
+    <generic-item-icon art kind="heart" /><generic-item-icon coin kind="coin" [size]="18" />
+    <generic-button actions size="sm">Comprar vida</generic-button>
+  </generic-offer-card>
+  <div class="row">
+    @for (kind of chestKinds; track kind) {
+    <generic-item-icon [kind]="kind" [label]="kind" /> }
+    <generic-item-icon kind="xp" label="Experiencia" />
+    <generic-status-label
+      label="Cancelada"
+      tone="warning"
+      detail="Las monedas se devolvieron al saldo disponible."
+    />
+  </div>
+  <generic-callout density="compact" tone="warning" [live]="false" title="Aviso"
+    >El aporte no se devuelve si la meta no se completa.</generic-callout
+  >
+  <generic-market-hero
+    tag="Destacado"
+    title="Espada de fuego"
+    tone="gold"
+    [count]="3"
+    [(index)]="heroIndex"
+  >
+    <strong heroValue>1.200 monedas</strong>
+    <generic-button heroAction>Comprar</generic-button>
+    <div heroAside>Panel lateral</div>
+  </generic-market-hero>
+  <generic-market-hero tag="Destacado" title="Subasta del día" tone="secondary">
+    <generic-countdown-timer heroValue [endsAt]="demoDeadline" format="duration" />
+    <generic-button heroAction>Ofertar</generic-button>
+  </generic-market-hero>
+  <generic-market-hero tag="Destacado" title="Meta colaborativa" tone="success">
+    <generic-progress heroValue label="280 / 400" [value]="280" [max]="400" />
+    <generic-button heroAction>Aportar</generic-button>
+  </generic-market-hero>
+  <generic-progress
+    label="Progreso de la meta"
+    [value]="72"
+    [showPercent]="true"
+    valueSize="large"
+  />
+  <generic-section-card
+    title="Novedades"
+    icon="clock"
+    status="Próximamente"
+    description="Esta sección estará disponible en una próxima actualización."
+  />
+  <div
+    class="fit-page-demo"
+    genericFitPage
+    #fit="genericFitPage"
+    [itemWidth]="220"
+    [itemHeight]="64"
+    [gap]="12"
+    [footerHeight]="64"
+  >
+    <p>
+      Capacidad medida: {{ fit.capacity()?.pageSize ?? 'Pendiente' }} elementos. Se reservan 64 px
+      para el paginado.
+    </p>
+  </div>
+</section>

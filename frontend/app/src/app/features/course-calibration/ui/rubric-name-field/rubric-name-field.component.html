@@ -1,0 +1,51 @@
+@if (fixedVersion() !== null) {
+  <span class="label" id="rubric-name-label">{{ 'calibrationFlow.name.label' | t }}</span>
+  <div class="fixed" aria-labelledby="rubric-name-label">
+    <generic-icon name="lock" [size]="14" />
+    <strong class="value">{{ name() }}</strong>
+    <generic-badge tone="primary" size="sm">
+      {{ 'calibrationFlow.name.nextVersion' | t: { version: fixedVersion() ?? 0 } }}
+    </generic-badge>
+  </div>
+  <span class="hint">{{ 'calibrationFlow.name.fixedHint' | t }}</span>
+} @else if (locked()) {
+  <span class="label" id="rubric-name-label">{{ 'calibrationFlow.name.label' | t }}</span>
+  <div class="fixed" aria-labelledby="rubric-name-label">
+    <strong class="value">{{ name() }}</strong>
+    <generic-button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      [ariaLabel]="'calibrationFlow.name.edit' | t"
+      (click)="editName.emit()"
+    >
+      <generic-icon name="edit" [size]="16" />
+    </generic-button>
+  </div>
+} @else {
+  <div class="editing">
+    <generic-input
+      class="input"
+      [label]="'calibrationFlow.name.label' | t"
+      [placeholder]="'calibrationFlow.name.placeholder' | t"
+      [hint]="'calibrationFlow.name.hint' | t"
+      [maxlength]="max"
+      [error]="error()"
+      [value]="name()"
+      (valueChange)="nameChange.emit($event)"
+    />
+    <generic-button
+      variant="secondary"
+      iconOnly
+      class="confirm"
+      [ariaLabel]="'calibrationFlow.name.confirm' | t"
+      (click)="confirm.emit()"
+    >
+      <generic-icon name="check" [size]="16" />
+    </generic-button>
+  </div>
+  <span class="count" [class.full]="name().length >= max" aria-live="polite">
+    <span class="visually-hidden">{{ 'calibrationFlow.name.countLabel' | t }}</span>
+    {{ name().length }}/{{ max }}
+  </span>
+}

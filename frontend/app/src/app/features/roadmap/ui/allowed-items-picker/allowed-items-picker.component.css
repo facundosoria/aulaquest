@@ -1,0 +1,295 @@
+:host {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Same layout as the challenge filters of the editor: the search takes the extra width. */
+.item-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+@media (width >= 40rem) {
+  .item-filters {
+    grid-template-columns: 2fr 1fr;
+    align-items: end;
+  }
+}
+
+/*
+ * One grid for the whole table and subgrid rows, so the type column is as wide as its longest
+ * badge ("Potenciador de monedas") on every row instead of a fixed width it overflows.
+ */
+.item-table {
+  display: grid;
+  max-height: 18rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  grid-template-columns: 1.25rem 2.5rem minmax(0, 1fr) max-content minmax(0, 1.4fr);
+  align-content: start;
+  column-gap: var(--space-2);
+}
+
+.item-columns,
+.item-list,
+.item-option {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.item-columns {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+  text-transform: uppercase;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.list-empty {
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  text-align: center;
+}
+
+.item-option {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom-color: var(--border-subtle);
+}
+
+.item-option:last-child {
+  border-bottom: 0;
+}
+
+.item-option:hover,
+.item-option.selected {
+  /* Neutral surface: the row is a list item, not an action painted in the accent colour. */
+  background: var(--bg-surface);
+}
+
+.item-option.selected {
+  border-color: var(--border-subtle);
+  box-shadow: inset 3px 0 0 var(--accent-primary-fill);
+}
+
+.item-option:focus-visible {
+  outline: 2px solid var(--accent-primary-fill);
+  outline-offset: -2px;
+}
+
+/* Same box and tick as a kit checkbox, painted because a button cannot hold an input. */
+.item-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.item-option.selected .item-check {
+  color: var(--on-accent-primary);
+  background: var(--accent-primary-fill);
+  border-color: var(--accent-primary-fill);
+}
+
+.item-icon {
+  display: flex;
+  justify-content: center;
+}
+
+.item-option:not(.selected) .item-icon {
+  /* An unticked item fades so the allowed ones stand out in a long list. */
+  opacity: 0.45;
+}
+
+.item-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.item-badge {
+  display: flex;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.item-effect {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* On a phone the type and the effect drop under the name instead of squeezing five columns. */
+@media (width < 40rem) {
+  .item-table {
+    grid-template-columns: 1.25rem 2.5rem minmax(0, 1fr);
+  }
+
+  .item-columns {
+    display: none;
+  }
+
+  .item-badge,
+  .item-effect {
+    grid-column: 3;
+  }
+}
+
+.select-all {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+/* Filling its host: the filters and "select all" keep their height, the list takes the rest. */
+:host(.fill) {
+  flex: 1;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+:host(.fill) .item-table {
+  max-height: none;
+}
+
+/* Without the effect column the table keeps four: tick, icon, name and type. */
+@media (width >= 40rem) {
+  :host(.no-effect) .item-table {
+    grid-template-columns: 1.25rem 2.5rem minmax(0, 1fr) max-content;
+  }
+}
+
+/* An effect the challenge does not allow: listed so a saved one stays visible, but off. */
+.item-option.unavailable {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.item-option.unavailable .item-badge {
+  gap: var(--space-1);
+}
+
+.availability-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/*
+ * Cards: a grid of item cards (tick, icon, name over type) instead of the table. The column titles
+ * go, and «select all» carries the ticked count on its right.
+ */
+:host(.cards) .select-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.allowed-count {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+:host(.cards) .item-table {
+  display: block;
+  max-height: none;
+  overflow: visible;
+  border: 0;
+}
+
+:host(.cards) .item-columns {
+  display: none;
+}
+
+/* Figma 2.4a: three cards per row at most, fewer when the room is narrow. */
+:host(.cards) .item-list {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(14rem, calc((100% - 2 * var(--space-3)) / 3)), 1fr)
+  );
+  gap: var(--space-3);
+}
+
+/*
+ * Each card is one cell of the grid (not a full table row) and starts at its tick, as in Figma.
+ * Figma 2.4a at full scale: about 80px high, 16px inside, 16px between tick, sprite and text.
+ * The kit's button rule fixes `height: 38px` and `padding: 0 16px`, so both are reset here.
+ */
+:host(.cards) .item-option {
+  display: flex;
+  grid-column: auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  height: auto;
+  min-height: 5rem;
+  padding: var(--space-4);
+  white-space: normal;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+:host(.cards) .item-check {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+:host(.cards) .item-name {
+  font-size: var(--fs-ui);
+}
+
+:host(.cards) .item-option:last-child {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Figma 2.4a: the tick tells a chosen item; the card keeps its plain border. */
+:host(.cards) .item-option.selected {
+  border-color: var(--border-subtle);
+  box-shadow: none;
+}
+
+:host(.cards) .item-option:not(.selected) .item-icon {
+  opacity: 1;
+}
+
+.item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.item-type {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}

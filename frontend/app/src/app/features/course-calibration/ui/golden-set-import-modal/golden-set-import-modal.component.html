@@ -1,0 +1,107 @@
+<generic-modal
+  [(open)]="open"
+  [dismissable]="!busy()"
+  size="xl"
+  [title]="'courses.calibration.import.title' | t"
+  [subtitle]="'courses.calibration.import.subtitle' | t: { room: room() }"
+  [closeLabel]="'courses.calibration.import.cancel' | t"
+>
+  <div class="body">
+    <div class="source">
+      <generic-segmented
+        [options]="formatOptions()"
+        [value]="format()"
+        [label]="'courses.calibration.import.format' | t"
+        (valueChange)="setFormat($event)"
+      />
+      <generic-import-button
+        accept=".csv,.json,text/csv,application/json"
+        variant="secondary"
+        size="sm"
+        [label]="'courses.calibration.import.pickFile' | t"
+        (filesSelected)="readFile($event)"
+      />
+      <generic-button variant="link" size="sm" (click)="useTemplate()">
+        {{ 'courses.calibration.import.template' | t }}
+      </generic-button>
+    </div>
+
+    <p class="hint">
+      {{
+        (format() === 'CSV'
+          ? 'courses.calibration.import.csvHelp'
+          : 'courses.calibration.import.jsonHelp'
+        ) | t
+      }}
+    </p>
+
+    <generic-textarea
+      [label]="'courses.calibration.import.text' | t"
+      [rows]="8"
+      [value]="text()"
+      (valueChange)="setText($event)"
+    />
+
+    <div class="actions">
+      <generic-button variant="secondary" size="sm" [disabled]="!text().trim()" (click)="check()">
+        {{ 'courses.calibration.import.check' | t }}
+      </generic-button>
+    </div>
+
+    @if (checked(); as checkedRows) {
+      @if (checkedRows.length === 0) {
+        <generic-callout tone="warning">
+          {{ 'courses.calibration.import.noRows' | t }}
+        </generic-callout>
+      } @else {
+        @if (rowsWithIssues() > 0) {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'courses.calibration.import.withIssues' | t: { count: rowsWithIssues() } }}
+          </generic-callout>
+        } @else if (tooMany()) {
+          <generic-callout tone="danger" [live]="true">
+            {{
+              'courses.calibration.import.tooMany' | t: { count: checkedRows.length, room: room() }
+            }}
+          </generic-callout>
+        } @else {
+          <generic-callout tone="success" [live]="true">
+            {{ 'courses.calibration.import.allOk' | t: { count: checkedRows.length } }}
+          </generic-callout>
+        }
+        <generic-table
+          [columns]="columns()"
+          [rows]="rows()"
+          rowKey="id"
+          [searchable]="false"
+          [caption]="'courses.calibration.import.caption' | t"
+        >
+          <ng-template genericTableCell="result" let-row>
+            <span [class.issue]="!row['ok']">{{ row['result'] }}</span>
+          </ng-template>
+        </generic-table>
+      }
+    }
+
+    @if (problem(); as message) {
+      <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+    }
+  </div>
+
+  <div footer class="actions">
+    <generic-button
+      variant="ghost"
+      size="sm"
+      cdkFocusInitial
+      [disabled]="busy()"
+      (click)="cancel()"
+    >
+      {{ 'courses.calibration.import.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" size="sm" [disabled]="!canImport()" (click)="importRows()">
+      {{
+        (busy() ? 'courses.calibration.import.importing' : 'courses.calibration.import.import') | t
+      }}
+    </generic-button>
+  </div>
+</generic-modal>

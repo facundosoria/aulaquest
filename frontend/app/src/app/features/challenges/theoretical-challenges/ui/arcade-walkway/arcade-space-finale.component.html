@@ -1,0 +1,74 @@
+@for (source of preloadSources; track source) {
+  <img class="preload" [src]="source" alt="" />
+}
+@if (!submitted() || active()) {
+  @if (active() && elapsed() >= 2000 && elapsed() < 2660) {
+    <img
+      class="smoke"
+      [src]="smokeSource()"
+      alt=""
+      [style.width.px]="224 * scale()"
+      [style.left.px]="geometry().baseX - 112 * scale()"
+      [style.bottom.px]="-10 * scale()"
+      [style.opacity]="smokeOpacity()"
+    />
+  }
+  @for (particle of particles(); track particle.born) {
+    <img
+      class="trail"
+      [src]="art + '/' + particle.frame"
+      alt=""
+      [style.width.px]="80 * scale()"
+      [style.left.px]="-40 * scale()"
+      [style.bottom.px]="-40 * scale()"
+      [style.transform]="'translate3d(' + particle.x + 'px,' + -particle.y + 'px,0)'"
+      [style.opacity]="particle.opacity"
+    />
+  }
+  <div class="vehicle" [style.transform]="vehicleTransform()">
+    @if (active() && elapsed() >= 2000) {
+      <img
+        class="flame"
+        [src]="flameSource()"
+        alt=""
+        [style.width.px]="96 * scale()"
+        [style.left.px]="-48 * scale()"
+        [style.top.px]="102 * scale()"
+      />
+    }
+    <img class="rocket" [src]="rocketSource" alt="" [style]="rocketStyle()" />
+    <img
+      class="rocket-open"
+      [src]="rocketOpenSource"
+      alt=""
+      [style]="rocketStyle()"
+      [style.opacity]="hatchOpen()"
+    />
+  </div>
+  <img
+    class="astronaut"
+    [src]="astronautSource()"
+    alt=""
+    [style]="astronautStyle()"
+    [style.transform]="astronautTransform()"
+    [style.opacity]="astronautOpacity()"
+    [style.visibility]="astronautVisible() ? null : 'hidden'"
+  />
+  @if (active()) {
+    <div
+      arcadeActor
+      class="passenger player"
+      [mode]="'player'"
+      [spriteStyle]="sprite()"
+      [facingLeft]="true"
+      [style.transform]="petTransform()"
+      [style.--sprite]="petSize() + 'px'"
+      [style.--ground]="ground()"
+      [style.visibility]="petVisible() ? null : 'hidden'"
+      [style.opacity]="petOpacity()"
+    ></div>
+    @if (elapsed() >= 1050 && elapsed() < 1660) {
+      <img class="door-front" [src]="rocketSource" alt="" [style]="frontStyle()" />
+    }
+  }
+}

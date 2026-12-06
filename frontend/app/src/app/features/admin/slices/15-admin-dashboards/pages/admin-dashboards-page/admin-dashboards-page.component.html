@@ -1,0 +1,578 @@
+<main class="dashboards-page">
+  <header>
+    <div class="title-row">
+      <generic-title [level]="1">
+        {{ 'admin.dashboards.title' | t }}
+      </generic-title>
+      <app-help-hint [topic]="help.overview" />
+    </div>
+    <generic-subtitle>{{ 'admin.dashboards.subtitle' | t }}</generic-subtitle>
+  </header>
+
+  <div class="tabs-container">
+    <generic-tabs
+      idPrefix="admin-dashboards"
+      [tabs]="tabs()"
+      [activeId]="selectedTab()"
+      (activeIdChange)="onTabSelected($event)"
+    />
+  </div>
+
+  <section
+    class="filters-toolbar"
+    role="search"
+    [attr.aria-label]="'admin.dashboards.filters.label' | t"
+  >
+    <div class="toolbar-field toolbar-field-course">
+      <app-course-picker
+        [label]="'admin.dashboards.filters.course' | t"
+        [allowAll]="true"
+        [allLabel]="'admin.courseCatalog.allCourses' | t"
+        [value]="selectedCourseId()"
+        (valueChange)="setCourseId($event)"
+      />
+    </div>
+    <div class="toolbar-field">
+      <generic-input
+        type="date"
+        [label]="'admin.dashboards.filters.from' | t"
+        [value]="fromDate()"
+        [max]="today()"
+        (focusin)="refreshToday()"
+        (valueChange)="setFromDate($event)"
+      />
+    </div>
+    <div class="toolbar-field">
+      <generic-input
+        type="date"
+        [label]="'admin.dashboards.filters.to' | t"
+        [value]="toDate()"
+        [max]="today()"
+        [error]="dateRangeError() ?? ''"
+        (focusin)="refreshToday()"
+        (valueChange)="setToDate($event)"
+      />
+    </div>
+    @if (hasCustomFilter()) {
+      <div class="toolbar-actions">
+        <generic-button variant="ghost" size="md" (click)="resetFilters()">
+          {{ 'admin.dashboards.filters.reset' | t }}
+        </generic-button>
+      </div>
+    }
+  </section>
+
+  @if (selectedTab() === 'courses') {
+    <div
+      role="tabpanel"
+      id="admin-dashboards-panel-courses"
+      aria-labelledby="admin-dashboards-tab-courses"
+      tabindex="0"
+      class="tab-panel"
+    >
+      <div class="tab-header">
+        <div class="title-row">
+          <generic-title [level]="2">
+            {{ 'admin.dashboards.courses.title' | t }}
+          </generic-title>
+          <app-help-hint [topic]="help.coursesOverview" />
+        </div>
+      </div>
+
+      @if (coursesLoading() || coursesState() === 'loading') {
+        <div class="space-y-4" data-testid="courses-loading">
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+        </div>
+      } @else if (coursesState() === 'error' || coursesError()) {
+        <generic-callout tone="danger" [live]="true" data-testid="courses-error">
+          {{ coursesError() || ('admin.courseCatalog.loadError' | t) }}
+          <generic-button action variant="ghost" size="sm" (click)="retryCourses()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else if (courseMetrics().totalCourses === 0) {
+        <generic-empty-state [title]="'dashboards.common.empty' | t" />
+      } @else {
+        <section class="kpi-grid" [attr.aria-label]="'admin.dashboards.courses.title' | t">
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.courses.totalCourses' | t"
+            [value]="courseMetrics().totalCourses | appNumber"
+            tone="primary"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.courses.activeCourses' | t"
+            [value]="courseMetrics().activeCourses | appNumber"
+            tone="success"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.courses.plannedCourses' | t"
+            [value]="courseMetrics().plannedCourses | appNumber"
+            tone="gold"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.courses.finishedCourses' | t"
+            [value]="courseMetrics().finishedCourses | appNumber"
+            tone="neutral"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.courses.totalEnrollments' | t"
+            [value]="courseMetrics().totalEnrollments | appNumber"
+            tone="primary"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.courses.activeEnrollments' | t"
+            [value]="courseMetrics().activeEnrollments | appNumber"
+            tone="success"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="activeEnrollmentRate() === null"
+            [label]="'admin.dashboards.courses.activeEnrollmentRate' | t"
+            [value]="figure(activeEnrollmentRate(), '%')"
+            [tone]="activeEnrollmentRate() === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.courses.totalProfessors' | t"
+            [value]="courseMetrics().totalProfessors | appNumber"
+            tone="secondary"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="studentsPerProfessor() === null"
+            [label]="'admin.dashboards.courses.studentsPerProfessor' | t"
+            [value]="figure(studentsPerProfessor())"
+            [tone]="studentsPerProfessor() === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="avgEnrollmentsPerCourse() === null"
+            [label]="'admin.dashboards.courses.avgEnrollmentsPerCourse' | t"
+            [value]="figure(avgEnrollmentsPerCourse())"
+            [tone]="avgEnrollmentsPerCourse() === null ? 'neutral' : 'primary'"
+          />
+        </section>
+
+        <section class="charts-grid">
+          <generic-card class="chart-card" fill stack>
+            <app-dashboard-accessible-chart
+              chartType="donut"
+              [heading]="'admin.dashboards.courses.statusChart' | t"
+              [caption]="'admin.dashboards.courses.caption' | t"
+              [chartData]="courseChartPoints()"
+              [height]="280"
+            />
+          </generic-card>
+          @if (courseEnrollmentChartPoints().length > 0) {
+            <generic-card class="chart-card" fill stack>
+              <app-dashboard-accessible-chart
+                chartType="donut"
+                [heading]="'admin.dashboards.courses.enrollmentStatusChart' | t"
+                [caption]="'admin.dashboards.courses.caption' | t"
+                [chartData]="courseEnrollmentChartPoints()"
+                [height]="280"
+              />
+            </generic-card>
+          }
+        </section>
+      }
+    </div>
+  }
+
+  @if (selectedTab() === 'users') {
+    <div
+      role="tabpanel"
+      id="admin-dashboards-panel-users"
+      aria-labelledby="admin-dashboards-tab-users"
+      tabindex="0"
+      class="tab-panel"
+    >
+      <div class="tab-header">
+        <div class="title-row">
+          <generic-title [level]="2">
+            {{ 'admin.dashboards.users.title' | t }}
+          </generic-title>
+          <app-help-hint [topic]="help.usersOverview" />
+        </div>
+      </div>
+
+      @if (usersLoading()) {
+        <div class="space-y-4" data-testid="users-loading">
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+        </div>
+      } @else if (usersError()) {
+        <generic-callout tone="danger" [live]="true" data-testid="users-error">
+          {{ usersError() }}
+        </generic-callout>
+      } @else if (userMetrics().totalUsers === 0 && selectedCourseId() !== '') {
+        <generic-empty-state [title]="'dashboards.common.empty' | t" />
+      } @else {
+        <section class="kpi-grid" [attr.aria-label]="'admin.dashboards.users.title' | t">
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.users.totalUsers' | t"
+            [value]="userMetrics().totalUsers | appNumber"
+            tone="primary"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.users.activeUsers' | t"
+            [value]="userMetrics().activeUsers | appNumber"
+            tone="success"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="userMetrics().activeLast30d === null"
+            [label]="'admin.dashboards.users.activeLast30d' | t"
+            [value]="figure(userMetrics().activeLast30d)"
+            [tone]="userMetrics().activeLast30d === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="userMetrics().activeLast7d === null"
+            [label]="'admin.dashboards.users.activeLast7d' | t"
+            [value]="figure(userMetrics().activeLast7d)"
+            [tone]="userMetrics().activeLast7d === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="userMetrics().activeLast24h === null"
+            [label]="'admin.dashboards.users.activeLast24h' | t"
+            [value]="figure(userMetrics().activeLast24h)"
+            [tone]="userMetrics().activeLast24h === null ? 'neutral' : 'success'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.users.studentsCount' | t"
+            [value]="studentsCount() | appNumber"
+            tone="primary"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.users.professorsCount' | t"
+            [value]="professorsCount() | appNumber"
+            tone="secondary"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.users.gestorsCount' | t"
+            [value]="gestorsCount() | appNumber"
+            tone="gold"
+          />
+          <generic-stat
+            class="kpi-card"
+            [label]="'admin.dashboards.users.adminsCount' | t"
+            [value]="adminsCount() | appNumber"
+            tone="neutral"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="stickinessRatio() === null"
+            [label]="'admin.dashboards.users.stickinessRatio' | t"
+            [value]="figure(stickinessRatio(), '%')"
+            [tone]="stickinessRatio() === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="userMetrics().twoFactorEnabledPct === null"
+            [label]="'admin.dashboards.users.twoFactorEnabledPct' | t"
+            [value]="figure(userMetrics().twoFactorEnabledPct, '%')"
+            [tone]="userMetrics().twoFactorEnabledPct === null ? 'neutral' : 'success'"
+          />
+        </section>
+
+        <section class="charts-grid">
+          @if (userActivityWindowChartPoints().length > 0) {
+            <generic-card class="chart-card" fill stack>
+              <app-dashboard-accessible-chart
+                chartType="bar"
+                [heading]="'admin.dashboards.users.activityWindowChart' | t"
+                [caption]="'admin.dashboards.users.caption' | t"
+                [chartData]="userActivityWindowChartPoints()"
+                [height]="280"
+              />
+            </generic-card>
+          }
+          @if (userSignupChartPoints().length > 0) {
+            <generic-card class="chart-card" fill stack>
+              <app-dashboard-accessible-chart
+                chartType="line"
+                valueAxis
+                [heading]="'admin.dashboards.users.signupsChart' | t"
+                [caption]="'admin.dashboards.users.signupsCaption' | t"
+                [chartData]="userSignupChartPoints()"
+                [height]="280"
+              />
+            </generic-card>
+          }
+          <generic-card class="chart-card" fill stack>
+            <app-dashboard-accessible-chart
+              chartType="donut"
+              [heading]="'admin.dashboards.users.roleDistribution' | t"
+              [caption]="'admin.dashboards.users.caption' | t"
+              [chartData]="userRoleChartPoints()"
+              [height]="280"
+            />
+          </generic-card>
+          <generic-card class="chart-card" fill stack>
+            <app-dashboard-accessible-chart
+              chartType="donut"
+              [heading]="'admin.dashboards.users.statusDistribution' | t"
+              [caption]="'admin.dashboards.users.caption' | t"
+              [chartData]="userStatusChartPoints()"
+              [height]="280"
+            />
+          </generic-card>
+        </section>
+      }
+    </div>
+  }
+
+  @if (selectedTab() === 'accounting') {
+    <div
+      role="tabpanel"
+      id="admin-dashboards-panel-accounting"
+      aria-labelledby="admin-dashboards-tab-accounting"
+      tabindex="0"
+      class="tab-panel"
+    >
+      <div class="tab-header">
+        <div class="title-row">
+          <generic-title [level]="2">
+            {{ 'admin.dashboards.accounting.title' | t }}
+          </generic-title>
+          <app-help-hint [topic]="help.accountingOverview" />
+        </div>
+      </div>
+
+      @if (accountingLoading()) {
+        <div class="space-y-4" data-testid="accounting-loading">
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+        </div>
+      } @else if (accountingError()) {
+        <generic-callout tone="danger" [live]="true" data-testid="accounting-error">
+          {{ accountingError() }}
+        </generic-callout>
+      } @else if (
+        accountingMetrics().cohortsWithAccounts === 0 && accountingMetrics().totalCoins === null
+      ) {
+        <generic-empty-state [title]="'dashboards.common.empty' | t" />
+      } @else {
+        <section class="kpi-grid" [attr.aria-label]="'admin.dashboards.accounting.title' | t">
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().totalCoins === null"
+            [label]="'admin.dashboards.accounting.totalCoins' | t"
+            [value]="compactFigure(accountingMetrics().totalCoins)"
+            [tone]="accountingMetrics().totalCoins === null ? 'neutral' : 'gold'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().coinsEarned === null"
+            [label]="'admin.dashboards.accounting.coinsEarned' | t"
+            [value]="compactFigure(accountingMetrics().coinsEarned)"
+            [tone]="accountingMetrics().coinsEarned === null ? 'neutral' : 'success'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().coinsSpent === null"
+            [label]="'admin.dashboards.accounting.coinsSpent' | t"
+            [value]="compactFigure(accountingMetrics().coinsSpent)"
+            [tone]="accountingMetrics().coinsSpent === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().coinsReserved === null"
+            [label]="'admin.dashboards.accounting.coinsReserved' | t"
+            [value]="compactFigure(accountingMetrics().coinsReserved)"
+            [tone]="accountingMetrics().coinsReserved === null ? 'neutral' : 'gold'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().avgCoinsPerStudent === null"
+            [label]="'admin.dashboards.accounting.avgCoinsPerStudent' | t"
+            [value]="compactFigure(accountingMetrics().avgCoinsPerStudent)"
+            [tone]="accountingMetrics().avgCoinsPerStudent === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().totalLives === null"
+            [label]="'admin.dashboards.accounting.totalLives' | t"
+            [value]="compactFigure(accountingMetrics().totalLives)"
+            [tone]="accountingMetrics().totalLives === null ? 'neutral' : 'danger'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().livesLost === null"
+            [label]="'admin.dashboards.accounting.livesLost' | t"
+            [value]="compactFigure(accountingMetrics().livesLost)"
+            [tone]="
+              accountingMetrics().livesLost === null
+                ? 'neutral'
+                : accountingMetrics().livesLost! > 0
+                  ? 'danger'
+                  : 'success'
+            "
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().cohortsWithAccounts === null"
+            [label]="'admin.dashboards.accounting.cohortsWithAccounts' | t"
+            [value]="figure(accountingMetrics().cohortsWithAccounts)"
+            [tone]="accountingMetrics().cohortsWithAccounts === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="studentsWithoutLivesPct() === null"
+            [label]="'admin.dashboards.accounting.studentsWithoutLivesPct' | t"
+            [value]="figure(studentsWithoutLivesPct(), '%')"
+            [tone]="
+              studentsWithoutLivesPct() === null
+                ? 'neutral'
+                : studentsWithoutLivesPct()! > 0
+                  ? 'danger'
+                  : 'success'
+            "
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="coinsVelocity() === null"
+            [label]="'admin.dashboards.accounting.coinsVelocity' | t"
+            [value]="figure(coinsVelocity(), '%')"
+            [tone]="coinsVelocity() === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="accountingMetrics().studentsWithoutLives === null"
+            [label]="'admin.dashboards.accounting.studentsWithoutLives' | t"
+            [value]="figure(accountingMetrics().studentsWithoutLives)"
+            [tone]="
+              accountingMetrics().studentsWithoutLives === null
+                ? 'neutral'
+                : accountingMetrics().studentsWithoutLives! > 0
+                  ? 'danger'
+                  : 'success'
+            "
+          />
+        </section>
+
+        <section class="charts-grid">
+          <generic-card class="chart-card" fill stack>
+            <app-dashboard-accessible-chart
+              chartType="donut"
+              [heading]="'admin.dashboards.accounting.distributionChart' | t"
+              [caption]="'admin.dashboards.accounting.caption' | t"
+              [chartData]="accountingChartPoints()"
+              [valueFormat]="formatCompactNumber"
+              [height]="280"
+            />
+          </generic-card>
+        </section>
+      }
+    </div>
+  }
+
+  @if (selectedTab() === 'market') {
+    <div
+      role="tabpanel"
+      id="admin-dashboards-panel-market"
+      aria-labelledby="admin-dashboards-tab-market"
+      tabindex="0"
+      class="tab-panel"
+    >
+      <div class="tab-header">
+        <div class="title-row">
+          <generic-title [level]="2">
+            {{ 'admin.dashboards.market.title' | t }}
+          </generic-title>
+          <app-help-hint [topic]="help.marketOverview" />
+        </div>
+      </div>
+
+      @if (marketLoading()) {
+        <div class="space-y-4" data-testid="market-loading">
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+        </div>
+      } @else if (marketError()) {
+        <generic-callout tone="danger" [live]="true" data-testid="market-error">
+          {{ marketError() }}
+        </generic-callout>
+      } @else if (marketMetrics().status === 'NO_DATA') {
+        <generic-empty-state [title]="'dashboards.common.empty' | t" data-testid="market-no-data" />
+      } @else {
+        <section class="kpi-grid" [attr.aria-label]="'admin.dashboards.market.title' | t">
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="marketMetrics().coursesWithSales === null"
+            [label]="'admin.dashboards.market.coursesWithSales' | t"
+            [value]="figure(marketMetrics().coursesWithSales)"
+            [tone]="marketMetrics().coursesWithSales === null ? 'neutral' : 'primary'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="marketMetrics().coinsSpent === null"
+            [label]="'admin.dashboards.market.coinsSpent' | t"
+            [value]="figure(marketMetrics().coinsSpent)"
+            [tone]="marketMetrics().coinsSpent === null ? 'neutral' : 'gold'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="marketMetrics().confirmedOrders === null"
+            [label]="'admin.dashboards.market.confirmedOrders' | t"
+            [value]="figure(marketMetrics().confirmedOrders)"
+            [tone]="marketMetrics().confirmedOrders === null ? 'neutral' : 'success'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="marketMetrics().failedOrders === null"
+            [label]="'admin.dashboards.market.failedOrders' | t"
+            [value]="figure(marketMetrics().failedOrders)"
+            [tone]="
+              marketMetrics().failedOrders === null
+                ? 'neutral'
+                : marketMetrics().failedOrders! > 0
+                  ? 'danger'
+                  : 'success'
+            "
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="orderSuccessRate() === null"
+            [label]="'admin.dashboards.market.orderSuccessRate' | t"
+            [value]="figure(orderSuccessRate(), '%')"
+            [tone]="orderSuccessRate() === null ? 'neutral' : 'success'"
+          />
+          <generic-stat
+            class="kpi-card"
+            [class.kpi-value-unavailable]="avgTicket() === null"
+            [label]="'admin.dashboards.market.avgTicket' | t"
+            [value]="figure(avgTicket())"
+            [tone]="avgTicket() === null ? 'neutral' : 'gold'"
+          />
+        </section>
+
+        <section class="charts-grid">
+          <generic-card class="chart-card" fill stack>
+            <app-dashboard-accessible-chart
+              chartType="donut"
+              [heading]="'admin.dashboards.market.orderStatusChart' | t"
+              [caption]="'admin.dashboards.market.caption' | t"
+              [chartData]="marketChartPoints()"
+              [height]="280"
+            />
+          </generic-card>
+        </section>
+      }
+    </div>
+  }
+</main>

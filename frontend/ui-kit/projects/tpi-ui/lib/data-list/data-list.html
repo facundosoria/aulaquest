@@ -1,0 +1,18 @@
+<dl
+  class="data-list"
+  [style.--data-list-columns]="layoutColumns()"
+  [style.--data-list-min]="columns() > 2 ? '12rem' : null"
+>
+  @for (item of items(); track $index) {
+  <div class="pair" [class.wide]="item.wide">
+    <dt>{{ item.label }}</dt>
+    @if (valueTemplate(item); as tpl) {
+    <dd>
+      <ng-container [ngTemplateOutlet]="tpl" [ngTemplateOutletContext]="{ $implicit: item }" />
+    </dd>
+    } @else {
+    <dd [class.empty]="isEmpty(item.value)">{{ display(item.value) }}</dd>
+    }
+  </div>
+  }
+</dl>

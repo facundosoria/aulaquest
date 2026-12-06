@@ -1,0 +1,64 @@
+/* The layout follows the width of the summary, not the one of the window: the page has a
+   sidebar that takes room of its own. */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+/* Narrow: the donut on top and the three cards under it, one per row. */
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Wide: the donut takes two thirds of the row, from top to bottom, and the cards the other third,
+   sharing its height in three rows of the same height. */
+@container (width >= 40rem) {
+  .summary {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+  }
+
+  .summary > .risk {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+  }
+}
+
+/* The donut and each card fill their cell: a grid host stretches its single child in both
+   directions, so the cards are all the same size. The cell is also what its help is placed
+   against. */
+.summary > li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.summary generic-stat {
+  display: grid;
+  min-width: 0;
+}
+
+/* The stat of the kit has no slot for a help, so it is laid over the top corner of each card, out
+   of the flow. The help of the donut is not: the chart places it beside its heading. */
+.help {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+
+/* Help of the donut: one entry per line, each level under its name. The bubble of the kit is a
+   span, so the entries are spans laid out as blocks. */
+.risk-help {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.risk-help-entry,
+.risk-help-name {
+  display: block;
+}

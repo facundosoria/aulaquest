@@ -1,0 +1,99 @@
+<generic-popover
+  [triggerLabel]="'profile.gitCredentials.history.filters.label' | t"
+  [panelLabel]="'profile.gitCredentials.history.filters.label' | t"
+  placement="bottom"
+  alignment="end"
+  [width]="340"
+  [(open)]="open"
+>
+  <span popoverTrigger class="filters-trigger">
+    <generic-icon name="filter" [size]="14" label="" />
+    <span>{{ 'profile.gitCredentials.history.filters.button' | t }}</span>
+    @if (activeCount() > 0) {
+      <generic-badge tone="primary" size="sm">{{ activeCount() }}</generic-badge>
+    }
+    <generic-icon name="chevron" [size]="12" label="" />
+  </span>
+
+  <div
+    class="filters-panel"
+    role="group"
+    [attr.aria-label]="'profile.gitCredentials.history.filters.label' | t"
+  >
+    <div class="field">
+      <span class="label" aria-hidden="true">
+        {{ 'profile.gitCredentials.history.filters.credential' | t }}
+      </span>
+      <generic-combobox
+        searchable
+        fullWidth
+        label=""
+        [ariaLabel]="'profile.gitCredentials.history.filters.credential' | t"
+        [searchPlaceholder]="'profile.gitCredentials.history.filters.credentialPlaceholder' | t"
+        [emptyLabel]="'profile.gitCredentials.history.filters.credentialNoMatch' | t"
+        [options]="credentialOptions()"
+        [value]="credential()"
+        (valueChange)="credentialChange.emit($event)"
+      />
+    </div>
+
+    <generic-select
+      [label]="'profile.gitCredentials.history.filters.action' | t"
+      [value]="action()"
+      (valueChange)="actionChange.emit($event)"
+      [options]="actionOptions()"
+    />
+
+    <generic-select
+      [label]="'profile.gitCredentials.history.filters.outcome' | t"
+      [value]="outcome()"
+      (valueChange)="outcomeChange.emit($event)"
+      [options]="outcomeOptions()"
+    />
+
+    <generic-select
+      [label]="'profile.gitCredentials.history.filters.period.label' | t"
+      [value]="period()"
+      (valueChange)="onPeriodChange($event)"
+      [options]="periodOptions()"
+    />
+
+    @if (period() === 'custom') {
+      <div class="custom-dates">
+        <generic-date-field
+          [label]="'profile.gitCredentials.history.filters.from' | t"
+          [value]="from()"
+          (valueChange)="fromChange.emit($event)"
+          [locale]="i18n.locale()"
+          [placeholder]="'common.dateField.placeholder' | t"
+          [pickerLabel]="'common.dateField.picker' | t"
+          [previousMonthLabel]="'common.dateField.previousMonth' | t"
+          [nextMonthLabel]="'common.dateField.nextMonth' | t"
+          [invalidLabel]="'common.dateField.invalid' | t"
+          [outOfRangeLabel]="'common.dateField.outOfRange' | t"
+        />
+
+        <generic-date-field
+          [label]="'profile.gitCredentials.history.filters.to' | t"
+          [value]="to()"
+          (valueChange)="toChange.emit($event)"
+          [locale]="i18n.locale()"
+          [placeholder]="'common.dateField.placeholder' | t"
+          [pickerLabel]="'common.dateField.picker' | t"
+          [previousMonthLabel]="'common.dateField.previousMonth' | t"
+          [nextMonthLabel]="'common.dateField.nextMonth' | t"
+          [invalidLabel]="'common.dateField.invalid' | t"
+          [outOfRangeLabel]="'common.dateField.outOfRange' | t"
+        />
+      </div>
+    }
+
+    @if (hasActiveFilters()) {
+      <div class="filters-actions">
+        <generic-button variant="ghost" size="sm" (click)="clearFilters()">
+          {{ 'profile.gitCredentials.history.filters.clear' | t }}
+        </generic-button>
+      </div>
+    }
+  </div>
+</generic-popover>

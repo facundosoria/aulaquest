@@ -1,0 +1,94 @@
+<section class="play" [attr.aria-busy]="store.phase() === 'loading'">
+  @switch (store.phase()) {
+    @case ('ready') {
+      @if (store.level(); as level) {
+        @if (store.attempt(); as attempt) {
+          <div class="stage-area">
+            <app-sokoban-board [level]="level" [state]="attempt">
+              @if (attempt.solved) {
+                <app-sokoban-victory [state]="attempt" (playAgain)="store.confirmReset()" />
+              }
+            </app-sokoban-board>
+
+            @if (store.actionErrorKey(); as errorKey) {
+              <generic-callout class="action-error" tone="danger" [title]="errorKey | t" />
+            } @else if (store.syncNoticeKey(); as noticeKey) {
+              <generic-callout
+                class="action-error sync-notice"
+                tone="warning"
+                [title]="noticeKey | t"
+              />
+            }
+          </div>
+
+          <app-sokoban-side-panel
+            [state]="attempt"
+            [gates]="level.gates"
+            [busy]="store.busy()"
+            (resetRequested)="store.requestReset()"
+            (moveRequested)="move($event)"
+          />
+        }
+      }
+    }
+    @default {
+      <div class="state">
+        <generic-title [level]="1">{{ 'sokoban.title' | t }}</generic-title>
+        <generic-page-loading
+          [title]="'sokoban.loading' | t"
+          [level]="2"
+          [loading]="store.phase() === 'loading'"
+        />
+        @switch (store.phase()) {
+          @case ('loading') {
+            <!-- The page loading above covers the first load. -->
+          }
+          @case ('not-configured') {
+            <generic-empty-state
+              [title]="'sokoban.notConfigured.title' | t"
+              [description]="'sokoban.notConfigured.description' | t"
+            />
+          }
+          @default {
+            <generic-callout tone="danger" [title]="'sokoban.loadError.title' | t">
+              <p class="error-description">{{ 'sokoban.loadError.description' | t }}</p>
+              <generic-button action variant="secondary" size="sm" (click)="store.retry()">
+                {{ 'sokoban.loadError.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          }
+        }
+      </div>
+    }
+  }
+
+  <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+
+  <app-sokoban-gate-dialog
+    [gate]="store.pendingGate()?.gate ?? null"
+    [submitting]="store.gateSubmitting()"
+    [feedback]="store.gateFeedback()"
+    [failure]="store.gateFailure()"
+    (submitted)="store.submitGate($event)"
+    (cancelled)="store.cancelGate()"
+  />
+
+  <!--
+    The kit confirmation closes on confirm; the reset then runs with every move locked and a
+    failure shows in the action error callout over the board. The store never opens it while busy.
+  -->
+  <generic-confirm-modal
+    destructive
+    [open]="store.resetConfirmOpen()"
+    (openChange)="onResetOpenChange($event)"
+    [title]="'sokoban.resetConfirm.title' | t"
+    [message]="'sokoban.resetConfirm.body' | t"
+    [confirmLabel]="'sokoban.resetConfirm.confirm' | t"
+    [cancelLabel]="'sokoban.resetConfirm.cancel' | t"
+    (confirmed)="store.confirmReset()"
+  />
+
+  @if (store.justSolved()) {
+    <app-confetti />
+  }
+</section>

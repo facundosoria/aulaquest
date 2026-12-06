@@ -1,0 +1,151 @@
+<section class="appeal-page">
+  <header class="page-header">
+    <div>
+      <generic-title [level]="2">{{ 'teacherAppeals.title' | t }}</generic-title>
+      <generic-subtitle>{{ 'teacherAppeals.subtitle' | t }}</generic-subtitle>
+    </div>
+    @if (items().length > 0) {
+      <generic-badge tone="gold" appearance="outline">{{ countLabel() }}</generic-badge>
+    }
+  </header>
+
+  @if (notice(); as key) {
+    <generic-callout tone="success" [title]="'teacherAppeals.resolvedTitle' | t">
+      <p>{{ key | t }}</p>
+    </generic-callout>
+  }
+  @if (stale()) {
+    <generic-callout tone="warning" [title]="'teacherAppeals.staleTitle' | t">
+      <p>{{ 'teacherAppeals.staleBody' | t }}</p>
+    </generic-callout>
+  }
+  @if (failed()) {
+    <generic-callout tone="danger" [title]="'teacherAppeals.resolveFailed' | t">
+      <p>{{ 'teacherAppeals.loadErrorDescription' | t }}</p>
+    </generic-callout>
+  }
+
+  <p class="tpi-sr-only" role="status">
+    @if (!pending.hasValue() && !pending.error()) {
+      {{ 'teacherAppeals.searching' | t }}
+    }
+  </p>
+  @if (!pending.hasValue() && !pending.error()) {
+    <div class="queue" aria-busy="true">
+      @for (placeholder of [0, 1, 2]; track placeholder) {
+        <generic-skeleton variant="card" />
+      }
+    </div>
+  } @else if (pending.error()) {
+    <generic-empty-state
+      role="status"
+      [title]="'teacherAppeals.loadErrorTitle' | t"
+      [description]="'teacherAppeals.loadErrorDescription' | t"
+    >
+      <generic-button action variant="ghost" (click)="pending.reload()">
+        {{ 'teacherAppeals.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (items().length === 0) {
+    <generic-empty-state
+      [title]="'teacherAppeals.emptyTitle' | t"
+      [description]="'teacherAppeals.emptyDescription' | t"
+    />
+  } @else {
+    <ol class="queue">
+      @for (appeal of items(); track appeal.appealId) {
+        @let form = errorsOf(appeal.appealId);
+        <li>
+          <generic-card padding="md">
+            <article class="appeal-card" [attr.data-appeal]="appeal.appealId">
+              <header class="appeal-header">
+                <h3>{{ appeal.statement | statementText }}</h3>
+                <generic-badge tone="gold" appearance="outline" size="sm">
+                  {{
+                    'teacherAppeals.gradeAppealed'
+                      | t: { points: appealedOf(appeal), max: maxOf(appeal) }
+                  }}
+                </generic-badge>
+              </header>
+              <app-statement-view [statement]="appeal.statement" [showText]="false" />
+
+              @if (appeal.instructions) {
+                <p class="muted">
+                  <strong>{{ 'teacherAppeals.instructions' | t }}</strong>
+                  {{ appeal.instructions }}
+                </p>
+              }
+
+              <div class="block">
+                <span class="block-label">{{ 'teacherAppeals.answer' | t }}</span>
+                @if (appeal.answer | openAnswerText; as answerText) {
+                  <p class="block-text">{{ answerText }}</p>
+                } @else {
+                  <p class="muted">{{ 'teacherAppeals.noAnswer' | t }}</p>
+                }
+              </div>
+
+              <div class="block reason">
+                <span class="block-label">{{ 'teacherAppeals.reason' | t }}</span>
+                <p class="block-text">{{ appeal.reason }}</p>
+              </div>
+
+              @if (canResolve()) {
+                <form
+                  class="resolution"
+                  (submit)="$event.preventDefault(); resolve(appeal)"
+                  novalidate
+                >
+                  <generic-radio-group
+                    [name]="'decision-' + appeal.appealId"
+                    [label]="'teacherAppeals.decisionLabel' | t"
+                    [options]="decisionOptions()"
+                    [value]="decisions()[appeal.appealId]"
+                    (valueChange)="decide(appeal.appealId, $event)"
+                    [error]="form.decision ?? ''"
+                    [required]="true"
+                    orientation="horizontal"
+                  />
+                  @if (decisions()[appeal.appealId] === 'MODIFIED') {
+                    <generic-input
+                      [label]="'teacherAppeals.pointsLabel' | t: { max: maxOf(appeal) }"
+                      [value]="typed()[appeal.appealId] ?? ''"
+                      (valueChange)="typePoints(appeal.appealId, $event)"
+                      [error]="form.points ?? ''"
+                    />
+                  }
+                  <generic-textarea
+                    [label]="'teacherAppeals.responseLabel' | t"
+                    [hint]="
+                      'teacherAppeals.responseHint' | t: { min: minResponse, max: maxResponse }
+                    "
+                    [value]="responses()[appeal.appealId] ?? ''"
+                    (valueChange)="typeResponse(appeal.appealId, $event)"
+                    [error]="form.response ?? ''"
+                    [required]="true"
+                    [showCount]="true"
+                    [rows]="3"
+                  />
+                  <div class="actions">
+                    <generic-button
+                      variant="success"
+                      [disabled]="resolving() !== null"
+                      (click)="resolve(appeal)"
+                    >
+                      {{
+                        (resolving() === appeal.appealId
+                          ? 'teacherAppeals.resolving'
+                          : 'teacherAppeals.resolve'
+                        ) | t
+                      }}
+                    </generic-button>
+                  </div>
+                </form>
+              }
+            </article>
+          </generic-card>
+        </li>
+      }
+    </ol>
+  }
+</section>

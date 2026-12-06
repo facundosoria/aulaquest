@@ -1,0 +1,54 @@
+<ng-template #content>
+  @if (busy()) {
+  <span class="tpi-btn-spinner" aria-hidden="true"><generic-spinner size="sm" label="" /></span>
+  } @if (icon(); as name) { @if (iconPosition() === 'start') {
+  <generic-icon class="tpi-btn-glyph" [name]="name" [size]="16" aria-hidden="true" />
+  } }
+  <ng-content />
+  @if (icon(); as name) { @if (iconPosition() === 'end') {
+  <generic-icon class="tpi-btn-glyph" [name]="name" [size]="16" aria-hidden="true" />
+  } }
+</ng-template>
+@if (variant() === 'link') {
+<button
+  #control
+  class="tpi-linkbtn"
+  [class.tpi-danger]="destructive()"
+  [attr.type]="type()"
+  [attr.aria-label]="ariaLabel() ?? null"
+  [attr.aria-expanded]="ariaExpanded()"
+  [attr.aria-controls]="ariaControls()"
+  [attr.aria-describedby]="ariaDescribedBy()"
+  [attr.aria-busy]="busy() ? 'true' : null"
+  [attr.aria-pressed]="pressed()"
+  [class.tpi-is-loading]="busy()"
+  [class.tpi-is-pressed]="pressed() === true"
+  (click)="onClick($event)"
+  [disabled]="disabled()"
+>
+  <ng-container [ngTemplateOutlet]="content" />
+</button>
+} @else {
+<button
+  #control
+  class="tpi-btn tpi-btn-{{ variant() }}"
+  [class.tpi-btn-sm]="size() === 'sm'"
+  [class.tpi-btn-lg]="size() === 'lg'"
+  [class.tpi-btn-icon]="iconOnly()"
+  [class.tpi-btn-block]="block()"
+  [class.tpi-danger]="destructive()"
+  [attr.type]="type()"
+  [attr.aria-label]="ariaLabel() ?? null"
+  [attr.aria-expanded]="ariaExpanded()"
+  [attr.aria-controls]="ariaControls()"
+  [attr.aria-describedby]="ariaDescribedBy()"
+  [attr.aria-busy]="busy() ? 'true' : null"
+  [attr.aria-pressed]="pressed()"
+  [class.tpi-is-loading]="busy()"
+  [class.tpi-is-pressed]="pressed() === true"
+  (click)="onClick($event)"
+  [disabled]="disabled()"
+>
+  <ng-container [ngTemplateOutlet]="content" />
+</button>
+}

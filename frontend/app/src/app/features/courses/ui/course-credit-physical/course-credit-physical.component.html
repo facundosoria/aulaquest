@@ -1,0 +1,73 @@
+<!-- ui-kit#265: use visible sections until disclosure chevron hit targets and nested states are fixed. -->
+<section [attr.aria-label]="'courseAiCredits.physical.title' | t">
+  @if (!breakdownOnly()) {
+    <h3>
+      {{
+        (breakdown() === 'domains'
+          ? 'courseAiCredits.physical.domains'
+          : 'courseAiCredits.physical.evolution'
+        ) | t
+      }}
+    </h3>
+    <p>{{ 'courseAiCredits.physical.separation' | t }}</p>
+    <div class="metrics">
+      <generic-stat [label]="'courseAiCredits.physical.cost' | t" [value]="cost()" />
+      <generic-stat [label]="'aiCredits.tokens.total' | t" [value]="totalTokens()" />
+    </div>
+  }
+  @if (hasCaveats()) {
+    <generic-callout tone="info">{{ 'courseAiCredits.physical.caveats' | t }}</generic-callout>
+  }
+  @if (breakdown() === 'periods' && chart().length) {
+    <div class="chart-frame">
+      <generic-chart
+        type="bar"
+        [height]="240"
+        [data]="chart()"
+        [caption]="'courseAiCredits.physical.chart' | t"
+        [valueAxis]="true"
+      />
+    </div>
+    <p>{{ 'courseAiCredits.physical.chartHint' | t }}</p>
+  }
+  <generic-table
+    [columns]="columns()"
+    [rows]="breakdown() === 'domains' ? domains() : periods()"
+    [searchable]="false"
+    [(pageSize)]="pageSize"
+    [pageSizeOptions]="pageSizeOptions"
+    allowCustomPageSize
+    [caption]="
+      (breakdown() === 'domains'
+        ? 'courseAiCredits.physical.domains'
+        : 'courseAiCredits.physical.evolution'
+      ) | t
+    "
+    [emptyMessage]="'courseAiCredits.physical.empty' | t"
+  />
+  @if (!breakdownOnly()) {
+    <generic-section-card [title]="'courseAiCredits.physical.tokenDetails' | t">
+      <div class="disclosure-content">
+        <app-credit-token-usage
+          [usage]="report().totals.usage"
+          [headingLevel]="3"
+          [title]="'courseAiCredits.physical.tokens' | t"
+          [description]="'courseAiCredits.physical.scope' | t"
+        />
+        @if (hasCaveats()) {
+          <p>
+            {{
+              'courseAiCredits.physical.quality'
+                | t
+                  : {
+                      reported: report().totals.costs.reportedAttempts,
+                      estimated: report().totals.costs.estimatedCostAttempts,
+                      unknown: report().totals.costs.unknownCostAttempts,
+                    }
+            }}
+          </p>
+        }
+      </div>
+    </generic-section-card>
+  }
+</section>

@@ -1,0 +1,164 @@
+# Server: the notifications micro (Group 2) runs on the platform host. Load after the mesh layer (docs/notifications.md).
+services:
+  notifications-service:
+    image: ${NOTIFICATIONS_IMAGE:?missing NOTIFICATIONS_IMAGE in .env}
+    container_name: notifications-service
+    labels:
+      prometheus.scrape: "true"
+      prometheus.port: "8103"
+      prometheus.path: "/actuator/prometheus"
+    expose: ["8102", "8103"]   # never ports: the X-* headers are only trustworthy behind the gateway
+    environment:
+      # prod includes kafka (spring.profiles.group.prod=kafka): no demo wellbeing data, the ranking and
+      # lives jobs run, and StartupConfigurationGuard refuses to start with a missing variable.
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: "8102"
+      MANAGEMENT_PORT: "8103"
+      DB_URL: jdbc:postgresql://notifications-db:5432/notifications
+      DB_USER: notifications
+      DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?missing NOTIFICATIONS_DB_PASSWORD in .env}
+      KAFKA_SERVERS: event-bus:29092
+      REDIS_HOST: notifications-redis
+      REDIS_PORT: "6379"
+      # Mail relay: Brevo SMTP (real delivery); the Mailpit pair stays commented for local/dev (docs/notifications.md).
+      MAIL_HOST: ${MAIL_HOST:-smtp-relay.brevo.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_AUTH: ${MAIL_AUTH:-true}
+      MAIL_TLS: ${MAIL_TLS:-true}
+      MAIL_FROM: ${MAIL_FROM:usuario129@example.com}
+      # MAIL_HOST: mailpit
+      # MAIL_PORT: "1025"
+      # M2M secret is seeded in Vault and mirrored in .env; verify it with scripts/verify-onboarding.sh.
+      GATEWAY_URL: http://nginx:3000
+      LLM_MODERATION_ENDPOINT: http://nginx:3000/api/llm/moderation/v1/decisions
+      # Chat messages are stored AES-256-GCM encrypted; the service does not start without a key (docs/notifications.md).
+      CHAT_ENCRYPTION_KEYS: ${CHAT_ENCRYPTION_KEYS:?missing CHAT_ENCRYPTION_KEYS in .env}
+      CHAT_ENCRYPTION_ACTIVE_KEY: ${CHAT_ENCRYPTION_ACTIVE_KEY:?missing CHAT_ENCRYPTION_ACTIVE_KEY in .env}
+      CHAT_AGENT_ENABLED: ${CHAT_AGENT_ENABLED:-false}
+      CHAT_ENCRYPTION_BACKFILL_ENABLED: ${CHAT_ENCRYPTION_BACKFILL_ENABLED:-true}
+      CHAT_ENCRYPTION_BACKFILL_BATCH_SIZE: ${CHAT_ENCRYPTION_BACKFILL_BATCH_SIZE:-500}
+      # Chat audio attachments: the bytes live on disk, so the path is a persistent volume
+      # (chat/docs/migration-registry.md, V112). The API caps a file at 16 MB by default.
+      CHAT_AUDIO_STORAGE_PATH: /var/lib/notifications/chat-audio
+      # Discord bot and OAuth stay inactive while these are empty.
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-}
+      DISCORD_USER_REDIRECT_URI: ${DISCORD_USER_REDIRECT_URI:-}
+      # Telegram bot stays inactive while these are empty.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      APP_CLIENT_ID: notifications-service
+      APP_CLIENT_SECRET: ${NOTIFICATIONS_CLIENT_SECRET:?missing NOTIFICATIONS_CLIENT_SECRET in .env}
+      # Platform admins (users UUIDs, comma separated) who receive moderation and IA governance alerts.
+      NOTIFICATIONS_ADMIN_USER_IDS: ${NOTIFICATIONS_ADMIN_USER_IDS:?missing NOTIFICATIONS_ADMIN_USER_IDS in .env}
+      MULTI_ORG_MODE: "on"
+      AUTHZ_MODE: "on"
+      USERS_AUTHZ_BASE_URL: http://api-gateway:8080/api/users
+      AUTHZ_CATALOG_PATH: /etc/tpi/permissions.json
+      EUREKA_URL: http://eureka:8761/eureka/
+      # Two networks make the announced IP ambiguous: register by container name instead.
+      EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: notifications-service
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8103/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    depends_on:
+      notifications-db: {condition: service_healthy}
+      notifications-redis: {condition: service_healthy}
+      mailpit: {condition: service_healthy}
+      event-bus: {condition: service_healthy}
+      eureka: {condition: service_healthy}
+      notifications-audio-init: {condition: service_completed_successfully}
+    networks: [tpi-users, tpi-notifications]
+    volumes:
+      - notifications-chat-audio:/var/lib/notifications/chat-audio
+      - ./registry/generated/permissions.json:/etc/tpi/permissions.json:ro
+    restart: unless-stopped
+    deploy: {resources: {limits: {memory: 768M}}}
+
+  # A fresh named volume is root-owned and the micro runs as app (uid 100): Docker does not copy
+  # the image's ownership into it. This one-shot fixes the audio directory before the service starts.
+  notifications-audio-init:
+    image: busybox:1.37-musl
+    command: ["sh", "-c", "mkdir -p /audio && chown -R 100:101 /audio"]
+    volumes: ["notifications-chat-audio:/audio"]
+    networks: [tpi-notifications]
+    restart: "no"
+
+  notifications-db:
+    image: postgres:16-alpine
+    container_name: notifications-db
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?missing NOTIFICATIONS_DB_PASSWORD in .env}
+    volumes: ["notifications-db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notifications -d notifications"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [tpi-notifications]
+    restart: unless-stopped
+    deploy: {resources: {limits: {memory: 256M}}}
+
+  # Its own cache: the platform's redis holds the users' sessions.
+  notifications-redis:
+    image: redis:7.4-alpine
+    container_name: notifications-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [tpi-notifications]
+    restart: unless-stopped
+    deploy: {resources: {limits: {memory: 64M}}}
+
+  # Test mailbox: nothing leaves the server. The tailscale container must share a network to serve the UI.
+  mailpit:
+    image: axllent/mailpit:v1.31.3
+    container_name: mailpit
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "2000"
+    volumes: ["mailpit-data:/data"]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [tpi-users]
+    restart: unless-stopped
+    deploy: {resources: {limits: {memory: 128M}}}
+
+  # Same as the mesh layer, plus the Mailpit UI on tailnet :8025 (the ACL only lets admins reach it).
+  tailscale-serve:
+    command:
+      - |
+        set -e
+        S=--socket=/var/run/tailscale/tailscaled.sock
+        tailscale $$S serve reset
+        tailscale $$S serve --bg --http=80 http://nginx:3000
+        tailscale $$S serve --bg --tcp=8761 tcp://eureka:8761
+        tailscale $$S serve --bg --tcp=9092 tcp://event-bus:9092
+        tailscale $$S serve --bg --http=8025 http://mailpit:8025
+        tailscale $$S serve status
+    depends_on:
+      mailpit: {condition: service_healthy}
+
+networks:
+  tpi-notifications: {}
+
+volumes:
+  notifications-db-data: {}
+  mailpit-data: {}
+  notifications-chat-audio: {}

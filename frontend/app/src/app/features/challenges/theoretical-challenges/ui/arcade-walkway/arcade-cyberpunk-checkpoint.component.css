@@ -1,0 +1,189 @@
+:host {
+  display: block;
+}
+
+.beacon {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: url('/assets/theoretical-challenges/arcade/cyberpunk/checkpoint/beacon-prototype.png')
+    center bottom / contain no-repeat;
+  image-rendering: pixelated;
+  filter: brightness(0.55) saturate(0.65);
+}
+
+.beacon.active {
+  filter: none;
+}
+
+.ring,
+.energy,
+.spark,
+.sky-beam {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sky-beam {
+  left: 50%;
+  bottom: 70%;
+  width: 30cqh;
+  height: 85cqh;
+  background: url('/assets/theoretical-challenges/arcade/cyberpunk/checkpoint/sync-beam.png') center
+    bottom / auto 100% no-repeat;
+  image-rendering: pixelated;
+  transform: translateX(-50%);
+  clip-path: inset(100% 0 0);
+}
+
+.ring {
+  left: 20%;
+  top: 24%;
+  width: 60%;
+  height: 9%;
+  border: 0.4cqh solid var(--category-8);
+  border-radius: 50%;
+}
+
+.energy {
+  left: 40%;
+  top: 54%;
+  width: 22%;
+  height: 2%;
+  background: var(--category-5);
+}
+
+.energy-two {
+  left: 43%;
+  width: 16%;
+  background: var(--category-8);
+}
+
+.spark {
+  top: 25%;
+  width: 2%;
+  height: 2%;
+  background: var(--category-5);
+}
+
+.spark-one {
+  left: 30%;
+}
+
+.spark-two {
+  left: 52%;
+  background: var(--category-8);
+}
+
+.spark-three {
+  left: 70%;
+}
+
+.activating .ring {
+  animation: sync-ring 1.1s steps(6, end) both;
+}
+
+.activating .sky-beam {
+  animation: beam-launch 1.1s steps(12, end) both;
+}
+
+.activating .energy {
+  animation: energy-rise 0.8s steps(7, end) both;
+}
+
+.activating .energy-two {
+  animation-delay: 0.14s;
+}
+
+.activating .spark {
+  animation: spark-rise 0.65s steps(5, end) 0.36s both;
+}
+
+.activating .spark-two {
+  animation-delay: 0.44s;
+}
+
+.activating .spark-three {
+  animation-delay: 0.52s;
+}
+
+@keyframes sync-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+
+  35% {
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes beam-launch {
+  0%,
+  10% {
+    clip-path: inset(100% 0 0);
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 0.85;
+  }
+
+  55%,
+  72% {
+    clip-path: inset(0);
+    opacity: 0.85;
+  }
+
+  100% {
+    clip-path: inset(0);
+    opacity: 0;
+  }
+}
+
+@keyframes energy-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: translateY(-1200%);
+    opacity: 0;
+  }
+}
+
+@keyframes spark-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translateY(-600%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activating .ring,
+  .activating .energy,
+  .activating .spark,
+  .activating .sky-beam {
+    animation: none;
+  }
+}

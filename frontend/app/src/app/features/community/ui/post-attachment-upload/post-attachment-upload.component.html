@@ -1,0 +1,133 @@
+@if (items().length === 0) {
+  <div class="upload-trigger">
+    <generic-button
+      data-queue-picker
+      variant="secondary"
+      size="sm"
+      [disabled]="disabled() || capacity() === 0"
+      (click)="pickerOpen.set(true)"
+    >
+      <generic-icon name="upload" [size]="16" aria-hidden="true" />
+      {{ 'community.attachments.pickerTitle' | t }}
+    </generic-button>
+  </div>
+} @else {
+  <section class="attachment-upload" aria-labelledby="attachment-upload-title">
+    <div class="upload-header">
+      <div class="upload-copy">
+        <h3 id="attachment-upload-title">{{ 'community.attachments.title' | t }}</h3>
+        <p>{{ 'community.attachments.description' | t: { remaining: capacity() } }}</p>
+      </div>
+      @if (capacity() > 0) {
+        <generic-button
+          data-queue-picker
+          variant="secondary"
+          size="sm"
+          [disabled]="disabled()"
+          (click)="pickerOpen.set(true)"
+        >
+          <generic-icon name="upload" [size]="16" aria-hidden="true" />
+          {{ 'community.attachments.chooseFiles' | t }}
+        </generic-button>
+      }
+    </div>
+
+    <ul class="upload-list" [attr.aria-label]="'community.attachments.queueLabel' | t">
+      @for (item of items(); track item.id) {
+        <li class="upload-item">
+          @if (previews().get(item.id); as preview) {
+            <img class="file-thumb" alt="" [src]="preview" />
+          }
+          <div class="file-info">
+            <span class="file-name">{{ item.file.name }}</span>
+            <span class="file-status" role="status">{{ statusKey(item) | t }}</span>
+          </div>
+
+          @if (item.status === 'uploading' || item.status === 'confirming') {
+            <generic-progress
+              [value]="item.progress"
+              [max]="100"
+              [label]="progressLabel(item)"
+              [valueText]="progressValueText(item)"
+              [showPercent]="true"
+              size="sm"
+            />
+          }
+
+          @if (item.errorKey) {
+            <generic-callout tone="danger" role="alert">
+              <p>{{ item.errorKey | t: { filename: item.file.name, maxSizeMb: maxFileSizeMb } }}</p>
+            </generic-callout>
+          }
+
+          <div class="upload-item-actions">
+            @if (item.status === 'failed' && showRetryAction() && item.retryable !== false) {
+              <generic-button
+                variant="secondary"
+                size="sm"
+                [disabled]="disabled()"
+                (click)="retryRequested.emit(item.id)"
+              >
+                {{ 'community.attachments.retry' | t }}
+              </generic-button>
+            }
+            @if (item.status !== 'uploading' && item.status !== 'confirming') {
+              <generic-tooltip [text]="'community.attachments.remove' | t">
+                <generic-button
+                  [attr.data-remove-id]="item.id"
+                  variant="ghost"
+                  size="sm"
+                  [iconOnly]="true"
+                  [disabled]="disabled()"
+                  [ariaLabel]="'community.attachments.removeAria' | t: { filename: item.file.name }"
+                  type="button"
+                  (click)="requestRemove(item.id)"
+                >
+                  <generic-icon name="trash" [size]="16" aria-hidden="true" />
+                </generic-button>
+              </generic-tooltip>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    @if (showUploadAction() && items().some(item => item.status === 'queued')) {
+      <generic-button variant="primary" [disabled]="disabled()" (click)="uploadRequested.emit()">
+        {{ 'community.attachments.upload' | t }}
+      </generic-button>
+    }
+  </section>
+}
+
+<generic-file-modal
+  [(open)]="pickerOpen"
+  [(files)]="pickerFiles"
+  [title]="'community.attachments.pickerTitle' | t"
+  [subtitle]="'community.attachments.pickerDescription' | t"
+  [dropzoneLabel]="'community.attachments.dropzoneLabel' | t"
+  [dropzoneHint]="'community.attachments.dropzoneHint' | t"
+  [maxSizeHint]="maxSizeHint"
+  [rejectionMessage]="rejectionMessage"
+  [accept]="acceptedExtensions"
+  [multiple]="true"
+  [maxSizeMb]="maxFileSizeMb"
+  (openChange)="onPickerOpenChange($event)"
+>
+  <generic-button footer variant="ghost" type="button" (click)="onPickerOpenChange(false)">
+    {{ 'community.attachments.cancel' | t }}
+  </generic-button>
+  <!-- ui-review: the modal confirmation and inline upload actions are in separate interaction regions. -->
+  <generic-button
+    footer
+    variant="primary"
+    type="button"
+    [disabled]="pickerFiles().length === 0 || disabled()"
+    (click)="confirmSelection()"
+  >
+    {{
+      (showUploadAction() ? 'community.attachments.upload' : 'community.attachments.addSelected')
+        | t
+    }}
+  </generic-button>
+</generic-file-modal>

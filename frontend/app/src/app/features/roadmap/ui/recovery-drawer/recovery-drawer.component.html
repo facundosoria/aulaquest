@@ -1,0 +1,123 @@
+<generic-drawer
+  [(open)]="open"
+  size="md"
+  [title]="'recovery.drawerTitle' | t"
+  [subtitle]="'recovery.drawerSubtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+  (closed)="close()"
+>
+  @if (error(); as message) {
+    <generic-callout tone="danger" density="compact" [title]="message">
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+      @if (canPick()) {
+        <generic-button action variant="secondary" size="sm" (click)="pick()">
+          {{ 'recovery.pickChallenge' | t }}
+        </generic-button>
+      }
+    </generic-callout>
+  }
+
+  @if (!aiEnabled()) {
+    <generic-callout tone="info" density="compact" [live]="false">
+      <p>{{ 'recovery.noAiHint' | t }}</p>
+    </generic-callout>
+  }
+
+  @if (!pool()) {
+    @if (!error()) {
+      <div class="recovery-loading">
+        <generic-spinner />
+      </div>
+    }
+  } @else {
+    @if (activeJobs().length > 0) {
+      <section class="recovery-block" [attr.aria-label]="'recovery.pendingSection' | t">
+        <h3>{{ 'recovery.pendingSection' | t }}</h3>
+        <ul class="recovery-list">
+          @for (job of activeJobs(); track job.id) {
+            <li class="recovery-row pending">
+              <div class="recovery-copy">
+                <strong>{{ 'recovery.nodeTitle' | t }}</strong>
+                <span>{{ modalityLabel(job) }} · {{ statusLabel(job) | t }}</span>
+              </div>
+              <div class="recovery-actions">
+                @if (busy(job)) {
+                  <generic-spinner size="sm" />
+                }
+                @if (reviewable(job)) {
+                  <generic-button variant="primary" size="sm" (click)="reviewJob(job)">
+                    {{ 'recovery.review' | t }}
+                  </generic-button>
+                }
+                @if (resumable(job)) {
+                  <generic-button variant="secondary" size="sm" (click)="resume(job)">
+                    {{ 'recovery.resume' | t }}
+                  </generic-button>
+                }
+                @if (job.status === 'DEFERRED') {
+                  <span class="recovery-deferred">{{ 'recovery.status.deferred' | t }}</span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="recovery-block" [attr.aria-label]="'recovery.rotationSection' | t">
+      <h3>{{ 'recovery.rotationSection' | t }}</h3>
+      @if (rotation().length === 0) {
+        <generic-callout tone="warning" density="compact" [title]="emptyReason()">
+          <generic-button action variant="ghost" size="sm" (click)="retry()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+          @if (canPick()) {
+            <generic-button action variant="secondary" size="sm" (click)="pick()">
+              {{ 'recovery.pickChallenge' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      } @else {
+        <ul class="recovery-list">
+          @for (item of rotation(); track item.challengeId) {
+            <li class="recovery-row" [class.active]="item.status === 'ACTIVE'">
+              <div class="recovery-copy">
+                <strong>{{ item.title || ('recovery.nodeTitle' | t) }}</strong>
+                <span>{{ modalityLabel(item) }}</span>
+              </div>
+              <div class="recovery-actions">
+                <generic-badge [tone]="toneOf(item)" size="sm">
+                  {{
+                    item.status === 'ACTIVE'
+                      ? ('recovery.active' | t)
+                      : item.status === 'DRAFT'
+                        ? ('recovery.draft' | t)
+                        : ('recovery.rotation' | t)
+                  }}
+                </generic-badge>
+                @if (candidateOf(item); as candidate) {
+                  @if (item.status === 'DRAFT') {
+                    <generic-button variant="ghost" size="sm" (click)="reviewCandidate(candidate)">
+                      {{ 'recovery.review' | t }}
+                    </generic-button>
+                  }
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <div footer class="recovery-footer">
+    <generic-button variant="secondary" (click)="close()">
+      {{ 'common.actions.close' | t }}
+    </generic-button>
+    <generic-button variant="primary" (click)="newChallenge()">
+      {{ 'recovery.newChallenge' | t }}
+    </generic-button>
+  </div>
+</generic-drawer>

@@ -1,0 +1,147 @@
+<div
+  class="student-hud-panel"
+  role="group"
+  tabindex="0"
+  [attr.aria-label]="'courses.header.studentStatsAria' | t"
+>
+  @if (stats(); as current) {
+    <div class="hud-item">
+      <generic-tooltip
+        class="hud-item"
+        [text]="
+          (current.reservedLives
+            ? 'courses.studentCard.livesTitleReserved'
+            : 'courses.studentCard.livesTitle'
+          ) | t
+        "
+      >
+        <span class="hud-label">
+          <generic-icon name="heart" [size]="14" />
+          <span>{{ 'courses.studentCard.lives' | t }}</span>
+        </span>
+        <div class="hud-hearts">
+          <generic-progress
+            [hearts]="true"
+            [value]="current.lives"
+            [max]="current.maxLives"
+            size="sm"
+          />
+          <span class="hud-val">{{ current.lives }}/{{ current.maxLives }}</span>
+        </div>
+      </generic-tooltip>
+      @if (current.reservedLives) {
+        <!-- A life held by an unresolved attempt cannot be played: said with text and a lock,
+             never only by colour. It sits on its own line; the panel top-aligns its items, so a
+             reservation does not move the others. It names the free lives too (#2434): «3/3»
+             alone reads as full lives while the student cannot start any challenge. The help
+             button says why with keyboard and touch too, where the tooltip does not reach. It
+             sits outside the tooltip, which opens on any focus inside it: focusing the button
+             would show both bubbles and read the tooltip after the button's name. -->
+        <span class="hud-reserved">
+          <generic-icon name="lock" [size]="12" />
+          {{
+            'courses.studentCard.freeAndReservedLives'
+              | t: { free: freeLives(), count: current.reservedLives }
+          }}
+          <app-help-hint [topic]="livesHelp" />
+        </span>
+      }
+    </div>
+
+    <generic-tooltip class="hud-item" [text]="'courses.studentCard.coinsTitle' | t">
+      <span class="hud-label">
+        <generic-icon name="coin" [size]="14" />
+        <span>{{ 'courses.studentCard.coins' | t }}</span>
+      </span>
+      <span class="hud-val gold-text">{{ formattedCoins() }}</span>
+    </generic-tooltip>
+
+    @if (hasXpMetrics()) {
+      <generic-tooltip class="hud-item xp-item" [text]="'courses.studentCard.xpTitle' | t">
+        <span class="hud-label">
+          <generic-icon name="star" [size]="14" />
+          <span>
+            {{ 'courses.studentCard.level' | t: { level: current.level ?? '' } }}
+          </span>
+        </span>
+        <div class="xp-bar-wrap">
+          <div
+            class="xp-progress-bar"
+            role="progressbar"
+            [attr.aria-valuenow]="current.currentXp"
+            aria-valuemin="0"
+            [attr.aria-valuemax]="current.levelXp"
+          >
+            <span class="xp-fill" [style.width.%]="xpPercent()"></span>
+          </div>
+          <span class="hud-val xp-val">{{ current.currentXp }}/{{ current.levelXp }} XP</span>
+        </div>
+      </generic-tooltip>
+    }
+  }
+
+  <div class="hud-actions">
+    <generic-tooltip
+      class="hud-item hud-inventory-item"
+      [text]="'courses.header.inventoryTitle' | t"
+    >
+      <!-- Kit buttons: square in arcade and rounded in sober, like every other button. -->
+      <a
+        genericButton
+        variant="secondary"
+        size="sm"
+        class="hud-inventory-link"
+        [routerLink]="['/courses', courseId(), 'inventory', 'equipment']"
+      >
+        <generic-icon name="bag" [size]="16" />
+        {{ 'courses.studentCard.backpack' | t }}
+      </a>
+    </generic-tooltip>
+
+    <generic-tooltip
+      class="hud-item hud-inventory-item"
+      [text]="'courses.header.myBadgesTooltip' | t"
+    >
+      <!-- The student's own badges of the course: earned (why and when) and pending -->
+      <a
+        genericButton
+        variant="secondary"
+        size="sm"
+        class="hud-inventory-link hud-badges-link"
+        [routerLink]="['/roadmap/badges', courseId()]"
+      >
+        <generic-icon name="medal" [size]="16" />
+        {{ 'courses.header.myBadges' | t }}
+      </a>
+    </generic-tooltip>
+
+    @if (agentAvailable()) {
+      <!-- Only in courses with an agent. Always laid out and only shown once the bubble is hidden:
+           the reserved slot means bringing the agent back never grows the panel. -->
+      <generic-tooltip
+        class="hud-item hud-inventory-item hud-agent-slot"
+        [class.is-reserved]="!agentHidden()"
+        [class.is-highlighted]="agentHighlighted()"
+        [style.--agent-highlight-ms.ms]="highlightMs"
+        [inert]="!agentHidden()"
+        [text]="'courses.header.showAgentTooltip' | t"
+      >
+        <button
+          #restore
+          genericButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          class="hud-inventory-link"
+          [attr.aria-label]="'courses.header.showAgent' | t"
+          (click)="showAgent($event)"
+        >
+          <generic-icon name="bot" [size]="16" />
+        </button>
+      </generic-tooltip>
+    }
+    @if (hasGitOrganization()) {
+      <app-practical-environment-button class="hud-item hud-inventory-item" [inHud]="true" />
+    }
+  </div>
+</div>

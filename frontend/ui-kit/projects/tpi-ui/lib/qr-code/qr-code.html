@@ -1,0 +1,21 @@
+@if (drawing(); as qr) {
+<svg
+  class="qr size-{{ size() }}"
+  role="img"
+  focusable="false"
+  shape-rendering="crispEdges"
+  [attr.aria-label]="label()"
+  [attr.viewBox]="'0 0 ' + qr.side + ' ' + qr.side"
+>
+  <rect class="paper" x="0" y="0" [attr.width]="qr.side" [attr.height]="qr.side" />
+  <path class="ink" [attr.d]="qr.path" />
+</svg>
+} @else {
+<div class="fallback">
+  <ng-content>
+    @if (value()) {
+    <span class="fallback-text">{{ unavailableLabel() }}</span>
+    }
+  </ng-content>
+</div>
+}

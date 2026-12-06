@@ -1,0 +1,34 @@
+@if (open()) {
+  @if (loading()) {
+    <generic-spinner size="sm" [label]="'manualCorrection.keyTerms.loading' | t" />
+  } @else {
+    <app-key-terms-editor
+      [initial]="terms()"
+      [own]="own()"
+      [matched]="matched()"
+      [missing]="missing()"
+      [saving]="saving()"
+      [error]="error()"
+      (saved)="saved.emit($event)"
+      (cancelled)="closed.emit()"
+    />
+  }
+} @else {
+  <div class="open-row">
+    <generic-button
+      variant="secondary"
+      size="sm"
+      data-key-terms-open
+      [disabled]="disabled() || saving() || onItsWay()"
+      (click)="opened.emit()"
+    >
+      {{ 'manualCorrection.keyTerms.open' | t }}
+    </generic-button>
+    <!-- The suggestion is on its way (e.g. after saving): the screen reads it again by itself. -->
+    @if (onItsWay()) {
+      <generic-spinner size="sm" [label]="'manualCorrection.keyTerms.recalculating' | t" />
+    }
+  </div>
+}
+<!-- Polite note of the last save; the region stays in the page so it is announced. -->
+<p class="confirmation" role="status">{{ confirmation() }}</p>

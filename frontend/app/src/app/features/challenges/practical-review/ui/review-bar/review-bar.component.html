@@ -1,0 +1,82 @@
+@if (visible()) {
+  <div class="tray" #tray>
+    <div class="tray-anchor" [class.tray-anchor-clear-assistant]="clearAssistant()">
+      @if (open()) {
+        <section
+          id="review-tray-panel"
+          class="panel"
+          role="region"
+          [attr.aria-label]="'practicalReview.code.review.tray.region' | t"
+        >
+          <header class="panel-head">
+            <h2 #title class="panel-title" tabindex="-1">
+              {{ 'practicalReview.code.review.tray.title' | t: { count: draftCount() } }}
+            </h2>
+            <button
+              type="button"
+              genericIconButton
+              size="sm"
+              [attr.aria-label]="'practicalReview.code.review.tray.minimize' | t"
+              (click)="collapse()"
+            >
+              <generic-icon class="chevron is-down" name="chevron" [size]="16" aria-hidden="true" />
+            </button>
+          </header>
+          <div class="panel-body">
+            <ul class="drafts">
+              @for (comment of sortedDrafts(); track comment.commentId) {
+                <li>
+                  <!-- ui-kit#564: GenericLinkCard does not exist yet; replace this card when it ships. -->
+                  <button type="button" class="draft" (click)="openComment(comment)">
+                    <span class="draft-where">{{ location(comment) }}</span>
+                    <span class="draft-body">{{ comment.body }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+            <generic-textarea
+              [label]="'practicalReview.code.review.summaryLabel' | t"
+              [hint]="'practicalReview.code.review.summaryHint' | t"
+              [rows]="2"
+              [value]="publishSummary()"
+              (valueChange)="publishSummary.set($event)"
+            />
+            @if (notice(); as key) {
+              <generic-callout tone="danger" density="compact">{{ key | t }}</generic-callout>
+            }
+          </div>
+          <footer class="panel-foot">
+            <generic-button variant="primary" [disabled]="!canPublish()" (click)="publish()">
+              {{
+                (reviewBusy()
+                  ? 'practicalReview.code.review.tray.publishing'
+                  : 'practicalReview.code.review.tray.publish'
+                ) | t
+              }}
+            </generic-button>
+          </footer>
+        </section>
+      }
+      <button
+        #pill
+        type="button"
+        genericButton
+        variant="primary"
+        class="pill"
+        aria-controls="review-tray-panel"
+        [attr.aria-expanded]="open()"
+        (click)="toggle()"
+      >
+        <generic-icon name="chat" [size]="18" aria-hidden="true" />
+        <span>{{ pendingLabel() }}</span>
+        <generic-icon
+          class="chevron"
+          [class.is-up]="!open()"
+          name="chevron"
+          [size]="16"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+  </div>
+}

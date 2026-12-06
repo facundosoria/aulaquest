@@ -1,0 +1,79 @@
+<img
+  class="chest"
+  [style.bottom.px]="chestBottom()"
+  [src]="art + '/' + chestFile()"
+  alt=""
+  [style.width.px]="chestSize()"
+  [style.left.px]="-chestSize() * 0.5"
+/>
+@if (active()) {
+  @if (elapsed() >= 250 && elapsed() < 1600) {
+    <img
+      class="map"
+      [src]="art + '/' + mapFile"
+      alt=""
+      [style.width.px]="chestSize() * 0.5"
+      [style.left.px]="-chestSize() * 0.25"
+      [style.bottom.px]="chestSize() * 0.65"
+    />
+    <span
+      class="sparkle"
+      [style.left.px]="-chestSize() * 0.35"
+      [style.bottom.px]="chestSize() * 0.9"
+    ></span>
+    <span
+      class="sparkle"
+      [style.left.px]="chestSize() * 0.3"
+      [style.bottom.px]="chestSize() * 1.05"
+    ></span>
+  }
+  <img
+    class="boat"
+    [src]="art + '/' + frame().file"
+    alt=""
+    [style.width.px]="boatWidth()"
+    [style.height.px]="boatHeight()"
+    [style.left.px]="0"
+    [style.bottom.px]="0"
+    [style.transform]="boatTransform()"
+  />
+  <div
+    arcadeActor
+    class="passenger player"
+    [mode]="'player'"
+    [spriteStyle]="sprite()"
+    [facingLeft]="!departing()"
+    [style.left.px]="petX()"
+    [style.bottom.px]="petY()"
+    [style.--sprite]="petSize() + 'px'"
+    [style.--ground]="ground()"
+  ></div>
+  <img
+    class="gunwale"
+    [style.clip-path]="pixelPreview() ? 'inset(74% 0 0 0)' : null"
+    [src]="art + '/' + frame().front_overlay"
+    alt=""
+    [style.width.px]="boatWidth()"
+    [style.height.px]="boatHeight()"
+    [style.left.px]="0"
+    [style.bottom.px]="0"
+    [style.transform]="boatTransform()"
+  />
+  @if (pixelPreview()) {
+    <span
+      class="water-contact"
+      [style.left.px]="boatX() + boatWidth() * 0.12"
+      [style.width.px]="boatWidth() * 0.76"
+    ></span>
+  } @else if ((elapsed() >= 700 && elapsed() < 1550) || (elapsed() >= 2450 && elapsed() < 3750)) {
+    <img
+      class="splash"
+      [src]="art + '/' + frame().wake"
+      alt=""
+      [style.width.px]="wake().width"
+      [style.height.px]="wake().height"
+      [style.left.px]="wake().x"
+      [style.bottom.px]="wake().y"
+    />
+  }
+}

@@ -1,0 +1,102 @@
+<generic-modal
+  [(open)]="open"
+  size="lg"
+  [title]="title()"
+  [subtitle]="labels() + '.pickHint' | t"
+  [closeLabel]="labels() + '.close' | t"
+  (closed)="reset()"
+>
+  <div class="picker">
+    <generic-search-field
+      [label]="labels() + '.searchLabel' | t"
+      [showLabel]="true"
+      [placeholder]="labels() + '.searchPlaceholder' | t"
+      [clearLabel]="labels() + '.clearSearch' | t"
+      [value]="typed()"
+      (valueChange)="search($event)"
+    />
+
+    @if (results.isLoading()) {
+      <div aria-busy="true">
+        <generic-skeleton variant="text" [lines]="4" />
+        <p class="visually-hidden" role="status">
+          {{ labels() + '.loading' | t }}
+        </p>
+      </div>
+    } @else if (failure()) {
+      <generic-callout tone="danger" density="compact">
+        <p>{{ failure() }}</p>
+        <button genericButton variant="secondary" size="sm" type="button" (click)="retry()">
+          {{ labels() + '.retry' | t }}
+        </button>
+      </generic-callout>
+    } @else if (entries().length === 0) {
+      <generic-empty-state
+        [title]="labels() + (listsSets() ? '.emptyRubrics' : '.emptyCriteria') | t"
+        [description]="labels() + '.emptyHint' | t"
+      />
+    } @else {
+      <ul class="results">
+        @for (entry of entries(); track entry.id) {
+          <li class="result">
+            <div class="result-text">
+              <strong class="result-name">{{ entry.name }}</strong>
+              @if (entry.description) {
+                <p class="result-description">{{ entry.description }}</p>
+              }
+              @if (rowsOf(entry); as rubric) {
+                <ul
+                  class="result-criteria"
+                  [attr.aria-label]="labels() + '.criteriaOf' | t: { name: rubric.name }"
+                >
+                  @for (criterion of rubric.rows; track criterion.key) {
+                    <li>
+                      {{
+                        labels() + '.criterionWeight'
+                          | t: { name: criterion.name, weight: criterion.weight }
+                      }}
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+            @if (taken(entry)) {
+              <span class="result-taken">{{ labels() + '.alreadyAdded' | t }}</span>
+            } @else {
+              <button
+                genericButton
+                variant="secondary"
+                size="sm"
+                type="button"
+                [attr.aria-label]="labels() + '.useNamed' | t: { name: entry.name }"
+                (click)="pick(entry)"
+              >
+                {{ labels() + '.use' | t }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (total() > pageSizeOptions[0]) {
+        <generic-pagination
+          appAnnouncePagination
+          [noun]="labels() + '.noun' | t"
+          [total]="total()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          (pageSizeChange)="onPageSizeChange($event)"
+          [page]="page()"
+          [showingLabel]="'common.pagination.showing' | t"
+          [ofLabel]="'common.pagination.of' | t"
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+          [navLabel]="'common.pagination.nav' | t"
+          [previousLabel]="'common.pagination.previous' | t"
+          [nextLabel]="'common.pagination.next' | t"
+          [pageLabel]="'common.pagination.page' | t"
+          (pageChange)="page.set($event)"
+        />
+      }
+    }
+  </div>
+</generic-modal>

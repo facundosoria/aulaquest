@@ -1,0 +1,115 @@
+<div class="field-container" [class.disabled]="disabled()" [class.has-error]="!!displayedError()">
+  @if (label()) {
+    <div class="label-row">
+      <label [id]="labelId" [for]="inputId" class="field-label">
+        {{ label() }}
+        @if (required()) {
+          <span class="required-indicator" aria-hidden="true">*</span>
+        }
+      </label>
+      <span class="tags-counter" aria-live="polite">
+        {{ 'community.postEditor.tagsCount' | t: { current: tags().length, max: maxTags() } }}
+      </span>
+    </div>
+  }
+
+  <div class="tag-input-box" [class.focused]="isFocused()" [class.error]="!!displayedError()">
+    @if (tags().length > 0) {
+      <div class="chips-list" role="list" [attr.aria-label]="label() || 'Etiquetas'">
+        @for (tag of tags(); track tag; let i = $index) {
+          <span class="tag-chip" role="listitem">
+            <span class="chip-text">#{{ tag }}</span>
+            <!-- ui-kit#198: chip remove action -->
+            <button
+              genericIconButton
+              type="button"
+              class="chip-remove"
+              [disabled]="disabled()"
+              [attr.aria-label]="'community.postEditor.removeTag' | t: { tag: tag }"
+              (click)="$event.stopPropagation(); removeTag(i)"
+            >
+              <generic-icon name="close" [size]="12" />
+            </button>
+          </span>
+        }
+      </div>
+    }
+
+    @if (!isMaxReached()) {
+      <!-- ui-kit#198: specialized chip-input combobox not supported by GenericInput -->
+      <input
+        #inputRef
+        type="text"
+        class="tag-text-input"
+        [id]="inputId"
+        [disabled]="disabled()"
+        [placeholder]="tags().length === 0 ? placeholder() : ''"
+        [value]="inputText()"
+        (input)="onInput($event)"
+        (keydown)="onKeyDown($event)"
+        (focus)="onFocus()"
+        (blur)="onBlur()"
+        role="combobox"
+        [attr.aria-expanded]="showDropdown()"
+        aria-autocomplete="list"
+        [attr.aria-controls]="dropdownId"
+        [attr.aria-activedescendant]="activeDescendantId()"
+        [attr.aria-labelledby]="labelId"
+        [attr.aria-invalid]="!!displayedError()"
+        [attr.aria-describedby]="displayedError() ? errorId : null"
+      />
+    } @else {
+      <span class="max-reached-notice">{{ 'community.postEditor.maxTagsReached' | t }}</span>
+    }
+  </div>
+
+  @if (showDropdown()) {
+    <ul
+      class="suggestions-dropdown"
+      role="listbox"
+      [id]="dropdownId"
+      [attr.aria-label]="'community.questionEditor.suggestions' | t"
+    >
+      @if (suggestionsLoading()) {
+        <li class="dropdown-status-item">{{ 'community.questionEditor.tagsLoading' | t }}</li>
+      } @else if (suggestionsFailed()) {
+        <li class="dropdown-status-item dropdown-error">
+          <span>{{ 'community.questionEditor.tagsFailure' | t }}</span>
+          <button
+            genericButton
+            variant="ghost"
+            size="sm"
+            type="button"
+            (click)="retrySuggestions.emit()"
+          >
+            {{ 'community.questionEditor.retry' | t }}
+          </button>
+        </li>
+      } @else {
+        @for (s of filteredSuggestions(); track s.id; let i = $index) {
+          <li
+            role="option"
+            [id]="optionId(i)"
+            [attr.aria-selected]="i === highlightedIndex()"
+            class="suggestion-item"
+            [class.highlighted]="i === highlightedIndex()"
+            (mousedown)="$event.preventDefault(); selectSuggestion(s)"
+          >
+            <span class="suggestion-name">#{{ s.name }}</span>
+            @if (s.usageCount > 0) {
+              <span class="suggestion-count">
+                {{ 'community.postEditor.tagUsage' | t: { count: s.usageCount } }}
+              </span>
+            }
+          </li>
+        }
+      }
+    </ul>
+  }
+
+  @if (displayedError()) {
+    <p class="field-error" role="alert" [id]="errorId">{{ displayedError() }}</p>
+  } @else if (hint()) {
+    <p class="field-hint">{{ hint() }}</p>
+  }
+</div>

@@ -1,0 +1,60 @@
+@if (edit() && !editSeed()) {
+  <div
+    class="layer"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'resourceWizard.edit.loading' | t"
+    (keydown.escape)="closed.emit()"
+  >
+    @if (editLoadFailed()) {
+      <generic-callout tone="danger" [title]="'resourceWizard.errors.loadFailed' | t" />
+      <generic-button variant="ghost" (click)="closed.emit()">
+        {{ 'resourceWizard.actions.cancel' | t }}
+      </generic-button>
+    } @else {
+      <generic-spinner size="sm" [label]="'resourceWizard.edit.loading' | t" />
+    }
+  </div>
+} @else {
+  <div
+    class="layer"
+    [class.on-page]="onPage()"
+    [attr.role]="onPage() ? null : 'dialog'"
+    [attr.aria-modal]="onPage() ? null : 'true'"
+    [attr.aria-label]="'resourceWizard.title' | t"
+    tabindex="-1"
+    (keydown.escape)="requestClose()"
+  >
+    <app-resource-wizard
+      [unitTitle]="unitTitle()"
+      [previousTitle]="previousTitle()"
+      [panelRows]="panelRows()"
+      [requirementGroups]="requirementGroups()"
+      [busy]="busy()"
+      [errorMessage]="errorMessage()"
+      [itemErrors]="itemErrors()"
+      [uploadPort]="edit() ? null : uploadPort"
+      [mode]="edit() ? 'edit' : 'add'"
+      [onPage]="onPage()"
+      [editSeed]="editSeed()"
+      [allowInteractiveHtml]="allowInteractiveHtml()"
+      [indexingNotice]="edit()?.indexingNotice ?? null"
+      (submitted)="onSubmitted($event)"
+      (cancelled)="requestClose()"
+      (deleteRequested)="deleteRequested.emit()"
+    />
+  </div>
+}
+
+@if (leaveConfirmation()) {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'resourceWizard.leave.title' | t"
+    [message]="'resourceWizard.leave.body' | t"
+    [confirmLabel]="'resourceWizard.leave.confirm' | t"
+    [cancelLabel]="'courses.common.cancel' | t"
+    [destructive]="true"
+    (confirmed)="confirmLeave()"
+    (cancelled)="leaveConfirmation.set(false)"
+  />
+}

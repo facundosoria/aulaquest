@@ -1,0 +1,117 @@
+<generic-card padding="md">
+  <section class="board" aria-labelledby="evidence-signal-board-title">
+    <header class="board-head">
+      @if (signals().length > 0) {
+        <h3 id="evidence-signal-board-title" class="board-title">{{ title() }}</h3>
+        <generic-popover
+          [triggerLabel]="'evidencePanel.explorer.signals.helpLabel' | t"
+          [panelLabel]="'evidencePanel.explorer.signals.helpTitle' | t"
+          triggerAppearance="ghost-icon"
+          placement="bottom"
+          alignment="start"
+          [width]="320"
+        >
+          <generic-icon popoverTrigger name="info" [size]="16" />
+          <div class="board-help">
+            <strong>{{ 'evidencePanel.explorer.signals.helpTitle' | t }}</strong>
+            <p>{{ 'evidencePanel.timeline.signalsNote' | t }}</p>
+          </div>
+        </generic-popover>
+        @if (paged()) {
+          <div class="board-pager">
+            <span class="board-range">{{ range() }}</span>
+            <generic-button
+              #previous
+              variant="ghost"
+              size="sm"
+              [iconOnly]="true"
+              icon="arrow-left"
+              [ariaLabel]="'evidencePanel.explorer.signals.previous' | t"
+              [disabled]="page() === 0"
+              (click)="goPrevious()"
+            />
+            <generic-button
+              #next
+              variant="ghost"
+              size="sm"
+              [iconOnly]="true"
+              icon="arrow-right"
+              [ariaLabel]="'evidencePanel.explorer.signals.next' | t"
+              [disabled]="page() >= pageCount() - 1"
+              (click)="goNext()"
+            />
+          </div>
+        }
+      } @else {
+        <h3 id="evidence-signal-board-title" class="board-title board-title-none">
+          <generic-icon name="check" [size]="16" />
+          {{ 'evidencePanel.process.stats.signals.none' | t }}
+        </h3>
+        <span class="board-none-hint">
+          {{ 'evidencePanel.process.stats.signals.noneHint' | t }}
+        </span>
+      }
+    </header>
+
+    @if (signals().length > 0) {
+      <div class="board-page" role="status" aria-live="polite">
+        @for (reason of visibleSignals(); track reason.code + $index) {
+          <generic-callout
+            class="signal"
+            [tone]="tone(reason)"
+            [title]="name(reason)"
+            [titleLevel]="4"
+          >
+            <p class="signal-text">{{ facts(reason) }}</p>
+            <p class="signal-limit">
+              {{ 'evidencePanel.explorer.signals.limit' | t: { limit: (reason.limitKey | t) } }}
+            </p>
+            <generic-button
+              action
+              variant="secondary"
+              size="sm"
+              icon="arrow-right"
+              iconPosition="end"
+              [disabled]="reason.eventIds.length === 0"
+              (click)="goToSignal(reason)"
+            >
+              {{ 'evidencePanel.explorer.signals.view' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+      </div>
+    }
+
+    @if (notes().length > 0) {
+      <generic-disclosure
+        [title]="'evidencePanel.charts.reviewSignals.sections.technical.title' | t"
+        [summary]="'evidencePanel.charts.reviewSignals.sections.technical.description' | t"
+        [count]="notes().length"
+        [initiallyOpen]="false"
+        density="compact"
+      >
+        <ul class="notes">
+          @for (note of notes(); track note.code + $index) {
+            <li class="note">
+              <generic-icon class="note-icon" name="info" [size]="16" />
+              <div class="note-body">
+                <strong class="note-name">{{ name(note) }}</strong>
+                <span class="note-text">{{ noteText(note) }}</span>
+              </div>
+              @if (canView(note)) {
+                <generic-button
+                  variant="quiet"
+                  size="sm"
+                  [ariaLabel]="'evidencePanel.explorer.signals.viewNote' | t: { name: name(note) }"
+                  (click)="goToNote(note)"
+                >
+                  {{ 'evidencePanel.explorer.signals.viewShort' | t }}
+                </generic-button>
+              }
+            </li>
+          }
+        </ul>
+      </generic-disclosure>
+    }
+  </section>
+</generic-card>

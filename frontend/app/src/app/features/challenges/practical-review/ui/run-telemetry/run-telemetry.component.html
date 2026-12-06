@@ -1,0 +1,26 @@
+@if (readings().length > 0) {
+  <dl class="readings">
+    @for (reading of readings(); track reading.id) {
+      <div class="reading" [attr.data-reading]="reading.id">
+        <dt>{{ reading.label }}</dt>
+        <dd>{{ reading.value }}</dd>
+      </div>
+    }
+  </dl>
+  @if (telemetry().testsTotal !== null) {
+    <p class="note">{{ 'practicalReview.telemetry.testsNote' | t }}</p>
+  }
+}
+
+@if (telemetry().failedCases.length > 0) {
+  <section class="failed" aria-labelledby="failed-cases-title">
+    <h3 id="failed-cases-title" class="failed-title">
+      {{ 'practicalReview.telemetry.failedCases' | t: { count: telemetry().failedCases.length } }}
+    </h3>
+    <ul class="cases">
+      @for (name of telemetry().failedCases; track $index) {
+        <li class="case">{{ name }}</li>
+      }
+    </ul>
+  </section>
+}

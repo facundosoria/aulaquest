@@ -1,0 +1,71 @@
+<section class="models" aria-labelledby="course-ai-models-title">
+  <div class="intro">
+    <div class="title-row">
+      <h3 class="title" id="course-ai-models-title">
+        {{ 'courses.aiSettings.functions.title' | t }}
+      </h3>
+      <app-help-hint
+        [title]="'courses.aiSettings.functions.title' | t"
+        [steps]="['courses.aiSettings.functions.lede' | t]"
+        placement="bottom"
+      />
+    </div>
+    <generic-view-toggle
+      [mode]="view()"
+      (modeChange)="setView($event)"
+      [groupLabel]="'admin.llm.functions.view.label' | t"
+      [cardsLabel]="'admin.llm.functions.view.cards' | t"
+      [cardsTitle]="'admin.llm.functions.view.cards' | t"
+      [listLabel]="'admin.llm.functions.view.list' | t"
+      [listTitle]="'admin.llm.functions.view.list' | t"
+    />
+  </div>
+
+  @if (loading()) {
+    <div class="grid" aria-busy="true">
+      <generic-skeleton variant="card" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else {
+    <!-- Without the assignments the cards stay, so each one still says how its function stands. -->
+    @if (failed()) {
+      <generic-callout tone="danger" [title]="'courses.aiSettings.functions.loadError' | t">
+        <p>{{ 'courses.aiSettings.functions.loadErrorBody' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (deploymentsFailed()) {
+      <generic-callout tone="danger" density="compact">
+        <p>{{ 'courses.aiSettings.functions.deploymentsError' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+    <div
+      class="grid"
+      [class.is-list]="view() === 'list'"
+      cdkDropList
+      [cdkDropListOrientation]="view() === 'list' ? 'vertical' : 'mixed'"
+      (cdkDropListDropped)="drop($event)"
+    >
+      @for (card of cards(); track card.spec.key; let index = $index) {
+        <app-llm-function-card
+          cdkDrag
+          cdkDragPreviewContainer="parent"
+          [attr.data-item]="card.spec.key"
+          [layout]="view() === 'list' ? 'row' : 'card'"
+          [sortable]="true"
+          scopeKind="course"
+          [spec]="card.spec"
+          [course]="card.state"
+          [readOnly]="true"
+          [places]="card.spec.key === 'EVALUATOR' ? evaluatorPlaces() : null"
+          [drawerExtra]="drawerExtras()[card.spec.key] ?? null"
+          (moveRequested)="moveCard(index, $event)"
+        />
+      }
+    </div>
+  }
+</section>

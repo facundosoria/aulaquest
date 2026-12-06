@@ -1,0 +1,138 @@
+<generic-modal
+  [open]="open()"
+  size="xl"
+  [title]="'chestGame.title' | t"
+  [subtitle]="'chestGame.subtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+  (openChange)="onOpenChange($event)"
+>
+  <div
+    #layout
+    class="chest-game"
+    [style.--card-height]="cardHeight() + 'px'"
+    [style.--reveal-height]="revealHeight() + 'px'"
+  >
+    <div class="chest-summary">
+      <p class="chest-rule">{{ 'chestGame.rule' | t }}</p>
+      <p class="chest-reward">{{ 'chestGame.prize' | t: { coins: rewardCoins() } }}</p>
+    </div>
+    <p class="chest-status" role="status" aria-live="polite">{{ statusKey() | t }}</p>
+    @if (phase() === 'error') {
+      <generic-callout tone="danger">{{ 'chestGame.errorHint' | t }}</generic-callout>
+    } @else if (phase() === 'won') {
+      <div class="chest-result" role="status">
+        <app-chest-reveal />
+        <h2>{{ 'chestGame.wonTitle' | t }}</h2>
+        <p>{{ 'chestGame.wonBody' | t }}</p>
+        @if (reward(); as r) {
+          @if (r.status === 'CONFIRMED' && r.amount !== null && r.amount !== undefined) {
+            <generic-callout tone="success" [live]="true">
+              @if (r.balanceAfter !== undefined) {
+                <p>
+                  {{
+                    'chestGame.rewardConfirmedWithBalance'
+                      | t: { amount: r.amount, balance: r.balanceAfter }
+                  }}
+                </p>
+              } @else {
+                <p>{{ 'chestGame.rewardConfirmed' | t: { amount: r.amount } }}</p>
+              }
+            </generic-callout>
+          } @else if (r.status === 'PENDING') {
+            <generic-callout tone="info" [live]="true">
+              <p>
+                {{
+                  (pollExhausted() ? 'chestGame.rewardPendingDelayed' : 'chestGame.rewardPending')
+                    | t
+                }}
+              </p>
+            </generic-callout>
+          } @else if (r.status === 'FAILED') {
+            <generic-callout tone="danger" [live]="true">
+              <p>{{ 'chestGame.rewardFailed' | t }}</p>
+            </generic-callout>
+          }
+        }
+      </div>
+    } @else {
+      <div
+        class="chest-table"
+        [attr.data-phase]="phase()"
+        [attr.aria-label]="'chestGame.board' | t"
+        role="group"
+        [attr.aria-busy]="
+          phase() !== 'preview' &&
+          phase() !== 'startRetry' &&
+          phase() !== 'playing' &&
+          phase() !== 'lost'
+        "
+      >
+        @for (i of slots(); track i) {
+          <div
+            class="chest-slot"
+            [style.--column]="i % 7"
+            [style.--row]="(i - (i % 7)) / 7"
+            [style.--mobile-column]="i % 5"
+            [style.--mobile-row]="(i - (i % 5)) / 5"
+            [style.--wide-column]="i % 14"
+            [style.--wide-row]="(i - (i % 14)) / 14"
+            [style.--index]="i"
+          >
+            <button
+              genericButton
+              variant="secondary"
+              class="chest-card"
+              [class.face-up]="showFace(i)"
+              [disabled]="phase() !== 'playing' || pending() || selected().includes(i)"
+              [attr.aria-label]="cardLabel(i)"
+              (click)="choose(i)"
+            >
+              <span class="chest-card-back" [attr.aria-hidden]="true">
+                <span class="chest-card-seal">&lt;/&gt;</span>
+                <span class="chest-card-number">{{ i + 1 }}</span>
+              </span>
+              <span class="chest-card-front" [attr.aria-hidden]="!showFace(i)">
+                @if (cardImage(i); as src) {
+                  <img [src]="src" alt="" draggable="false" />
+                }
+                <span>{{ cardName(i) }}</span>
+              </span>
+            </button>
+          </div>
+        }
+      </div>
+      @if (phase() === 'startRetry') {
+        <generic-callout tone="warning" [live]="true">
+          <p>{{ 'chestGame.startRetryHint' | t }}</p>
+        </generic-callout>
+      } @else if (phase() === 'lost') {
+        <generic-callout tone="warning" [live]="true">
+          <h2 class="chest-lost-title">{{ 'chestGame.lostTitle' | t }}</h2>
+          <p>{{ 'chestGame.lostBody' | t }}</p>
+        </generic-callout>
+      }
+    }
+  </div>
+  <div footer class="chest-actions">
+    @if (phase() === 'preview') {
+      <generic-button variant="primary" data-action="begin" (click)="begin()">
+        {{ 'chestGame.begin' | t }}
+      </generic-button>
+    } @else if (phase() === 'startRetry') {
+      <generic-button variant="secondary" (click)="finish()">
+        {{ 'common.actions.close' | t }}
+      </generic-button>
+      <generic-button variant="primary" data-action="begin" (click)="begin()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    } @else if (phase() === 'won' || phase() === 'lost' || phase() === 'error') {
+      <generic-button variant="primary" (click)="finish()">
+        {{ 'chestGame.backToIsland' | t }}
+      </generic-button>
+    } @else {
+      <generic-button variant="secondary" (click)="finish()">
+        {{ 'common.actions.close' | t }}
+      </generic-button>
+    }
+  </div>
+</generic-modal>

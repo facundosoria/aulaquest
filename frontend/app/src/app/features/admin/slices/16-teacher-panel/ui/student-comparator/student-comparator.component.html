@@ -1,0 +1,300 @@
+<generic-drawer
+  [open]="open()"
+  [title]="'admin.teacherPanel.comparator.title' | t"
+  [subtitle]="'admin.teacherPanel.comparator.subtitle' | t"
+  size="xl"
+  [closeLabel]="'admin.teacherPanel.comparator.closeLabel' | t"
+  (closed)="closed.emit()"
+>
+  <div class="comparator-layout">
+    <!-- Selector toolbar -->
+    <div
+      class="comparator-selectors"
+      [attr.aria-label]="'admin.teacherPanel.comparator.selectAriaLabel' | t"
+    >
+      <div class="selector-item">
+        <generic-select
+          [label]="'admin.teacherPanel.comparator.firstStudent' | t"
+          [options]="optionsForA()"
+          [value]="selectedStudentAId()"
+          (valueChange)="onStudentAChange($event)"
+        />
+      </div>
+
+      <div class="swap-action">
+        <generic-button
+          variant="secondary"
+          size="sm"
+          type="button"
+          [attr.aria-label]="'admin.teacherPanel.comparator.swapStudents' | t"
+          (click)="swapStudents()"
+        >
+          <generic-icon name="sort" tone="primary" />
+        </generic-button>
+      </div>
+
+      <div class="selector-item">
+        <generic-select
+          [label]="'admin.teacherPanel.comparator.secondStudent' | t"
+          [options]="optionsForB()"
+          [value]="selectedStudentBId()"
+          (valueChange)="onStudentBChange($event)"
+        />
+      </div>
+    </div>
+
+    @if (studentA() && studentB(); as pair) {
+      <div class="comparison-grid">
+        <!-- Student A Panel -->
+        <div
+          class="student-column"
+          [attr.aria-label]="'admin.teacherPanel.comparator.studentAData' | t"
+        >
+          <div class="student-header">
+            <generic-avatar [name]="studentA()!.name" size="md" />
+            <div class="student-info">
+              <h4 class="student-name">{{ studentA()!.name }}</h4>
+              @if (studentA()!.email) {
+                <p class="muted">{{ studentA()!.email }}</p>
+              }
+              @if (hasLegajo(studentA()!)) {
+                <p class="muted">
+                  {{ 'admin.teacherPanel.comparator.legajoPrefix' | t }}{{ studentA()!.legajo }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <!-- Gamification comparison -->
+          <div class="metric-block" aria-labelledby="heading-gamif-a">
+            <h5 id="heading-gamif-a">{{ 'admin.teacherPanel.comparator.gamification' | t }}</h5>
+            @if (
+              studentA()!.level !== null ||
+              (studentA()!.lives !== null && studentA()!.maxLives !== null) ||
+              studentA()!.coins !== null ||
+              (studentA()!.currentXp !== null &&
+                studentA()!.levelXp !== null &&
+                studentA()!.level !== null)
+            ) {
+              <div class="gamif-metrics">
+                @if (studentA()!.level !== null) {
+                  <generic-level-badge [level]="studentA()!.level!" size="md" />
+                }
+                @if (studentA()!.coins !== null) {
+                  <generic-coin-counter [count]="studentA()!.coins!" size="md" />
+                }
+                @if (studentA()!.lives !== null && studentA()!.maxLives !== null) {
+                  <app-teacher-panel-lives-hearts
+                    [current]="studentA()!.lives!"
+                    [max]="studentA()!.maxLives!"
+                    size="md"
+                  />
+                }
+              </div>
+              @if (
+                studentA()!.currentXp !== null &&
+                studentA()!.levelXp !== null &&
+                studentA()!.level !== null
+              ) {
+                <generic-xp-bar
+                  [currentXp]="studentA()!.currentXp!"
+                  [levelXp]="studentA()!.levelXp!"
+                  [level]="studentA()!.level!"
+                  tone="primary"
+                />
+              }
+            } @else {
+              <p class="muted">{{ 'admin.teacherPanel.gamificationNotAvailable' | t }}</p>
+            }
+          </div>
+
+          <!-- Academic Performance -->
+          <div class="metric-block" aria-labelledby="heading-perf-a">
+            <h5 id="heading-perf-a">
+              {{ 'admin.teacherPanel.comparator.academicPerformance' | t }}
+            </h5>
+            <div class="perf-row">
+              <generic-badge [tone]="studentA()!.riskTone">
+                {{ studentA()!.riskWords }}
+              </generic-badge>
+              <span class="muted">{{ studentA()!.evolution.words }}</span>
+            </div>
+            <generic-progress
+              size="sm"
+              [value]="studentA()!.passed"
+              [max]="studentA()!.progressMax"
+              [tone]="studentA()!.progressTone"
+              [label]="
+                (studentA()!.attempts === 1
+                  ? 'admin.teacherPanel.attemptsPassedRatioOne'
+                  : 'admin.teacherPanel.attemptsPassedRatio'
+                ) | t: { passed: studentA()!.passed, total: studentA()!.attempts }
+              "
+              [showPercent]="true"
+            />
+            <p class="chips">
+              <generic-badge tone="success">{{ studentA()!.passedText }}</generic-badge>
+              <generic-badge tone="danger">{{ studentA()!.failedText }}</generic-badge>
+              <span class="muted">
+                {{ studentA()!.attempts }} {{ 'admin.teacherPanel.comparator.attempts' | t }}
+              </span>
+            </p>
+            <p class="muted">
+              {{ 'admin.teacherPanel.comparator.livesExhaustedPrefix' | t
+              }}{{ studentA()!.livesExhaustedText }}
+            </p>
+          </div>
+
+          <!-- Recent Actions -->
+          <div class="metric-block" aria-labelledby="heading-actions-a">
+            <h5 id="heading-actions-a">{{ 'admin.teacherPanel.comparator.recentActions' | t }}</h5>
+            @if (studentA()!.actions.length > 0) {
+              <ul class="mini-timeline">
+                @for (action of studentA()!.actions; track action.id) {
+                  <li>
+                    <generic-badge [tone]="action.badgeTone" size="sm">
+                      {{ action.action }}
+                    </generic-badge>
+                    @if (action.timestamp) {
+                      <span class="muted action-ts">{{ action.timestamp }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">{{ 'admin.teacherPanel.comparator.noRecentActions' | t }}</p>
+            }
+          </div>
+        </div>
+
+        <!-- Student B Panel -->
+        <div
+          class="student-column"
+          [attr.aria-label]="'admin.teacherPanel.comparator.studentBData' | t"
+        >
+          <div class="student-header">
+            <generic-avatar [name]="studentB()!.name" size="md" />
+            <div class="student-info">
+              <h4 class="student-name">{{ studentB()!.name }}</h4>
+              @if (studentB()!.email) {
+                <p class="muted">{{ studentB()!.email }}</p>
+              }
+              @if (hasLegajo(studentB()!)) {
+                <p class="muted">
+                  {{ 'admin.teacherPanel.comparator.legajoPrefix' | t }}{{ studentB()!.legajo }}
+                </p>
+              }
+            </div>
+          </div>
+
+          <!-- Gamification comparison -->
+          <div class="metric-block" aria-labelledby="heading-gamif-b">
+            <h5 id="heading-gamif-b">{{ 'admin.teacherPanel.comparator.gamification' | t }}</h5>
+            @if (
+              studentB()!.level !== null ||
+              (studentB()!.lives !== null && studentB()!.maxLives !== null) ||
+              studentB()!.coins !== null ||
+              (studentB()!.currentXp !== null &&
+                studentB()!.levelXp !== null &&
+                studentB()!.level !== null)
+            ) {
+              <div class="gamif-metrics">
+                @if (studentB()!.level !== null) {
+                  <generic-level-badge [level]="studentB()!.level!" size="md" />
+                }
+                @if (studentB()!.coins !== null) {
+                  <generic-coin-counter [count]="studentB()!.coins!" size="md" />
+                }
+                @if (studentB()!.lives !== null && studentB()!.maxLives !== null) {
+                  <app-teacher-panel-lives-hearts
+                    [current]="studentB()!.lives!"
+                    [max]="studentB()!.maxLives!"
+                    size="md"
+                  />
+                }
+              </div>
+              @if (
+                studentB()!.currentXp !== null &&
+                studentB()!.levelXp !== null &&
+                studentB()!.level !== null
+              ) {
+                <generic-xp-bar
+                  [currentXp]="studentB()!.currentXp!"
+                  [levelXp]="studentB()!.levelXp!"
+                  [level]="studentB()!.level!"
+                  tone="primary"
+                />
+              }
+            } @else {
+              <p class="muted">{{ 'admin.teacherPanel.gamificationNotAvailable' | t }}</p>
+            }
+          </div>
+
+          <!-- Academic Performance -->
+          <div class="metric-block" aria-labelledby="heading-perf-b">
+            <h5 id="heading-perf-b">
+              {{ 'admin.teacherPanel.comparator.academicPerformance' | t }}
+            </h5>
+            <div class="perf-row">
+              <generic-badge [tone]="studentB()!.riskTone">
+                {{ studentB()!.riskWords }}
+              </generic-badge>
+              <span class="muted">{{ studentB()!.evolution.words }}</span>
+            </div>
+            <generic-progress
+              size="sm"
+              [value]="studentB()!.passed"
+              [max]="studentB()!.progressMax"
+              [tone]="studentB()!.progressTone"
+              [label]="
+                (studentB()!.attempts === 1
+                  ? 'admin.teacherPanel.attemptsPassedRatioOne'
+                  : 'admin.teacherPanel.attemptsPassedRatio'
+                ) | t: { passed: studentB()!.passed, total: studentB()!.attempts }
+              "
+              [showPercent]="true"
+            />
+            <p class="chips">
+              <generic-badge tone="success">{{ studentB()!.passedText }}</generic-badge>
+              <generic-badge tone="danger">{{ studentB()!.failedText }}</generic-badge>
+              <span class="muted">
+                {{ studentB()!.attempts }} {{ 'admin.teacherPanel.comparator.attempts' | t }}
+              </span>
+            </p>
+            <p class="muted">
+              {{ 'admin.teacherPanel.comparator.livesExhaustedPrefix' | t
+              }}{{ studentB()!.livesExhaustedText }}
+            </p>
+          </div>
+
+          <!-- Recent Actions -->
+          <div class="metric-block" aria-labelledby="heading-actions-b">
+            <h5 id="heading-actions-b">{{ 'admin.teacherPanel.comparator.recentActions' | t }}</h5>
+            @if (studentB()!.actions.length > 0) {
+              <ul class="mini-timeline">
+                @for (action of studentB()!.actions; track action.id) {
+                  <li>
+                    <generic-badge [tone]="action.badgeTone" size="sm">
+                      {{ action.action }}
+                    </generic-badge>
+                    @if (action.timestamp) {
+                      <span class="muted action-ts">{{ action.timestamp }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="muted">{{ 'admin.teacherPanel.comparator.noRecentActions' | t }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="empty-comparator">
+        <p class="muted">
+          {{ 'admin.teacherPanel.comparator.emptyPrompt' | t }}
+        </p>
+      </div>
+    }
+  </div>
+</generic-drawer>

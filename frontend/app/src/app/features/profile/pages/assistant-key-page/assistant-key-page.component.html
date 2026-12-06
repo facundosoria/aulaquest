@@ -1,0 +1,304 @@
+@if (facade.status() !== 'unavailable') {
+  <section class="page" aria-labelledby="assistant-key-title">
+    <header class="header">
+      <generic-title id="assistant-key-title" [level]="1">
+        {{ 'profile.assistantKey.title' | t }}
+      </generic-title>
+      <p class="intro">{{ 'profile.assistantKey.intro' | t }}</p>
+    </header>
+
+    @switch (facade.status()) {
+      @case ('loading') {
+        <div class="loading" role="status" [attr.aria-label]="'profile.assistantKey.loading' | t">
+          <generic-skeleton variant="card" />
+        </div>
+      }
+      @case ('error') {
+        <generic-callout tone="danger" [title]="'profile.assistantKey.loadError' | t">
+          <generic-button action variant="ghost" size="sm" (click)="facade.load()">
+            {{ 'profile.assistantKey.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @default {
+        @if (!drawer()) {
+          @if (facade.feedback(); as feedback) {
+            <generic-callout [tone]="feedback.tone" density="compact" [live]="true">
+              <p>{{ feedback.key | t: feedback.params ?? {} }}</p>
+            </generic-callout>
+          }
+        }
+
+        @if (facade.refreshFailed()) {
+          <generic-callout
+            tone="danger"
+            density="compact"
+            [title]="'profile.assistantKey.refreshError' | t"
+          >
+            <generic-button action variant="ghost" size="sm" (click)="facade.retryRefresh()">
+              {{ 'profile.assistantKey.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+
+        @if (studentKeysOff()) {
+          <generic-callout tone="info" [title]="'profile.assistantKey.studentKeysOff.title' | t">
+            <p>{{ 'profile.assistantKey.studentKeysOff.body' | t }}</p>
+          </generic-callout>
+        }
+
+        <section class="providers" aria-labelledby="assistant-key-providers-title">
+          <h2 id="assistant-key-providers-title" class="section-title">
+            {{ 'profile.assistantKey.providers.title' | t }}
+          </h2>
+
+          <div class="toolbar">
+            <div class="filters">
+              <generic-segmented
+                [label]="'profile.assistantKey.filter.label' | t"
+                [options]="filterOptions()"
+                [value]="filter()"
+                (valueChange)="setFilter($event)"
+              />
+              <span class="count" role="status">
+                {{
+                  'profile.assistantKey.count'
+                    | t: { connected: connectedCount(), total: rows().length }
+                }}
+              </span>
+            </div>
+            <generic-view-toggle
+              [mode]="mode()"
+              (modeChange)="setMode($event)"
+              [groupLabel]="'profile.assistantKey.view.label' | t"
+              [cardsLabel]="'profile.assistantKey.view.cards' | t"
+              [cardsTitle]="'profile.assistantKey.view.cards' | t"
+              [listLabel]="'profile.assistantKey.view.list' | t"
+              [listTitle]="'profile.assistantKey.view.list' | t"
+            />
+          </div>
+
+          @if (visibleRows().length > 0) {
+            <ul class="list" [class.cards]="mode() === 'cards'" role="list">
+              @for (row of visibleRows(); track row.provider) {
+                <li>
+                  <app-assistant-key-provider
+                    [provider]="row.provider"
+                    [label]="row.label"
+                    [method]="row.method"
+                    [storedKey]="row.storedKey"
+                    [courseCount]="row.courseCount"
+                    [layout]="mode() === 'cards' ? 'card' : 'row'"
+                    [showPriority]="facade.keys().length > 1"
+                    [busy]="busy()"
+                    (open)="openProvider(row.provider)"
+                  />
+                </li>
+              }
+            </ul>
+          } @else if (rows().length > 0) {
+            <generic-empty-state
+              [title]="'profile.assistantKey.empty.title' | t"
+              [description]="'profile.assistantKey.empty.text' | t"
+            >
+              <generic-button action variant="ghost" size="sm" (click)="filter.set('all')">
+                {{ 'profile.assistantKey.empty.clear' | t }}
+              </generic-button>
+            </generic-empty-state>
+          } @else if (facade.coursesStatus() === 'ready') {
+            <generic-callout tone="info" density="compact">
+              <p>{{ 'profile.assistantKey.form.noneOffered' | t }}</p>
+            </generic-callout>
+          }
+        </section>
+
+        @switch (facade.coursesStatus()) {
+          @case ('loading') {
+            <div
+              class="loading"
+              role="status"
+              [attr.aria-label]="'profile.assistantKey.loading' | t"
+            >
+              <generic-skeleton variant="card" />
+            </div>
+          }
+          @case ('error') {
+            <generic-callout tone="danger" [title]="'profile.assistantKey.courses.loadError' | t">
+              <generic-button action variant="ghost" size="sm" (click)="facade.loadCourses()">
+                {{ 'profile.assistantKey.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          }
+          @default {
+            @if (singleProvider()) {
+              <generic-callout tone="info" density="compact">
+                <p>
+                  {{
+                    'profile.assistantKey.order.singleProvider'
+                      | t: { provider: facade.labelOf(facade.offeredProviders()[0].provider) }
+                  }}
+                </p>
+              </generic-callout>
+            }
+
+            @if (coursesWithoutByok() > 0) {
+              <generic-callout class="no-byok" tone="info" density="compact">
+                <p>{{ 'profile.assistantKey.courses.someWithoutByok' | t }}</p>
+              </generic-callout>
+            }
+
+            <app-assistant-key-courses [courses]="facade.courses()" [labelOf]="labelOf" />
+          }
+        }
+      }
+    }
+
+    @if (drawer() === codexProvider) {
+      <app-chatgpt-codex-connect
+        [storedKey]="codexKey()"
+        [feedback]="facade.feedback()"
+        [busy]="busy()"
+        (closed)="closeDrawer()"
+        (removeRequested)="askDelete(codexProvider)"
+        (promoteRequested)="promote(codexProvider)"
+      />
+    }
+
+    @if (keyDrawerOpen()) {
+      <generic-drawer
+        [open]="true"
+        size="md"
+        [title]="
+          (storedKey()
+            ? 'profile.assistantKey.form.rotateTitle'
+            : 'profile.assistantKey.form.addTitle'
+          ) | t
+        "
+        [subtitle]="providerLabel()"
+        [closeLabel]="'profile.assistantKey.drawer.close' | t"
+        (closed)="closeDrawer()"
+      >
+        <form class="form" (submit)="$event.preventDefault(); save()">
+          @if (facade.feedback(); as feedback) {
+            <generic-callout [tone]="feedback.tone" density="compact" [live]="true">
+              <p>{{ feedback.key | t: feedback.params ?? {} }}</p>
+            </generic-callout>
+          }
+          @if (storedKey(); as key) {
+            <generic-callout tone="success" density="compact">
+              <p>{{ 'profile.assistantKey.drawer.stored' | t: { mask: key.maskedKey } }}</p>
+              <p class="fact">
+                {{ 'profile.assistantKey.stored.lastUsed' | t }}:
+                @if (key.lastUsedAt) {
+                  {{ key.lastUsedAt | localDateTime }}
+                } @else {
+                  {{ 'profile.assistantKey.stored.neverUsed' | t }}
+                }
+              </p>
+              @if (key.priority === 2) {
+                <generic-button
+                  action
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="busy()"
+                  (click)="promote(key.provider)"
+                >
+                  {{ 'profile.assistantKey.actions.makePrimary' | t }}
+                </generic-button>
+              }
+            </generic-callout>
+          }
+          @if (problem(); as text) {
+            <generic-callout tone="danger" density="compact">
+              <p>{{ text | t }}</p>
+            </generic-callout>
+          }
+          @if (replaceable()) {
+            <generic-input
+              type="password"
+              autocomplete="off"
+              name="assistant-api-key"
+              [label]="'profile.assistantKey.form.apiKey' | t"
+              [hint]="
+                keyPrefix()
+                  ? ('profile.assistantKey.form.apiKeyHintPrefix'
+                    | t: { prefix: keyPrefix() ?? '' })
+                  : ('profile.assistantKey.form.apiKeyHint' | t)
+              "
+              [error]="
+                prefixMismatch()
+                  ? ('profile.assistantKey.feedback.errors.STUDENT_KEY_FORMAT_PREFIX'
+                    | t: { provider: providerLabel(), prefix: keyPrefix() ?? '' })
+                  : ''
+              "
+            />
+            <generic-callout
+              class="retention"
+              density="compact"
+              [tone]="retentionClass() === 'FORCED_NO_STORE' ? 'info' : 'warning'"
+            >
+              <p>
+                {{
+                  'profile.assistantKey.retention.' + retentionClass()
+                    | t: { provider: providerLabel() }
+                }}
+              </p>
+            </generic-callout>
+            <generic-checkbox
+              [label]="'profile.assistantKey.consent.label' | t"
+              [description]="'profile.assistantKey.consent.text' | t"
+              [checked]="consentAccepted()"
+              (checkedChange)="consentAccepted.set($event)"
+            />
+          } @else {
+            <generic-callout tone="info" density="compact">
+              <p>
+                {{
+                  (keyOffered()
+                    ? 'profile.assistantKey.item.notOffered'
+                    : 'profile.assistantKey.item.providerGone'
+                  ) | t
+                }}
+              </p>
+            </generic-callout>
+          }
+        </form>
+
+        <div footer class="foot">
+          <generic-button variant="ghost" (click)="closeDrawer()">
+            {{ 'profile.assistantKey.actions.cancel' | t }}
+          </generic-button>
+          @if (storedKey()) {
+            <generic-button variant="danger" [disabled]="busy()" (click)="askDelete(provider())">
+              {{ 'profile.assistantKey.actions.delete' | t }}
+            </generic-button>
+          }
+          @if (replaceable()) {
+            <generic-button variant="secondary" [disabled]="!canTest()" (click)="test()">
+              {{ 'profile.assistantKey.actions.test' | t }}
+            </generic-button>
+            <generic-button variant="primary" [disabled]="!canSave()" (click)="save()">
+              {{
+                (storedKey()
+                  ? 'profile.assistantKey.actions.rotate'
+                  : 'profile.assistantKey.actions.save'
+                ) | t
+              }}
+            </generic-button>
+          }
+        </div>
+      </generic-drawer>
+    }
+
+    @if (deleteTarget()) {
+      <app-llm-remove-provider-modal
+        [name]="deleteLabel()"
+        [protocolName]="'profile.assistantKey.deleteConfirm.text' | t: { provider: deleteLabel() }"
+        [body]="'profile.assistantKey.deleteConfirm.body' | t"
+        [busy]="facade.busy() === 'remove'"
+        (closed)="deleteTarget.set('')"
+        (confirmed)="confirmDelete()"
+      />
+    }
+  </section>
+}

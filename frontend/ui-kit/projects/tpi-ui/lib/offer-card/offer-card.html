@@ -1,0 +1,75 @@
+<article
+  class="tpi-card tpi-studs tpi-offer-card tone-{{ tone() }}"
+  [class.tpi-is-paused]="paused()"
+  [class.tpi-offer-compact]="density() === 'compact'"
+  [class.tpi-offer-list]="view() === 'list'"
+  [class.tpi-offer-deal]="discountPercent() !== null"
+  [class.tpi-offer-plain]="!showArt()"
+>
+  <div class="tpi-offer-overlay"><ng-content select="[overlay]" /></div>
+  @if (showArt()) {
+  <div class="tpi-offer-art"><ng-content select="[art]" /></div>
+  }
+  <div class="tpi-offer-body">
+    <div class="tpi-offer-copy">
+      <div class="tpi-offer-meta">
+        <span class="tpi-badge tpi-sm type tpi-badge-{{ tone() }}">{{ typeLabel() }}</span>
+        @if (discountPercent() !== null) {
+        <span class="tpi-badge tpi-sm tpi-badge-gold">{{ dealLabel() }}</span> } @if (status()) {
+        <span class="tpi-offer-state" [class.tpi-on]="!paused()">{{ status() }}</span> }
+      </div>
+      <div class="tpi-offer-heading">
+        <ng-content select="[heading]" />
+        <h3 class="tpi-offer-name" [class.tpi-offer-pending]="!trimmedName()">
+          {{ trimmedName() || pendingLabel() }}
+        </h3>
+      </div>
+      @if (effect()) {
+      <p class="tpi-offer-effect">{{ effect() }}</p>
+      }
+      <div class="tpi-offer-notes"><ng-content select="[notes]" /></div>
+    </div>
+    <div class="tpi-offer-bottom">
+      <dl class="tpi-offer-facts">
+        <div class="tpi-offer-price-row">
+          @if (discountPercent() !== null) {
+          <dt class="tpi-sr-only">{{ wasTerm() }}</dt>
+          <dd><del>{{ discount()?.was }}</del></dd>
+          }
+          <dt class="tpi-sr-only">{{ priceTerm() }}</dt>
+          <dd class="tpi-offer-price">
+            @if (price() === null) {
+            <span class="tpi-offer-pending">{{ pendingLabel() }}</span>
+            } @else {
+            <span class="coin"><ng-content select="[coin]" /></span>
+            <span class="tpi-num">{{ price() }}</span>
+            }
+          </dd>
+          @if (discountPercent() !== null) {
+          <dt class="tpi-sr-only">{{ discountTerm() }}</dt>
+          <dd class="tpi-badge tpi-sm tpi-badge-danger">-{{ discountPercent() }}%</dd>
+          }
+        </div>
+        @if (hint()) {
+        <div class="tpi-offer-hint">
+          <dt class="tpi-sr-only">{{ factTerm() }}</dt>
+          <dd>{{ hint() }}</dd>
+        </div>
+        } @if (facts().length || (discountPercent() !== null && discount()?.endsLabel)) {
+        <div class="tpi-offer-info">
+          @if (discountPercent() !== null && discount()?.endsLabel) {
+          <dt class="tpi-sr-only">{{ factTerm() }}</dt>
+          <dd class="tpi-urgent">
+            <generic-icon name="clock" [size]="16" /> {{ discount()?.endsLabel }}
+          </dd>
+          } @for (fact of facts(); track $index) {
+          <dt class="tpi-sr-only">{{ factTerm() }}</dt>
+          <dd [class.tpi-urgent]="isUrgent(fact)">{{ factText(fact) }}</dd>
+          }
+        </div>
+        }
+      </dl>
+      <div class="tpi-offer-cta"><ng-content select="[actions]" /></div>
+    </div>
+  </div>
+</article>

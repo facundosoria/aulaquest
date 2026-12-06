@@ -1,0 +1,323 @@
+@if (forbidden()) {
+  <app-manage-forbidden-state />
+} @else {
+  @if (embedded()) {
+    <!-- In the side panel the panel's own close button leads back to the list. -->
+    <div class="embedded-head">
+      <h2 class="embedded-title">{{ pageTitle() }}</h2>
+      @if (chest(); as c) {
+        <generic-badge size="md" [tone]="statusTone()">
+          {{ 'marketplace.chests.manage.status.' + c.status | t }}
+        </generic-badge>
+      }
+      <div class="head-actions">
+        <ng-container [ngTemplateOutlet]="actions" />
+      </div>
+    </div>
+    <ng-container [ngTemplateOutlet]="body" />
+  } @else {
+    <app-page
+      [title]="pageTitle()"
+      [subtitle]="courseName() ?? ''"
+      [backLink]="link(courseId(), 'chests')"
+      [backLabel]="'marketplace.chests.manage.backToSection' | t"
+    >
+      @if (chest(); as c) {
+        <generic-badge titleAside size="md" [tone]="statusTone()">
+          {{ 'marketplace.chests.manage.status.' + c.status | t }}
+        </generic-badge>
+      }
+      <div actions class="head-actions">
+        <ng-container [ngTemplateOutlet]="actions" />
+      </div>
+      <ng-container [ngTemplateOutlet]="body" />
+    </app-page>
+  }
+  <ng-template #actions>
+    @if (canManage() && chest(); as c) {
+      <a genericButton variant="secondary" size="sm" [routerLink]="editLink()">
+        <generic-icon name="edit" [size]="16" />
+        {{ 'marketplace.chests.manage.detail.editAction' | t }}
+      </a>
+
+      @if (c.status === 'DRAFT' || c.status === 'DEACTIVATED') {
+        <generic-button
+          variant="primary"
+          size="sm"
+          (click)="publishModalOpen.set(true)"
+          [disabled]="actionInFlight()"
+        >
+          {{ 'marketplace.chests.manage.detail.publishAction' | t }}
+        </generic-button>
+      }
+
+      @if (c.status === 'PUBLISHED') {
+        <generic-button
+          variant="secondary"
+          destructive
+          size="sm"
+          (click)="deactivateModalOpen.set(true)"
+          [disabled]="actionInFlight()"
+        >
+          {{ 'marketplace.chests.manage.detail.deactivateAction' | t }}
+        </generic-button>
+      }
+
+      @if (c.status === 'DRAFT') {
+        <generic-button
+          variant="ghost"
+          destructive
+          size="sm"
+          (click)="deleteModalOpen.set(true)"
+          [disabled]="actionInFlight()"
+        >
+          <generic-icon name="trash" [size]="16" />
+          {{
+            (isRunning('discard')
+              ? 'marketplace.chests.manage.detail.discardingAction'
+              : 'marketplace.chests.manage.detail.deleteAction'
+            ) | t
+          }}
+        </generic-button>
+      }
+    }
+  </ng-template>
+  <ng-template #body>
+    @if (closed()) {
+      <app-course-closed-notice audience="professor" />
+    }
+
+    @if (chestResource.isLoading()) {
+      <div class="loading-state">
+        <generic-skeleton variant="card" />
+      </div>
+    } @else if (loadErrorMessage(); as message) {
+      <app-error-state
+        [title]="'marketplace.chests.manage.loadFailedTitle' | t"
+        [description]="message"
+        [retryLabel]="'marketplace.manage.retry' | t"
+        (retry)="chestResource.reload()"
+      />
+    } @else if (chest(); as c) {
+      @if (warningTexts().length > 0) {
+        <generic-callout
+          tone="warning"
+          [title]="'marketplace.chests.manage.form.warningsTitle' | t"
+        >
+          <ul class="warnings-list">
+            @for (text of warningTexts(); track $index) {
+              <li>{{ text }}</li>
+            }
+          </ul>
+        </generic-callout>
+      }
+
+      <generic-card>
+        <div class="card-inner">
+          <div class="summary-head">
+            <app-item-art
+              class="summary-art"
+              [kind]="chestIcon().kind"
+              [color]="chestIcon().variant"
+              [size]="40"
+            />
+            <h2 class="card-title">{{ 'marketplace.chests.manage.detail.summaryTitle' | t }}</h2>
+          </div>
+          @if (c.description) {
+            <p class="description-text">{{ c.description }}</p>
+          }
+
+          <dl class="stats tpi-stat-strip">
+            <div>
+              <dt class="tpi-k">{{ 'marketplace.chests.manage.form.priceLabel' | t }}</dt>
+              <dd class="tpi-v tpi-num price-val">
+                <generic-item-icon kind="coin" [size]="16" />
+                {{ priceValue() }}
+              </dd>
+            </div>
+            <div>
+              <dt class="tpi-k">{{ 'marketplace.chests.manage.detail.groups.prizesLabel' | t }}</dt>
+              <dd class="tpi-v stat-text">{{ prizesValue() }}</dd>
+            </div>
+            <div>
+              <dt class="tpi-k">
+                {{ 'marketplace.chests.manage.detail.groups.averageLabel' | t }}
+              </dt>
+              <dd class="tpi-v average-val">
+                @if (averageView(); as avg) {
+                  <span class="tpi-num average-coins">
+                    <generic-item-icon kind="coin" [size]="16" />
+                    {{ avg.value }}
+                  </span>
+                  <span class="stat-hint">{{ avg.ofPrice }}</span>
+                  @if (avg.abovePrice) {
+                    <generic-badge size="sm" tone="gold">
+                      {{ 'marketplace.chests.manage.detail.groups.abovePrice' | t }}
+                    </generic-badge>
+                  }
+                } @else {
+                  <span class="stat-hint">
+                    {{ 'marketplace.chests.manage.detail.groups.noAverage' | t }}
+                  </span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt class="tpi-k">{{ 'marketplace.chests.manage.detail.weightsTitle' | t }}</dt>
+              <dd class="tpi-v stat-text">{{ weightsValue() }}</dd>
+            </div>
+          </dl>
+
+          <dl class="data-list">
+            <div class="data-item">
+              <dt>{{ 'marketplace.chests.manage.detail.limitTitle' | t }}</dt>
+              <dd>{{ limitText() }}</dd>
+            </div>
+
+            <div class="data-item">
+              <dt>{{ 'marketplace.chests.manage.form.showProbabilitiesLabel' | t }}</dt>
+              <dd>
+                {{
+                  c.showProbabilities
+                    ? ('marketplace.chests.manage.detail.showProbabilitiesOn' | t)
+                    : ('marketplace.chests.manage.detail.showProbabilitiesOff' | t)
+                }}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </generic-card>
+
+      <div class="prizes-section">
+        <h2 class="section-title">{{ 'marketplace.chests.manage.detail.prizesTitle' | t }}</h2>
+
+        @if (c.status !== 'DRAFT') {
+          <generic-callout tone="info">
+            {{ 'marketplace.chests.manage.detail.prizesFrozenNotice' | t }}
+          </generic-callout>
+        }
+
+        <generic-table
+          rowKey="id"
+          [searchable]="false"
+          [columns]="prizeColumns()"
+          [rows]="prizeRows()"
+          [pageSize]="prizeCount() || 1"
+          [separatorRow]="isSeparatorRow"
+          [compact]="narrow()"
+          [caption]="'marketplace.chests.manage.detail.groups.caption' | t"
+          [emptyMessage]="'marketplace.chests.manage.detail.groups.empty' | t"
+        >
+          <ng-template genericTableSeparator let-row>
+            @if (groupOf(row); as group) {
+              <span class="group-head">
+                <generic-badge
+                  size="sm"
+                  [tone]="rarityTone(group.rarity)"
+                  [style]="rarityBadgeStyle(group.rarity)"
+                >
+                  {{ rarityLabel(group.rarity) }}
+                </generic-badge>
+                <span class="group-share">{{ groupShareText(group) }}</span>
+              </span>
+            }
+          </ng-template>
+
+          <ng-template genericTableCell="name" let-row>
+            @if (prizeOf(row); as prize) {
+              <span class="prize-info">
+                @if (prizeIcon(prize); as icon) {
+                  <app-item-art
+                    [kind]="prizeKind(prize)"
+                    [tier]="icon.shape"
+                    [color]="icon.variant"
+                    [size]="28"
+                  />
+                }
+                <span class="prize-texts">
+                  <span class="prize-name">
+                    <!-- ui-kit#297: drop once the group separator is a th scope="rowgroup". -->
+                    <span class="tpi-sr-only">{{ rarityLabel(prize.rarity) }}:</span>
+                    {{ prizeLabel(prize) }}
+                    @if ((prize.itemValue ?? 0) > c.coinPrice) {
+                      <span class="worth-more">
+                        <generic-icon name="alert" [size]="14" />
+                        <span class="tpi-sr-only">
+                          {{ 'marketplace.chests.manage.detail.groups.worthMore' | t }}
+                        </span>
+                      </span>
+                    }
+                  </span>
+                  @if (prize.description) {
+                    <span class="prize-desc">{{ prize.description }}</span>
+                  }
+                  @if (prize.suggestedRarity && prize.suggestedRarity !== prize.rarity) {
+                    <span class="suggested-tag">
+                      {{
+                        'marketplace.chests.manage.form.prizeSuggestedRarity'
+                          | t: { rarity: rarityLabel(prize.suggestedRarity) }
+                      }}
+                    </span>
+                  }
+                </span>
+              </span>
+            }
+          </ng-template>
+
+          <ng-template genericTableCell="value" let-row>
+            @if (row['hasCoinValue']) {
+              <span class="item-value tpi-num">
+                <generic-item-icon kind="coin" [size]="14" />
+                {{ row['value'] }}
+              </span>
+            } @else {
+              <span class="item-value">{{ row['value'] }}</span>
+            }
+          </ng-template>
+
+          <ng-template genericTableCell="probability" let-row>
+            <strong class="tpi-num">{{ row['probability'] }}</strong>
+          </ng-template>
+        </generic-table>
+      </div>
+    }
+  </ng-template>
+}
+
+@if (publishModalOpen()) {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'marketplace.chests.manage.detail.publishConfirmTitle' | t"
+    [message]="'marketplace.chests.manage.detail.publishConfirmMessage' | t"
+    [confirmLabel]="'marketplace.chests.manage.detail.confirmPublish' | t"
+    [cancelLabel]="'marketplace.chests.manage.detail.cancel' | t"
+    (confirmed)="onPublish()"
+    (cancelled)="publishModalOpen.set(false)"
+  />
+}
+
+@if (deactivateModalOpen()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'marketplace.chests.manage.detail.deactivateConfirmTitle' | t"
+    [message]="'marketplace.chests.manage.detail.deactivateConfirmMessage' | t"
+    [confirmLabel]="'marketplace.chests.manage.detail.confirmDeactivate' | t"
+    [cancelLabel]="'marketplace.chests.manage.detail.cancel' | t"
+    (confirmed)="onDeactivate()"
+    (cancelled)="deactivateModalOpen.set(false)"
+  />
+}
+
+@if (deleteModalOpen()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'marketplace.chests.manage.detail.deleteConfirmTitle' | t"
+    [message]="'marketplace.chests.manage.detail.deleteConfirmMessage' | t"
+    [confirmLabel]="'marketplace.chests.manage.detail.confirmDelete' | t"
+    [cancelLabel]="'marketplace.chests.manage.detail.keepDraft' | t"
+    (confirmed)="onDelete()"
+    (cancelled)="deleteModalOpen.set(false)"
+  />
+}

@@ -1,0 +1,75 @@
+<app-page [title]="title()" [subtitle]="subtitle()" [backLink]="backLink()">
+  <app-help-hint actions [topic]="help.studentProgressStaff" />
+  <div class="staff-student-progress">
+    @if (notInCourse()) {
+      <generic-empty-state
+        [title]="'dashboard.studentProgress.staff.notInCourse.title' | t"
+        [description]="'dashboard.studentProgress.staff.notInCourse.body' | t"
+      />
+    } @else {
+      @if (participant.error()) {
+        <generic-callout
+          tone="danger"
+          [title]="'dashboard.studentProgress.staff.rosterError.title' | t"
+        >
+          <p>{{ 'dashboard.studentProgress.staff.rosterError.body' | t }}</p>
+          <generic-button action variant="ghost" size="sm" (click)="participant.reload()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @if (groups().length > 1) {
+        @if (needsGroup()) {
+          <generic-callout tone="info" [title]="'dashboard.studentProgress.staff.group.title' | t">
+            {{ 'dashboard.studentProgress.staff.group.hint' | t }}
+          </generic-callout>
+        }
+        <generic-select
+          class="group-select"
+          [label]="'dashboard.studentProgress.staff.group.label' | t"
+          [placeholder]="'dashboard.studentProgress.staff.group.placeholder' | t"
+          [options]="groupOptions()"
+          [value]="groupId() ?? ''"
+          (valueChange)="chooseGroup($event)"
+        />
+      }
+
+      <app-student-progress-view
+        audience="staff"
+        [awaitingGroup]="needsGroup()"
+        [view]="view()"
+        [cohortId]="cohortId() ?? ''"
+        (retry)="retry()"
+      />
+
+      <app-cohort-xp-timeline
+        [state]="xpState()"
+        [timeline]="xpTimeline()"
+        [student]="studentName()"
+        [forbidden]="xpForbidden()"
+        (retry)="xpRead.reload()"
+      />
+
+      <app-student-staff-attendance
+        [classes]="view().attendanceClasses"
+        [state]="view().attendanceClassesState"
+        (retry)="retry()"
+      />
+
+      <app-student-staff-practical
+        [challenges]="view().practicalAttempts"
+        [state]="view().states.grade"
+        [cohortId]="cohortId() ?? ''"
+        [studentName]="studentName()"
+        [canReviewEvidence]="canReviewEvidence()"
+        (retry)="grade.reload()"
+      />
+
+      <app-student-staff-risk
+        [risk]="view().risk"
+        [state]="view().riskState"
+        (retry)="panel.reload()"
+      />
+    }
+  </div>
+</app-page>

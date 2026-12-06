@@ -1,0 +1,303 @@
+/*
+ * The ribbon of the sign of the end and of the delivery. Each rule keeps the weight it had in the
+ * sign's own stylesheet: `[arcadeFinishSign]` and `[arcadeDeliverySign]` stand for the sign's host.
+ */
+
+/* ui-kit#321: the approved scene palette skins existing institutional controls. */
+:host-context(
+    [arcadeFinishSign].space-panel.art[data-scene='SPACE'],
+    [arcadeDeliverySign].space-panel.art[data-scene='SPACE']
+  )
+  :host(:is(.sign-title, .finish-title)) {
+  position: absolute;
+  inset: 8px auto auto 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 144px));
+  height: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-retro);
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--walk-ink);
+  text-shadow: none;
+  background: var(--space-metal);
+  border: 2px solid var(--space-metal-edge);
+  border-image: none;
+  border-radius: 0;
+  box-shadow: inset 0 -4px 0 var(--space-metal-dark);
+  transform: translateX(-50%);
+}
+
+:host-context(
+    [arcadeFinishSign].space-panel.art[data-scene='SPACE'],
+    [arcadeDeliverySign].space-panel.art[data-scene='SPACE']
+  )
+  :host(:is(.sign-title, .finish-title))::before,
+:host-context(
+    [arcadeFinishSign].space-panel.art[data-scene='SPACE'],
+    [arcadeDeliverySign].space-panel.art[data-scene='SPACE']
+  )
+  :host(:is(.sign-title, .finish-title))::after {
+  content: none;
+}
+
+@container (max-width: 40rem) {
+  :host-context(
+      [arcadeFinishSign].space-panel.art[data-scene='SPACE'],
+      [arcadeDeliverySign].space-panel.art[data-scene='SPACE']
+    )
+    :host(:is(.sign-title, .finish-title)) {
+    width: calc(100% - 48px);
+  }
+}
+
+/* ui-kit#321: scene artwork composes the existing accessible controls. */
+:host-context(
+    [arcadeFinishSign].meadow-panel.art[data-scene='MEADOW'],
+    [arcadeDeliverySign].meadow-panel.art[data-scene='MEADOW']
+  )
+  :host(:is(.sign-title, .finish-title)) {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 32px));
+  height: 64px;
+  min-height: 64px;
+  margin: 0;
+  padding: 0 32px;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--walk-night);
+  text-align: center;
+  text-shadow: none;
+  background:
+    url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/frame/title_left.png') left
+      center / 80px 64px no-repeat,
+    url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/frame/title_right.png') right
+      center / 80px 64px no-repeat;
+  border: 0;
+  border-image: none;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+}
+
+:host-context(
+    [arcadeFinishSign].meadow-panel.art[data-scene='MEADOW'],
+    [arcadeDeliverySign].meadow-panel.art[data-scene='MEADOW']
+  )
+  :host(:is(.sign-title, .finish-title))::before {
+  content: '';
+  position: absolute;
+  inset: 0 80px;
+  z-index: -1;
+  background: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/frame/title_center.png')
+    left center / 16px 64px repeat-x;
+}
+
+:host(:is(.finish-title, .sign-title)) {
+  margin: 0;
+  font-family: var(--font-retro, monospace);
+  font-size: var(--sign-title-size, 3.6cqh);
+  color: var(--sign-accent);
+}
+
+/*
+ * A scene with its own sign art puts the title on a paper ribbon over the top frame, and over the
+ * ropes, which hang from the board behind it.
+ */
+:host-context([arcadeFinishSign].finish-sign.art, [arcadeDeliverySign].art)
+  :host(:is(.finish-title, .sign-title)) {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--px) * -20);
+  padding: 0 1cqh;
+  height: calc(var(--px) * 12);
+  line-height: calc(var(--px) * 12);
+
+  /* One line: a title that wraps falls out of the ribbon and over the board. */
+  white-space: nowrap;
+
+  --sign-title-size: 2.6cqh;
+
+  color: var(--sign-ribbon-ink, var(--sign-edge));
+  text-shadow:
+    1px 0 0 var(--sign-ribbon-outline, transparent),
+    -1px 0 0 var(--sign-ribbon-outline, transparent),
+    0 1px 0 var(--sign-ribbon-outline, transparent),
+    0 -1px 0 var(--sign-ribbon-outline, transparent);
+  border: solid transparent;
+  border-width: 0 calc(var(--px) * 20);
+  border-image: var(--sign-art-ribbon) 0 20 fill / 0 calc(var(--px) * 20) stretch;
+}
+
+:host-context([arcadeFinishSign].finish-sign.art.plaque, [arcadeDeliverySign].art.plaque)
+  :host(:is(.finish-title, .sign-title)) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-top: -5.5rem;
+  margin-bottom: 1.25rem;
+  height: auto;
+  min-height: 5rem;
+  padding: 1rem 0.5rem;
+  line-height: 1.4;
+  font-size: clamp(1rem, 2.6cqh, 1.25rem); /* ui-kit#322 */
+  white-space: normal;
+  text-shadow: none;
+  border-width: 0 3.5rem;
+  border-image: var(--sign-art-ribbon) 0 60 fill / 0 3.5rem stretch;
+}
+
+@container (max-width: 40rem) {
+  :host-context([arcadeFinishSign].finish-sign.art.plaque, [arcadeDeliverySign].art.plaque)
+    :host(:is(.finish-title, .sign-title)) {
+    margin-top: -4.5rem;
+    margin-bottom: 0.75rem;
+    border-width: 0 2rem;
+    border-image-width: 0 2rem;
+  }
+}
+
+:host-context(
+    [arcadeFinishSign].finish-sign.art[data-scene='CYBERPUNK'],
+    [arcadeDeliverySign].art[data-scene='CYBERPUNK']
+  )
+  :host(:is(.finish-title, .sign-title)) {
+  border-image-slice: 0 40 fill;
+}
+
+:host-context(
+    [arcadeFinishSign].finish-sign.art[data-scene='SNOW'],
+    [arcadeDeliverySign].art[data-scene='SNOW']
+  )
+  :host(:is(.finish-title, .sign-title)) {
+  min-height: 98px;
+  border-width: 0 64px;
+  border-image: var(--sign-art-ribbon) 0 64 fill / 0 64px stretch;
+}
+
+@container (max-width: 40rem) {
+  :host-context(
+      [arcadeFinishSign].finish-sign.art[data-scene='SNOW'],
+      [arcadeDeliverySign].art[data-scene='SNOW']
+    )
+    :host(:is(.finish-title, .sign-title)) {
+    min-height: 73.5px;
+    border-width: 0 48px;
+    border-image-width: 0 48px;
+  }
+}
+
+:host-context(
+    [arcadeFinishSign].finish-sign.art[data-scene='PIRATE_ISLAND'],
+    [arcadeDeliverySign].art[data-scene='PIRATE_ISLAND']
+  )
+  :host(:is(.finish-title, .sign-title)) {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: min(26rem, calc(100% - 5rem));
+  height: 72px;
+  min-height: 72px;
+  padding: 0 40px;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  white-space: normal;
+  color: var(--sign-ribbon-ink);
+  text-align: center;
+  text-shadow: none;
+  background:
+    url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/frame/title_left.png')
+      left center / 54px 72px no-repeat,
+    url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/frame/title_right.png')
+      right center / 54px 72px no-repeat;
+  border: 0;
+  border-image: none;
+  transform: translate(-50%, -50%);
+  isolation: isolate;
+}
+
+:host-context(
+    [arcadeFinishSign].finish-sign.art[data-scene='PIRATE_ISLAND'],
+    [arcadeDeliverySign].art[data-scene='PIRATE_ISLAND']
+  )
+  :host(:is(.finish-title, .sign-title))::before {
+  position: absolute;
+  inset: 0 54px;
+  z-index: -1;
+  content: '';
+  background: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/frame/title_center.png')
+    left center / 32px 72px repeat-x;
+}
+
+:host-context(
+    [arcadeFinishSign].finish-sign.art[data-scene='JAPAN'],
+    [arcadeDeliverySign].art[data-scene='JAPAN']
+  )
+  :host(:is(.finish-title, .sign-title)) {
+  position: absolute;
+  left: 50%;
+  display: block;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  color: var(--walk-ink);
+  text-shadow: none;
+  background: none;
+  border: 0;
+  border-image: none;
+  transform: translate(-50%, -50%);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Each board has its title band at its own height of the illustration. */
+:host-context([arcadeFinishSign].finish-sign.art[data-scene='JAPAN'])
+  :host(:is(.finish-title, .sign-title)) {
+  top: calc(var(--japan-panel-width) * 0.17);
+  width: 36%;
+}
+
+:host-context([arcadeDeliverySign].art[data-scene='JAPAN']) :host(:is(.finish-title, .sign-title)) {
+  top: calc(var(--japan-panel-width) * 0.255);
+  width: 35%;
+}
+
+/* The long empty-attempt heading stays in the plaque's lower, unobstructed reading area.
+ * Width and padding follow the original artwork's proportions; the skull never stretches. */
+:host-context([arcadeFinishSign].finish-sign.art[data-scene='CEMETERY'])
+  :host(.finish-title.empty-submission) {
+  --empty-title-width: min(36rem, 96cqw);
+
+  box-sizing: border-box;
+  width: var(--empty-title-width);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 319 / 85;
+  padding: calc(var(--empty-title-width) * 0.12) calc(var(--empty-title-width) * 0.08)
+    calc(var(--empty-title-width) * 0.035);
+  align-items: center;
+  font-size: var(--fs-body);
+  line-height: 1.05;
+  white-space: normal;
+  text-wrap: balance;
+}

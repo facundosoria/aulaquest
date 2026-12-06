@@ -1,0 +1,151 @@
+<div class="table-container">
+  @if (participants().length === 0) {
+    <generic-empty-state [title]="emptyTitle() | t" [description]="emptyDescription() | t" />
+  } @else {
+    <generic-table
+      [caption]="'courses.participantsTable.aria' | t"
+      [emptyMessage]="emptyTitle() | t"
+      [columns]="columns()"
+      [rows]="rows()"
+      rowKey="id"
+      [searchable]="false"
+      [pageSize]="tablePageSize()"
+      [selectedRowKey]="editingRowKey()"
+    >
+      <ng-template genericTableCell="name" let-row>
+        @if (participantOf(row); as participant) {
+          <span class="name-cell" [class.is-inactive]="isInactive(participant)">
+            @if (participant.userId) {
+              <app-user-mini-profile
+                [userId]="participant.userId"
+                [openOnHover]="true"
+                [name]="getDisplayName(participant)"
+              >
+                <generic-tooltip [text]="getDisplayName(participant)" position="top">
+                  <span class="user-fullname">{{ getDisplayName(participant) }}</span>
+                </generic-tooltip>
+              </app-user-mini-profile>
+            } @else {
+              <generic-tooltip [text]="getDisplayName(participant)" position="top">
+                <span class="user-fullname">{{ getDisplayName(participant) }}</span>
+              </generic-tooltip>
+            }
+            <!-- Name and email identify the person together: one column. -->
+            <generic-tooltip [text]="participant.email" position="top">
+              <span class="email-text">{{ participant.email }}</span>
+            </generic-tooltip>
+          </span>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="role" let-row>
+        @if (participantOf(row); as participant) {
+          <span class="role-cell">
+            @if (isRowEditing(participant)) {
+              <generic-select
+                [ariaLabel]="
+                  'courses.participantsTable.selectRoleAria'
+                    | t: { name: getDisplayName(participant) }
+                "
+                [options]="roleOptionsFor(participant)"
+                [value]="participant.role"
+                [disabled]="!canManage(participant)"
+                (valueChange)="onSelectRole(participant, $event)"
+              />
+            } @else {
+              <generic-badge [tone]="getRoleTone(participant.role)" size="sm">
+                {{ getRoleLabel(participant.role) }}
+              </generic-badge>
+            }
+          </span>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="group" let-row>
+        @if (participantOf(row); as participant) {
+          <span class="group-cell">
+            @if (!isStudent(participant)) {
+              <span class="no-group" aria-hidden="true">—</span>
+              <span class="tpi-sr-only">{{ 'courses.participantsTable.noGroup' | t }}</span>
+            } @else if (isRowEditing(participant)) {
+              <app-participant-groups-menu
+                [groups]="availableGroups()"
+                [memberOf]="getParticipantGroups(participant)"
+                [participantName]="getDisplayName(participant)"
+                (groupToggle)="toggleGroupOption(participant, $event)"
+              />
+            } @else if (getParticipantGroups(participant).length > 0) {
+              <span class="groups-tag-list">
+                @for (grp of getParticipantGroups(participant); track grp.id) {
+                  <generic-tooltip [text]="grp.name" position="top">
+                    <generic-badge tone="neutral" appearance="outline" size="sm">
+                      {{ grp.name }}
+                    </generic-badge>
+                  </generic-tooltip>
+                }
+              </span>
+            } @else {
+              <span class="no-group" aria-hidden="true">—</span>
+              <span class="tpi-sr-only">{{ 'courses.participantsTable.noGroup' | t }}</span>
+            }
+          </span>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="status" let-row>
+        @if (participantOf(row); as participant) {
+          <generic-badge [tone]="getStatusTone(participant.status)" size="sm">
+            {{ getStatusLabel(participant.status) }}
+          </generic-badge>
+        }
+      </ng-template>
+
+      <ng-template genericTableCell="lastConnection" let-row>
+        @if (participantOf(row); as participant) {
+          <span class="connection-time">{{ formatTime(participant) }}</span>
+        }
+      </ng-template>
+
+      <!-- TODO(ui-kit#K3): the kit's [actions] are the same on every row; these depend on it. -->
+      <ng-template genericTableCell="actions" let-row>
+        @if (participantOf(row); as participant) {
+          <app-participant-row-actions
+            [name]="getDisplayName(participant)"
+            [canEdit]="canEdit() && !isSelf(participant)"
+            [canViewProgress]="canViewProgress(participant) && !isSelf(participant)"
+            [editing]="isRowEditing(participant)"
+            [inactive]="isInactive(participant)"
+            [canWithdraw]="canManage(participant) && !isSelf(participant)"
+            (viewProgress)="viewProgress.emit(participant)"
+            (toggleEdit)="toggleEditRow(participant)"
+            (withdraw)="onDeactivateClick(participant)"
+            (reactivate)="onReactivateClick(participant)"
+          />
+        }
+      </ng-template>
+    </generic-table>
+
+    @if (total() > pageSizeOptions[0]) {
+      <div class="table-pagination">
+        <generic-pagination
+          appAnnouncePagination
+          [page]="page()"
+          [pageSize]="pageSize()"
+          (pageSizeChange)="onPageSizeChange($event)"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [total]="total()"
+          (pageChange)="onPageChange($event)"
+          [noun]="'courses.participantsTable.paginationNoun' | t"
+          [showingLabel]="'common.pagination.showing' | t"
+          [ofLabel]="'common.pagination.of' | t"
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+          [navLabel]="'common.pagination.nav' | t"
+          [previousLabel]="'common.pagination.previous' | t"
+          [nextLabel]="'common.pagination.next' | t"
+          [pageLabel]="'common.pagination.page' | t"
+        />
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,248 @@
+<generic-card padding="md" class="editor-card">
+  @if (showHeader()) {
+    <div class="form-header">
+      <generic-title [level]="2">
+        {{
+          (isEditMode()
+            ? 'community.thread.edit.title'
+            : isResolution()
+              ? 'community.postEditor.titleResolution'
+              : 'community.postEditor.titleQuestion'
+          ) | t
+        }}
+      </generic-title>
+      @if (!isEditMode()) {
+        <p class="form-subtitle">{{ 'community.postEditor.subtitle' | t }}</p>
+      }
+    </div>
+  }
+
+  @if (errorsList().length > 0) {
+    <div
+      #errorSummaryRef
+      tabindex="-1"
+      class="error-summary-wrapper"
+      role="region"
+      [attr.aria-label]="'community.postEditor.validationSummary' | t"
+    >
+      <generic-callout tone="danger">
+        <strong>{{ 'community.postEditor.validationSummary' | t }}</strong>
+        <ul class="error-summary-list">
+          @for (err of errorsList(); track err) {
+            <li>{{ err }}</li>
+          }
+        </ul>
+      </generic-callout>
+    </div>
+  }
+
+  @if (serverError()) {
+    <generic-callout tone="danger">
+      {{ serverError() }}
+    </generic-callout>
+  }
+  @if (postAlreadyCreated()) {
+    <generic-callout tone="info" role="status">
+      {{ 'community.postEditor.attachmentsPendingNotice' | t }}
+    </generic-callout>
+  }
+
+  <form
+    (submit)="$event.preventDefault(); onSubmit()"
+    class="editor-form"
+    novalidate
+    [attr.aria-busy]="loading()"
+  >
+    <!-- Post Type Selector (generic-segmented) -->
+    <div class="field-group type-selector">
+      <generic-segmented
+        [label]="'community.postEditor.typeLabel' | t"
+        [options]="typeOptions()"
+        [value]="selectedType()"
+        (valueChange)="onTypeChange($event)"
+      />
+    </div>
+
+    <!-- Conditional Challenge Selector (HU-C7.1-T3) -->
+    @if (isResolution() && !isEditMode()) {
+      <div class="field-group">
+        @if (challengesLoading()) {
+          <generic-spinner size="sm" [label]="'community.postEditor.challengesLoading' | t" />
+        } @else if (challengesFailed()) {
+          <generic-callout tone="warning">
+            {{ 'community.postEditor.challengesFailure' | t }}
+            <button
+              genericButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              [disabled]="isFormDisabled()"
+              (click)="retryChallenges.emit()"
+            >
+              {{ 'community.questionEditor.retry' | t }}
+            </button>
+          </generic-callout>
+        }
+        @if (!challengesLoading() && !challengesFailed()) {
+          @if (hasChallengeOptions()) {
+            <generic-select
+              [label]="'community.postEditor.challengeSelectLabel' | t"
+              [placeholder]="'community.postEditor.challengeSelectPlaceholder' | t"
+              [options]="challengeOptions()"
+              [value]="challengeId()"
+              (valueChange)="onChallengeChange($event)"
+              [error]="hasAttemptedSubmit() ? (challengeError() ?? '') : ''"
+              [required]="true"
+              [disabled]="isFormDisabled()"
+            />
+          } @else {
+            <generic-empty-state
+              [title]="'community.postEditor.challengesEmptyTitle' | t"
+              [description]="'community.postEditor.challengesEmptyDescription' | t"
+            />
+          }
+        }
+      </div>
+    }
+
+    <!-- Target Forum Selector -->
+    <div class="field-group">
+      <generic-select
+        [label]="'community.postEditor.forumLabel' | t"
+        [placeholder]="'community.postEditor.forumPlaceholder' | t"
+        [options]="forumOptions()"
+        [value]="forumId()"
+        (valueChange)="onForumChange($event)"
+        [error]="hasAttemptedSubmit() ? (forumError() ?? '') : ''"
+        [required]="true"
+        [disabled]="isFormDisabled() || isEditMode()"
+      />
+      @if (isEditMode()) {
+        <p class="suggestions-hint">{{ 'community.postEditor.lockedHint' | t }}</p>
+      }
+    </div>
+
+    <!-- Title Input -->
+    <div class="field-group">
+      <generic-input
+        #titleInput
+        [label]="'community.postEditor.titleInputLabel' | t"
+        [placeholder]="'community.postEditor.titleInputPlaceholder' | t"
+        [hint]="
+          ('community.postEditor.titleHint' | t) +
+          ' · ' +
+          ('community.postEditor.titleCount' | t: { count: title().length, max: titleMaxLength })
+        "
+        [maxlength]="titleMaxLength"
+        [value]="title()"
+        (valueChange)="edit('title', $event)"
+        [error]="fieldError('title')"
+        [required]="true"
+        [disabled]="isFormDisabled()"
+      />
+    </div>
+
+    <!--
+      Markdown or HTML (the author picks), with a preview tab that renders the draft as the thread
+      will show it and the formatting bar in Markdown mode.
+    -->
+    <div class="field-group">
+      <app-community-content-editor
+        [label]="'community.postEditor.contentLabel' | t"
+        [placeholder]="'community.postEditor.contentPlaceholder' | t"
+        [value]="content()"
+        (valueChange)="edit('contentMarkdown', $event)"
+        [format]="contentFormat()"
+        (formatChange)="onFormatChange($event)"
+        [error]="fieldError('contentMarkdown')"
+        [maxLength]="contentMaxLength"
+        [showCount]="true"
+        [hint]="bodyLocked() ? ('community.postEditor.bodyLockedHint' | t) : ''"
+        [required]="true"
+        [disabled]="isBodyDisabled()"
+      />
+    </div>
+
+    <!-- The question must exist before the page can request a signed attachment URL. -->
+    @if (!isEditMode()) {
+      <app-post-attachment-upload
+        [items]="attachmentUploads()"
+        [disabled]="loading()"
+        (filesSelected)="attachmentFilesSelected.emit($event)"
+        (removeRequested)="attachmentUploadRemoved.emit($event)"
+      />
+    }
+
+    <!-- Interactive chip-based tag input with autocomplete (F-19) -->
+    <div class="field-group tags-field-wrapper">
+      <app-community-tag-input
+        #tagsField
+        [label]="'community.postEditor.tagsLabel' | t"
+        [placeholder]="'community.postEditor.tagsPlaceholder' | t"
+        [hint]="'community.postEditor.tagsHint' | t"
+        [disabled]="isFormDisabled()"
+        [error]="fieldError('tags')"
+        [tags]="tags()"
+        (tagsChange)="onTagsChange($event)"
+        [suggestions]="tagSuggestions()"
+        [suggestionsLoading]="suggestionsLoading()"
+        [suggestionsFailed]="suggestionsFailed()"
+        (queryChange)="onTagQueryChange($event)"
+        (retrySuggestions)="retrySuggestions.emit()"
+      />
+    </div>
+
+    @if (isEditMode() && reasonRequired()) {
+      <div class="field-group">
+        <generic-textarea
+          [label]="'community.thread.edit.reasonLabel' | t"
+          [hint]="'community.thread.edit.reasonHint' | t"
+          [required]="true"
+          [showCount]="true"
+          [maxLength]="reasonMaxLength"
+          [disabled]="isFormDisabled()"
+          [value]="reason()"
+          (valueChange)="reason.set($event)"
+          [error]="reasonError() ?? ''"
+        />
+      </div>
+    }
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <button
+        genericButton
+        type="button"
+        variant="ghost"
+        size="lg"
+        [disabled]="loading()"
+        (click)="onCancel()"
+      >
+        {{ 'community.postEditor.cancel' | t }}
+      </button>
+
+      <button
+        genericButton
+        type="submit"
+        variant="primary"
+        size="lg"
+        [disabled]="loading() || (isEditMode() && !editDirty())"
+      >
+        {{
+          (isEditMode()
+            ? loading()
+              ? 'community.thread.edit.saving'
+              : 'community.thread.edit.save'
+            : loading()
+              ? 'community.postEditor.submitting'
+              : postAlreadyCreated()
+                ? 'community.postEditor.retryAttachments'
+                : isResolution()
+                  ? 'community.postEditor.submitResolution'
+                  : 'community.postEditor.submitQuestion'
+          ) | t
+        }}
+      </button>
+    </div>
+  </form>
+</generic-card>

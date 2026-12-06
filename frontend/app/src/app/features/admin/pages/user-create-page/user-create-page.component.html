@@ -1,0 +1,83 @@
+@if (embedded()) {
+  <generic-drawer
+    [open]="true"
+    side="right"
+    size="md"
+    [title]="'admin.userCreate.title' | t"
+    [subtitle]="'admin.userCreate.subtitle' | t"
+    [closeLabel]="'admin.userCreate.closeLabel' | t"
+    [dismissable]="!loading()"
+    (closed)="cancelled.emit()"
+  >
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <ng-container [ngTemplateOutlet]="intro" />
+      <div class="form">
+        <ng-container [ngTemplateOutlet]="fields" />
+      </div>
+    </form>
+    <div footer class="drawer-actions">
+      <generic-button variant="ghost" [disabled]="loading()" (click)="cancelled.emit()">
+        {{ 'admin.userCreate.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" [disabled]="loading()" (click)="submit()">
+        {{ submitLabel() }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+} @else {
+  <div class="page">
+    <generic-card padding="md" class="card">
+      <generic-title [level]="2">{{ 'admin.userCreate.title' | t }}</generic-title>
+      <ng-container [ngTemplateOutlet]="intro" />
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form" novalidate>
+        <ng-container [ngTemplateOutlet]="fields" />
+        <generic-button
+          type="submit"
+          variant="primary"
+          size="lg"
+          [disabled]="loading()"
+          class="submit"
+        >
+          {{ submitLabel() }}
+        </generic-button>
+      </form>
+    </generic-card>
+  </div>
+}
+
+<ng-template #intro>
+  <p class="lead">
+    {{ (canInviteAdmin ? 'admin.userCreate.hintInviteAdmin' : 'admin.userCreate.hintInvite') | t }}
+  </p>
+</ng-template>
+
+<ng-template #fields>
+  <generic-radio-group
+    name="new-user-role"
+    [label]="'admin.userCreate.roleLabel' | t"
+    [options]="roleOptions()"
+    [value]="role()"
+    (valueChange)="setRole($event ?? '')"
+  />
+  <generic-input
+    [label]="'admin.userCreate.fields.email' | t"
+    type="email"
+    [placeholder]="'admin.userCreate.fields.emailPlaceholder' | t"
+    autocomplete="off"
+    [required]="true"
+    (keydown.enter)="$event.preventDefault(); submit()"
+    [value]="form.controls.email.value"
+    (valueChange)="form.controls.email.setValue($event)"
+    (focusout)="form.controls.email.markAsTouched()"
+    [error]="
+      form.controls.email.invalid && form.controls.email.touched
+        ? ('admin.userCreate.fieldErrors.email' | t)
+        : ''
+    "
+  />
+
+  @if (errorMessage()) {
+    <generic-callout tone="danger">{{ errorMessage() }}</generic-callout>
+  }
+</ng-template>

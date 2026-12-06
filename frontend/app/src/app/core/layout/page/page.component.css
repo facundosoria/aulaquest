@@ -1,0 +1,99 @@
+:host {
+  display: block;
+}
+
+:host(.viewport) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.page {
+  display: grid;
+  gap: var(--page-gap);
+}
+
+:host(.viewport) .page {
+  flex: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The header runs to the edges of the shell padding so the content scrolls under a full strip. */
+.head {
+  display: grid;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--shell-pad-inline));
+  padding: 0 var(--shell-pad-inline) var(--space-2);
+  background: var(--bg-surface);
+}
+
+/* While an action is in progress, the back link keeps its place but is hidden and inert. */
+app-back-link.waiting {
+  visibility: hidden;
+}
+
+.head:has(.title-row.title-hidden:not(:has(generic-subtitle, [titleAside], .actions:not(:empty)))) {
+  gap: 0;
+}
+
+.title-row.title-hidden:not(:has(generic-subtitle, [titleAside], .actions:not(:empty))) {
+  display: contents;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actions:empty {
+  display: none;
+}
+
+/* Kept in view only where it leaves room to read: at 200% zoom or on a short screen it scrolls away. */
+@media (height > 40rem) {
+  .head {
+    /* A course lets the header scroll with its page. */
+    position: var(--page-head-position, sticky);
+    top: var(--shell-header-height);
+    z-index: 20;
+    container-type: scroll-state;
+  }
+
+  @container scroll-state(stuck: top) {
+    .title-row {
+      padding-bottom: var(--space-2);
+      border-bottom: var(--border-width) solid var(--border-subtle);
+    }
+  }
+}
+
+/* The app focuses the title by script on navigation: keep a visible indicator (a11y skill 1.2). */
+generic-title:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 4px;
+}

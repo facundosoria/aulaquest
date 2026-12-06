@@ -1,0 +1,60 @@
+:host {
+  display: inline-block;
+  line-height: 0;
+}
+
+.robot {
+  display: block;
+  overflow: visible;
+}
+
+/* The shine sweep exists only in metallic skins and starts outside the drawing. */
+.shine {
+  opacity: 0;
+}
+
+/* Only with motion accepted: the robot lifts slightly and the shine crosses the plate once, on
+   hover or focus of its card. With reduced motion there is no lift and no sweep. */
+@media (prefers-reduced-motion: no-preference) {
+  .robot {
+    transition: transform 0.2s ease;
+  }
+
+  :host-context(.shop-card:hover) .robot,
+  :host-context(.shop-card:focus-within) .robot,
+  :host-context(.item:hover) .robot,
+  :host-context(.item:focus-within) .robot,
+  :host-context(.is-row:hover) .robot,
+  :host-context(.is-row:focus-within) .robot {
+    transform: translateY(-2px);
+  }
+
+  :host-context(.shop-card:hover) .shine,
+  :host-context(.shop-card:focus-within) .shine,
+  :host-context(.item:hover) .shine,
+  :host-context(.item:focus-within) .shine,
+  :host-context(.is-row:hover) .shine,
+  :host-context(.is-row:focus-within) .shine {
+    animation: robot-skin-sweep 0.9s ease-out 1 forwards;
+  }
+}
+
+@keyframes robot-skin-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(300px);
+  }
+}

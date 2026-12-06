@@ -1,0 +1,378 @@
+<app-page
+  [title]="data()?.title ?? ('courses.challengeIntro.routeTitle' | t)"
+  focusTitle
+  [titleTransitionName]="morphs() ? 'challenge-title' : null"
+  [backLink]="backLink()"
+  [backLabel]="'courses.challengeIntro.back' | t"
+>
+  @if (data(); as challenge) {
+    <!-- Type and difficulty sit beside the title, so they take no row of their own. -->
+    <div titleAside class="badges">
+      <generic-badge tone="primary" size="sm">{{ typeLabel() }}</generic-badge>
+      @if (difficultyLabel()) {
+        <generic-badge size="sm">{{ difficultyLabel() }}</generic-badge>
+      }
+    </div>
+  }
+  <div class="intro">
+    @switch (state()) {
+      @case ('loading') {
+        <div class="loading" aria-busy="true">
+          <p class="visually-hidden" role="status">{{ 'courses.challengeIntro.loading' | t }}</p>
+          <generic-skeleton variant="title" aria-hidden="true" />
+          <generic-skeleton variant="card" aria-hidden="true" />
+        </div>
+      }
+      @case ('error') {
+        <app-error-state
+          [title]="
+            (missing()
+              ? 'courses.challengeIntro.missingTitle'
+              : 'courses.challengeIntro.errorTitle'
+            ) | t
+          "
+          [description]="
+            (missing()
+              ? 'courses.challengeIntro.missingDescription'
+              : 'courses.challengeIntro.errorDescription'
+            ) | t
+          "
+          [retryLabel]="missing() ? '' : ('courses.challengeIntro.retry' | t)"
+          (retry)="retry()"
+        />
+      }
+      @default {
+        @if (data(); as challenge) {
+          <div class="layout" [class.full-page]="pageColor() !== null">
+            <ng-template #statementBody>
+              <h2 id="intro-statement-title" class="visually-hidden">
+                {{ 'courses.challengeIntro.statement' | t }}
+              </h2>
+              @if (motorStatement(); as statement) {
+                <!-- The statement scrolls inside its card; the rules stay in view beside it. -->
+                <div
+                  #statementScroll
+                  class="statement-scroll"
+                  [class.framed]="framed()"
+                  role="region"
+                  tabindex="0"
+                  aria-labelledby="intro-statement-title"
+                  data-testid="intro-statement"
+                >
+                  <app-challenge-description [description]="statement" />
+                </div>
+              } @else if (practicalStatement(); as practical) {
+                <div
+                  class="statement-scroll"
+                  role="region"
+                  tabindex="0"
+                  aria-labelledby="intro-statement-title"
+                >
+                  @if (practical.markdown) {
+                    <app-markdown-viewer
+                      data-testid="practical-statement"
+                      [source]="practical.text"
+                    />
+                  } @else {
+                    <p class="practical-text" data-testid="practical-statement">
+                      {{ practical.text }}
+                    </p>
+                  }
+                </div>
+              } @else if (statementLoading()) {
+                <div
+                  class="loading statement-empty"
+                  aria-busy="true"
+                  data-testid="statement-loading"
+                >
+                  <p class="visually-hidden" role="status">
+                    {{ 'courses.challengeIntro.statementLoading' | t }}
+                  </p>
+                  <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+                </div>
+              } @else if (statementFailed()) {
+                <div class="statement-empty">
+                  <generic-callout
+                    tone="warning"
+                    [title]="'courses.challengeIntro.statementErrorTitle' | t"
+                    data-testid="statement-error"
+                  >
+                    <p>{{ 'courses.challengeIntro.statementErrorBody' | t }}</p>
+                    <button
+                      type="button"
+                      genericButton
+                      variant="secondary"
+                      (click)="retryStatement()"
+                    >
+                      {{ 'courses.challengeIntro.retry' | t }}
+                    </button>
+                  </generic-callout>
+                </div>
+              } @else {
+                <p class="muted statement-empty">{{ 'courses.challengeIntro.noStatement' | t }}</p>
+              }
+            </ng-template>
+
+            @if (framed()) {
+              <!-- A styled statement has no frame of ours: its edges dissolve into the page. -->
+              <section
+                class="statement-bare"
+                [style.background]="pageColor()"
+                [style.view-transition-name]="morphs() ? 'challenge-main' : null"
+              >
+                <ng-container [ngTemplateOutlet]="statementBody" />
+              </section>
+            } @else {
+              <generic-card
+                padding="none"
+                [style.view-transition-name]="morphs() ? 'challenge-main' : null"
+              >
+                <ng-container [ngTemplateOutlet]="statementBody" />
+              </generic-card>
+            }
+
+            <aside class="side">
+              <generic-card
+                padding="md"
+                [style.view-transition-name]="morphs() ? 'challenge-side' : null"
+              >
+                <div class="card-views" [class.backpack-open]="backpackOpen()">
+                  <section
+                    class="view-summary"
+                    [attr.inert]="backpackOpen() ? '' : null"
+                    [attr.aria-hidden]="backpackOpen() ? 'true' : null"
+                  >
+                    <h2 class="section-title">{{ 'courses.challengeIntro.rules' | t }}</h2>
+                    <dl class="facts">
+                      @for (fact of facts(); track fact.key) {
+                        <div class="fact" [attr.data-fact]="fact.key">
+                          <dt>{{ fact.label }}</dt>
+                          <dd>{{ fact.value }}</dd>
+                        </div>
+                      }
+                    </dl>
+                    @if (itemsAllowed() || llmHelperKey()) {
+                      <ul class="helpers">
+                        @if (itemsAllowed()) {
+                          <li data-helper="items">
+                            {{ 'courses.challengeIntro.itemsAllowed' | t }}
+                          </li>
+                        }
+                        @if (llmHelperKey(); as llmKey) {
+                          <li data-helper="llm">{{ llmKey | t }}</li>
+                        }
+                      </ul>
+                    }
+
+                    <div class="status-block" data-testid="intro-status">
+                      <h3 class="section-title">{{ 'courses.challengeIntro.status' | t }}</h3>
+                      @if (economy(); as eco) {
+                        <dl class="facts">
+                          <div class="fact" data-fact="status-lives">
+                            <dt>{{ 'courses.challengeIntro.yourLives' | t }}</dt>
+                            <dd class="hearts">
+                              @if (eco.showLifeHearts) {
+                                <generic-progress
+                                  [hearts]="true"
+                                  [value]="eco.lives"
+                                  [max]="eco.maxLives"
+                                  size="sm"
+                                />
+                              }
+                              {{ eco.lives }}/{{ eco.maxLives }}
+                            </dd>
+                          </div>
+                          @if (eco.level !== undefined) {
+                            <div class="fact" data-fact="status-level">
+                              <dt>{{ 'courses.challengeIntro.yourLevel' | t }}</dt>
+                              <dd>
+                                {{ 'courses.challengeIntro.levelValue' | t: { level: eco.level } }}
+                              </dd>
+                            </div>
+                            @if (eco.levelXp && eco.levelXp > 0) {
+                              <div class="fact" data-fact="status-level-progress">
+                                <dt>{{ 'courses.challengeIntro.nextLevel' | t }}</dt>
+                                <dd class="xp-progress">
+                                  <generic-progress
+                                    [ariaLabel]="'courses.challengeIntro.nextLevel' | t"
+                                    [value]="eco.currentXp ?? 0"
+                                    [max]="eco.levelXp"
+                                    size="sm"
+                                    class="xp-progress-bar"
+                                  />
+                                  <span class="muted">
+                                    {{
+                                      'courses.challengeIntro.xpProgress'
+                                        | t: { current: eco.currentXp ?? 0, max: eco.levelXp }
+                                    }}
+                                  </span>
+                                </dd>
+                              </div>
+                            }
+                          }
+                        </dl>
+                        @if (livesCaption(); as caption) {
+                          <p class="lives-caption" data-testid="intro-lives-policy">
+                            {{ caption | t }}
+                          </p>
+                        }
+                      }
+                      @if (cohortId(); as courseId) {
+                        <div class="links">
+                          <button
+                            #backpackTrigger
+                            type="button"
+                            genericButton
+                            variant="ghost"
+                            size="sm"
+                            class="trigger"
+                            [class.trigger-ready]="backpackPendingCount() > 0 && !backpackOpen()"
+                            data-testid="intro-backpack"
+                            [attr.aria-expanded]="backpackOpen()"
+                            aria-controls="intro-backpack-view"
+                            (click)="backpackOpen.set(true)"
+                          >
+                            <generic-icon name="bag" [size]="16" />
+                            {{ 'courses.studentCard.backpack' | t }}
+                            @if (backpackEquippedCount() > 0 && !backpackOpen()) {
+                              <span class="trigger-count" aria-hidden="true">
+                                {{ backpackEquippedCount() }}
+                              </span>
+                            }
+                          </button>
+                          <a
+                            genericButton
+                            variant="ghost"
+                            size="sm"
+                            data-testid="intro-roadmap"
+                            [routerLink]="['/roadmap/play', courseId]"
+                          >
+                            <generic-icon name="star" [size]="16" />
+                            {{ 'courses.card.roadmap' | t }}
+                          </a>
+                        </div>
+                      }
+                    </div>
+                  </section>
+                  @if (cohortId(); as courseId) {
+                    <section
+                      id="intro-backpack-view"
+                      class="view-backpack"
+                      tabindex="-1"
+                      [attr.inert]="backpackOpen() ? null : ''"
+                      [attr.aria-hidden]="backpackOpen() ? null : 'true'"
+                      (keydown.escape)="closeBackpack($event)"
+                    >
+                      <app-challenge-intro-backpack
+                        [courseId]="courseId"
+                        [returnTo]="backpackReturnTo()"
+                        [saveResult]="backpackSaveResult()"
+                        [accounting]="courseAccounting"
+                        [active]="backpackOpen()"
+                        [content]="
+                          attemptNodeType() === 'theoretical-challenge'
+                            ? 'THEORETICAL'
+                            : 'PRACTICAL'
+                        "
+                        [exam]="isExam()"
+                        [itemsAllowed]="itemsAllowed()"
+                        [allowedEffects]="allowedItemEffects()"
+                        (pendingCountChange)="backpackPendingCount.set($event)"
+                        (equippedCountChange)="backpackEquippedCount.set($event)"
+                        (equipmentSave)="saveBackpackEquipment($event)"
+                        (back)="backpackOpen.set(false)"
+                      />
+                    </section>
+                  }
+                </div>
+              </generic-card>
+
+              <div class="actions">
+                @if (notEnabled()) {
+                  <p class="notice" role="status" data-testid="not-enabled">
+                    {{ 'challengeAudience.restrictedLocked' | t }}
+                  </p>
+                } @else if (gateRefusal(); as refusal) {
+                  <!-- The Motor refuses the entry: the page says why instead of letting the
+                       student press «Comenzar» for an attempt that cannot open. -->
+                  <p class="notice" role="alert">{{ refusal }}</p>
+                } @else if (exhausted()) {
+                  <p class="notice" role="status">{{ 'courses.challengeIntro.exhausted' | t }}</p>
+                } @else if (locatingNode()) {
+                  <!-- Opened by address without its node: the course map is read to find it. -->
+                  <p class="notice" role="status">
+                    {{ 'courses.challengeIntro.locatingNode' | t }}
+                  </p>
+                } @else if (!canStart()) {
+                  <p class="notice" role="status">{{ 'courses.challengeIntro.openFromMap' | t }}</p>
+                  <a
+                    genericButton
+                    variant="secondary"
+                    class="map-link"
+                    data-intro-map
+                    [block]="true"
+                    [routerLink]="backLink()"
+                  >
+                    {{ 'courses.challengeIntro.goToMap' | t }}
+                  </a>
+                } @else if (correctionBlocksStart()) {
+                  <p class="notice" role="status">
+                    {{ 'courses.challengeIntro.awaitingCorrection' | t }}
+                  </p>
+                } @else if (risksLife()) {
+                  <p class="notice" role="status">{{ 'courses.challengeIntro.risksLife' | t }}</p>
+                }
+                <button
+                  type="button"
+                  genericButton
+                  variant="primary"
+                  class="start"
+                  [disabled]="
+                    notEnabled() ||
+                    !!gateRefusal() ||
+                    exhausted() ||
+                    correctionBlocksStart() ||
+                    !canStart() ||
+                    opening() ||
+                    entryLocked()
+                  "
+                  [attr.aria-busy]="opening() || checkingEntry() || locatingNode() || null"
+                  (click)="start()"
+                >
+                  <generic-icon
+                    [name]="running() ? 'arrow-right' : 'swords'"
+                    [size]="16"
+                    label=""
+                  />
+                  <!-- Up to 3 s reading the gate and the items: the label says it is opening. -->
+                  {{
+                    (opening() || checkingEntry()
+                      ? 'attemptPreparing.opening'
+                      : running()
+                        ? 'courses.challengeIntro.resume'
+                        : 'courses.challengeIntro.start'
+                    ) | t
+                  }}
+                </button>
+              </div>
+            </aside>
+          </div>
+        }
+      }
+    }
+  </div>
+</app-page>
+
+<app-challenge-entry-confirm
+  [open]="entryConfirmation() !== null"
+  [items]="entryItems()"
+  [blocked]="entryBlocked()"
+  [otherRow]="entryConfirmation()?.otherRow ?? []"
+  [row]="entryConfirmation()?.row ?? null"
+  [acceptsItems]="entryConfirmation()?.acceptsItems ?? true"
+  [exact]="entryConfirmation()?.exact ?? false"
+  [courseId]="entryConfirmation()?.command?.courseId ?? ''"
+  (confirmed)="confirmEntry()"
+  (enteredWithoutItems)="enterWithoutItems()"
+  (cancelled)="cancelEntry()"
+/>

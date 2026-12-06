@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+/* Fill: the host stretches to the cell height and the drawn card (border, background, padding)
+   grows with it, instead of keeping its content height and leaving the space empty below.
+   Stretch rather than height: 100%, which resolves to auto in a flex row with no set height and
+   would also override the stretch, leaving the card at its content height. */
+:host(.is-fill) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+:host(.is-fill) > .tpi-card {
+  flex: 1 1 auto;
+}
+
+/* Stack: the content becomes a column so a child can take the height that is left (an empty
+   state with appearance="plain", for example). Opt-in, because it changes how the content flows:
+   inline content stops running on a line and vertical margins stop collapsing. */
+.tpi-card.is-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Outline: any accent, expressed with the kit's fill tokens so it follows every theme. */
+.tpi-card[data-outline='primary'] {
+  border-color: var(--accent-primary-fill);
+}
+.tpi-card[data-outline='secondary'] {
+  border-color: var(--accent-secondary-fill);
+}
+.tpi-card[data-outline='gold'] {
+  border-color: var(--accent-gold-fill);
+}
+.tpi-card[data-outline='success'] {
+  border-color: var(--accent-success-fill);
+}
+.tpi-card[data-outline='danger'] {
+  border-color: var(--accent-danger-fill);
+}
+
+/* Top accent: a decorative strip over the top border; the card's own radius clips its corners. */
+.tpi-card.has-top-accent {
+  position: relative;
+}
+.top-accent {
+  position: absolute;
+  top: calc(var(--border-width) * -1);
+  left: calc(var(--border-width) * -1);
+  right: calc(var(--border-width) * -1);
+  /* The box is as tall as the card radius so its rounded top corners match the card's in every
+     appearance (a shorter box makes CSS shrink the radii); clip-path keeps the visible strip 4px. */
+  height: max(4px, var(--radius-card));
+  clip-path: inset(0 0 calc(100% - 4px) 0);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--accent-primary-fill);
+  pointer-events: none;
+}
+.tpi-card[data-top-accent='secondary'] > .top-accent {
+  background: var(--accent-secondary-fill);
+}
+.tpi-card[data-top-accent='gold'] > .top-accent {
+  background: var(--accent-gold-fill);
+}
+.tpi-card[data-top-accent='success'] > .top-accent {
+  background: var(--accent-success-fill);
+}
+.tpi-card[data-top-accent='danger'] > .top-accent {
+  background: var(--accent-danger-fill);
+}
+/* Declared after the tone rules at the same specificity, so a custom colour wins over a tone. */
+.tpi-card.has-custom-top-accent > .top-accent {
+  background: var(--card-custom-top-accent);
+}
+
+.pad-none {
+  padding: 0;
+}
+
+.pad-sm {
+  padding: 12px 14px;
+}
+
+/* Danger emphasis: attention border only, never the sole signal of risk (WCAG 1.4.1 is
+   met by the card title and its destructive button). --border-width already resolves to
+   2px in arcade and 1px in sober, so a single rule covers both appearances.
+   Non-text contrast (WCAG 1.4.11) of --accent-danger against the adjacent backgrounds:
+   arcade light #e11d48 → 4.70:1 on --bg-surface, 4.26:1 on --bg-app;
+   arcade dark  #f43f5e → 4.78:1 on --bg-surface, 5.14:1 on --bg-app;
+   sober light  #dc2626 → 4.83:1 on --bg-surface, 4.38:1 on --bg-app;
+   sober dark   #ef4444 → 4.66:1 on --bg-surface, 5.01:1 on --bg-app. All pass 3:1. */
+/* Declared after the outline rules at the same specificity, so danger outranks an outline colour. */
+.tpi-card.is-danger {
+  border-color: var(--accent-danger);
+}

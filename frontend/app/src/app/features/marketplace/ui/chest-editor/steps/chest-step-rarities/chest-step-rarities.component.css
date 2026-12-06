@@ -1,0 +1,357 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.step-rarities {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* The step says what to do; its "i" explains the draw (help-hint: beside the text, never inside). */
+.title-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.step-intro {
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.step-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.step-error:focus {
+  outline: none;
+}
+
+.step-error:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* Four columns of the same width, from Common to Legendary: every prize takes one line, so no
+   column needs more room. Each column is two boxes of the grid, its head with the weight and its
+   list under it, joined by their borders: the four heads come first in the page, so Tab goes
+   through the weights before the prizes. --col, --pair, --band and --slot are set per rarity. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  min-width: 0;
+}
+
+.column-top,
+.column-body {
+  grid-column: var(--col);
+  min-width: 0;
+  border: 1px solid var(--tpi-border);
+  background: var(--tpi-surface);
+}
+
+.column-top {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1;
+  border-top: 4px solid var(--chest-rarity-color);
+  border-bottom: 0;
+  border-radius: var(--radius-card, 2px) var(--radius-card, 2px) 0 0;
+}
+
+.column-body {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2;
+  gap: var(--space-1);
+  min-height: 3rem;
+
+  /* The same height in the four columns, so they read alike: about six prizes at 1366×768 and
+     more on a taller window; a longer list scrolls inside its column. */
+  height: clamp(12rem, 100dvh - 32rem, 26rem);
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card, 2px) var(--radius-card, 2px);
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+@media (width <= 75rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .column-top,
+  .column-body {
+    grid-column: var(--pair);
+  }
+
+  .column-top {
+    grid-row: calc(var(--band) * 2 + 1);
+    margin-top: calc(var(--band) * var(--space-3));
+  }
+
+  .column-body {
+    grid-row: calc(var(--band) * 2 + 2);
+  }
+}
+
+@media (width <= 35rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .column-top,
+  .column-body {
+    grid-column: 1;
+  }
+
+  .column-top {
+    grid-row: calc(var(--slot) * 2 + 1);
+    margin-top: calc(min(var(--slot), 1) * var(--space-3));
+  }
+
+  .column-body {
+    grid-row: calc(var(--slot) * 2 + 2);
+  }
+}
+
+/* The rarity and its count on one line, so the four heads keep the same height: "Legendaria" and
+   "2 premios" fit a column at 1366 px in the sober appearance only with the smaller gap. */
+.column-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.column-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--tpi-text);
+}
+
+.gem {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-control);
+  background: var(--chest-rarity-color);
+  transform: rotate(45deg);
+}
+
+.column-count {
+  flex: none;
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+  color: var(--tpi-text-secondary);
+}
+
+.column-weight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.weight-field {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.weight-label {
+  flex: none;
+
+  /* Lines up with the text of the field next to it. */
+  padding-top: var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+/* The control is as wide as four digits (0 to 1000, `chars`); its error still takes the width of
+   the column, up to the share. */
+.weight-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The share of the draw, only the number, at the end of the row. */
+.column-share {
+  margin-left: auto;
+  padding-top: var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--tpi-text);
+}
+
+.column-body:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: -2px;
+}
+
+.column-body.cdk-drop-list-receiving,
+.column-body.cdk-drop-list-dragging {
+  background: color-mix(in srgb, var(--chest-rarity-color) 10%, var(--tpi-surface));
+}
+
+.drop-hint {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 2rem;
+  padding: var(--space-1);
+  border: 2px dashed var(--tpi-border);
+  border-radius: var(--radius-control, 4px);
+  font-size: var(--fs-micro);
+  text-align: center;
+  color: var(--tpi-text-secondary);
+}
+
+/* One compact line per prize, whatever the column holds, so the four columns read alike. */
+.prize {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon text probability';
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control, 4px);
+  background: var(--tpi-bg);
+  cursor: grab;
+}
+
+.prize:focus {
+  outline: none;
+}
+
+.prize:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 1px;
+}
+
+.prize.is-off {
+  border-color: var(--tpi-warning);
+}
+
+.prize-icon {
+  grid-area: icon;
+}
+
+.prize-text {
+  display: flex;
+  grid-area: text;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The name is cut with an ellipsis; its tooltip shows it whole. */
+.prize-name {
+  overflow: hidden;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tpi-text);
+}
+
+.prize-probability {
+  grid-area: probability;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.prize-actions {
+  display: flex;
+  grid-area: actions;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* With a mouse, the arrows show over the probability while the pointer is on the prize or the
+   prize has the keyboard, so the name keeps the width of the column. A touch screen always
+   shows them. */
+@media (hover: hover) {
+  .prize-actions {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    align-items: center;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-control, 4px);
+    background: var(--tpi-surface);
+    opacity: 0;
+  }
+
+  /* The keyboard on the prize shows its arrows too, so it reads that left and right move it; the
+     live region says the new probability after a move. */
+  .prize-actions:focus-within,
+  .prize:focus-visible .prize-actions,
+  .prize:hover .prize-actions {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .prize {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'icon text probability actions';
+  }
+}
+
+/* While dragged: the copy under the pointer and the place it leaves. */
+.cdk-drag-preview {
+  border: 1px solid var(--tpi-primary);
+  border-radius: var(--radius-control, 4px);
+  background: var(--tpi-surface);
+  box-shadow: var(--shadow-card, none);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drag-disabled {
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cdk-drag-animating {
+    transition: transform 200ms ease;
+  }
+}

@@ -1,0 +1,111 @@
+<div
+  class="tpi-palette-picker"
+  [class.tpi-palette-picker--disabled]="disabled()"
+  role="group"
+  [attr.aria-label]="ariaLabel()"
+>
+  @if (presets().length > 0) {
+  <div class="tpi-palette-presets-group">
+    <div class="tpi-palette-section-title" [id]="presetsLabelId">{{ text().presets }}</div>
+    <div class="tpi-palette-presets" role="radiogroup" [attr.aria-labelledby]="presetsLabelId">
+      @for (preset of presets(); track preset.id) {
+      <button
+        type="button"
+        class="tpi-palette-swatch"
+        [class.tpi-palette-swatch--active]="isPresetSelected(preset)"
+        role="radio"
+        [attr.aria-checked]="isPresetSelected(preset)"
+        [attr.aria-label]="preset.label"
+        [disabled]="disabled()"
+        (click)="selectPreset(preset)"
+        [style.background]="
+              preset.gradientTo
+                ? 'linear-gradient(135deg, ' + preset.hex + ', ' + preset.gradientTo + ')'
+                : preset.hex
+            "
+      >
+        @if (isPresetSelected(preset)) {
+        <generic-icon name="check" [size]="14" class="tpi-swatch-check" />
+        }
+      </button>
+      }
+    </div>
+  </div>
+  } @if (allowCustom()) {
+  <div class="tpi-palette-custom-group">
+    <div
+      #spectrumArea
+      class="tpi-spectrum-area"
+      [style.background-color]="pureHueCss()"
+      role="slider"
+      [tabindex]="disabled() ? -1 : 0"
+      [attr.aria-disabled]="disabled()"
+      [attr.aria-label]="text().spectrum"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="saturation()"
+      [attr.aria-valuetext]="
+          'Saturación ' + saturation() + '%, Brillo ' + valueBrightness() + '%, Color ' + (value() || '#000000')
+        "
+      (keydown)="onSpectrumKeyDown($event)"
+      (pointerdown)="onSpectrumPointerDown($event)"
+      (pointermove)="onSpectrumPointerMove($event)"
+      (pointerup)="onSpectrumPointerUp($event)"
+    >
+      <div class="tpi-spectrum-gradient-white"></div>
+      <div class="tpi-spectrum-gradient-black"></div>
+      <div
+        class="tpi-spectrum-handle"
+        [style.left.%]="saturation()"
+        [style.top.%]="100 - valueBrightness()"
+      ></div>
+    </div>
+
+    <div class="tpi-hue-container">
+      <label class="tpi-sr-only" [attr.for]="hueSliderId">{{ text().hue }}</label>
+      <input
+        [id]="hueSliderId"
+        type="range"
+        min="0"
+        max="360"
+        [value]="hue()"
+        (input)="onHueChange($event)"
+        [disabled]="disabled()"
+        class="tpi-hue-slider"
+        [attr.aria-label]="text().hue"
+        [attr.aria-valuetext]="'Tono ' + hue() + '°'"
+      />
+    </div>
+
+    <div class="tpi-palette-controls-row">
+      <div
+        class="tpi-preview-chip"
+        [style.background-color]="value() || 'transparent'"
+        aria-hidden="true"
+      ></div>
+      <input
+        type="text"
+        class="tpi-hex-input"
+        [value]="value()"
+        (input)="onHexChange($event)"
+        maxlength="7"
+        placeholder="#000000"
+        [disabled]="disabled()"
+        [attr.aria-label]="text().hex"
+      />
+      @if (clearable()) {
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [disabled]="disabled() || !value()"
+        (click)="clear()"
+        [ariaLabel]="text().clear"
+      >
+        <generic-icon name="close" [size]="14" />
+        <span>{{ text().clear }}</span>
+      </generic-button>
+      }
+    </div>
+  </div>
+  }
+</div>

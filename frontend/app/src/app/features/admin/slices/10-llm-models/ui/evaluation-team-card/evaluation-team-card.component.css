@@ -1,0 +1,299 @@
+:host {
+  display: block;
+}
+
+.function {
+  position: relative;
+  display: grid;
+  height: 100%;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.function:has(.title-btn:hover) {
+  border-color: var(--tpi-primary);
+}
+
+.function:has(.title-btn:focus-visible) {
+  border-color: var(--tpi-primary);
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.title-row h3 {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+.title-btn {
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: color 0.15s ease;
+}
+
+.title-btn:hover,
+.title-btn:focus-visible {
+  color: var(--tpi-primary);
+  text-decoration: none;
+}
+
+.title-btn:focus-visible {
+  outline: none;
+}
+
+.title-btn::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: inherit;
+}
+
+.glyph,
+.hint-popover-content {
+  position: relative;
+  z-index: 1;
+}
+
+.glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  cursor: help;
+}
+
+.hint-popover-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.hint-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+  color: var(--tpi-text-secondary);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+
+.card-summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  justify-content: flex-start;
+  min-height: 4rem;
+}
+
+.model-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.provider-badge {
+  flex-shrink: 0;
+}
+
+.model-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  color: var(--tpi-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+.muted-empty {
+  font-size: var(--fs-small);
+  font-style: italic;
+  color: var(--tpi-text-secondary);
+}
+
+.mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--tpi-border);
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.drawer-pickers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.drawer-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-4);
+}
+
+generic-select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* The title and its help stay together on the left; the handle takes the right corner. */
+.card-handle {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  color: var(--tpi-text-secondary);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  touch-action: none;
+}
+
+.card-handle:active {
+  cursor: grabbing;
+}
+
+.card-handle:focus-visible,
+.function:hover .card-handle {
+  opacity: 1;
+}
+
+/* No hover on touch screens: the handle is always there. */
+@media (hover: none) {
+  .card-handle {
+    opacity: 1;
+  }
+}
+
+/* Six small dots (2 x 3) drawn in CSS, so their size does not depend on a font. */
+.grip {
+  display: block;
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, currentcolor 1px, transparent 1.4px) 0 0 / 5px 5px;
+}
+
+/* List: the same card as one row, with the handle centered on the right. */
+.function.is-row section {
+  flex-flow: row wrap;
+  column-gap: var(--space-4);
+  align-items: center;
+  padding-right: var(--space-7);
+}
+
+.function.is-row .head {
+  flex: 0 0 16rem;
+  padding: var(--space-3) 0 var(--space-3) var(--space-4);
+}
+
+.function.is-row .body {
+  flex: 1 1 14rem;
+  flex-direction: row;
+  gap: var(--space-4);
+  align-items: center;
+  min-height: 0;
+  padding: var(--space-3) 0;
+}
+
+.function.is-row .model-row {
+  flex-direction: row;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.function.is-row .meta-row {
+  min-height: 0;
+}
+
+.function.is-row .foot {
+  padding: 0;
+  margin-left: auto;
+  border-top: 0;
+}
+
+.function.is-row .card-handle {
+  top: 50%;
+  transform: translateY(-50%);
+}

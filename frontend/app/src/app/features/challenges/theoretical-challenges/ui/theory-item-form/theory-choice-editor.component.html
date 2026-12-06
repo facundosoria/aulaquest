@@ -1,0 +1,169 @@
+<section class="form-section answer-section" role="group" [attr.aria-labelledby]="legendId">
+  <!-- The heading and how it is graded share one row; the control sits on the right and wraps when it must. -->
+  <div class="answers-head">
+    <h3 class="section-legend" [id]="legendId">
+      <span class="legend-icon" aria-hidden="true"><generic-icon name="quiz" [size]="16" /></span>
+      <span class="legend-text">{{ 'theoryForm.answers' | t }}</span>
+    </h3>
+    <div class="scoring-row">
+      <generic-segmented
+        class="mode-group"
+        size="sm"
+        [label]="'theoryForm.howGraded' | t"
+        [options]="modeOptions()"
+        [value]="kind()"
+        (valueChange)="onKindChange($event)"
+      />
+      <app-help-hint [iconSize]="18" [title]="'theoryForm.howGraded' | t" [steps]="[modeHelp()]" />
+    </div>
+  </div>
+  <!-- The rule of the chosen mode is always in view; the checks that tune it sit beside it. -->
+  <div class="rule-row">
+    <p class="rule-text">{{ 'theoryForm.mode.' + mode() + '.rule' | t }}</p>
+    <div class="grading-checks">
+      @if (kind() === 'MULTIPLE') {
+        <div class="partial-toggle">
+          <generic-checkbox
+            [label]="'theoryForm.partialLabel' | t"
+            [checked]="partial()"
+            (checkedChange)="partialChanged.emit($event)"
+          />
+          <app-help-hint
+            [iconSize]="18"
+            [title]="'theoryForm.partialLabel' | t"
+            [steps]="['theoryForm.partialDescription' | t]"
+          />
+        </div>
+      }
+    </div>
+  </div>
+  @if (error('criterion.scoring.mode')) {
+    <generic-callout class="field-error-banner" tone="danger" density="compact">
+      <p>{{ error('criterion.scoring.mode') }}</p>
+    </generic-callout>
+  }
+  @if (error('payload.options') || error('payload')) {
+    <generic-callout class="field-error-banner" tone="danger" density="compact">
+      <p>{{ error('payload.options') || error('payload') }}</p>
+    </generic-callout>
+  }
+  <!-- One row per option: the mark on the left says which ones are right. -->
+  <ol #optionsList class="options-list">
+    @for (optionId of optionIds(); track optionId) {
+      @let opt = options()[$index];
+      <li
+        class="option-row"
+        [class.is-correct]="isCorrect($index)"
+        [class.is-penalty]="usesWeights() && (weights()[$index] ?? 0) < 0"
+      >
+        <button
+          type="button"
+          class="correct-mark"
+          [class.selected]="isCorrect($index)"
+          [attr.aria-pressed]="isCorrect($index)"
+          [attr.aria-label]="'theoryForm.correctOptionN' | t: { n: $index + 1 }"
+          (click)="correctToggled.emit($index)"
+        >
+          @if (isCorrect($index)) {
+            <generic-icon name="check" [size]="14" />
+          }
+        </button>
+        <div class="option-input-wrapper">
+          <generic-input
+            [ariaLabel]="'theoryForm.optionText' | t: { n: $index + 1 }"
+            [placeholder]="'theoryForm.optionText' | t: { n: $index + 1 }"
+            [value]="opt"
+            (valueChange)="optionChanged.emit({ index: $index, value: $event })"
+          />
+        </div>
+        @if (usesWeights()) {
+          <!-- A weight typed on a correct option stays fixed; "Repartir" gives them all back. -->
+          <div class="weight-input-wrapper">
+            <generic-select
+              class="weight-select"
+              [ariaLabel]="'theoryForm.optionWeight' | t: { n: $index + 1 }"
+              [options]="weightOptions($index)"
+              [value]="weight($index)"
+              (valueChange)="weightChanged.emit({ index: $index, value: +$event })"
+            />
+          </div>
+        }
+        @if (options().length > 2) {
+          <button
+            genericIconButton
+            size="sm"
+            type="button"
+            class="remove-option"
+            [attr.aria-label]="'theoryForm.removeOption' | t: { n: $index + 1 }"
+            (click)="optionRemoved.emit($index)"
+          >
+            <generic-icon name="trash" [size]="16" />
+          </button>
+        } @else {
+          <span class="remove-slot" aria-hidden="true"></span>
+        }
+      </li>
+    }
+  </ol>
+  @if (
+    error('criterion.weights') ||
+    error('criterion.correct_indexes') ||
+    error('criterion.correct_index') ||
+    error('criterion.scoring.floor') ||
+    error('criterion')
+  ) {
+    <generic-callout class="field-error-banner" tone="danger" density="compact">
+      <p>
+        {{
+          error('criterion.weights') ||
+            error('criterion.correct_indexes') ||
+            error('criterion.correct_index') ||
+            error('criterion.scoring.floor') ||
+            error('criterion')
+        }}
+      </p>
+    </generic-callout>
+  }
+  <button
+    #addOption
+    genericButton
+    variant="quiet"
+    size="sm"
+    type="button"
+    class="add-row"
+    (click)="optionAdded.emit()"
+  >
+    {{ 'theoryForm.addOption' | t }}
+  </button>
+  <!-- With weights: spread them evenly, and a bar that fills with what the right ones add up. -->
+  @if (usesWeights()) {
+    <div class="grading-rules">
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [title]="'theoryForm.splitEvenly' | t"
+        (click)="splitWeights.emit()"
+      >
+        {{ 'theoryForm.split' | t }}
+      </generic-button>
+      <!-- The label of the bar is the sum itself, so it reads in one line. -->
+      <generic-progress
+        class="weights-bar"
+        size="sm"
+        [value]="positiveWeightsSum()"
+        [max]="100"
+        [tone]="weightsTone()"
+        [label]="
+          invalidWeightRange()
+            ? ('theoryForm.weightsRange' | t)
+            : negativeWeightsSum() < 0
+              ? ('theoryForm.weightsBar' | t: { sum: formatShare(positiveWeightsSum()) }) +
+                ' · ' +
+                ('theoryForm.weightsBarNegative' | t: { sum: formatShare(-negativeWeightsSum()) })
+              : ('theoryForm.weightsBar' | t: { sum: formatShare(positiveWeightsSum()) })
+        "
+        [valueText]="null"
+      />
+    </div>
+  }
+</section>

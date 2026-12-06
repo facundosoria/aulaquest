@@ -1,0 +1,163 @@
+<section
+  class="variants"
+  aria-labelledby="variants-title"
+  [attr.aria-busy]="loadState() === 'loading' ? 'true' : null"
+>
+  <generic-title id="variants-title" [level]="2">{{ 'challengeVariants.title' | t }}</generic-title>
+  <p class="variants-intro">{{ 'challengeVariants.intro' | t }}</p>
+
+  @switch (loadState()) {
+    @case ('loading') {
+      <generic-spinner size="sm" [label]="'challengeVariants.loading' | t" />
+    }
+    @case ('not-found') {
+      <app-error-state
+        [title]="'challengeVariants.notFound.title' | t"
+        [description]="'challengeVariants.notFound.description' | t"
+      />
+    }
+    @case ('error') {
+      <app-error-state
+        [title]="'challengeVariants.loadError.title' | t"
+        [description]="'challengeVariants.loadError.description' | t"
+        [retryLabel]="'challengeVariants.loadError.retry' | t"
+        (retry)="reloadRequested.emit()"
+      />
+    }
+    @case ('ready') {
+      <div class="variants-toolbar">
+        <generic-button
+          variant="primary"
+          size="sm"
+          type="button"
+          [disabled]="addBlock() !== null || creating()"
+          [ariaDescribedBy]="addBlock() ? 'variants-add-reason' : null"
+          (click)="openNameDialog()"
+        >
+          {{ addLabel() }}
+        </generic-button>
+        @if (addBlock()) {
+          <p id="variants-add-reason" class="variants-reason">{{ addBlockText() }}</p>
+        }
+      </div>
+
+      <generic-modal
+        size="sm"
+        [open]="nameDialogOpen()"
+        [title]="'challengeVariants.nameDialog.title' | t"
+        [subtitle]="'challengeVariants.nameDialog.subtitle' | t"
+        (closed)="closeNameDialog()"
+      >
+        <!-- Enter in the field confirms; the visible action lives in the modal footer. -->
+        <generic-input
+          [label]="'challengeVariants.nameDialog.label' | t"
+          [hint]="'challengeVariants.nameDialog.hint' | t"
+          [placeholder]="'challengeVariants.nameDialog.placeholder' | t"
+          [maxlength]="nameMaxLength"
+          [value]="draftName()"
+          (valueChange)="draftName.set($event)"
+          (keydown.enter)="$event.preventDefault(); confirmAdd()"
+        />
+        <div footer class="variants-dialog-actions">
+          <generic-button variant="ghost" type="button" (click)="closeNameDialog()">
+            {{ 'common.actions.cancel' | t }}
+          </generic-button>
+          <generic-button variant="primary" type="button" (click)="confirmAdd()">
+            {{ 'challengeVariants.nameDialog.confirm' | t }}
+          </generic-button>
+        </div>
+      </generic-modal>
+
+      @if (hasProvisioning()) {
+        <div class="variants-status" role="status" aria-live="polite">
+          <generic-callout
+            tone="info"
+            [live]="false"
+            [title]="'challengeVariants.provisioningTitle' | t"
+          >
+            <p>{{ 'challengeVariants.provisioningBody' | t }}</p>
+          </generic-callout>
+        </div>
+      }
+
+      @if (actionError()) {
+        <div role="alert" class="variants-error">
+          <generic-callout tone="danger" [live]="false">
+            <p>{{ actionErrorText() }}</p>
+          </generic-callout>
+        </div>
+      }
+
+      <generic-table
+        [columns]="columns()"
+        [rows]="tableRows()"
+        [searchable]="false"
+        [(pageSize)]="pageSize"
+        [pageSizeOptions]="pageSizeOptions"
+        allowCustomPageSize
+        rowKey="id"
+        [caption]="'challengeVariants.caption' | t"
+        [emptyMessage]="'challengeVariants.empty' | t"
+      >
+        <ng-template genericTableCell="label" let-row>
+          <span class="variant-name">{{ row['label'] }}</span>
+        </ng-template>
+        <ng-template genericTableCell="status" let-row>
+          <generic-badge size="sm" [tone]="badgeTone(row['status'])">
+            {{ row['statusLabel'] }}
+          </generic-badge>
+          @if (row['reason']) {
+            <p class="variant-reason">{{ row['reason'] }}</p>
+          }
+        </ng-template>
+        <ng-template genericTableCell="created" let-row>
+          <span>{{ row['created'] }}</span>
+        </ng-template>
+        <ng-template genericTableCell="actions" let-row>
+          <div class="variant-actions">
+            @if (!row['isBase']) {
+              <a
+                genericButton
+                variant="secondary"
+                size="sm"
+                [routerLink]="['/challenges/practical/edit', row['id']]"
+                queryParamsHandling="preserve"
+                [attr.aria-label]="row['editLabel']"
+                [attr.data-variant-focus]="row['id']"
+              >
+                {{ 'challengeVariants.edit' | t }}
+              </a>
+            }
+            @if (row['retryable']) {
+              <generic-button
+                variant="ghost"
+                size="sm"
+                type="button"
+                [disabled]="retryingId() !== null"
+                [ariaLabel]="textOf(row['retryLabel'])"
+                (click)="requestRetry(row['id'])"
+              >
+                {{ 'challengeVariants.retry' | t }}
+              </generic-button>
+            }
+            @if (row['removable']) {
+              <generic-button
+                variant="ghost"
+                size="sm"
+                type="button"
+                destructive
+                [disabled]="removingId() !== null"
+                [ariaLabel]="textOf(row['removeLabel'])"
+                (click)="requestRemove(row['id'])"
+              >
+                {{ 'challengeVariants.remove' | t }}
+              </generic-button>
+            }
+          </div>
+        </ng-template>
+      </generic-table>
+
+      <p class="variants-copy">{{ 'challengeVariants.copyNotice' | t }}</p>
+    }
+  }
+</section>

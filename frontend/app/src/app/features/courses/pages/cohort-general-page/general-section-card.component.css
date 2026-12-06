@@ -1,0 +1,336 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+
+  /* Scrolled to from a creation page: the sticky header of the course must not cover its title. */
+  scroll-margin-top: 9rem;
+}
+
+/* The student's section is the kit disclosure: a long title (even one unbroken word) wraps
+   inside it instead of pushing the row off the screen. The kit's title inherits the wrap. */
+.student-section {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.student-section.is-locked {
+  opacity: 0.85;
+}
+
+.section-heading,
+.section-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The designs of a unit, the same for the professor and the student. The order number and the
+   featured banner are drawn by the kit disclosure (`accent`, `accentHeader`); the painted one is
+   drawn here, around the flush disclosure. */
+.section-card,
+.student-section {
+  /* Without a chosen color the painted design tints with a neutral. The inline binding overrides it. */
+  --section-accent: var(--tpi-text);
+
+  /* How much of the color the painted design mixes in. A light background washes a tint out, so
+     light uses about twice what dark needs; the dark theme puts back the values it was made with. */
+  --tint-header: 45%;
+  --tint-body: 26%;
+  --tint-node: 38%;
+}
+
+/* One flat sheet, as in Moodle: a divider below each unit instead of a card. */
+.section-card {
+  min-width: 0;
+  max-width: 100%;
+
+  /* Without a chosen color the open content stays on the background of the theme, light or dark. */
+  --body-tint: transparent;
+
+  position: relative;
+  padding: 0;
+  border-bottom: 1px solid var(--tpi-border);
+  overflow: visible;
+}
+
+.section-card:focus-within {
+  z-index: 10;
+}
+
+/* The painted unit carries the color everywhere: the header (the background shows through the
+   flush disclosure), the sheet of the content and the rows of its nodes. */
+.section-card.has-accent.painted,
+.student-section.has-accent.painted {
+  --body-tint: color-mix(in srgb, var(--section-accent) var(--tint-body), var(--tpi-bg));
+  --node-surface: color-mix(in srgb, var(--section-accent) var(--tint-node), var(--tpi-bg));
+
+  background: color-mix(in srgb, var(--section-accent) var(--tint-header), var(--tpi-bg));
+}
+
+.section-disclosure {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.locked-node {
+  background: var(--tpi-surface);
+}
+
+.locked-message {
+  margin: 0.65rem 0 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+}
+
+.badge-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.locked-subsections {
+  margin: 0 1.1rem 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tpi-border);
+}
+
+.locked-subsections h4 {
+  margin: 0 0 0.75rem;
+}
+
+/* The only place a drag starts: a 44 × 44 touch target around the 16px grip. The negative margins
+   take back the 1.65rem the wider box adds, so the row keeps the 1.1rem it used before. */
+.drag-handle {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline: -0.825rem;
+  cursor: grab;
+  touch-action: none;
+  color: var(--tpi-text-secondary);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-handle svg {
+  width: 16px;
+  height: 16px;
+  fill: currentcolor;
+}
+
+.section-disclosure:hover .drag-handle {
+  opacity: 1;
+}
+
+.section-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.section-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.stat-separator {
+  color: var(--tpi-text-secondary);
+  opacity: 0.6;
+}
+
+.section-expanded {
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The open unit sits on a tinted sheet so it reads as "inside": a touch darker on a light theme,
+   a touch lighter on a dark one, because the tint is the text color mixed into the background. */
+.section-body {
+  padding: 0.5rem 0.9rem 0.6rem 3.5rem;
+  background: var(--body-tint, transparent);
+}
+
+.student-section .section-body {
+  padding: var(--space-1) 0 0;
+  background: transparent;
+}
+
+.section-card.compact .section-body,
+.student-section.compact .section-body {
+  padding-block: 0.3rem 0.4rem;
+}
+
+.section-index {
+  color: var(--section-accent);
+  font-size: var(--fs-small);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+.section-heading {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.section-title {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: 1.25;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+:root:not([data-appearance='sober']) .section-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.section-description,
+.section-content {
+  color: var(--tpi-text-secondary);
+  line-height: 1.45;
+}
+
+/* First thing in the open unit, with room before the content or the resources below it. */
+.section-description {
+  display: block;
+  margin-block-end: var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.section-content {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+
+  /* Break at any character so long unspaced runs fill the row instead of leaving a gap. */
+  word-break: break-all;
+}
+
+.section-content.plain-text {
+  white-space: pre-wrap;
+}
+
+.section-meta {
+  margin-top: 0.75rem;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.content-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.subsections {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tpi-border);
+}
+
+.subsections h4 {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+}
+
+.subsection-list {
+  display: grid;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .student-section app-section-resources-container,
+  .student-section .locked-message {
+    animation: student-section-in 180ms var(--ease-out);
+  }
+
+  @keyframes student-section-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  :root:not([data-appearance='sober']) .section-card {
+    transition:
+      transform 120ms var(--ease-out),
+      box-shadow 120ms var(--ease-out);
+  }
+
+  :root:not([data-appearance='sober']) .section-card:hover {
+    box-shadow: 5px 5px 0 var(--tpi-text);
+    transform: translate(-2px, -2px);
+  }
+}
+
+@media (width <= 560px) {
+  .section-stats {
+    display: none;
+  }
+}
+
+app-section-resources-container {
+  display: block;
+  margin-block-start: var(--space-1);
+}
+
+/* The gap above the nodes is kept for the professor and, in both views, after the text of the unit. */
+.section-card app-section-resources-container,
+.section-content + app-section-resources-container {
+  margin-block-start: var(--space-4);
+}
+
+/* The node rows paint themselves with the surface token: the painted section tints it. */
+.section-card.has-accent.painted app-section-resources-container,
+.student-section.has-accent.painted app-section-resources-container {
+  --tpi-surface: var(--node-surface);
+}
+
+/* The dark theme keeps the tints the designs were made with (see .section-card). */
+:host-context([data-theme='dark']) .section-card,
+:host-context([data-theme='dark']) .student-section {
+  --tint-header: 16%;
+  --tint-body: 8%;
+  --tint-node: 14%;
+}
+
+/* The kit's disclosure title never breaks a long word, so it spills over the status and the
+   chevron (TODO(ui-kit#401): drop once GenericDisclosure wraps its own title). */
+generic-disclosure ::ng-deep .title-text {
+  overflow-wrap: anywhere;
+}

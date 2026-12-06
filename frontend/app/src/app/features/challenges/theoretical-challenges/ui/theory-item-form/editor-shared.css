@@ -1,0 +1,266 @@
+/*
+ * HU122: what every question editor shares, so the same action looks the same and sits in the
+ * same place in every type. Each editor component lists this file first in its styleUrl.
+ */
+
+/* No box around a section: the card is the frame, the heading is enough to read it. */
+.form-section {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/*
+ * An answer section fills its column, so its rules can sit at the foot. In two columns, when its
+ * rows outgrow the column, the column scrolls: the heading stays on top and the rules at the foot.
+ */
+.answer-section {
+  position: relative;
+  flex: 1 0 auto;
+}
+
+:host-context(.columns) .answer-section > legend.section-legend {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  margin-bottom: 0;
+  padding-bottom: var(--space-3);
+  background: var(--bg-surface);
+}
+
+/* A heading: the icon in a colored square and the title, nothing else. */
+.section-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-weight: 700;
+  font-size: var(--fs-lead);
+  color: var(--text-primary);
+}
+
+.legend-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-control);
+  background: var(--accent-secondary-fill);
+  color: var(--on-accent-secondary);
+}
+
+/* A second section of the same answer takes another color, so the two are told apart. */
+.legend-icon.tone-gold {
+  background: var(--accent-gold-fill);
+  color: var(--on-accent-gold);
+}
+
+.legend-icon.tone-primary {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+.legend-icon.tone-success {
+  background: var(--accent-success-fill);
+  color: var(--on-accent-success);
+}
+
+.legend-text {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A list of rows; when it outgrows the column, the column scrolls under its heading. */
+.row-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.row > generic-input,
+.row-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The number of a row or a card, each one in its own color, so a long list is easy to follow. */
+.row-rank {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+.row-list > li:nth-child(4n + 2) .row-rank {
+  background: var(--accent-secondary-fill);
+  color: var(--on-accent-secondary);
+}
+
+.row-list > li:nth-child(4n + 3) .row-rank {
+  background: var(--accent-gold-fill);
+  color: var(--on-accent-gold);
+}
+
+.row-list > li:nth-child(4n + 4) .row-rank {
+  background: var(--accent-success-fill);
+  color: var(--on-accent-success);
+}
+
+/* Round mark of the right answer: empty while wrong, a filled check when right. */
+.correct-mark {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 2px solid var(--tpi-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--on-accent-success);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast),
+    background var(--duration-fast);
+}
+
+.correct-mark:hover {
+  border-color: var(--accent-success);
+}
+
+.correct-mark.selected {
+  border-color: var(--accent-success);
+  background: var(--accent-success);
+}
+
+.correct-mark:focus-visible {
+  outline: 2px solid var(--border-highlight);
+  outline-offset: 2px;
+}
+
+/* Adding a row reads as one more empty row: a sky-blue dashed line across the list. */
+button.add-row.tpi-btn-ghost {
+  flex: none;
+  justify-content: center;
+  border: 1px dashed var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+button.add-row.tpi-btn-ghost:hover {
+  background: var(--bg-surface-alt);
+  border-color: var(--accent-primary);
+}
+
+/* Something optional on top of the answer takes gold, like the rubric of an open answer. */
+button.add-row.tone-gold.tpi-btn-ghost,
+button.add-row.tone-gold.tpi-btn-ghost:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.remove-row {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+/* Where the remove action goes while a row cannot be removed, so no row changes width. */
+.remove-slot {
+  flex: none;
+  width: 2rem;
+}
+
+/* The grading rules, always in the bottom right corner of the answer column, rows or not. */
+.grading-rules {
+  flex: none;
+  margin-top: auto;
+  padding-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+:host-context(.columns) .grading-rules {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg-surface);
+}
+
+.check-help-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* A short answer the student types, big and in the middle of the card. */
+.hero-answer {
+  /*
+   * In the flow, centered only by the room left: the card grows with its form, so an absolute
+   * answer had no room of its own and covered the heading and the footer.
+   */
+  margin-block: auto;
+}
+
+/* A block of its own inside the answer: a gap, a variable, a pair. */
+.sub-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-subtle);
+  border-left: 3px solid var(--accent-secondary);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+}
+
+.sub-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+/* «Agregar preguntas» panel (Figma 2.11a): a heading is a plain label, required ones starred. */
+:host-context(.add-write) .legend-icon {
+  display: none;
+}
+
+:host-context(.add-write) .section-legend {
+  margin-bottom: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+:host-context(.add-write) .legend-text {
+  flex-direction: row;
+}
+
+:host-context(.add-write) .answer-section .legend-text::after {
+  margin-inline-start: 0.25em;
+  color: var(--tpi-danger);
+  content: '*';
+}

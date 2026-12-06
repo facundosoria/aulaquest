@@ -1,0 +1,121 @@
+@if (state() === 'error') {
+  @if (forbidden()) {
+    <app-error-state
+      [title]="'dashboards.course.summary.grades.forbidden.title' | t"
+      [description]="'dashboards.course.summary.grades.forbidden.description' | t"
+    />
+  } @else {
+    <app-error-state
+      [title]="'dashboards.course.summary.grades.error.title' | t"
+      [description]="'dashboards.course.summary.grades.error.description' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retry.emit()"
+    />
+  }
+} @else {
+  <app-cohort-summary-section
+    [attr.aria-busy]="state() === 'loading'"
+    icon="check"
+    [title]="'dashboards.course.summary.grades.title' | t"
+    [summary]="summaryLine()"
+    [(open)]="open"
+  >
+    @if (stats(); as numbers) {
+      @if (hasData()) {
+        <div class="stats">
+          <generic-stat
+            [label]="'dashboards.course.summary.grades.approved' | t"
+            [value]="numbers.approved"
+            [hint]="numbers.approvedHint"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.grades.failed' | t"
+            [value]="numbers.failed"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.grades.inProgress' | t"
+            [value]="numbers.inProgress"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.grades.notStarted' | t"
+            [value]="numbers.notStarted"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.grades.pending' | t"
+            [value]="numbers.pending"
+            [hint]="'dashboards.course.summary.grades.pendingHint' | t"
+          />
+        </div>
+
+        <div class="score">
+          <div class="stats score-stats">
+            <generic-stat
+              [label]="'dashboards.course.summary.grades.average' | t"
+              [value]="numbers.average"
+            />
+            <generic-stat
+              [label]="'dashboards.course.summary.grades.median' | t"
+              [value]="numbers.median"
+            />
+          </div>
+          <app-dashboard-accessible-chart
+            chartType="bar"
+            [heading]="'dashboards.course.summary.grades.scoreTitle' | t"
+            [caption]="'dashboards.course.summary.grades.distributionCaption' | t"
+            [chartData]="distribution()"
+            [height]="240"
+          />
+        </div>
+
+        @if (challengeRows().length) {
+          <section class="challenges">
+            <generic-title [level]="3">
+              {{ 'dashboards.course.summary.grades.challenges.title' | t }}
+            </generic-title>
+            <generic-table
+              [caption]="'dashboards.course.summary.grades.challenges.caption' | t"
+              [columns]="challengeColumns()"
+              [rows]="challengeRows()"
+              [searchable]="false"
+              [(pageSize)]="challengesPageSize"
+              [pageSizeOptions]="challengesPageSizeOptions"
+              [paginationLabels]="challengesPagination()"
+              rowKey="id"
+            />
+          </section>
+        }
+        @if (gradebook(); as book) {
+          <app-cohort-grades-heatmap
+            class="heatmap"
+            [columns]="book.columns"
+            [rows]="book.rows"
+            [total]="book.total"
+            [gradesLink]="gradesLink()"
+          />
+        }
+
+        @if (generatedAt(); as updated) {
+          <p class="note">
+            {{ 'dashboards.course.summary.grades.updatedAt' | t: { date: updated } }}
+          </p>
+        }
+      } @else {
+        <generic-empty-state
+          [title]="'dashboards.course.summary.grades.noData.title' | t"
+          [description]="'dashboards.course.summary.grades.noData.description' | t"
+        />
+      }
+    } @else {
+      <div class="stats">
+        @for (stat of [0, 1, 2, 3, 4]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    }
+  </app-cohort-summary-section>
+  @if (state() === 'loading') {
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.grades.loading' | t }}
+    </span>
+  }
+}

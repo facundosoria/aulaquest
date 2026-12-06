@@ -1,0 +1,162 @@
+<div class="course-policy-table">
+  <div class="toolbar">
+    <div class="toolbar-filters" role="search" [attr.aria-label]="'common.filters.regionLabel' | t">
+      <generic-search-field
+        class="search-field"
+        [label]="'admin.llm.functionPage.coursesCard.searchPlaceholder' | t"
+        [placeholder]="'admin.llm.functionPage.coursesCard.searchPlaceholder' | t"
+        [clearLabel]="'common.filters.clearSelection' | t"
+        [value]="query()"
+        [disabled]="disabled()"
+        (valueChange)="queryChange.emit($event)"
+      />
+      <generic-select
+        size="md"
+        labelHidden
+        [label]="filterLabel()"
+        [options]="filterOptions()"
+        [value]="filter()"
+        [disabled]="disabled()"
+        (valueChange)="onFilterChange($event)"
+      />
+    </div>
+
+    @if (selected().length > 0) {
+      <div
+        class="bulk-actions"
+        role="region"
+        [attr.aria-label]="'admin.llm.functionPage.bulk.label' | t"
+      >
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [disabled]="disabled()"
+          (click)="bulkAction.emit('clear')"
+        >
+          {{ 'admin.llm.functionPage.bulk.clear' | t }}
+        </generic-button>
+        @if (customizedSelectedCount() > 0) {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="disabled()"
+            (click)="bulkAction.emit('remove')"
+          >
+            {{
+              'admin.llm.functionPage.bulkActions.remove' | t: { count: customizedSelectedCount() }
+            }}
+          </generic-button>
+        }
+        <generic-button
+          variant="primary"
+          size="sm"
+          [disabled]="disabled()"
+          (click)="bulkAction.emit('customize')"
+        >
+          {{ 'admin.llm.functionPage.bulkActions.customize' | t: { count: selected().length } }}
+        </generic-button>
+      </div>
+    }
+  </div>
+
+  @if (total() === 0) {
+    <generic-empty-state [title]="emptyTitle()" [description]="emptyDescription()">
+      @if (emptyActionLabel()) {
+        <generic-button
+          action
+          variant="ghost"
+          size="sm"
+          [disabled]="disabled()"
+          (click)="emptyAction.emit()"
+        >
+          {{ emptyActionLabel() }}
+        </generic-button>
+      }
+    </generic-empty-state>
+  } @else {
+    <generic-table
+      [columns]="columns()"
+      [rows]="tableRows()"
+      [caption]="'admin.llm.functionPage.tableCaption' | t"
+      rowKey="id"
+      selectable
+      [selectAllLabel]="'admin.llm.functionPage.selectVisible' | t"
+      [selectRowLabel]="selectRowLabel"
+      [selectionAnnouncementLabel]="selectionAnnouncementLabel"
+      [selectionDisabled]="disabled() ? disableAllSelection : null"
+      [selectedRowKeys]="selectedKeys()"
+      (selectedRowKeysChange)="selectedChange.emit($event)"
+      [pageSize]="tablePageSize()"
+      [searchable]="false"
+      [emptyMessage]="'admin.llm.functionPage.empty' | t"
+    >
+      <ng-template genericTableCell="course" let-row>
+        <span class="course-name">{{ row['course'] }}</span>
+      </ng-template>
+
+      <ng-template genericTableCell="subject" let-row>{{ row['subject'] || '—' }}</ng-template>
+
+      <ng-template genericTableCell="period" let-row>
+        <span class="period-cell">{{ row['period'] || '—' }}</span>
+      </ng-template>
+
+      <ng-template genericTableCell="credential" let-row>
+        <span class="credential-cell">
+          <span>{{ row['modeLabel'] }}</span>
+          @if (row['customized']) {
+            <generic-badge tone="primary" size="sm">
+              {{ 'admin.llm.functionPage.credentialCell.customized' | t }}
+            </generic-badge>
+          } @else {
+            <span class="muted">
+              {{ '· ' + ('admin.llm.functionPage.credentialCell.general' | t) }}
+            </span>
+          }
+        </span>
+      </ng-template>
+
+      <!-- ui-review: UI-044; row menu items vary per row (customized vs general) and honor disabled state, which GenericTable [actions] does not support per row. -->
+      <ng-template genericTableCell="actions" let-row>
+        <div class="table-actions">
+          <generic-dropdown
+            iconOnly
+            iconOnlyTouchTarget
+            variant="ghost"
+            size="sm"
+            align="right"
+            [disabled]="disabled()"
+            [label]="'admin.llm.functionPage.rowMenu.label' | t: { course: row['course'] }"
+            [items]="row['customized'] ? customizedMenuItems() : generalMenuItems()"
+            (itemSelect)="onRowMenuSelect(row['id'], $event)"
+          />
+        </div>
+      </ng-template>
+    </generic-table>
+  }
+
+  @if (showPagination()) {
+    <div class="pager">
+      <generic-pagination
+        appAnnouncePagination
+        [total]="total()"
+        [page]="page()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="mutablePageSizeOptions()"
+        [noun]="'admin.llm.functionPage.pagination.noun' | t"
+        [showingLabel]="'common.pagination.showing' | t"
+        [ofLabel]="'common.pagination.of' | t"
+        [navLabel]="'common.pagination.nav' | t"
+        [previousLabel]="'common.pagination.previous' | t"
+        [nextLabel]="'common.pagination.next' | t"
+        [pageLabel]="'common.pagination.page' | t"
+        [pageSizeLabel]="'common.pagination.pageSize' | t"
+        [customPageSizeOptionLabel]="'common.pagination.customSizeOption' | t"
+        [customPageSizeLabel]="'common.pagination.customSize' | t"
+        [decreaseSizeLabel]="'common.pagination.decreaseSize' | t"
+        [increaseSizeLabel]="'common.pagination.increaseSize' | t"
+        (pageChange)="pageChange.emit($event)"
+        (pageSizeChange)="pageSizeChange.emit($event)"
+      />
+    </div>
+  }
+</div>

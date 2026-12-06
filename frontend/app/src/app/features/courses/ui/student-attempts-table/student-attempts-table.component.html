@@ -1,0 +1,149 @@
+@if (cards()) {
+  <ul class="cards">
+    @for (row of rows(); track row.id) {
+      <li>
+        <generic-card padding="md" fill stack>
+          <article class="card" [class.selected]="row.id === selectedChallengeId()">
+            <header class="card-header">
+              <h3 class="name">
+                @if (row.icon; as icon) {
+                  <generic-icon [name]="icon" [size]="16" label="" />
+                }
+                {{ row.title }}
+              </h3>
+              @if (row.meta) {
+                <p class="meta">{{ row.meta }}</p>
+              }
+            </header>
+
+            <dl class="facts">
+              <div class="fact">
+                <dt>{{ 'courses.attempts.table.score' | t }}</dt>
+                <dd
+                  class="score"
+                  [class.passed]="row.scoreState === 'passed'"
+                  [class.failed]="row.scoreState === 'failed'"
+                >
+                  {{ row.scoreLabel ?? ('courses.grades.cellShort.notStarted' | t) }}
+                </dd>
+              </div>
+              <div class="fact">
+                <dt>{{ 'courses.attempts.table.state' | t }}</dt>
+                <dd>
+                  @if (row.state === 'failed') {
+                    <generic-badge tone="danger" size="sm">{{ row.stateLabel }}</generic-badge>
+                  } @else if (row.state === 'pendingCorrection') {
+                    <generic-badge tone="gold" size="sm">{{ row.stateLabel }}</generic-badge>
+                  } @else {
+                    <span class="state-text">{{ row.stateLabel }}</span>
+                  }
+                </dd>
+              </div>
+              <div class="fact">
+                <dt>{{ 'courses.attempts.table.xp' | t }}</dt>
+                <dd class="reward">{{ row.xp ?? '—' }}</dd>
+              </div>
+              <div class="fact">
+                <dt>{{ 'courses.attempts.table.coins' | t }}</dt>
+                <dd class="reward">{{ row.coins ?? '—' }}</dd>
+              </div>
+            </dl>
+
+            <footer class="card-foot">
+              <p class="attempts">
+                {{ 'courses.attempts.table.attemptsFact' | t: { attempts: row.attemptsLabel } }}
+              </p>
+              <button
+                type="button"
+                genericButton
+                variant="secondary"
+                size="sm"
+                class="card-detail"
+                aria-haspopup="dialog"
+                [attr.data-challenge]="row.id"
+                [attr.aria-label]="'courses.attempts.table.viewAttempts' | t: { title: row.title }"
+                (click)="select(row)"
+              >
+                <generic-icon name="eye" [size]="16" label="" />
+                {{ 'courses.attempts.table.view' | t }}
+              </button>
+            </footer>
+          </article>
+        </generic-card>
+      </li>
+    }
+  </ul>
+} @else {
+  <generic-table
+    [columns]="tableColumns()"
+    [rows]="tableRows()"
+    [caption]="'courses.attempts.table.caption' | t"
+    [searchable]="false"
+    [pageSize]="singlePage"
+    rowKey="id"
+    [selectedRowKey]="selectedChallengeId()"
+    (rowClick)="select($event)"
+  >
+    <ng-template genericTableCell="title" let-row>
+      <span class="challenge">
+        @if (row['icon']) {
+          <generic-icon [name]="row['icon']" [size]="16" label="" />
+        }
+        <span class="challenge-name">{{ row['title'] }}</span>
+      </span>
+    </ng-template>
+
+    <ng-template genericTableCell="meta" let-row>
+      <span class="meta">{{ row['meta'] }}</span>
+    </ng-template>
+
+    <ng-template genericTableCell="score" let-row>
+      <span
+        class="score"
+        [class.passed]="row['scoreState'] === 'passed'"
+        [class.failed]="row['scoreState'] === 'failed'"
+      >
+        {{ row['scoreLabel'] ?? '—' }}
+      </span>
+    </ng-template>
+
+    <ng-template genericTableCell="state" let-row>
+      @if (row['state'] === 'failed') {
+        <generic-badge tone="danger" size="sm">{{ row['stateLabel'] }}</generic-badge>
+      } @else if (row['state'] === 'pendingCorrection') {
+        <generic-badge tone="gold" size="sm">{{ row['stateLabel'] }}</generic-badge>
+      } @else {
+        <span class="state-text">{{ row['stateLabel'] }}</span>
+      }
+    </ng-template>
+
+    <ng-template genericTableCell="xp" let-row>
+      <span class="reward">{{ row['xp'] ?? '—' }}</span>
+    </ng-template>
+
+    <ng-template genericTableCell="coins" let-row>
+      <span class="reward">{{ row['coins'] ?? '—' }}</span>
+    </ng-template>
+
+    <ng-template genericTableCell="attempts" let-row>
+      <span class="trailing-cell">
+        <span class="attempts-text">{{ row['attempts'] }}</span>
+        <button
+          type="button"
+          genericButton
+          variant="quiet"
+          size="sm"
+          iconOnly
+          class="row-detail"
+          aria-haspopup="dialog"
+          [attr.data-challenge]="row['id']"
+          [attr.aria-label]="'courses.attempts.table.viewAttempts' | t: { title: row['title'] }"
+          [attr.title]="'courses.attempts.table.viewAttempts' | t: { title: row['title'] }"
+          (click)="select(row)"
+        >
+          <generic-icon name="eye" [size]="16" label="" />
+        </button>
+      </span>
+    </ng-template>
+  </generic-table>
+}

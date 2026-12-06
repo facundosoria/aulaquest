@@ -1,0 +1,237 @@
+/* The host is a grid so the card fills whatever cell the list gives it (equal-height cards). */
+:host {
+  display: grid;
+  min-width: 0;
+}
+
+/*
+ * One structure for every card: who it is and its status with the ⋮ menu on the first row, how
+ * many functions use it on the second. The second row takes the spare height, so a card stretched
+ * by the grid keeps its content at the top.
+ */
+.provider {
+  position: relative;
+  display: grid;
+  grid-template:
+    'identity side' auto
+    'usage usage' 1fr / minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+/*
+ * The provider name is a real button, and its hit area stretches over the whole card, so a click
+ * anywhere opens the detail through that button (and focus can come back to it). The border
+ * follows that area: it lights up on hover and on keyboard focus, not over the ⋮ menu.
+ */
+.provider:has(.open:hover),
+.provider:has(.open:focus-visible) {
+  border-color: var(--tpi-primary);
+}
+
+.provider:has(.open:focus-visible) {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.open {
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.15s ease;
+}
+
+/* Like the function cards: the name turns blue, with no underline. */
+.open:hover,
+.open:focus-visible {
+  color: var(--tpi-primary);
+  text-decoration: none;
+}
+
+/* The card draws the focus ring, so the button does not draw a second one inside it. */
+.open:focus-visible {
+  outline: none;
+}
+
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: inherit;
+}
+
+/* The menu and the destination stay above the button's area: the menu keeps its own clicks and
+   the destination can be selected and copied. */
+.side,
+.meta {
+  position: relative;
+  z-index: 1;
+}
+
+.identity-row {
+  display: flex;
+  grid-area: identity;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.logo {
+  flex: none;
+}
+
+.identity {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The name leads the card: heavier than the protocol, destination and usage lines under it. */
+.name {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+
+.meta,
+.usage {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.meta {
+  justify-self: start;
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  grid-area: usage;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.usage-line,
+.balance {
+  margin: 0;
+}
+
+/* Spent: more was used than loaded, so the estimate is below zero. */
+.balance.spent {
+  color: var(--tpi-danger);
+}
+
+.mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
+.side {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: side;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+  justify-self: end;
+}
+
+/* List view: one dense line (identity, usage, status). */
+.row {
+  grid-template: 'identity usage side' auto / minmax(0, 1fr) auto auto;
+  align-items: center;
+  padding-block: var(--space-2);
+}
+
+@media (width <= 40rem) {
+  .provider,
+  .row {
+    grid-template:
+      'identity' auto
+      'side' auto
+      'usage' auto / minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .side {
+    justify-content: flex-start;
+    justify-self: start;
+  }
+}
+
+/* Six dots in the row of the menu: they show when the pointer is over the card or on focus. */
+.card-handle {
+  color: var(--tpi-text-secondary);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+  touch-action: none;
+}
+
+.card-handle:active {
+  cursor: grabbing;
+}
+
+.card-handle:focus-visible,
+.provider:hover .card-handle {
+  opacity: 1;
+}
+
+/* No hover on touch screens: the handle is always there. */
+@media (hover: none) {
+  .card-handle {
+    opacity: 1;
+  }
+}
+
+/* Six small dots (2 x 3) drawn in CSS, so their size does not depend on a font. */
+.grip {
+  display: block;
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, currentcolor 1px, transparent 1.4px) 0 0 / 5px 5px;
+}
+
+/*
+ * Own keys: the month's spending leads, then the balance in words and as a bar. The bar is only a
+ * picture (the words carry the number), and it turns amber near the end and red once it is spent.
+ */
+.usage.consumption {
+  flex-flow: row wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.spent-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  margin: 0;
+}
+
+.spent-line .amount {
+  font-variant-numeric: tabular-nums;
+  color: var(--tpi-text);
+}
+
+/* The bar takes the whole line under the two figures; a narrow card wraps the balance under spent. */
+.usage.consumption .meter {
+  flex: 1 0 100%;
+}
+
+/* In the list view the bar is a short stub next to the figures, not a full-width line. */
+.row .usage.consumption .meter {
+  flex: 0 0 6rem;
+  width: 6rem;
+}

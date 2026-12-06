@@ -1,0 +1,104 @@
+asyncapi: 3.0.0
+info:
+  title: Divergent Market AsyncAPI Spec for Negative Testing
+  version: 1.0.0
+
+channels:
+  marketEvents:
+    address: market.events
+    messages:
+      collectiveGoalPublished:
+        $ref: '#/components/messages/CollectiveGoalPublished'
+
+components:
+  messages:
+    CollectiveGoalPublished:
+      name: COLLECTIVE_GOAL_PUBLISHED
+      payload:
+        $ref: '#/components/schemas/EventEnvelopeGoalPublished'
+
+  schemas:
+    EventEnvelope:
+      type: object
+      required:
+        - event_id
+        - event_type
+        - event_version
+        - timestamp
+        - producer
+        - organization_id
+        - payload
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+        event_version:
+          type: integer
+          default: 1
+          minimum: 1
+        timestamp:
+          type: string
+          format: date-time
+        producer:
+          type: string
+        organization_id:
+          type: string
+          format: uuid
+        payload:
+          type: object
+
+    EventEnvelopeGoalPublished:
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            event_type:
+              type: string
+              enum: [COLLECTIVE_GOAL_PUBLISHED]
+            payload:
+              $ref: '#/components/schemas/GoalNotificationPayloadPublished'
+
+    GoalNotificationPayloadPublished:
+      type: object
+      required:
+        - goal_id
+        - course_id
+        - title
+        - benefit_type
+        - benefit_title
+        - target_amount
+        - confirmed_amount
+        - closes_at
+        - professor_id
+        - recipient_user_ids
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+        title:
+          type: string
+        benefit_type:
+          type: string
+          enum: [ITEM, EXTERNAL, INVALID_EXTRA_ENUM]
+        benefit_title:
+          type: string
+        target_amount:
+          type: string
+          description: Intentional discrepancy - should be integer
+        confirmed_amount:
+          type: integer
+          format: int64
+        closes_at:
+          type: string
+          format: date-time
+        professor_id:
+          type: string
+        recipient_user_ids:
+          type: array
+          items:
+            type: string

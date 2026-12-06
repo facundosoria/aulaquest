@@ -1,0 +1,75 @@
+<section
+  class="status"
+  [attr.aria-live]="phase() === 'timeout' || phase() === 'unreachable' ? null : 'polite'"
+  [attr.aria-busy]="phase() === 'waiting' ? 'true' : null"
+  [attr.role]="phase() === 'timeout' || phase() === 'unreachable' ? 'alert' : null"
+>
+  @switch (phase()) {
+    @case ('waiting') {
+      <div class="status-heading">
+        <generic-status-icon tone="success" [size]="32" />
+        <generic-title [level]="2">{{ 'invitation.redeem.enrolling.title' | t }}</generic-title>
+      </div>
+      <generic-text>{{ waitingMessage() }}</generic-text>
+      <div class="spinner-row">
+        <generic-spinner [label]="'invitation.redeem.enrolling.spinnerLabel' | t" />
+        <generic-text>{{ 'invitation.redeem.enrolling.spinnerLabel' | t }}</generic-text>
+      </div>
+      <generic-text [muted]="true">{{ 'invitation.redeem.enrolling.hint' | t }}</generic-text>
+      <generic-progress
+        [value]="progressValue()"
+        [max]="timeoutMs()"
+        [label]="'invitation.redeem.enrolling.progressLabel' | t"
+      />
+    }
+    @case ('done') {
+      <div class="status-heading">
+        <generic-status-icon tone="success" [size]="32" />
+        <generic-title [level]="2">{{ doneTitle() }}</generic-title>
+      </div>
+      <generic-text>{{ 'invitation.redeem.enrolling.doneHint' | t }}</generic-text>
+    }
+    @case ('timeout') {
+      <generic-callout
+        class="timeout-callout"
+        tone="warning"
+        [title]="'invitation.redeem.enrolling.timeoutTitle' | t"
+        [live]="false"
+      >
+        <generic-text>{{ 'invitation.redeem.enrolling.timeoutMessage' | t }}</generic-text>
+        <generic-text size="sm" [muted]="true">
+          {{ 'invitation.redeem.enrolling.timeoutHint' | t }}
+        </generic-text>
+      </generic-callout>
+      <div class="actions">
+        <generic-button variant="secondary" (click)="goHome.emit()">
+          {{ 'invitation.redeem.enrolling.goHome' | t }}
+        </generic-button>
+        <generic-button variant="primary" (click)="retry.emit()">
+          {{ 'invitation.redeem.enrolling.retry' | t }}
+        </generic-button>
+      </div>
+    }
+    @case ('unreachable') {
+      <generic-callout
+        class="timeout-callout"
+        tone="danger"
+        [title]="'invitation.redeem.enrolling.unreachableTitle' | t"
+        [live]="false"
+      >
+        <generic-text>{{ 'invitation.redeem.enrolling.unreachableMessage' | t }}</generic-text>
+        <generic-text size="sm" [muted]="true">
+          {{ 'invitation.redeem.enrolling.timeoutHint' | t }}
+        </generic-text>
+      </generic-callout>
+      <div class="actions">
+        <generic-button variant="secondary" (click)="goHome.emit()">
+          {{ 'invitation.redeem.enrolling.goHome' | t }}
+        </generic-button>
+        <generic-button variant="primary" (click)="retry.emit()">
+          {{ 'invitation.redeem.enrolling.retry' | t }}
+        </generic-button>
+      </div>
+    }
+  }
+</section>

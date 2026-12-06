@@ -1,0 +1,40 @@
+@if (open()) {
+<div class="overlay" role="presentation" popover="manual">
+  <div class="backdrop" aria-hidden="true"></div>
+  <div
+    class="panel tpi-studs"
+    #panel
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    [attr.aria-describedby]="messageId"
+    tabindex="-1"
+  >
+    <header class="tpi-modal-head">
+      <h2 [id]="titleId">{{ title() }}</h2>
+    </header>
+    <div class="tpi-modal-body" [id]="messageId">
+      @if (message()) {
+      <p>{{ message() }}</p>
+      }
+      <ng-content />
+    </div>
+    <footer class="tpi-modal-foot">
+      <generic-button
+        variant="quiet"
+        [disabled]="cancelDisabled()"
+        [attr.autofocus]="(destructive() || confirmDisabled()) && !cancelDisabled() ? '' : null"
+        (click)="cancel()"
+        >{{ cancelLabel() }}</generic-button
+      >
+      <generic-button
+        [variant]="destructive() ? 'danger' : 'primary'"
+        [disabled]="confirmDisabled()"
+        [attr.autofocus]="(!destructive() || cancelDisabled()) && !confirmDisabled() ? '' : null"
+        (click)="confirm()"
+        >{{ confirmLabel() }}</generic-button
+      >
+    </footer>
+  </div>
+</div>
+}

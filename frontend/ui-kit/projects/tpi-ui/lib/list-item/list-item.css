@@ -1,0 +1,147 @@
+:host {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding-right: 12px;
+  transition: background-color 0.15s ease;
+}
+
+/* Divider between rows (Angular does not scope `:host + :host`). */
+:host:not(:first-child) {
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+
+.row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.interactive {
+  cursor: pointer;
+}
+
+/* Stretched hit area: the link or button covers the whole row, [trailing] included. */
+.interactive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Controls in [trailing] stay above the stretched area and keep their own behaviour. */
+.trailing
+  ::ng-deep
+  :is(a[href], button, input, select, textarea, [role='button'], [tabindex]:not([tabindex='-1'])) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hover and focus highlight the host, so the whole row reads as one surface. */
+:host:has(> .interactive:hover) {
+  background: var(--bg-surface-alt);
+}
+
+.interactive:hover {
+  text-decoration: none;
+}
+
+/* Muted text falls under AA on the hover background in some themes. */
+.interactive:hover .meta {
+  color: var(--text-secondary);
+}
+
+.interactive:focus-visible {
+  outline: none;
+}
+
+:host:has(> .interactive:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+/* Active / selected: accent bar + heavier title, so the state does not depend on colour alone. */
+.row.active,
+.row.selected {
+  padding-inline-start: 9px;
+  border-inline-start: 3px solid var(--accent-primary-text);
+}
+
+:host:has(> .row.active, > .row.selected) {
+  background: var(--bg-surface-alt);
+}
+
+.row.active .title,
+.row.selected .title {
+  font-weight: 800;
+}
+
+.lead,
+.lead-slot {
+  flex: none;
+  color: var(--accent-primary-text);
+}
+
+/* The [icon] slot wins over the `icon` input: empty it takes no room, filled it hides the input. */
+.lead-slot {
+  display: flex;
+  align-items: center;
+}
+
+.lead-slot:not(:has(*)) {
+  display: none;
+}
+
+.lead-slot:has(*) + .lead {
+  display: none;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.title.clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-lines);
+  overflow: hidden;
+}
+
+.meta {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  transition: color 0.15s ease;
+}
+
+.trailing {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trailing:not(:has(*)) {
+  display: none;
+}

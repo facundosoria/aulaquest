@@ -1,0 +1,77 @@
+:host {
+  display: inline-flex;
+}
+
+.tpi-slot {
+  width: calc(60px * var(--tpi-item-scale, 1));
+  height: calc(60px * var(--tpi-item-scale, 1));
+}
+
+/* The frame of a slot that holds nothing is drawn here, not by the browser: the native dashed
+   border has long dashes and wide gaps, and the design has dashes of 6px with gaps of 6px. The
+   outline is an SVG laid over the border box, so it follows the width and the radius of the frame
+   (--tpi-slot-bw, --tpi-slot-radius) and the colour of the state. The attributes of the rect are
+   only a fallback for a browser that ignores the geometry set from CSS.
+   pathLength fixes the number of dashes (22), so the pattern closes evenly at any size: 6px at the
+   72px of the design, a little less on a smaller slot. The pattern starts where the path of the
+   rect does, at the top left, and it is not centred on each side: a side and its corner measure 5.5
+   periods, so the pattern moves half a period from one side to the next, and where a dash or a gap
+   falls depends on the size and the radius (Sober, Arcade). At the 72px of the design it draws the
+   same frame as the front's own. */
+.tpi-slot:not(.tpi-filled) {
+  border-color: transparent;
+}
+
+.outline {
+  position: absolute;
+  top: calc(-1 * var(--tpi-slot-bw));
+  left: calc(-1 * var(--tpi-slot-bw));
+  width: calc(100% + 2 * var(--tpi-slot-bw));
+  height: calc(100% + 2 * var(--tpi-slot-bw));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.outline rect {
+  x: calc(var(--tpi-slot-bw) / 2);
+  y: calc(var(--tpi-slot-bw) / 2);
+  width: calc(100% - var(--tpi-slot-bw));
+  height: calc(100% - var(--tpi-slot-bw));
+  rx: calc(var(--tpi-slot-radius) - var(--tpi-slot-bw) / 2);
+  fill: none;
+  stroke: var(--tpi-slot-stroke);
+  stroke-width: var(--tpi-slot-bw);
+  stroke-dasharray: 6 6;
+  stroke-dashoffset: 3;
+}
+
+/* High contrast replaces the colours of the page, and it would take the stroke with it. */
+@media (forced-colors: active) {
+  .outline rect {
+    forced-color-adjust: none;
+    stroke: CanvasText;
+  }
+
+  .tpi-ready .outline rect {
+    stroke: Highlight;
+  }
+}
+
+.plus,
+.tpi-slot-x svg {
+  width: calc(18px * var(--tpi-item-scale, 1));
+  height: calc(18px * var(--tpi-item-scale, 1));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.tpi-slot-x svg {
+  width: calc(12px * var(--tpi-item-scale, 1));
+  height: calc(12px * var(--tpi-item-scale, 1));
+}
+
+.tpi-slot:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}

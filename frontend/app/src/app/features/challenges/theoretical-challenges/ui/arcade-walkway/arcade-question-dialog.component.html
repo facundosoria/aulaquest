@@ -1,0 +1,115 @@
+@if (japanCompact()) {
+  <span arcadeJapanPanelPart class="japan-compact-interior" aria-hidden="true"></span>
+  <span arcadeJapanPanelPart class="japan-compact-header" aria-hidden="true"></span>
+  <span arcadeJapanPanelPart class="japan-compact-rails" aria-hidden="true"></span>
+  <span arcadeJapanPanelPart class="japan-compact-footer" aria-hidden="true"></span>
+}
+@if (scene() === 'JAPAN') {
+  <img
+    class="japan-art-preload"
+    src="/assets/theoretical-challenges/arcade/japan/shrine/ui/question_panel_no_skip.png"
+    alt=""
+    hidden
+  />
+}
+@if (scene() === 'SPACE') {
+  <app-arcade-space-frame />
+}
+@if (scene() === 'MEADOW') {
+  <app-arcade-meadow-frame />
+}
+@if (scene() === 'PIRATE_ISLAND') {
+  <app-arcade-pirate-frame />
+}
+<!-- The ribbon of the scene's sign says which question this is; the label above says it too. -->
+<h3 arcadeQuestionRibbon class="dialog-ribbon" aria-hidden="true">
+  {{ 'theoretical.arcade.walkway.questionRibbon' | t: { number: index() + 1, total: total() } }}
+</h3>
+<img arcadeQuestionPortrait class="dialog-portrait" [src]="portrait()" alt="" />
+<!-- Only the question scrolls: "Entregar" stays in sight under it, on the right. -->
+<div arcadeQuestionBody class="dialog-body">
+  <app-theory-question-answer
+    [itemVersionId]="question().itemVersionId"
+    [index]="index() + 1"
+    [statement]="question().statement"
+    [type]="question().type"
+    [payload]="question().payload"
+    [points]="question().points"
+    [disabled]="disabled() || review()"
+    [toggleSelected]="true"
+    [reveal]="reveal()"
+    [response]="response()"
+    (responseChange)="responseChange.emit($event)"
+  />
+</div>
+<!-- "Entregar" closes the question. In the review the same board has its options off (the tick
+     marks the right ones): the state says how it went and the buttons walk the questions. -->
+<div arcadeQuestionActions class="dialog-actions" [class.review-bar]="review()">
+  @if (review()) {
+    <!-- The board already marks every option: the verdict is only said to screen readers. -->
+    <span class="review-status visually-hidden" aria-live="polite">
+      {{ reviewStatus() }}
+    </span>
+  }
+  @if (!review() && skipWarning()) {
+    <p class="skip-warning" role="alert">
+      {{ 'theoretical.arcade.walkway.skipWarning' | t }}
+    </p>
+    <!-- ui-kit#323 -->
+    <button
+      arcadeQuestionButton
+      type="button"
+      class="pixel-button skip-back"
+      (click)="skipCancelled.emit()"
+    >
+      {{ 'theoretical.arcade.walkway.skipBack' | t }}
+    </button>
+    <!-- ui-kit#323 -->
+    <button
+      arcadeQuestionButton
+      type="button"
+      class="pixel-button skip-confirm"
+      (click)="skipped.emit()"
+    >
+      {{ 'theoretical.arcade.walkway.skipConfirm' | t }}
+    </button>
+  } @else {
+    @if (!review() && !disabled() && !answered()) {
+      <!-- ui-kit#323 -->
+      <button
+        arcadeQuestionButton
+        type="button"
+        class="pixel-button skip"
+        [attr.title]="freeNavigation() ? ('theoretical.arcade.walkway.skipFreeHint' | t) : null"
+        (click)="skipped.emit()"
+      >
+        {{ 'theoretical.arcade.walkway.skip' | t }}
+      </button>
+    }
+  }
+  @for (item of actions(); track item) {
+    @if (!skipWarning() || review()) {
+      <!-- ui-kit#323 -->
+      <button
+        arcadeQuestionButton
+        type="button"
+        class="pixel-button"
+        [class.review-previous]="item === 'previous'"
+        [class.review-next]="item === 'next'"
+        [class.review-close]="item === 'close'"
+        [disabled]="actionOff(item)"
+        [attr.aria-label]="review() ? (actionLabel(item) | t) : null"
+        [attr.title]="review() ? (actionLabel(item) | t) : null"
+        (click)="action.emit(item)"
+      >
+        @if (review() && item === 'previous') {
+          <span aria-hidden="true">◀</span>
+        } @else if (review() && item === 'next') {
+          <span aria-hidden="true">▶</span>
+        } @else {
+          {{ actionLabel(item) | t }}
+        }
+      </button>
+    }
+  }
+</div>

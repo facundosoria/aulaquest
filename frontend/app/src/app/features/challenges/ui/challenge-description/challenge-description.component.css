@@ -1,0 +1,89 @@
+/*
+ * ViewEncapsulation.None: every rule starts with the host selector, so the styles reach the HTML
+ * that arrives through [innerHTML] and nothing outside this component.
+ */
+app-challenge-description {
+  display: block;
+  min-width: 0;
+}
+
+/* Hosts may set pre-wrap for plain text; the markup carries its own line breaks. */
+app-challenge-description .challenge-description-html {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+app-challenge-description .challenge-description-html :is(p, ul, ol, dl, blockquote, pre, table) {
+  margin: 0 0 var(--space-2);
+}
+
+app-challenge-description .challenge-description-html > :last-child {
+  margin-bottom: 0;
+}
+
+app-challenge-description .challenge-description-html :is(ul, ol) {
+  padding-left: var(--space-5);
+}
+
+app-challenge-description .challenge-description-html :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--fs-body);
+  line-height: 1.3;
+}
+
+/* A statement that opens with a heading starts at the top of its card, level with the rules beside it. */
+app-challenge-description .challenge-description-html > :first-child {
+  margin-top: 0;
+}
+
+app-challenge-description .challenge-description-html :is(code, pre) {
+  font-family: var(--font-mono);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface-2);
+}
+
+app-challenge-description .challenge-description-html code {
+  padding: 0 var(--space-1);
+}
+
+app-challenge-description .challenge-description-html pre {
+  padding: var(--space-2);
+  overflow: auto;
+}
+
+app-challenge-description .challenge-description-html blockquote {
+  margin-left: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--tpi-border);
+  color: var(--tpi-text-secondary);
+}
+
+app-challenge-description .challenge-description-html table {
+  border-collapse: collapse;
+}
+
+app-challenge-description .challenge-description-html :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--tpi-border);
+}
+
+app-challenge-description .challenge-description-html a {
+  color: var(--tpi-primary);
+}
+
+/*
+ * A box with rounded corners clips what it holds, as the author meant: a square header inside it
+ * must not poke out of the corners. The sanitizer drops `overflow`, so authors cannot say it
+ * themselves. Inline boxes are left alone, because clipping changes where their text sits.
+ */
+app-challenge-description
+  .challenge-description-html
+  :is(div, section, article, aside, header, footer, figure)[style*='border-radius']:not(
+    [style*='inline']
+  ) {
+  overflow: hidden;
+}
+
+app-challenge-description generic-callout {
+  margin-block-end: var(--space-3);
+}

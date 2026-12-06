@@ -1,0 +1,338 @@
+<app-page
+  [title]="'challengeVariants.recalculation.title' | t"
+  [subtitle]="subtitle()"
+  [backLink]="backLink()"
+  [backLabel]="backLabelKey() | t"
+  [focusTitle]="true"
+>
+  <generic-page-loading
+    [title]="'challengeVariants.recalculation.loading' | t"
+    [level]="2"
+    [loading]="loadState() === 'loading'"
+  />
+  @switch (loadState()) {
+    @case ('not-available') {
+      <app-error-state
+        [title]="'challengeVariants.recalculation.notAvailable.title' | t"
+        [description]="'challengeVariants.recalculation.notAvailable.description' | t"
+      />
+    }
+    @case ('error') {
+      <app-error-state
+        [title]="'challengeVariants.recalculation.loadError.title' | t"
+        [description]="'challengeVariants.recalculation.loadError.description' | t"
+        [retryLabel]="'challengeVariants.recalculation.loadError.retry' | t"
+        (retry)="reload()"
+      />
+    }
+    @case ('ready') {
+      <div class="recalc-layout">
+        <!-- 1. The active plan version: the one the recalculation applies. -->
+        <section class="recalc-section" aria-labelledby="recalc-plan-heading">
+          <h2 id="recalc-plan-heading">
+            {{ 'challengeVariants.recalculation.activePlan.heading' | t }}
+          </h2>
+          @switch (planState()) {
+            @case ('loading') {
+              <generic-spinner
+                size="sm"
+                [label]="'challengeVariants.recalculation.activePlan.loading' | t"
+              />
+            }
+            @case ('error') {
+              <generic-callout tone="danger">
+                {{ 'challengeVariants.recalculation.activePlan.readError' | t }}
+              </generic-callout>
+            }
+            @case ('none') {
+              <generic-callout tone="warning">
+                {{ 'challengeVariants.recalculation.activePlan.none' | t }}
+              </generic-callout>
+            }
+            @case ('active') {
+              @if (activePlan(); as plan) {
+                <p class="recalc-plan-line">
+                  {{
+                    'challengeVariants.recalculation.activePlan.body'
+                      | t: { version: plan.version, date: dateOf(plan.createdAt) }
+                  }}
+                </p>
+              }
+            }
+          }
+        </section>
+
+        <!-- 2. What would change. Nothing is saved here. -->
+        <section class="recalc-section" aria-labelledby="recalc-preview-heading">
+          <div class="recalc-section-head">
+            <h2 id="recalc-preview-heading">
+              {{ 'challengeVariants.recalculation.preview.heading' | t }}
+            </h2>
+            @if (hasActivePlan()) {
+              <generic-button
+                variant="secondary"
+                [disabled]="previewState() === 'loading'"
+                (click)="reload()"
+              >
+                {{ 'challengeVariants.recalculation.preview.refresh' | t }}
+              </generic-button>
+            }
+          </div>
+
+          @if (!hasActivePlan()) {
+            <p>{{ 'challengeVariants.recalculation.preview.needsPlan' | t }}</p>
+          } @else if (previewState() === 'loading') {
+            <generic-spinner
+              size="sm"
+              [label]="'challengeVariants.recalculation.preview.loading' | t"
+            />
+          } @else if (previewState() === 'error') {
+            <generic-callout tone="danger">
+              {{ 'challengeVariants.recalculation.preview.loadError' | t }}
+            </generic-callout>
+          } @else if (preview(); as current) {
+            <div class="recalc-figure">
+              <span class="recalc-figure-number">{{ current.affectedCount }}</span>
+              <div class="recalc-figure-text">
+                <strong>{{ affectedSentence() | t: { count: current.affectedCount } }}</strong>
+                <span class="recalc-muted">
+                  {{ 'challengeVariants.recalculation.preview.explain' | t }}
+                </span>
+              </div>
+            </div>
+
+            @if (current.compatible) {
+              <p class="recalc-ok">
+                {{ 'challengeVariants.recalculation.preview.compatible' | t }}
+              </p>
+            } @else {
+              <generic-callout tone="danger">
+                <p>{{ 'challengeVariants.recalculation.preview.incompatible' | t }}</p>
+              </generic-callout>
+            }
+
+            @for (version of blockingVersions(); track version.planVersionId) {
+              <div class="recalc-version">
+                <h3>{{ pinnedLabel(version) }}</h3>
+                <ul class="recalc-problems">
+                  @for (problem of version.problems; track $index) {
+                    <li>
+                      {{ problemText(problem) }}
+                      @if (problem.itemId) {
+                        <span class="recalc-item">
+                          {{ 'challengeVariants.recalculation.item' | t: { item: problem.itemId } }}
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          }
+
+          @if (hasActivePlan() && previewState() === 'ready') {
+            <generic-disclosure
+              class="recalc-outcomes"
+              [flush]="true"
+              density="compact"
+              [title]="'challengeVariants.recalculation.whatHappens.title' | t"
+              [summary]="'challengeVariants.recalculation.whatHappens.summary' | t"
+              [(open)]="outcomesOpen"
+            >
+              <ul class="recalc-outcome-list">
+                @for (kind of outcomeKinds; track kind) {
+                  <li>
+                    <generic-badge size="sm" [tone]="toneOfStatus(kind)">
+                      {{ 'challengeVariants.recalculation.status.' + kind | t }}
+                    </generic-badge>
+                    <span>{{ 'challengeVariants.recalculation.whatHappens.' + kind | t }}</span>
+                  </li>
+                }
+              </ul>
+              <p class="recalc-muted">
+                {{ 'challengeVariants.recalculation.whatHappens.reason' | t }}
+              </p>
+            </generic-disclosure>
+          }
+        </section>
+
+        <!-- 3. The reason and the one confirmation, beside the preview. -->
+        <section class="recalc-section" aria-labelledby="recalc-confirm-heading">
+          <h2 id="recalc-confirm-heading">
+            {{ 'challengeVariants.recalculation.confirm.heading' | t }}
+          </h2>
+
+          @if (refusal(); as kind) {
+            <div role="alert">
+              <generic-callout tone="danger">
+                <p>{{ refusalKey() | t }}</p>
+                @if (kind === 'rejected' && refusedProblems().length > 0) {
+                  <ul class="recalc-problems">
+                    @for (problem of refusedProblems(); track $index) {
+                      <li>
+                        {{ problemText(problem) }}
+                        @if (problem.itemId) {
+                          <span class="recalc-item">
+                            {{
+                              'challengeVariants.recalculation.item' | t: { item: problem.itemId }
+                            }}
+                          </span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              </generic-callout>
+            </div>
+          }
+
+          @if (hasActivePlan() && previewState() === 'ready') {
+            <generic-textarea
+              [label]="'challengeVariants.recalculation.confirm.reasonLabel' | t"
+              [hint]="'challengeVariants.recalculation.confirm.reasonHelp' | t"
+              [error]="reasonError()"
+              [required]="true"
+              [maxLength]="maxReasonLength"
+              [showCount]="true"
+              [rows]="3"
+              [(value)]="reason"
+            />
+
+            @if (blockedSentence(); as sentence) {
+              <p class="recalc-reason">{{ sentence | t }}</p>
+            }
+
+            <div class="recalc-actions">
+              <generic-button
+                variant="primary"
+                [disabled]="blocked() !== null && blocked() !== 'empty-reason'"
+                (click)="askConfirmation()"
+              >
+                {{ actionSentence() | t: { count: affectedCount() } }}
+              </generic-button>
+            </div>
+          }
+        </section>
+      </div>
+
+      <!-- 4. The outcome of each attempt, and the decisions on the conflicts. -->
+      @if (recalculation(); as rec) {
+        <section class="recalc-section" aria-labelledby="recalc-result-heading">
+          <h2 id="recalc-result-heading" tabindex="-1" #resultHeading>
+            {{ 'challengeVariants.recalculation.result.heading' | t }}
+          </h2>
+
+          @if (rec.status === 'RUNNING') {
+            <generic-callout
+              tone="info"
+              [title]="'challengeVariants.recalculation.result.running.title' | t"
+            >
+              <p>{{ 'challengeVariants.recalculation.result.running.body' | t }}</p>
+              <generic-button variant="secondary" [disabled]="reloading()" (click)="reloadResult()">
+                {{ 'challengeVariants.recalculation.result.running.reload' | t }}
+              </generic-button>
+            </generic-callout>
+          }
+
+          <p class="recalc-summary" role="status" aria-live="polite">
+            {{
+              'challengeVariants.recalculation.result.summary'
+                | t
+                  : {
+                      applied: counts().APPLIED,
+                      unchanged: counts().UNCHANGED,
+                      skipped: counts().SKIPPED,
+                      conflict: openConflicts(),
+                      resolved: counts().RESOLVED,
+                    }
+            }}
+          </p>
+
+          @if (resolveFailure(); as failure) {
+            <div role="alert">
+              <generic-callout tone="danger">
+                <p>
+                  {{
+                    (failure.stale
+                      ? 'challengeVariants.recalculation.resolve.stale'
+                      : 'challengeVariants.recalculation.resolve.failed'
+                    ) | t
+                  }}
+                </p>
+                @if (failure.stale) {
+                  <generic-button variant="secondary" (click)="recalculateAgain()">
+                    {{ 'challengeVariants.recalculation.resolve.recalculateAgain' | t }}
+                  </generic-button>
+                }
+              </generic-callout>
+            </div>
+          }
+
+          @if (outcomes().length === 0) {
+            <p>{{ 'challengeVariants.recalculation.result.empty' | t }}</p>
+          } @else {
+            <generic-table
+              [columns]="columns()"
+              [rows]="tableRows()"
+              [searchable]="false"
+              [(pageSize)]="tablePageSize"
+              [pageSizeOptions]="pageSizeOptions"
+              allowCustomPageSize
+              rowKey="id"
+              [caption]="'challengeVariants.recalculation.result.caption' | t"
+              [emptyMessage]="'challengeVariants.recalculation.result.empty' | t"
+            >
+              <ng-template genericTableCell="attemptId" let-row>
+                <span class="recalc-attempt">{{ row['attemptId'] }}</span>
+              </ng-template>
+              <ng-template genericTableCell="status" let-row>
+                <generic-badge size="sm" [tone]="toneOfStatus(row['status'])">
+                  {{ row['statusLabel'] }}
+                </generic-badge>
+              </ng-template>
+              <ng-template genericTableCell="detail" let-row>
+                <span>{{ row['detail'] }}</span>
+              </ng-template>
+              <ng-template genericTableCell="decision" let-row>
+                @if (row['conflict']) {
+                  <div class="recalc-decision">
+                    <generic-button
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="resolving() !== null"
+                      [ariaLabel]="textOf(row['keepLabel'])"
+                      (click)="resolveRow(row['id'], 'KEEP_MANUAL')"
+                    >
+                      {{ 'challengeVariants.recalculation.resolve.keepManual' | t }}
+                    </generic-button>
+                    <generic-button
+                      variant="primary"
+                      size="sm"
+                      [disabled]="resolving() !== null"
+                      [ariaLabel]="textOf(row['takeLabel'])"
+                      (click)="resolveRow(row['id'], 'TAKE_RECALCULATED')"
+                    >
+                      {{ 'challengeVariants.recalculation.resolve.takeRecalculated' | t }}
+                    </generic-button>
+                  </div>
+                }
+              </ng-template>
+            </generic-table>
+            @if (openConflicts() > 0) {
+              <p class="recalc-help">{{ 'challengeVariants.recalculation.resolve.help' | t }}</p>
+            }
+          }
+        </section>
+      }
+    }
+  }
+</app-page>
+
+<generic-confirm-modal
+  [(open)]="confirmOpen"
+  [title]="'challengeVariants.recalculation.confirm.modalTitle' | t"
+  [message]="'challengeVariants.recalculation.confirm.modalMessage' | t"
+  [confirmLabel]="'challengeVariants.recalculation.confirm.submit' | t"
+  [cancelLabel]="'challengeVariants.recalculation.confirm.cancel' | t"
+  (confirmed)="submit()"
+/>

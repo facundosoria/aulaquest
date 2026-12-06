@@ -1,0 +1,364 @@
+<section class="roadmaps" aria-labelledby="roadmaps-heading">
+  <header class="roadmaps-head">
+    <div class="roadmaps-heading">
+      <h2 id="roadmaps-heading" #heading class="roadmaps-title" tabindex="-1">
+        {{ 'courseRoadmaps.title' | t }}
+      </h2>
+      <p class="roadmaps-lead">{{ 'courseRoadmaps.lead' | t }}</p>
+    </div>
+  </header>
+
+  <div class="roadmaps-actions">
+    <a
+      genericButton
+      variant="secondary"
+      [routerLink]="['/roadmap/teacher/course', courseId(), 'roadmaps', 'setup']"
+    >
+      {{ 'roadmapSetup.open' | t }}
+    </a>
+  </div>
+
+  @if (readOnly()) {
+    <generic-callout class="read-only" tone="info" [title]="'courseRoadmaps.readOnly.title' | t">
+      <p>{{ 'courseRoadmaps.readOnly.body' | t }}</p>
+    </generic-callout>
+  }
+
+  <div class="settings">
+    @if (settings.hasValue()) {
+      <div class="settings-switch-row">
+        <generic-switch
+          [label]="'courseRoadmaps.multiple.label' | t"
+          [disabled]="saving()"
+          [(checked)]="allowMultiple"
+          (checkedChange)="toggleMultiple($event)"
+        />
+        <app-help-hint [topic]="helpTopics.multipleRoadmaps" />
+      </div>
+    } @else if (settings.error()) {
+      <generic-callout tone="danger" [title]="'courseRoadmaps.multiple.errorTitle' | t">
+        <p>{{ 'courseRoadmaps.multiple.errorBody' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="settings.reload()">
+          {{ 'courseRoadmaps.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else {
+      <generic-spinner size="sm" [label]="'common.states.loading' | t" />
+    }
+  </div>
+
+  @if (list.hasValue() && roadmaps().length > 0) {
+    <div class="toolbar">
+      @if (canCreate()) {
+        <generic-button
+          variant="secondary"
+          ariaControls="create-panel"
+          [ariaExpanded]="createOpen()"
+          (click)="createOpen() ? closeCreate() : openCreate()"
+        >
+          {{ 'courseRoadmaps.actions.create' | t }}
+        </generic-button>
+      } @else {
+        <p class="toolbar-hint">{{ 'courseRoadmaps.multiple.needed' | t }}</p>
+      }
+      <generic-view-toggle
+        class="view-toggle"
+        [(mode)]="viewMode"
+        [groupLabel]="'courseRoadmaps.view.group' | t"
+        [cardsLabel]="'courseRoadmaps.view.cards' | t"
+        [cardsTitle]="'courseRoadmaps.view.cardsTitle' | t"
+        [listLabel]="'courseRoadmaps.view.list' | t"
+        [listTitle]="'courseRoadmaps.view.listTitle' | t"
+      />
+    </div>
+  }
+
+  @if (createOpen()) {
+    <form
+      id="create-panel"
+      class="create-panel"
+      [attr.aria-label]="'courseRoadmaps.create.title' | t"
+      (submit)="submitCreate($event)"
+    >
+      <generic-input
+        #createInput
+        class="create-name"
+        autocomplete="off"
+        [required]="true"
+        [label]="'courseRoadmaps.fields.name' | t"
+        [maxlength]="nameMaxLength"
+        [error]="createError()"
+        [(value)]="createName"
+      />
+      <p class="create-hint">
+        {{ 'courseRoadmaps.fields.nameHint' | t: { max: nameMaxLength } }}
+      </p>
+      <div class="form-actions">
+        <generic-button type="submit" variant="primary" [disabled]="saving()">
+          {{ (saving() ? 'courseRoadmaps.create.saving' : 'courseRoadmaps.create.submit') | t }}
+        </generic-button>
+        <generic-button variant="ghost" (click)="closeCreate()">
+          {{ 'courseRoadmaps.cancel' | t }}
+        </generic-button>
+      </div>
+    </form>
+  }
+
+  <div class="list" [attr.aria-busy]="list.isLoading()">
+    @if (list.hasValue()) {
+      @if (roadmaps().length === 0) {
+        <generic-empty-state
+          [title]="'courseRoadmaps.empty.title' | t"
+          [description]="'courseRoadmaps.empty.body' | t"
+        >
+          @if (canCreate() && !createOpen()) {
+            <!-- ui-review: one primary per zone; this one only shows while the create panel and the drawer are closed. -->
+            <generic-button action variant="primary" (click)="openCreate()">
+              {{ 'courseRoadmaps.actions.createFirst' | t }}
+            </generic-button>
+          }
+        </generic-empty-state>
+      } @else {
+        <app-course-roadmaps-list
+          [roadmaps]="roadmaps()"
+          [courseId]="courseId()"
+          [viewMode]="viewMode()"
+          [readOnly]="false"
+          [groupNames]="groupNames()"
+          [groupsLoaded]="groups.hasValue()"
+          (edit)="openEdit($event)"
+          (makePrimary)="makePrimary($event)"
+          (archive)="askArchive($event)"
+          (toggleHidden)="toggleHidden($event)"
+          (clone)="openClone($event)"
+        />
+      }
+    } @else if (list.error()) {
+      <generic-empty-state
+        role="status"
+        [title]="'courseRoadmaps.loadError.title' | t"
+        [description]="listErrorKey() | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="list.reload()">
+          {{ 'courseRoadmaps.retry' | t }}
+        </generic-button>
+      </generic-empty-state>
+    } @else {
+      <div class="list-loading" aria-busy="true">
+        <generic-spinner size="lg" [label]="'courseRoadmaps.loading' | t" />
+      </div>
+    }
+  </div>
+</section>
+
+<!-- X, Escape and the backdrop only ask: closeEdit decides, so unsaved changes are not lost. -->
+<generic-drawer
+  side="right"
+  [open]="editOpen()"
+  [confirmClose]="true"
+  [title]="'courseRoadmaps.edit.title' | t"
+  [subtitle]="editing()?.name ?? ''"
+  [closeLabel]="'courseRoadmaps.close' | t"
+  (closeRequested)="closeEdit()"
+>
+  @if (editOpen()) {
+    <form class="edit-form" (submit)="submitEdit($event)">
+      <div class="edit-name-row">
+        <generic-input
+          autocomplete="off"
+          [required]="true"
+          [label]="'courseRoadmaps.fields.name' | t"
+          [maxlength]="nameMaxLength"
+          [error]="editError()"
+          [(value)]="editName"
+        />
+        <div class="form-actions">
+          <generic-button variant="ghost" (click)="closeEdit()">
+            {{ 'courseRoadmaps.cancel' | t }}
+          </generic-button>
+          <generic-button type="submit" variant="primary" [disabled]="saving()">
+            {{ (saving() ? 'courseRoadmaps.saving' : 'courseRoadmaps.save') | t }}
+          </generic-button>
+        </div>
+      </div>
+      <p class="form-hint">{{ 'courseRoadmaps.fields.nameHint' | t: { max: nameMaxLength } }}</p>
+      <generic-radio-group
+        name="progress-scope"
+        [label]="'courseRoadmaps.fields.scope' | t"
+        [options]="scopeOptions()"
+        [(value)]="editScope"
+      />
+      <p class="scope-note">{{ 'courseRoadmaps.fields.scopeNote' | t }}</p>
+      <generic-radio-group
+        name="audience"
+        [label]="'courseRoadmaps.audience.field' | t"
+        [options]="audienceOptions()"
+        [(value)]="editAudience"
+      />
+      @if (editAudience() === 'groups') {
+        <fieldset
+          class="groups-field"
+          [attr.aria-describedby]="editGroupsError() ? 'groups-error' : null"
+        >
+          <legend class="groups-legend">{{ 'courseRoadmaps.audience.groups' | t }}</legend>
+          @if (groups.hasValue()) {
+            @if (courseGroups().length === 0) {
+              <generic-callout tone="info">
+                {{ 'courseRoadmaps.audience.noGroups' | t }}
+              </generic-callout>
+            } @else {
+              @for (group of courseGroups(); track group.id) {
+                <generic-checkbox
+                  [label]="group.name"
+                  [checked]="editGroupIds().includes(group.id)"
+                  (checkedChange)="toggleGroup(group.id, $event)"
+                />
+              }
+            }
+            @if (editDeletedGroups() > 0) {
+              <p class="groups-note">
+                {{ 'courseRoadmaps.audience.deletedNote' | t: { count: editDeletedGroups() } }}
+              </p>
+            }
+          } @else if (groups.error()) {
+            <generic-callout tone="danger" [title]="'courseRoadmaps.audience.loadError' | t">
+              <generic-button variant="ghost" size="sm" (click)="groups.reload()">
+                {{ 'courseRoadmaps.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          } @else {
+            <div aria-busy="true">
+              <generic-spinner size="sm" [label]="'courseRoadmaps.audience.loading' | t" />
+            </div>
+          }
+          @if (editGroupsError()) {
+            <p id="groups-error" class="groups-error" role="alert">{{ editGroupsError() }}</p>
+          }
+        </fieldset>
+      }
+    </form>
+  }
+</generic-drawer>
+
+<generic-confirm-modal
+  [destructive]="true"
+  [open]="confirmEditDiscard()"
+  [title]="'courseRoadmaps.edit.discardTitle' | t"
+  [message]="'courseRoadmaps.edit.discardMessage' | t"
+  [confirmLabel]="'courseRoadmaps.edit.discardConfirm' | t"
+  [cancelLabel]="'courseRoadmaps.edit.discardCancel' | t"
+  (confirmed)="resolveEditDiscard(true)"
+  (cancelled)="resolveEditDiscard(false)"
+/>
+
+<generic-drawer
+  size="md"
+  side="right"
+  [open]="cloneOpen()"
+  (openChange)="onCloneOpenChange($event)"
+  [title]="'courseRoadmaps.clone.title' | t: { name: cloning()?.name ?? '' }"
+  [closeLabel]="'courseRoadmaps.close' | t"
+>
+  @if (cloneResult(); as result) {
+    <p class="clone-body" role="status">
+      {{ 'courseRoadmaps.clone.done' | t: { name: result.name } }}
+    </p>
+    <p class="clone-body">{{ 'courseRoadmaps.clone.unlinkedIntro' | t }}</p>
+    <ul class="clone-unlinked">
+      @for (item of result.unlinked; track item.id) {
+        <li>{{ 'courseRoadmaps.clone.unlinked.' + item.type | t }}: {{ item.name }}</li>
+      }
+    </ul>
+  } @else {
+    <form id="clone-form" class="clone-form" (submit)="submitClone($event)">
+      <p class="clone-body">{{ 'courseRoadmaps.clone.lead' | t }}</p>
+      @switch (cloneCoursesState()) {
+        @case ('loading') {
+          <div aria-busy="true">
+            <generic-spinner size="sm" [label]="'courseRoadmaps.clone.loadingCourses' | t" />
+          </div>
+        }
+        @case ('error') {
+          <generic-callout
+            tone="danger"
+            [title]="
+              (cloneSessionFailed()
+                ? 'courseRoadmaps.clone.coursesErrorSession'
+                : 'courseRoadmaps.clone.coursesError'
+              ) | t
+            "
+          >
+            <generic-button variant="ghost" size="sm" (click)="loadCloneCourses()">
+              {{ 'courseRoadmaps.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @default {
+          @if (cloneTargetOptions().length === 0) {
+            <generic-callout tone="info">
+              {{ 'courseRoadmaps.clone.noCourses' | t }}
+            </generic-callout>
+          } @else {
+            <generic-select
+              [required]="true"
+              [label]="'courseRoadmaps.clone.target' | t"
+              [placeholder]="'courseRoadmaps.clone.targetPlaceholder' | t"
+              [options]="cloneTargetOptions()"
+              [error]="cloneTargetError()"
+              [(value)]="cloneTarget"
+            />
+          }
+          <div class="clone-name-row">
+            <generic-input
+              autocomplete="off"
+              [required]="true"
+              [label]="'courseRoadmaps.clone.name' | t"
+              [maxlength]="nameMaxLength"
+              [error]="cloneNameError()"
+              [(value)]="cloneName"
+            />
+            <p class="form-hint">
+              {{ 'courseRoadmaps.fields.nameHint' | t: { max: nameMaxLength } }}
+            </p>
+          </div>
+        }
+      }
+      @if (cloneError()) {
+        <generic-callout tone="danger">{{ cloneError() }}</generic-callout>
+      }
+      <div class="clone-form-actions" footer>
+        <generic-button variant="secondary" (click)="closeClone()">
+          {{ 'courseRoadmaps.cancel' | t }}
+        </generic-button>
+        <generic-button
+          type="submit"
+          variant="primary"
+          [disabled]="saving() || cloneTargetOptions().length === 0"
+        >
+          {{ (saving() ? 'courseRoadmaps.clone.submitting' : 'courseRoadmaps.clone.submit') | t }}
+        </generic-button>
+      </div>
+    </form>
+  }
+  <div footer class="form-actions">
+    @if (cloneResult()) {
+      <button genericButton type="button" variant="primary" cdkFocusInitial (click)="closeClone()">
+        {{ 'courseRoadmaps.close' | t }}
+      </button>
+    }
+  </div>
+</generic-drawer>
+
+@let archiving = archiveTarget();
+@if (archiving) {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'courseRoadmaps.actions.archiveTitle' | t: { name: archiving.name }"
+    [message]="'courseRoadmaps.actions.archiveLead' | t"
+    [confirmLabel]="'courseRoadmaps.actions.archiveConfirm' | t"
+    [cancelLabel]="'courses.common.cancel' | t"
+    [destructive]="true"
+    (confirmed)="confirmArchive()"
+    (cancelled)="archiveTarget.set(undefined)"
+  />
+}

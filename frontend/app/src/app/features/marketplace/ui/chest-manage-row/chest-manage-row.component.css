@@ -1,0 +1,194 @@
+:host {
+  /* A subgrid of `.chests-list` (chests-manage-page): the list owns the tracks and is the container. */
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* The containing block of the stretched title link. */
+.chest-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+
+  /* Studs and the resting depth shadow come from the kit's `tpi-card tpi-studs` classes. The fill is
+     background-color so it does not wipe the studs (a background-image of the same element). */
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+/* The sober appearance has no resting shadow (arcade keeps the kit's card depth). */
+:host-context([data-appearance='sober']) .chest-row {
+  box-shadow: none;
+}
+
+/* A row highlights on hover and focus (no lift, no shadow change), like the auction and goal rows.
+   background-color, not the shorthand, so the arcade studs (a background-image) stay. The selector
+   is more specific than the resting rules above, so it wins by specificity, not source order. */
+:host(:hover) .chest-row,
+:host(:focus-within) .chest-row {
+  background-color: var(--bg-surface-alt);
+  border-color: var(--border-highlight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chest-row {
+    transition: none;
+  }
+}
+
+.art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chest-title-link {
+  display: block;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.chest-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tpi-text);
+}
+
+/* Stretched link: one tab stop and one click target for the whole row, no `(click)` on a div. */
+.chest-title-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.chest-title-link:focus-visible {
+  outline: none;
+}
+
+.chest-title-link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.chest-title-link:hover .chest-title {
+  color: var(--color-brand);
+}
+
+.chest-description {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 12rem;
+}
+
+.price-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-gold);
+  font-size: var(--fs-ui);
+}
+
+/* The sprites give way (and clip) before the counter: it never leaves the row. */
+.prize-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.prize-sprites {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.prize-sprites > * {
+  flex: none;
+}
+
+.more-prizes {
+  flex: none;
+  font-weight: 700;
+}
+
+.prizes-fact,
+.limit-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/*
+ * Below the width the four tracks need (a draft offers four buttons), the row leaves the subgrid
+ * and stacks the facts and the actions under the name, like ui/goal-row.
+ */
+@container (width < 60rem) {
+  :host {
+    display: block;
+  }
+
+  .chest-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+
+  .facts,
+  .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

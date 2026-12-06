@@ -1,0 +1,110 @@
+<section class="challenges" aria-labelledby="course-challenges-title">
+  <header class="head">
+    <h3 id="course-challenges-title">{{ 'calibrationFlow.challenges.title' | t }}</h3>
+    <p class="muted">{{ 'calibrationFlow.challenges.intro' | t }}</p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading" aria-busy="true">
+      <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.challenges.loading' | t }}</span>
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (failed()) {
+    <generic-empty-state
+      role="status"
+      [title]="'calibrationFlow.challenges.errorTitle' | t"
+      [description]="'calibrationFlow.challenges.errorBody' | t"
+    >
+      <button action genericButton variant="ghost" size="sm" type="button" (click)="retry()">
+        {{ 'calibrationFlow.challenges.retry' | t }}
+      </button>
+    </generic-empty-state>
+  } @else if (rows().length === 0) {
+    <generic-empty-state
+      [title]="'calibrationFlow.challenges.emptyTitle' | t"
+      [description]="'calibrationFlow.challenges.emptyBody' | t"
+    />
+  } @else {
+    <ul class="list" role="list">
+      @for (row of rows(); track row.challengeId) {
+        @let name = row.name || ('calibrationFlow.challenges.unnamed' | t);
+        <li>
+          <generic-card padding="md" class="challenge">
+            <div class="challenge-body">
+              <div class="challenge-text">
+                <strong class="challenge-name">{{ name }}</strong>
+                <span class="governing">
+                  <generic-badge
+                    size="sm"
+                    [tone]="
+                      row.governing === 'FROZEN'
+                        ? 'gold'
+                        : row.governing === 'OWN'
+                          ? 'success'
+                          : 'neutral'
+                    "
+                  >
+                    @if (row.governing === 'FROZEN') {
+                      <generic-icon name="lock" [size]="14" />
+                    }
+                    {{
+                      'calibrationFlow.challenges.governing.' + row.governing
+                        | tOr: 'common.unknownValue'
+                    }}
+                  </generic-badge>
+                  @if (row.sessionActive) {
+                    <generic-badge size="sm" tone="primary">
+                      {{ 'calibrationFlow.challenges.sessionActive' | t }}
+                    </generic-badge>
+                  }
+                </span>
+                @if (row.governing === 'FROZEN') {
+                  <span class="muted note">{{ 'calibrationFlow.challenges.frozenNote' | t }}</span>
+                  @if (row.frozenAt; as frozenAt) {
+                    <span class="muted note frozen-at">
+                      {{
+                        'calibrationFlow.challenges.frozenAt' | t: { date: frozenAt | appDateTime }
+                      }}
+                    </span>
+                  }
+                }
+              </div>
+              <button
+                genericButton
+                [variant]="row.sessionActive ? 'secondary' : 'primary'"
+                size="sm"
+                type="button"
+                class="challenge-action"
+                [disabled]="!canAuthor()"
+                [attr.aria-label]="
+                  (row.sessionActive
+                    ? 'calibrationFlow.challenges.continueLabel'
+                    : 'calibrationFlow.challenges.actionLabel'
+                  ) | t: { name }
+                "
+                (click)="openAssistant(row)"
+              >
+                {{
+                  (row.sessionActive
+                    ? 'calibrationFlow.challenges.continue'
+                    : 'calibrationFlow.challenges.action'
+                  ) | t
+                }}
+              </button>
+            </div>
+            @if (row.courseCalibrationNewer) {
+              <generic-callout
+                tone="info"
+                density="compact"
+                class="newer"
+                [title]="'calibrationFlow.challenges.newerTitle' | t"
+              >
+                <p>{{ 'calibrationFlow.challenges.newerBody' | t }}</p>
+              </generic-callout>
+            }
+          </generic-card>
+        </li>
+      }
+    </ul>
+  }
+</section>

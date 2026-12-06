@@ -1,0 +1,212 @@
+:host {
+  display: inline-flex;
+  overflow: visible;
+}
+
+.trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  overflow: visible;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+/* With visible text the trigger matches the form controls in its row (GenericSelect): same
+   height, border and background. */
+.trigger.has-label {
+  box-sizing: border-box;
+  width: auto;
+  height: var(--control-height);
+  gap: 8px;
+  padding: 0 var(--control-padding-x);
+  background: var(--control-bg);
+  font-size: var(--fs-ui);
+  white-space: nowrap;
+}
+
+/* Button variant: the "Filtros" button of the design. The size does not rely on --control-height
+   and friends, which only exist inside form controls (a consumer can still set them). The layout
+   (count inside, chevron) holds in every appearance; the Sober skin below is the one the design
+   draws. Arcade keeps the labelled look above. The skin outranks .trigger.has-label, so hover and
+   open are restated for it. */
+.trigger.is-button {
+  height: var(--control-height, 38px);
+  padding: 0 var(--control-padding-x, 12px);
+  background: var(--control-bg, var(--bg-app));
+}
+
+:host-context([data-appearance='sober']) .trigger.is-button {
+  background: transparent;
+  border-color: var(--border-control);
+  font-weight: 600;
+}
+
+:host-context([data-appearance='sober']) .trigger.is-button:where(:not(.is-disabled)):hover,
+:host-context([data-appearance='sober']) .trigger.is-button.is-open {
+  background: var(--bg-surface-alt);
+}
+
+:host-context([data-appearance='sober']) .trigger.is-button.is-open {
+  border-color: var(--border-highlight);
+}
+
+/* The icon is drawn at 20px with a 1.67px stroke, as in the design. */
+:host-context([data-appearance='sober']) .trigger.is-button generic-icon ::ng-deep svg {
+  stroke-width: 2;
+}
+
+.chevron {
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.67;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.is-open .chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chevron {
+    transition: transform 150ms ease;
+  }
+}
+
+/* The count sits between the label and the chevron. The box always holds an invisible copy of the
+   widest text the count can show ("9+", the sizer), in the same font and size as the real count,
+   so the button keeps one width whether the count is there or not, and at any text size: the
+   count is a 20px circle with that text, and a pill if the text is larger (a user text size, a
+   different font). The real count sits on top of the sizer, centred. */
+.count-box {
+  display: inline-grid;
+  flex: none;
+}
+
+.count-box > .count,
+.count-box > .count-sizer {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+}
+
+.count.is-inline,
+.count-sizer {
+  display: inline-flex;
+  position: static;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: auto;
+  min-height: 20px;
+  padding: 0 0.15em;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.count.is-inline {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+.count-sizer {
+  visibility: hidden;
+}
+
+/* High contrast drops the circle fill, so the outline keeps the shape of the count. The sizer gets
+   the same border, so both keep one width. */
+@media (forced-colors: active) {
+  .count.is-inline,
+  .count-sizer {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* A disabled filter (its button is dimmed and shows the not-allowed cursor) does not react to the
+   pointer: :where() keeps the specificity of the rule as it was. */
+.trigger:where(:not(.is-disabled)):hover,
+.trigger.is-open {
+  background: var(--bg-surface-alt);
+}
+
+.trigger.is-open {
+  border-color: var(--border-highlight);
+}
+
+.count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent-danger-fill);
+  color: var(--on-accent-danger);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* The panel parts can be set from a class passed in `panelClass` (the panel lives on <body>, so
+   the variables cannot come from the filter host). Every fallback is the look the panel has. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tpi-filter-panel-gap, 12px);
+  padding: var(--tpi-filter-panel-padding, 12px);
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--tpi-filter-title-color, inherit);
+  font-size: var(--tpi-filter-title-size, var(--fs-small));
+  font-weight: var(--tpi-filter-title-weight, 700);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tpi-filter-options-gap, 8px);
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.unreadable {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  border-top: var(--border-width) solid var(--border-subtle);
+  padding-top: 8px;
+}

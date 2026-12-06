@@ -1,0 +1,20 @@
+# The team platform template is shell: keep it LF even on a Windows clone with
+# core.autocrlf=true, or `bash .tpi/platform/up.sh` breaks on the CRLF line endings.
+.tpi/platform/*.sh text eol=lf
+.tpi/platform/*.yml text eol=lf
+
+# Launch script templates are served to a shell: a CR breaks sh, so keep them LF on every checkout.
+src/main/resources/launch/*.tpl text eol=lf
+
+# Vendored Maven repository (authz-starter): published byte for byte. Its .sha1 files cover LF
+# bytes and checksumPolicy=fail rejects a CRLF checkout (core.autocrlf=true, * text=auto).
+.mvn/tpi-libs/** -text
+
+# Stack contract: pinned by SHA-256 in tests and mirrored byte for byte in Sandbox, so never normalize it.
+src/main/resources/fullstack/web-stacks-v1.json -text
+
+# C# starter descriptors are pinned byte for byte to the Sandbox image restore tree (locked restore): keep them LF.
+src/main/resources/composition/starters/** text eol=lf
+
+# Golden starter grading files are compared byte for byte with what a preview proposes and a save stores (LF).
+src/test/resources/golden/starter-suites/** text eol=lf

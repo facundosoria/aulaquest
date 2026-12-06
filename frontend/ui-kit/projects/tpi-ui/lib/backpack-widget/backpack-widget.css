@@ -1,0 +1,396 @@
+:host {
+  display: block;
+  min-width: 0;
+  height: var(--cell-h, 200px);
+}
+
+.bp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 12px 18px 10px;
+  background: var(--card);
+  color: var(--text);
+  border-radius: var(--widget-radius, var(--radius-lg));
+  border: var(--widget-border-width, 0px) solid var(--widget-border-color, transparent);
+  box-shadow: var(--widget-shadow);
+  box-sizing: border-box;
+  font-variant-numeric: tabular-nums;
+}
+
+.bp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  min-height: 28px;
+  flex: none;
+}
+
+.bp-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.bp-title {
+  margin: 0;
+  color: var(--text);
+  flex: none;
+}
+
+.bp-muted {
+  color: var(--muted);
+}
+
+.bp-count-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bp-count {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.bp-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin-inline-end: -6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex: none;
+}
+
+.bp-menu:hover {
+  border-color: var(--ctl);
+  color: var(--text);
+}
+
+.bp-menu:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bp-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md, 12px);
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.bp-tile:hover {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.bp-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.bp-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-lg, 16px);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  flex: none;
+  pointer-events: none;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease;
+}
+
+.bp-tile.is-empty .bp-stage {
+  width: 60px;
+  height: 60px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.bp-tile:hover .bp-stage,
+.bp-tile:focus-visible .bp-stage {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.bp-stage.is-new {
+  animation: bp-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+@keyframes bp-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: translateY(-4px) scale(1.07);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.bp-icon {
+  display: inline-flex;
+}
+
+/* When the host app projects its own 3D viewer via [backpack], give it the full stage cleanly. */
+.bp-stage:has(> [backpack]) {
+  width: 100%;
+  height: 104px;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-stage,
+  .bp-stage.is-new {
+    animation: none;
+    transition: none;
+  }
+}
+
+.bp-empty-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bp-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  padding-top: 4px;
+  flex: none;
+}
+
+.bp-open-cue {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--accent-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  opacity: 0;
+  transform: translateX(-3px);
+  transition:
+    opacity var(--duration-fast, 0.15s) ease,
+    transform var(--duration-fast, 0.15s) ease,
+    color var(--duration-fast, 0.15s) ease;
+}
+
+.bp-open-cue:hover {
+  color: var(--accent);
+}
+
+.bp-open-cue:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bp-card:hover .bp-open-cue,
+.bp-card:focus-within .bp-open-cue {
+  opacity: 1;
+  transform: none;
+}
+
+/* Custom course dropdown */
+.bp-dd {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.bp-dd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  margin-inline-start: -8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bp-dd-btn:disabled {
+  cursor: default;
+}
+
+.bp-dd-btn:not(:disabled):hover,
+.bp-dd-btn[aria-expanded='true'] {
+  border-color: var(--ctl);
+  color: var(--text);
+}
+
+.bp-dd-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bp-dd-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bp-dd-btn svg {
+  flex: none;
+  transition: transform var(--duration-fast, 0.15s) ease;
+}
+
+.bp-dd-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.bp-dd-list {
+  position: absolute;
+  left: -8px;
+  bottom: calc(100% + 6px);
+  z-index: var(--z-dropdown, 50);
+  min-width: 210px;
+  max-width: 280px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md, 12px);
+  box-shadow: var(--shadow-pop);
+  /* 4½ options at most: the list opens upward from the foot of a short card, and with more
+     courses it went past the top of the widget. The half option shows that it scrolls. */
+  max-height: 170px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.bp-dd-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px 0 14px;
+  border: 0;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bp-dd-opt:hover,
+.bp-dd-opt:focus-visible {
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+
+.bp-dd-opt[aria-selected='true'] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.bp-dd-opt[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--accent);
+}
+
+.bp-dd-opt-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bp-dd-opt-count {
+  color: var(--accent-ink);
+  flex: none;
+}
+
+/* Skeleton */
+.bp-skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3, 12px);
+  flex: 1 1 auto;
+  padding: 16px;
+}
+
+.bp-skel-orb {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--line);
+  animation: generic-pulse 1.4s ease-in-out infinite;
+}
+
+.bp-skel-line {
+  width: 60%;
+  height: 16px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--line);
+  animation: generic-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-skel-orb,
+  .bp-skel-line,
+  .bp-open-cue {
+    animation: none;
+    transition: none;
+  }
+}

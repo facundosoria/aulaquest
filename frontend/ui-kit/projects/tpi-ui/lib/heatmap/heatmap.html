@@ -1,0 +1,40 @@
+<div class="tpi-heatmap-wrap">
+  <table class="tpi-heatmap">
+    @if (caption()) {
+    <caption>
+      {{ caption() }}
+    </caption>
+    }
+    <thead>
+      <tr>
+        <td class="tpi-heatmap-corner"></td>
+        @for (column of columns(); track $index) {
+        <th scope="col">{{ column }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of grid(); track $index; let r = $index) {
+      <tr>
+        <th scope="row">{{ row.label }}</th>
+        @for (cell of row.cells; track cell.column) {
+        <td
+          class="tpi-heatmap-cell"
+          [class.is-empty]="cell.value === null"
+          [class.is-inverse]="cell.inverse"
+          [style.--tpi-heat]="cell.intensity * 100 + '%'"
+        >
+          @if (interactive()) {
+          <button type="button" [attr.aria-label]="cell.name" (click)="select(r, cell)">
+            @if (showValues() || cell.value === null) { {{ cell.text }} }
+          </button>
+          } @else if (showValues() || cell.value === null) { {{ cell.text }} } @else {
+          <span class="tpi-heatmap-sr">{{ cell.text }}</span>
+          }
+        </td>
+        }
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>

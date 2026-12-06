@@ -1,0 +1,134 @@
+<div class="grading-yaml-panel">
+  <!-- 1. State Banner -->
+  <section
+    class="grading-yaml-panel-banner"
+    [attr.aria-label]="'autoGrading.yamlPanel.stateBannerAria' | t"
+  >
+    @switch (bannerState()) {
+      @case ('danger') {
+        <generic-callout tone="danger">
+          <p class="grading-yaml-panel-state-text">
+            @if (cardErrors().length === 0) {
+              {{ blockedReason() }}
+            } @else if (cardErrors().length === 1) {
+              {{ 'autoGrading.yamlPanel.blockedErrorsOne' | t }}
+            } @else {
+              {{ 'autoGrading.yamlPanel.blockedErrorsMany' | t: { count: cardErrors().length } }}
+            }
+          </p>
+          @if (displayedErrors().length > 0) {
+            <ul class="diff-extra">
+              @for (err of displayedErrors(); track err.name) {
+                <!-- A line break before the colon would show as a space, so prettier leaves this item alone. -->
+                <!-- prettier-ignore -->
+                <li>
+                  <strong>{{ err.name || ('autoGrading.cards.unnamed' | t) }}</strong>: {{ err.error }}
+                </li>
+              }
+              @if (remainingErrorsCount() > 0) {
+                <li>
+                  {{ 'autoGrading.yamlPanel.moreErrors' | t: { count: remainingErrorsCount() } }}
+                </li>
+              }
+            </ul>
+          }
+          <generic-button action variant="secondary" size="sm" (click)="review.emit()">
+            {{ 'autoGrading.yamlPanel.review' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @case ('warning-no-tests') {
+        <generic-callout tone="warning">
+          <p class="grading-yaml-panel-state-text">
+            {{ 'autoGrading.yamlPanel.noTests' | t }}
+          </p>
+        </generic-callout>
+      }
+      @case ('info') {
+        <generic-callout tone="info">
+          <p class="grading-yaml-panel-state-text">
+            {{ 'autoGrading.yamlPanel.noChanges' | t }}
+          </p>
+        </generic-callout>
+      }
+      @case ('success') {
+        <generic-callout tone="success">
+          <p class="grading-yaml-panel-state-text">
+            @if (lineSummary().addedLines > 0 || lineSummary().removedLines > 0) {
+              {{ 'autoGrading.yamlPanel.validWithDiff' | t: lineTexts() }}
+            } @else {
+              {{ 'autoGrading.yamlPanel.valid' | t }}
+            }
+          </p>
+        </generic-callout>
+      }
+    }
+  </section>
+
+  <!-- 2. Changes against saved -->
+  <section class="grading-yaml-panel-section" [attr.aria-labelledby]="diffTitleId">
+    <generic-title [id]="diffTitleId" [level]="3">
+      {{ 'autoGrading.yamlPanel.diffTitle' | t }}
+    </generic-title>
+
+    @if (!hasPublishedVersion()) {
+      <generic-callout tone="info" [title]="'autoGrading.yamlPanel.neverPublishedTitle' | t">
+        <p class="grading-yaml-panel-notice">
+          {{ 'autoGrading.yamlPanel.neverPublishedBody' | t }}
+        </p>
+      </generic-callout>
+    } @else if (!hasAnyChange()) {
+      <p class="import-help">
+        {{ 'autoGrading.yamlPanel.noChanges' | t }}
+      </p>
+    } @else {
+      @if (!lineSummary().identical) {
+        <generic-text size="sm" [muted]="true">
+          {{ 'autoGrading.yamlPanel.lineSummary' | t: lineTexts() }}
+        </generic-text>
+
+        <div class="grading-yaml-panel-diff">
+          @defer {
+            <app-monaco-diff-editor
+              class="grading-yaml-panel-editor"
+              [original]="publishedYaml() ?? ''"
+              [modified]="compiledYaml()"
+              language="yaml"
+            />
+          } @placeholder {
+            <div class="grading-yaml-panel-loading">
+              <generic-spinner size="sm" [label]="'autoGrading.yamlPanel.diffLoading' | t" />
+            </div>
+          } @loading {
+            <div class="grading-yaml-panel-loading">
+              <generic-spinner size="sm" [label]="'autoGrading.yamlPanel.diffLoading' | t" />
+            </div>
+          }
+        </div>
+      }
+
+      @if (targetChange(); as tc) {
+        <ul class="diff-extra">
+          <li>
+            {{ 'autoGrading.yamlPanel.targetChange' | t: { from: tc.from, to: tc.to } }}
+          </li>
+        </ul>
+      }
+    }
+  </section>
+
+  <!-- 3. YAML of this version -->
+  <section class="grading-yaml-panel-section" [attr.aria-labelledby]="yamlTitleId">
+    <generic-title [id]="yamlTitleId" [level]="3" tabindex="-1">
+      {{ 'autoGrading.yamlPanel.compiledTitle' | t }}
+    </generic-title>
+
+    <p class="grading-yaml-panel-filename"><strong>tests/grading.yml</strong></p>
+    <generic-code-block
+      [code]="compiledYaml()"
+      language="yaml"
+      [filename]="'grading.yml'"
+      [showCopyButton]="true"
+    />
+  </section>
+</div>

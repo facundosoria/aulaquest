@@ -1,0 +1,50 @@
+<ol class="versions">
+  @for (row of rows(); track row.version) {
+    <li class="version" [class.is-current]="row.current">
+      <div class="head">
+        <generic-badge [tone]="row.current ? 'primary' : 'neutral'" size="sm">
+          {{ 'admin.llm.baseGuide.history.versionNumber' | t: { number: row.version } }}
+        </generic-badge>
+        @if (row.current) {
+          <generic-badge tone="success" size="sm">
+            {{ 'admin.llm.baseGuide.history.current' | t }}
+          </generic-badge>
+        }
+        <span class="origin">{{ row.sourceLabel }}</span>
+        <time class="when" [attr.datetime]="row.createdAt">{{ row.createdAt | appDateTime }}</time>
+      </div>
+      <p class="author">
+        {{ 'admin.llm.baseGuide.history.savedBy' | t }}
+        <strong>{{ row.authorName }}</strong>
+      </p>
+      <p class="reason" [class.is-empty]="!row.reason">
+        {{ row.reason ?? ('admin.llm.baseGuide.history.noReason' | t) }}
+      </p>
+      @if (row.floorChanged) {
+        <p class="floor">{{ 'admin.llm.baseGuide.history.floorChanged' | t }}</p>
+      }
+      <div class="actions">
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [ariaLabel]="'admin.llm.baseGuide.history.compareAria' | t: { number: row.version }"
+          [ariaExpanded]="row.compared"
+          (click)="compare.emit(row.version)"
+        >
+          {{ 'admin.llm.baseGuide.history.compare' | t }}
+        </generic-button>
+        @if (!row.current) {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="busy()"
+            [ariaLabel]="'admin.llm.baseGuide.history.restoreAria' | t: { number: row.version }"
+            (click)="restore.emit(row.version)"
+          >
+            {{ 'admin.llm.baseGuide.history.restore' | t }}
+          </generic-button>
+        }
+      </div>
+    </li>
+  }
+</ol>

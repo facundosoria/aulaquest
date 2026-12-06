@@ -1,0 +1,112 @@
+/* stylelint-disable no-descending-specificity -- Rules of different scenes never match the same board; the order is the one the walkway's stylesheet had. */
+
+:host-context(.question-dialog.art[data-scene='SPACE']) .dialog-scroll {
+  box-sizing: border-box;
+  padding: 0 0.5rem 0 0;
+  scrollbar-color: var(--space-metal-edge) var(--sign-board);
+}
+
+/* The correction: the picked option reads light blue, a wrong pick red, the right one green. */
+
+/* The correction is read-only: no hover, no pointer, nothing to press. */
+:host-context(.question-dialog.review) .dialog-scroll ::ng-deep .tpi-choice {
+  pointer-events: none;
+}
+
+/* A disabled radio ignores accent-color and turns gray: the picked one is drawn by hand. */
+:host-context(.question-dialog.review) .dialog-scroll ::ng-deep .tpi-choice input:checked {
+  appearance: none;
+  border: 2px solid #5ec8f2; /* ui-kit#321 */
+  border-radius: 50%;
+  background: radial-gradient(circle, #5ec8f2 0 45%, transparent 50%); /* ui-kit#321 */
+  opacity: 1;
+}
+
+:host-context(.question-dialog.review) .dialog-scroll ::ng-deep .tpi-choice.incorrect {
+  border-color: #e0483f; /* ui-kit#321 */
+  background: color-mix(in srgb, #e0483f 28%, #12161a); /* ui-kit#321 */
+}
+
+:host-context(.question-dialog.review) .dialog-scroll ::ng-deep .tpi-choice.correct {
+  border-color: #4caf50; /* ui-kit#321 */
+  background: color-mix(in srgb, #4caf50 22%, #12161a); /* ui-kit#321 */
+}
+
+:host {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+/* The body takes the board's height, not its content's, so it is the body that scrolls. */
+:host-context(.question-dialog) {
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+:host-context(.question-dialog) .dialog-scroll ::ng-deep .checkbox-option-row {
+  display: flex;
+  align-items: center;
+
+  /* Big enough to press with a finger, even when the option is a single line. */
+  min-height: 2.75rem;
+}
+
+:host-context(.question-dialog) .dialog-scroll {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  padding-right: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  /* A reading size that does not shrink with the scene, and room between the lines. */
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+
+/* The statement reads bigger than the options, so it does not get lost among them. */
+:host-context(.question-dialog) .dialog-scroll ::ng-deep .statement-text {
+  font-size: 1.25em; /* ui-kit#322 */
+  line-height: 1.5;
+}
+
+:host-context(.question-dialog.art[data-scene='CYBERPUNK']) .dialog-scroll,
+:host-context(.question-dialog.art[data-scene='CEMETERY']) .dialog-scroll,
+:host-context(.question-dialog.art[data-scene='SNOW']) .dialog-scroll {
+  padding: 0.25rem 0.5rem 0.5rem 0.25rem;
+}
+
+:host-context(.question-dialog.art[data-scene='DESERT']) .dialog-scroll {
+  padding: 0.25rem 0.75rem 0.75rem 0.25rem;
+}
+
+/* Japan's panel keeps the reading area of its artwork. */
+:host-context(.question-dialog.art[data-scene='JAPAN']) {
+  position: absolute;
+  inset: 31.8% 10.8% 24% 19.7%;
+  grid-column: auto;
+}
+
+:host-context(.question-dialog.art[data-scene='JAPAN']) .dialog-scroll {
+  overflow-x: hidden;
+  box-sizing: border-box;
+  padding: 0;
+}
+
+/* Long code scrolls within its kit block; answer hosts may shrink with the reading column. */
+:host-context(.question-dialog.art[data-scene='JAPAN']) .dialog-scroll ::ng-deep generic-checkbox {
+  min-width: 0;
+  width: 100%;
+}
+
+:host-context(.question-dialog.art[data-scene='MEADOW']) .dialog-scroll {
+  padding: 0 0.5rem 0 0;
+}
+
+:host-context(.question-dialog.art.japan-compact[data-scene='JAPAN']) {
+  position: static;
+  min-height: calc(var(--japan-width) * 0.1);
+  align-self: stretch;
+}

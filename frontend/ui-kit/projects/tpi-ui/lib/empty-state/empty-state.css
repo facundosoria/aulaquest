@@ -1,0 +1,157 @@
+:host {
+  display: block;
+}
+
+.tpi-empty b {
+  color: var(--text-primary);
+}
+
+.tpi-empty p.is-stacked b {
+  display: block;
+}
+
+/* Compact: smaller type; the title sits on its own line (is-stacked is applied by the template). */
+:host(.is-compact:not(.is-page)) .tpi-empty p {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+:host(.is-compact:not(.is-page)) .tpi-empty p b {
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+/* Plain: the container already frames the content, so no border or radius. Both the host and the
+   box grow (flex: 1) in a column parent and centre their content on both axes; in any other
+   parent flex: 1 does nothing and the box keeps its content height. */
+:host(.is-plain) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:host(.is-plain) .tpi-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Error tone: the danger fill tints the border; the title uses --urgent, the text-safe red. */
+:host(.is-error) .tpi-empty {
+  border-color: var(--accent-danger-fill);
+}
+
+:host(.is-error) .tpi-empty b {
+  color: var(--urgent);
+}
+
+.tpi-empty-retry {
+  display: inline-flex;
+  margin-top: 0.5rem;
+}
+
+.tpi-empty-illustration {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.tpi-empty-illustration:empty {
+  display: none;
+}
+
+/* Page: full-page centred state with a framed icon circle, display title, optional code, and description.
+   The circle only exists in page mode. Consumers size it from the host with --tpi-empty-icon-size
+   (default 64px); the glyph keeps its own size (generic-icon [size], or the kit's 28px .tpi-icon). */
+:host(.is-page) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:host(.is-page) .tpi-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-7) var(--space-4);
+  text-align: center;
+  gap: var(--space-3);
+}
+
+:host(.is-page) .tpi-empty-icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tpi-empty-icon-size, 64px);
+  height: var(--tpi-empty-icon-size, 64px);
+  border-radius: 50%;
+  background: var(--bg-surface-alt);
+  border: var(--border-width) solid var(--border-subtle);
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+  flex: none;
+}
+
+:host(.is-page.is-error) .tpi-empty-icon-circle {
+  background: var(--badge-danger-bg);
+  border-color: var(--badge-danger-border);
+  color: var(--urgent);
+}
+
+:host(.is-page) .tpi-empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  max-width: 36ch;
+}
+
+/* The title scales with the heading level: h1 is the page title, h2/h3 are for states nested in a
+   page that already has its own h1. */
+:host(.is-page) h2.tpi-empty-title {
+  font-size: var(--fs-h2);
+}
+
+:host(.is-page) h3.tpi-empty-title {
+  font-size: var(--fs-h3);
+}
+
+:host(.is-page) .tpi-empty-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+:host(.is-page.is-error) .tpi-empty-title {
+  color: var(--urgent);
+}
+
+:host(.is-page) .tpi-empty-code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-1);
+}
+
+:host(.is-page) .tpi-empty-description {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 48ch;
+}

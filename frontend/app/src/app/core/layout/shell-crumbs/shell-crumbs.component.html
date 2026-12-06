@@ -1,0 +1,64 @@
+@if (trail().length) {
+  <!-- ui-kit#504: a local trail until GenericBreadcrumb crumbs and menu entries are router links. -->
+  <nav class="crumbs" [attr.aria-label]="'navbar.breadcrumb' | t">
+    @if (showHome()) {
+      <a class="crumb" [routerLink]="homePath()">
+        <generic-icon name="home" [size]="16" />
+        {{ 'navbar.breadcrumbHome' | t }}
+      </a>
+    }
+    @for (crumb of trail(); track $index) {
+      @if (showHome() || !$first) {
+        <span class="separator" aria-hidden="true">›</span>
+      }
+      @if ($last || !crumb.link) {
+        <span class="current" [attr.aria-current]="$last ? 'page' : null">{{ crumb.label }}</span>
+      } @else if (crumb.label === ('navbar.items.courses' | t)) {
+        <span class="crumb-group">
+          <a class="crumb" [routerLink]="crumb.link">
+            <generic-icon name="book" [size]="16" />
+            {{ crumb.label }}
+          </a>
+          @if (currentCourseId(); as courseId) {
+            <generic-popover
+              [triggerLabel]="'navbar.changeCourse' | t"
+              [panelLabel]="'navbar.yourCourses' | t"
+              placement="bottom"
+              alignment="start"
+              [width]="260"
+              [(open)]="menuOpen"
+            >
+              <span popoverTrigger class="chevron" [class.open]="menuOpen()">
+                <generic-icon name="chevron" [size]="12" />
+              </span>
+              <ul class="course-menu" role="list">
+                @for (course of courses(); track course.id) {
+                  <li>
+                    <a
+                      class="course-link"
+                      [routerLink]="course.path"
+                      [attr.aria-current]="course.id === courseId ? 'page' : null"
+                      (click)="menuOpen.set(false)"
+                    >
+                      <span
+                        class="dot"
+                        aria-hidden="true"
+                        [style.background]="course.color | visionColor"
+                      ></span>
+                      {{ course.name }}
+                    </a>
+                  </li>
+                }
+              </ul>
+              <a class="all-courses" [routerLink]="allCoursesPath()" (click)="menuOpen.set(false)">
+                {{ 'navbar.allCourses' | t }}
+              </a>
+            </generic-popover>
+          }
+        </span>
+      } @else {
+        <a class="crumb" [routerLink]="crumb.link">{{ crumb.label }}</a>
+      }
+    }
+  </nav>
+}

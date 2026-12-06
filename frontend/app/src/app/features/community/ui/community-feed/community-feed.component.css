@@ -1,0 +1,99 @@
+/*
+ * One column that can shrink: a bare `display: grid` makes an `auto` column, which grows to the
+ * min-content of its widest child, and on a phone a wide toolbar stretched the panel, the results
+ * and every card past the screen.
+ */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.back-to-news {
+  margin-inline-start: auto;
+}
+
+.active-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.results:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* One list: rows share a single bordered surface and are told apart by a subtle border. */
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.list > li {
+  min-width: 0;
+}
+
+.list > li + li {
+  border-block-start: var(--border-width) solid var(--border-subtle);
+}
+
+.state-action {
+  margin-top: var(--space-3);
+}
+
+/* Full width, like Ranking and Desafíos: the kit host uses container queries, and a centering
+   flex wrapper would leave it with zero width (FRONTEND.md §6.1). */
+.pagination {
+  display: block;
+  width: 100%;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.locked-banner {
+  min-width: 0;
+}
+
+.locked-message,
+.locked-date {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.locked-date {
+  margin-top: var(--space-1);
+}

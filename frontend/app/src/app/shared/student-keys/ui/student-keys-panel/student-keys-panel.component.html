@@ -1,0 +1,879 @@
+<div class="intro-block">
+  <div class="header">
+    <div class="header-copy">
+      <div class="title-row">
+        <generic-title [level]="1">{{ 'studentKeys.title' | t }}</generic-title>
+        <generic-popover
+          [triggerLabel]="'studentKeys.info.label' | t"
+          [panelLabel]="'studentKeys.title' | t"
+          placement="bottom"
+          [width]="360"
+          [(open)]="infoOpen"
+        >
+          <span popoverTrigger class="glyph">
+            <generic-status-icon tone="info" [size]="16" />
+          </span>
+
+          <div class="hint-popover-content">
+            <p class="hint-text">{{ infoText() }}</p>
+          </div>
+        </generic-popover>
+      </div>
+      <generic-text>{{ 'studentKeys.intro.' + view().role | t }}</generic-text>
+    </div>
+    <generic-switch
+      class="label-hidden"
+      [label]="'studentKeys.title' | t"
+      [hint]="'studentKeys.main.' + view().main | t"
+      [checked]="mainChecked()"
+      [disabled]="mainDisabled()"
+      (checkedChange)="toggleMain($event)"
+    />
+  </div>
+
+  @if (isTeacher() && view().fallback !== null) {
+    <div class="fallback">
+      <generic-radio-group
+        name="student-keys-fallback"
+        [label]="'studentKeys.fallback.legend' | t"
+        [options]="fallbackOptions()"
+        [value]="selectedFallback()"
+        [disabled]="view().busy"
+        (valueChange)="setFallback($event)"
+      />
+      @if (view().fallback === 'STUDENT_ONLY') {
+        <generic-callout tone="warning" [title]="'studentKeys.fallback.warning.title' | t">
+          <p>{{ 'studentKeys.fallback.warning.body' | t }}</p>
+        </generic-callout>
+      }
+      <generic-callout tone="info" density="compact">
+        <p>{{ 'studentKeys.fallback.liveNotice' | t }}</p>
+      </generic-callout>
+    </div>
+  }
+</div>
+
+@if (view().notice; as notice) {
+  @switch (notice) {
+    @case ('agentOff') {
+      <generic-callout tone="warning" [title]="'studentKeys.notice.agentOff.title' | t">
+        <p>{{ 'studentKeys.notice.agentOff.body.' + view().role | t }}</p>
+        @if (isAdmin()) {
+          <a genericButton variant="secondary" routerLink="/admin/llm/models">
+            {{ 'studentKeys.notice.agentOff.link' | t }}
+          </a>
+        }
+      </generic-callout>
+    }
+    @case ('orgOff') {
+      <generic-callout tone="info" [title]="'studentKeys.notice.orgOff.title' | t">
+        <p>{{ 'studentKeys.notice.orgOff.body' | t }}</p>
+      </generic-callout>
+    }
+    @default {
+      <generic-callout tone="info" [title]="'studentKeys.notice.off.title.' + view().role | t">
+        <p>{{ 'studentKeys.notice.off.body.' + view().role | t }}</p>
+      </generic-callout>
+    }
+  }
+}
+
+@if (pageError(); as error) {
+  <generic-callout tone="danger">
+    <p>{{ error }}</p>
+    <generic-button
+      action
+      variant="ghost"
+      size="sm"
+      [disabled]="view().busy"
+      (click)="requestRetry()"
+    >
+      {{ 'studentKeys.retry' | t }}
+    </generic-button>
+  </generic-callout>
+}
+
+@if (orphanStaleModels().length > 0) {
+  <generic-callout tone="warning" [title]="'studentKeys.models.orphan.title' | t">
+    <p>{{ 'studentKeys.models.orphan.hint' | t }}</p>
+    <ul class="orphan-list" role="list">
+      @for (stale of orphanStaleModels(); track stale.deploymentId) {
+        <li class="orphan-item">
+          <span class="orphan-name">
+            <strong>{{ stale.modelId }}</strong>
+            <generic-text size="sm">{{ stale.providerLabel }}</generic-text>
+          </span>
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="view().busy"
+            (click)="removeStale(stale.deploymentId)"
+          >
+            {{ 'studentKeys.models.removeFromCourse' | t }}
+          </generic-button>
+        </li>
+      }
+    </ul>
+  </generic-callout>
+}
+
+@if (catalog(); as cat) {
+  @if (view().main === 'on' || view().main === 'off') {
+    <section class="catalog" aria-labelledby="student-keys-catalog-title">
+      <div class="section-head">
+        <div>
+          <generic-title id="student-keys-catalog-title" [level]="2">
+            {{ 'studentKeys.catalog.title' | t }}
+          </generic-title>
+          <generic-text>{{ 'studentKeys.catalog.hint.' + view().role | t }}</generic-text>
+        </div>
+        @if (cat.canAdd) {
+          <div class="head-controls">
+            <generic-button
+              variant="secondary"
+              [disabled]="view().busy"
+              (click)="openProviderDrawer()"
+            >
+              {{ 'studentKeys.catalog.addProvider' | t }}
+            </generic-button>
+          </div>
+        }
+      </div>
+
+      @if (isAdmin() && view().teachersCanAdd !== undefined) {
+        <generic-switch
+          [label]="'studentKeys.catalog.teachersCanAdd' | t"
+          [checked]="view().teachersCanAdd === true"
+          [disabled]="view().busy"
+          (checkedChange)="teachersCanAddChanged.emit($event)"
+        />
+      }
+      @if (isTeacher() && !cat.canAdd) {
+        <generic-callout tone="info" density="compact">
+          <p>{{ 'studentKeys.catalog.teachersOff' | t }}</p>
+        </generic-callout>
+      }
+    </section>
+  }
+}
+
+@if (view().main === 'on' || view().main === 'off') {
+  <section class="providers" [attr.aria-label]="'studentKeys.providers.title' | t">
+    <div class="section-head">
+      <div class="head-controls">
+        <generic-segmented
+          [label]="'studentKeys.providers.title' | t"
+          [options]="filterOptions()"
+          [value]="providerFilter()"
+          [disabled]="view().busy"
+          (valueChange)="setFilter($event)"
+        />
+        <div [attr.inert]="view().busy ? '' : null">
+          <generic-view-toggle
+            [mode]="providerMode()"
+            (modeChange)="setProviderMode($event)"
+            [groupLabel]="'studentKeys.view.group' | t"
+            [listLabel]="'studentKeys.view.list' | t"
+            [listTitle]="'studentKeys.view.listTitle' | t"
+            [cardsLabel]="'studentKeys.view.cards' | t"
+            [cardsTitle]="'studentKeys.view.cardsTitle' | t"
+          />
+        </div>
+      </div>
+    </div>
+
+    @if (visibleProviders().length > 0) {
+      @if (providerMode() === 'list') {
+        <generic-table
+          [columns]="providerColumns()"
+          [rows]="providerRows()"
+          [pageSizeOptions]="[]"
+          [searchable]="false"
+          [caption]="'studentKeys.providers.title' | t"
+          rowKey="id"
+        >
+          <ng-template genericTableCell="label" let-row>
+            @if (providerOf(row); as provider) {
+              <div class="title-with-scope">
+                <generic-cell-name [name]="provider.label" />
+                @for (scope of scopeLabels(provider); track scope) {
+                  <generic-badge tone="neutral" appearance="soft" size="sm">
+                    {{ scope }}
+                  </generic-badge>
+                }
+              </div>
+            }
+          </ng-template>
+          <ng-template genericTableCell="auth" let-row>
+            @if (providerOf(row); as provider) {
+              {{ authLabel(provider) }}
+            }
+          </ng-template>
+          <ng-template genericTableCell="state" let-row>
+            @if (providerOf(row); as provider) {
+              <generic-badge
+                [tone]="provider.enabled ? 'success' : 'neutral'"
+                appearance="soft"
+                size="sm"
+              >
+                {{ providerTag(provider) }}
+              </generic-badge>
+            }
+          </ng-template>
+          <ng-template genericTableCell="actions" let-row>
+            @if (providerOf(row); as provider) {
+              <generic-button
+                [variant]="provider.id === view().selectedProvider ? 'primary' : 'ghost'"
+                size="sm"
+                [disabled]="view().busy"
+                [attr.aria-pressed]="provider.id === view().selectedProvider"
+                (click)="selectProvider(provider.id)"
+              >
+                {{
+                  (provider.id === view().selectedProvider
+                    ? 'studentKeys.providers.selected'
+                    : 'studentKeys.providers.select'
+                  ) | t
+                }}
+              </generic-button>
+            }
+          </ng-template>
+        </generic-table>
+      } @else {
+        <ul class="cards provider-cards" role="list">
+          @for (provider of visibleProviders(); track provider.id) {
+            <li>
+              <generic-card padding="md" [fill]="true">
+                <div class="card-body">
+                  <div class="title-with-scope">
+                    <h3 class="card-title">{{ provider.label }}</h3>
+                    @for (scope of scopeLabels(provider); track scope) {
+                      <generic-badge tone="neutral" appearance="soft" size="sm">
+                        {{ scope }}
+                      </generic-badge>
+                    }
+                  </div>
+                  <generic-text size="sm">{{ authLabel(provider) }}</generic-text>
+                  <div class="card-meta">
+                    <generic-badge
+                      [tone]="provider.enabled ? 'success' : 'neutral'"
+                      appearance="soft"
+                      size="sm"
+                    >
+                      {{ providerTag(provider) }}
+                    </generic-badge>
+                  </div>
+                  <div class="row-actions">
+                    <generic-button
+                      [variant]="provider.id === view().selectedProvider ? 'primary' : 'secondary'"
+                      size="sm"
+                      [disabled]="view().busy"
+                      [attr.aria-pressed]="provider.id === view().selectedProvider"
+                      (click)="selectProvider(provider.id)"
+                    >
+                      {{
+                        (provider.id === view().selectedProvider
+                          ? 'studentKeys.providers.selected'
+                          : 'studentKeys.providers.select'
+                        ) | t
+                      }}
+                    </generic-button>
+                  </div>
+                </div>
+              </generic-card>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <generic-empty-state
+        [title]="'studentKeys.providers.empty.title.' + view().role | t"
+        [description]="'studentKeys.providers.empty.body.' + view().role | t"
+      />
+    }
+  </section>
+
+  <generic-section-card
+    id="student-keys-models-title"
+    tabindex="-1"
+    [title]="modelsTitleText()"
+    [headingLevel]="2"
+    [description]="modelsHintKey() | t: { provider: selectedProviderLabel() }"
+  >
+    @if (selectedProvider(); as provider) {
+      <generic-switch
+        headerEnd
+        class="label-hidden"
+        [label]="provider.label"
+        [hint]="providerSwitchHint()"
+        [checked]="provider.enabled"
+        [disabled]="providerToggleDisabled()"
+        (checkedChange)="toggleProvider($event)"
+      />
+    }
+
+    @if (!selectedProvider()?.enabled) {
+      <generic-callout tone="info">
+        <p>
+          {{
+            'studentKeys.models.providerOff.' + view().role
+              | t: { provider: selectedProviderLabel() }
+          }}
+        </p>
+      </generic-callout>
+    }
+
+    <div class="toolbar">
+      <generic-search-field
+        [label]="'studentKeys.models.search.label' | t"
+        [placeholder]="
+          'studentKeys.models.search.placeholder' | t: { provider: selectedProviderLabel() }
+        "
+        [value]="search()"
+        [clearLabel]="'studentKeys.models.clearSearch' | t"
+        [disabled]="view().busy"
+        (valueChange)="setSearch($event)"
+      />
+      @if (isAdmin() && isCodex()) {
+        <generic-button variant="primary" [disabled]="view().busy" (click)="openAdd()">
+          {{ 'studentKeys.models.add' | t }}
+        </generic-button>
+      }
+      @if (selectedIsCatalog() && canAddModel()) {
+        <generic-button
+          variant="primary"
+          [disabled]="view().busy"
+          (click)="openModelDrawer(view().selectedProvider ?? '')"
+        >
+          {{ 'studentKeys.models.add' | t }}
+        </generic-button>
+      }
+      @if (removableCatalogProvider(); as catalogProvider) {
+        @if (catalogProvider.removable) {
+          <generic-button
+            variant="danger"
+            [disabled]="view().busy"
+            (click)="confirmProviderRemove.set(catalogProvider)"
+          >
+            {{ 'studentKeys.catalog.remove' | t }}
+          </generic-button>
+        }
+      }
+      <div class="view-mode" [attr.inert]="view().busy ? '' : null">
+        <generic-view-toggle
+          size="control"
+          [mode]="mode()"
+          (modeChange)="setMode($event)"
+          [groupLabel]="'studentKeys.view.group' | t"
+          [listLabel]="'studentKeys.view.list' | t"
+          [listTitle]="'studentKeys.view.listTitle' | t"
+          [cardsLabel]="'studentKeys.view.cards' | t"
+          [cardsTitle]="'studentKeys.view.cardsTitle' | t"
+        />
+      </div>
+    </div>
+
+    <p class="count" role="status">
+      {{ 'studentKeys.models.count' | t: { count: filteredModels().length } }}
+      @if (filteredModels().length > pageSize()) {
+        <span class="tpi-sr-only">
+          {{ 'common.pagination.showing' | t }} {{ pageFrom() }}–{{ pageTo() }}
+          {{ 'common.pagination.of' | t }} {{ filteredModels().length }}
+        </span>
+      }
+    </p>
+
+    @if (filteredModels().length === 0) {
+      <generic-empty-state
+        [title]="
+          'studentKeys.models.noResults' | t: { query: search().trim() || selectedProviderLabel() }
+        "
+      >
+        @if (search().trim()) {
+          <generic-button
+            action
+            variant="ghost"
+            size="sm"
+            [disabled]="view().busy"
+            (click)="clearSearch()"
+          >
+            {{ 'studentKeys.models.clearSearch' | t }}
+          </generic-button>
+        }
+      </generic-empty-state>
+    } @else if (mode() === 'list') {
+      <generic-table
+        [columns]="columns()"
+        [rows]="rows()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[]"
+        [searchable]="false"
+        [caption]="modelsTitleText()"
+        rowKey="deploymentId"
+      >
+        <ng-template genericTableCell="order" let-row>
+          {{ modelOf(row)?.position ?? '' }}
+        </ng-template>
+        <ng-template genericTableCell="model" let-row>
+          @if (modelOf(row); as model) {
+            <generic-cell-name [name]="model.modelId" />
+          }
+        </ng-template>
+        <ng-template genericTableCell="retention" let-row>
+          @if (modelOf(row); as model) {
+            <generic-badge [tone]="retentionBadge(model).tone" appearance="soft" size="sm">
+              {{ retentionBadge(model).key | t }}
+            </generic-badge>
+          }
+        </ng-template>
+        <ng-template genericTableCell="state" let-row>
+          @if (modelOf(row); as model) {
+            <div class="state-cell">
+              @if (modelTooltip(model); as tip) {
+                <generic-tooltip [text]="tip">
+                  <generic-switch
+                    class="label-hidden"
+                    [label]="toggleLabel(model)"
+                    [checked]="model.enabled"
+                    [disabled]="modelDisabled(model)"
+                    (checkedChange)="toggleModel(model, $event)"
+                  />
+                </generic-tooltip>
+              } @else {
+                <generic-switch
+                  class="label-hidden"
+                  [label]="toggleLabel(model)"
+                  [checked]="model.enabled"
+                  [disabled]="modelDisabled(model)"
+                  (checkedChange)="toggleModel(model, $event)"
+                />
+              }
+              <generic-status-label
+                [label]="'studentKeys.models.state.' + (model.enabled ? 'on' : 'off') | t"
+                [tone]="model.enabled ? 'success' : 'neutral'"
+              />
+            </div>
+          }
+        </ng-template>
+        <ng-template genericTableCell="actions" let-row>
+          @if (modelOf(row); as model) {
+            <div class="row-actions">
+              @if (isTeacher() && model.enabled) {
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  [icon]="'arrow-up'"
+                  [ariaLabel]="moveLabel(model, -1)"
+                  [disabled]="!canMoveUp(model)"
+                  (click)="moveModel(model, -1)"
+                />
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  [icon]="'arrow-down'"
+                  [ariaLabel]="moveLabel(model, 1)"
+                  [disabled]="!canMoveDown(model)"
+                  (click)="moveModel(model, 1)"
+                />
+              }
+              <generic-button
+                variant="ghost"
+                size="sm"
+                [disabled]="view().busy"
+                (click)="openDetails(model)"
+              >
+                {{ 'studentKeys.models.details' | t }}
+              </generic-button>
+            </div>
+          }
+        </ng-template>
+      </generic-table>
+    } @else {
+      <ul class="cards" role="list">
+        @for (model of pagedModels(); track model.deploymentId) {
+          <li>
+            <generic-card padding="md" [fill]="true">
+              <div class="card-body">
+                <h3 class="card-title">{{ model.modelId }}</h3>
+                <div class="card-meta">
+                  <generic-badge [tone]="retentionBadge(model).tone" appearance="soft" size="sm">
+                    {{ retentionBadge(model).key | t }}
+                  </generic-badge>
+                  @if (model.position !== null) {
+                    <generic-text size="sm">
+                      {{
+                        'studentKeys.drawer.orderValue'
+                          | t: { position: model.position, total: orderTotal() }
+                      }}
+                    </generic-text>
+                  }
+                </div>
+                <div class="state-cell">
+                  @if (modelTooltip(model); as tip) {
+                    <generic-tooltip [text]="tip">
+                      <generic-switch
+                        class="label-hidden"
+                        [label]="toggleLabel(model)"
+                        [checked]="model.enabled"
+                        [disabled]="modelDisabled(model)"
+                        (checkedChange)="toggleModel(model, $event)"
+                      />
+                    </generic-tooltip>
+                  } @else {
+                    <generic-switch
+                      class="label-hidden"
+                      [label]="toggleLabel(model)"
+                      [checked]="model.enabled"
+                      [disabled]="modelDisabled(model)"
+                      (checkedChange)="toggleModel(model, $event)"
+                    />
+                  }
+                  <generic-status-label
+                    [label]="'studentKeys.models.state.' + (model.enabled ? 'on' : 'off') | t"
+                    [tone]="model.enabled ? 'success' : 'neutral'"
+                  />
+                </div>
+                <div class="row-actions">
+                  @if (isTeacher() && model.enabled) {
+                    <generic-button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      [icon]="'arrow-up'"
+                      [ariaLabel]="moveLabel(model, -1)"
+                      [disabled]="!canMoveUp(model)"
+                      (click)="moveModel(model, -1)"
+                    />
+                    <generic-button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      [icon]="'arrow-down'"
+                      [ariaLabel]="moveLabel(model, 1)"
+                      [disabled]="!canMoveDown(model)"
+                      (click)="moveModel(model, 1)"
+                    />
+                  }
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    [disabled]="view().busy"
+                    (click)="openDetails(model)"
+                  >
+                    {{ 'studentKeys.models.details' | t }}
+                  </generic-button>
+                </div>
+              </div>
+            </generic-card>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (filteredModels().length > pageSizeThreshold) {
+      <div class="pagination" [attr.inert]="view().busy ? '' : null">
+        <generic-pagination
+          [total]="filteredModels().length"
+          [page]="page()"
+          (pageChange)="changePage($event)"
+          [pageSize]="pageSize()"
+          (pageSizeChange)="changePageSize($event)"
+          [pageSizeOptions]="pageSizeOptions"
+          [noun]="'studentKeys.models.columns.model' | t"
+          [showingLabel]="'common.pagination.showing' | t"
+          [ofLabel]="'common.pagination.of' | t"
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+          [navLabel]="'common.pagination.nav' | t"
+          [previousLabel]="'common.pagination.previous' | t"
+          [nextLabel]="'common.pagination.next' | t"
+          [pageLabel]="'common.pagination.page' | t"
+          [customPageSizeOptionLabel]="'common.pagination.customSizeOption' | t"
+          [customPageSizeLabel]="'common.pagination.customSize' | t"
+          [customPageSizeInvalidLabel]="
+            'common.pagination.customSizeInvalid' | t: { min: 1, max: 100 }
+          "
+          [decreaseSizeLabel]="'common.pagination.decreaseSize' | t"
+          [increaseSizeLabel]="'common.pagination.increaseSize' | t"
+        />
+      </div>
+    }
+  </generic-section-card>
+}
+
+@if (detailModel(); as model) {
+  <generic-drawer
+    side="right"
+    [open]="drawer()?.kind === 'model'"
+    [title]="model.modelId"
+    [subtitle]="'studentKeys.drawer.subtitle' | t"
+    [closeLabel]="'studentKeys.drawer.close' | t"
+    (closed)="closeDrawer()"
+  >
+    <div class="detail">
+      <generic-data-list [items]="detailItems()" />
+
+      @if (view().error; as error) {
+        <generic-callout tone="danger" density="compact">
+          <p>{{ error }}</p>
+        </generic-callout>
+      }
+
+      @if (model.orgDisabled) {
+        <generic-callout tone="info" density="compact">
+          <p>{{ 'studentKeys.models.orgDisabledDetail' | t }}</p>
+        </generic-callout>
+      } @else {
+        <generic-title [level]="3">{{ 'studentKeys.retention.title' | t }}</generic-title>
+        <generic-text>{{ retentionTextKey(model) | t }}</generic-text>
+
+        @if (isTeacher() && model.retentionClass !== 'FORCED_NO_STORE') {
+          <generic-callout tone="info" density="compact">
+            <p>{{ 'studentKeys.retention.acceptedByAdmin' | t }}</p>
+          </generic-callout>
+        }
+      }
+
+      @if (isAdmin() && model.retentionClass !== 'FORCED_NO_STORE') {
+        <generic-checkbox
+          [label]="'studentKeys.retention.accept' | t"
+          [checked]="model.accepted"
+          [disabled]="view().busy"
+          (checkedChange)="setAcceptance(model, $event)"
+        />
+      }
+
+      @if (isAdmin() && model.probeMode !== null) {
+        <generic-radio-group
+          name="student-keys-probe"
+          [label]="'studentKeys.probe.legend' | t"
+          [options]="probeOptions()"
+          [value]="model.probeMode"
+          [disabled]="view().busy || !model.enabled"
+          (valueChange)="setProbe(model, $event)"
+        />
+        @if (!model.enabled) {
+          <generic-text size="sm">{{ 'studentKeys.probe.needsEnabled' | t }}</generic-text>
+        }
+      }
+    </div>
+
+    @if (isTeacher() && model.orgDisabled) {
+      <div footer class="detail-foot">
+        <generic-button
+          variant="secondary"
+          size="sm"
+          [disabled]="view().busy"
+          (click)="removeStale(model.deploymentId)"
+        >
+          {{ 'studentKeys.models.removeFromCourse' | t }}
+        </generic-button>
+      </div>
+    } @else if (
+      (isAdmin() && (isCodex() || selectedIsCatalog())) || (isTeacher() && model.removable)
+    ) {
+      <div footer class="detail-foot">
+        <generic-button
+          variant="danger"
+          size="sm"
+          [disabled]="view().busy"
+          (click)="askRemove(model)"
+        >
+          {{ 'studentKeys.catalog.remove' | t }}
+        </generic-button>
+      </div>
+    }
+  </generic-drawer>
+}
+
+@if (drawer()?.kind === 'add') {
+  <generic-drawer
+    side="right"
+    [open]="true"
+    [title]="'studentKeys.catalog.addTitle' | t"
+    [subtitle]="'studentKeys.catalog.addSubtitle' | t"
+    [closeLabel]="'studentKeys.drawer.close' | t"
+    (closed)="closeDrawer()"
+  >
+    <form class="add-form" (submit)="$event.preventDefault(); submitAdd()">
+      <generic-input
+        type="text"
+        name="student-keys-catalog-id"
+        [label]="'studentKeys.catalog.idLabel' | t"
+        placeholder="gpt-5.6-luna"
+        [hint]="'studentKeys.catalog.idHintCodex' | t"
+        [error]="addError() ?? ''"
+        [value]="addText()"
+        [disabled]="view().busy"
+        (valueChange)="setAddText($event)"
+      />
+    </form>
+
+    <div footer class="add-foot">
+      <generic-button variant="ghost" [disabled]="view().busy" (click)="closeDrawer()">
+        {{ 'studentKeys.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" [disabled]="view().busy" (click)="submitAdd()">
+        {{ 'studentKeys.catalog.addSubmit' | t }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+}
+
+@if (drawer()?.kind === 'catalogProvider') {
+  <generic-drawer
+    side="right"
+    [open]="true"
+    [title]="'studentKeys.catalog.addProvider' | t"
+    [subtitle]="'studentKeys.catalog.openAiOnly' | t"
+    [closeLabel]="'studentKeys.drawer.close' | t"
+    (closed)="closeDrawer()"
+  >
+    <form class="add-form" (submit)="$event.preventDefault(); submitProvider()">
+      <generic-radio-group
+        name="student-keys-provider-choice"
+        [label]="'studentKeys.catalog.providerPick' | t"
+        [options]="providerOptions()"
+        [value]="providerChoice()"
+        [error]="providerError()"
+        [disabled]="view().busy"
+        (valueChange)="providerChoice.set($event ?? ''); dismissAddError()"
+      />
+      @if (otherChosen()) {
+        <generic-input
+          type="text"
+          name="student-keys-provider-label"
+          [label]="'studentKeys.catalog.label' | t"
+          [error]="labelError()"
+          [value]="providerLabel()"
+          [disabled]="view().busy"
+          (valueChange)="providerLabel.set($event); dismissAddError()"
+        />
+        <generic-input
+          type="text"
+          name="student-keys-provider-url"
+          [label]="'studentKeys.catalog.baseUrl' | t"
+          placeholder="https://api.example.com/v1"
+          [hint]="'studentKeys.catalog.openAiOnly' | t"
+          [error]="urlError()"
+          [value]="providerUrl()"
+          [disabled]="view().busy"
+          (valueChange)="providerUrl.set($event); dismissAddError()"
+        />
+      }
+      @if (shownAddError(); as err) {
+        <generic-callout tone="danger" density="compact">
+          <p>{{ err }}</p>
+        </generic-callout>
+      }
+    </form>
+
+    <div footer class="add-foot">
+      <generic-button variant="ghost" [disabled]="view().busy" (click)="closeDrawer()">
+        {{ 'studentKeys.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" [disabled]="view().busy" (click)="submitProvider()">
+        {{ 'studentKeys.catalog.addProvider' | t }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+}
+
+@if (drawer()?.kind === 'catalogModel') {
+  <generic-drawer
+    side="right"
+    [open]="true"
+    [title]="'studentKeys.catalog.addModel' | t"
+    [subtitle]="
+      (isTeacher() ? 'studentKeys.catalog.addSubtitleCourse' : 'studentKeys.catalog.addSubtitle')
+        | t
+    "
+    [closeLabel]="'studentKeys.drawer.close' | t"
+    (closed)="closeDrawer()"
+  >
+    <form class="add-form" (submit)="$event.preventDefault(); submitModel()">
+      <generic-text>
+        {{ 'studentKeys.drawer.provider' | t }}: {{ selectedProviderLabel() }}
+      </generic-text>
+      <generic-input
+        type="text"
+        name="student-keys-model-id"
+        [label]="'studentKeys.catalog.modelId' | t"
+        [hint]="modelIdHintKey() | t"
+        [error]="modelIdError() || (shownAddError() ?? '')"
+        [value]="modelId()"
+        [disabled]="view().busy"
+        (valueChange)="modelId.set($event); dismissAddError()"
+      />
+      @if (showRetention()) {
+        <generic-checkbox
+          [label]="'studentKeys.catalog.acceptRetention' | t"
+          [checked]="acceptRetention()"
+          [disabled]="view().busy"
+          (checkedChange)="acceptRetention.set($event)"
+        />
+      }
+    </form>
+
+    <div footer class="add-foot">
+      <generic-button variant="ghost" [disabled]="view().busy" (click)="closeDrawer()">
+        {{ 'studentKeys.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" [disabled]="view().busy" (click)="submitModel()">
+        {{ 'studentKeys.catalog.addModel' | t }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+}
+
+<generic-confirm-modal
+  destructive
+  [open]="confirmProviderRemove() !== null"
+  [title]="
+    'studentKeys.catalog.removeProviderConfirm.title'
+      | t: { provider: confirmProviderRemove()?.label ?? '' }
+  "
+  [message]="'studentKeys.catalog.removeProviderConfirm.message' | t"
+  [confirmLabel]="'studentKeys.catalog.remove' | t"
+  [cancelLabel]="'studentKeys.cancel' | t"
+  [confirmDisabled]="view().busy"
+  [cancelDisabled]="view().busy"
+  (confirmed)="confirmProviderRemoval()"
+  (cancelled)="confirmProviderRemove.set(null)"
+/>
+
+<generic-confirm-modal
+  destructive
+  [open]="confirmRemove() !== null"
+  [title]="confirmTitle()"
+  [message]="'studentKeys.catalog.removeConfirm.message' | t"
+  [confirmLabel]="'studentKeys.catalog.removeConfirm.confirm' | t"
+  [cancelLabel]="'studentKeys.cancel' | t"
+  [confirmDisabled]="view().busy"
+  [cancelDisabled]="view().busy"
+  (confirmed)="confirmRemoval()"
+  (cancelled)="confirmRemove.set(null)"
+/>
+
+<generic-confirm-modal
+  destructive
+  [open]="view().providerOffConfirm !== null && view().providerOffConfirm !== undefined"
+  [title]="
+    'studentKeys.providerOff.title' | t: { provider: view().providerOffConfirm?.label ?? '' }
+  "
+  [message]="
+    'studentKeys.providerOff.message'
+      | t
+        : {
+            primary: view().providerOffConfirm?.primary ?? 0,
+            backup: view().providerOffConfirm?.backup ?? 0,
+          }
+  "
+  [confirmLabel]="'studentKeys.providerOff.confirm' | t"
+  [cancelLabel]="'studentKeys.cancel' | t"
+  [confirmDisabled]="view().busy"
+  [cancelDisabled]="view().busy"
+  (confirmed)="providerOffConfirmed.emit()"
+  (cancelled)="providerOffCancelled.emit()"
+/>

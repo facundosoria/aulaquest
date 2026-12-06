@@ -1,0 +1,151 @@
+<generic-drawer
+  side="right"
+  size="md"
+  [open]="open()"
+  (openChange)="setOpen($event)"
+  [title]="'rubricAuthoring.gradingKey.drawer.title' | t"
+  [subtitle]="'rubricAuthoring.gradingKey.drawer.subtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <div class="body">
+    <p class="step" role="status">
+      {{ 'rubricAuthoring.gradingKey.drawer.step' | t: { current: step(), total: steps } }}
+    </p>
+
+    @switch (step()) {
+      @case (1) {
+        @if (keysLoading()) {
+          <generic-skeleton variant="card" [lines]="2" />
+        } @else if (keysFailed()) {
+          <generic-callout tone="danger" role="alert">
+            <p>{{ 'rubricAuthoring.gradingKey.drawer.keysLoadError' | t }}</p>
+            <generic-button action variant="ghost" size="sm" (click)="retryKeys()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else {
+          @if (keyOptions().length === 0) {
+            <p class="note">{{ 'rubricAuthoring.gradingKey.drawer.noKeys' | t }}</p>
+          } @else {
+            <generic-option-cards
+              name="grading-key"
+              [label]="'rubricAuthoring.gradingKey.drawer.keyLabel' | t"
+              [options]="keyOptions()"
+              [infoLabel]="'admin.llm.providers.drawer.optionInfo' | t"
+              [value]="pickedKey() ?? undefined"
+              (valueChange)="$event && pickKey($event)"
+            />
+          }
+          <div>
+            <generic-button variant="secondary" size="sm" icon="plus" (click)="openAdd()">
+              {{ 'rubricAuthoring.gradingKey.drawer.addKey' | t }}
+            </generic-button>
+          </div>
+        }
+      }
+      @case (2) {
+        @if (modelsLoading()) {
+          <generic-skeleton variant="card" [lines]="2" />
+        } @else {
+          @if (modelsFailed()) {
+            <generic-callout tone="warning" density="compact" role="status">
+              <p>{{ 'rubricAuthoring.gradingKey.drawer.modelsError' | t }}</p>
+              <generic-button action variant="ghost" size="sm" (click)="retryModels()">
+                {{ 'common.actions.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          }
+          @if (noModels()) {
+            <p class="note" role="status">{{ 'rubricAuthoring.gradingKey.drawer.noModels' | t }}</p>
+          } @else if (modelOptions().length > 0) {
+            <generic-select
+              variant="listbox"
+              [label]="'rubricAuthoring.gradingKey.drawer.modelLabel' | t"
+              [placeholder]="
+                pickedModel() ? '' : ('rubricAuthoring.gradingKey.drawer.modelPlaceholder' | t)
+              "
+              [options]="modelOptions()"
+              [value]="pickedModel()"
+              (valueChange)="$event && pickModel($event)"
+            />
+          }
+        }
+      }
+      @default {
+        <h3 class="terms-title">{{ 'rubricAuthoring.gradingKey.drawer.termsTitle' | t }}</h3>
+        @if (termsLoading()) {
+          <generic-skeleton variant="card" [lines]="4" />
+        } @else if (termsFailed()) {
+          <generic-callout tone="danger" role="alert">
+            <p>{{ 'rubricAuthoring.gradingKey.drawer.termsError' | t }}</p>
+            <generic-button action variant="ghost" size="sm" (click)="retryTerms()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else if (terms(); as current) {
+          <div class="terms" tabindex="0">{{ current.text }}</div>
+          <generic-checkbox
+            [label]="'rubricAuthoring.gradingKey.drawer.accept' | t"
+            [checked]="accepted()"
+            [disabled]="busy()"
+            (checkedChange)="accepted.set($event)"
+          />
+        }
+        @if (replaceNeeded()) {
+          <generic-callout
+            tone="warning"
+            [title]="'rubricAuthoring.gradingKey.errors.replaceTitle' | t"
+            role="alert"
+          >
+            <p>{{ 'rubricAuthoring.gradingKey.errors.replaceBody' | t }}</p>
+            <generic-button action variant="secondary" size="sm" (click)="replace()">
+              {{ 'rubricAuthoring.gradingKey.errors.replace' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+      }
+    }
+
+    @if (problem(); as message) {
+      <generic-callout tone="danger" role="alert">
+        <p>{{ message }}</p>
+      </generic-callout>
+    }
+  </div>
+
+  <div footer class="actions">
+    @if (step() > 1) {
+      <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="back()">
+        {{ 'rubricAuthoring.gradingKey.drawer.back' | t }}
+      </generic-button>
+    }
+    @if (step() < steps) {
+      <generic-button variant="primary" size="sm" [disabled]="!canContinue()" (click)="next()">
+        {{ 'rubricAuthoring.gradingKey.drawer.next' | t }}
+      </generic-button>
+    } @else {
+      <generic-button variant="primary" size="sm" [disabled]="!canActivate()" (click)="activate()">
+        {{
+          (busy()
+            ? 'rubricAuthoring.gradingKey.drawer.activating'
+            : 'rubricAuthoring.gradingKey.drawer.activate'
+          ) | t
+        }}
+      </generic-button>
+    }
+  </div>
+</generic-drawer>
+
+@if (adding()) {
+  <app-llm-provider-drawer
+    mode="add"
+    [protocols]="addableProtocols()"
+    [busy]="addBusy()"
+    [test]="addTest()"
+    [error]="addError()"
+    [fieldErrors]="addFieldErrors()"
+    (closed)="closeAdd()"
+    (testRequested)="testNewKey($event)"
+    (added)="addKey($event)"
+  />
+}

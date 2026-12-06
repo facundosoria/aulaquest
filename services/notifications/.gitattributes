@@ -1,0 +1,7 @@
+# Shell scripts must stay LF: event-bus/init-topics.sh is mounted and
+# executed inside a Linux container, where CRLF breaks `set -euo pipefail`.
+*.sh text eol=lf
+
+# Vendored Maven repository (authz-starter): published byte for byte. Its .sha1 files cover LF
+# bytes and checksumPolicy=fail rejects a CRLF checkout (core.autocrlf=true, * text=auto).
+.mvn/tpi-libs/** -text

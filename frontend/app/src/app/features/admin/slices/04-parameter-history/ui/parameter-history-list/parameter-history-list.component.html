@@ -1,0 +1,73 @@
+<ol class="version-list">
+  @for (item of items(); track item.entry.version; let first = $first) {
+    <li class="version">
+      <div class="version-head">
+        <generic-badge [tone]="first ? 'primary' : 'neutral'" size="sm">
+          v{{ item.entry.version }}
+        </generic-badge>
+        @if (first) {
+          <span class="in-force">{{ 'admin.backoffice.parameters.history.inForce' | t }}</span>
+        }
+        <time class="when" [attr.datetime]="item.entry.changedAt">
+          {{ item.entry.changedAt | appDateTime }}
+        </time>
+      </div>
+
+      <p class="version-reason" [class.is-empty]="item.isReasonEmpty">
+        {{ item.displayReason }}
+      </p>
+      <p class="version-actor">
+        {{ 'admin.backoffice.parameters.history.loadedBy' | t }}
+        <!-- Only a write of the platform has a tooltip (its job); a user's account id is never shown. -->
+        @if (item.entry.author.tooltip; as job) {
+          <!-- TODO(ui-kit#63): drop the manual aria-describedby once GenericTooltip describes the focused element and closes with Esc -->
+          <generic-tooltip #authorTip [text]="job" position="top">
+            <strong
+              tabindex="0"
+              [attr.aria-describedby]="authorTip.visible() ? authorTip.tooltipId : null"
+            >
+              {{ item.entry.author.displayName }}
+            </strong>
+          </generic-tooltip>
+        } @else {
+          <strong>{{ item.entry.author.displayName }}</strong>
+        }
+        @if (item.entry.author.email) {
+          <span class="author-email">({{ item.entry.author.email }})</span>
+        }
+      </p>
+
+      <div class="changes">
+        <!-- The first version is the initial value, whether the list can compare it or shows it whole. -->
+        @if (item.initial) {
+          <span class="changes-title">
+            {{ 'admin.backoffice.parameters.history.initialValue' | t }}
+          </span>
+        }
+        @if (item.diff; as diff) {
+          @for (change of diff.changes; track change.label) {
+            <div class="change" [class.is-initial]="item.initial">
+              <span class="change-label">{{ change.label }}</span>
+              @if (!item.initial) {
+                <span class="before">{{ change.before ?? '—' }}</span>
+                <span class="arrow" aria-hidden="true">→</span>
+              }
+              <span class="after">{{ change.after ?? '—' }}</span>
+            </div>
+          }
+          @if (diff.unchanged.length > 0) {
+            <span class="unchanged">
+              {{
+                'admin.backoffice.parameters.history.unchanged'
+                  | t: { fields: diff.unchanged.join(', ') }
+              }}
+            </span>
+          }
+        } @else {
+          <!-- A value that cannot be compared (a list) is shown whole. -->
+          <app-parameter-value [value]="item.entry.value" [parameterKey]="parameterKey()" />
+        }
+      </div>
+    </li>
+  }
+</ol>

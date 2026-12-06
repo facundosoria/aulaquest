@@ -1,0 +1,247 @@
+<generic-card
+  class="function"
+  [class.dirty]="dirty()"
+  [class.is-row]="layout() === 'row'"
+  padding="none"
+>
+  <section [attr.aria-labelledby]="'team-' + fn()">
+    <div class="head">
+      <div class="title-row">
+        <h3 [id]="'team-' + fn()">
+          <button
+            type="button"
+            genericButton
+            variant="link"
+            class="title-btn"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="drawerOpen()"
+            (click)="openDrawer()"
+          >
+            {{ name() }}
+          </button>
+        </h3>
+        <generic-popover
+          [triggerLabel]="name()"
+          [panelLabel]="name()"
+          placement="bottom"
+          [width]="320"
+          [(open)]="helpOpen"
+        >
+          <span popoverTrigger class="glyph">
+            <generic-status-icon tone="info" [size]="16" />
+          </span>
+
+          <div class="hint-popover-content">
+            <p class="hint-text">{{ role() }}</p>
+          </div>
+        </generic-popover>
+      </div>
+    </div>
+
+    <div class="body card-summary">
+      @if (loading() && !member()) {
+        <div class="loading" aria-busy="true">
+          <generic-skeleton variant="text" [lines]="2" aria-hidden="true" />
+        </div>
+      } @else if (failed()) {
+        <generic-callout tone="danger" density="compact" [title]="'admin.llm.team.loadError' | t">
+          <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+            {{ 'admin.llm.team.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else {
+        <div class="model-row">
+          @if (modelName()) {
+            @if (credentialName()) {
+              <generic-badge tone="neutral" size="sm" class="provider-badge">
+                {{ credentialName() }}
+              </generic-badge>
+            }
+            <span class="mono model-name" [title]="modelName()">{{ modelName() }}</span>
+          } @else {
+            <span class="muted-empty">{{ 'admin.llm.team.noModelAssigned' | t }}</span>
+          }
+        </div>
+        <div class="meta-row">
+          @if (limitsLoaded() === true) {
+            <generic-badge tone="success" size="sm">
+              {{ 'admin.llm.team.limits.loaded' | t }}
+            </generic-badge>
+          } @else if (limitsLoaded() === false) {
+            <generic-badge tone="gold" size="sm">
+              {{ 'admin.llm.team.limits.missing' | t }}
+            </generic-badge>
+          }
+          @if (sameFamily()) {
+            <generic-badge tone="gold" size="sm">
+              {{ 'admin.llm.team.sameFamily.title' | t }}
+            </generic-badge>
+          }
+        </div>
+      }
+    </div>
+
+    @if (dirty()) {
+      <div class="foot">
+        <span class="hint">{{ 'admin.llm.functions.unsaved' | t }}</span>
+      </div>
+    }
+
+    @if (sortable()) {
+      <!-- Six dots in the top right corner, shown on hover or focus; arrow keys move the card. -->
+      <button
+        genericButton
+        variant="quiet"
+        size="sm"
+        iconOnly
+        type="button"
+        class="card-handle"
+        cdkDragHandle
+        [attr.aria-label]="'admin.llm.functions.moveCard' | t: { name: name() }"
+        (keydown.arrowup)="onMoveKey($event, -1)"
+        (keydown.arrowleft)="onMoveKey($event, -1)"
+        (keydown.arrowdown)="onMoveKey($event, 1)"
+        (keydown.arrowright)="onMoveKey($event, 1)"
+      >
+        <span class="grip" aria-hidden="true"></span>
+      </button>
+    }
+  </section>
+</generic-card>
+
+<generic-drawer
+  [(open)]="drawerOpen"
+  size="md"
+  [title]="name()"
+  [subtitle]="role()"
+  [closeLabel]="'admin.llm.common.close' | t"
+  [ariaLabel]="name()"
+  (closed)="requestClose()"
+>
+  <div class="drawer-body">
+    @if (loading() && !member()) {
+      <div class="loading" aria-busy="true">
+        <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+      </div>
+    } @else if (failed()) {
+      <generic-callout tone="danger" density="compact" [title]="'admin.llm.team.loadError' | t">
+        <p>{{ 'admin.llm.team.loadErrorBody' | t }}</p>
+        <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+          {{ 'admin.llm.team.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else {
+      @if (!canWrite()) {
+        <generic-callout tone="info" density="compact">
+          <p>{{ 'admin.llm.team.readOnly' | t }}</p>
+        </generic-callout>
+      }
+
+      <div class="drawer-pickers">
+        <generic-select
+          [label]="'admin.llm.team.credential' | t"
+          [placeholder]="'admin.llm.team.pickCredential' | t"
+          [options]="credentialOptions()"
+          [value]="credentialId()"
+          [disabled]="busy() || saving() || !canWrite()"
+          (valueChange)="pickCredential($event)"
+        />
+        <generic-select
+          [label]="'admin.llm.team.model' | t"
+          [placeholder]="'admin.llm.team.pickModel' | t"
+          [options]="modelOptions()"
+          [value]="deploymentId()"
+          [disabled]="busy() || saving() || !canWrite() || !credentialId()"
+          (valueChange)="pickModel($event)"
+        />
+      </div>
+
+      @if (credentialWithoutModels()) {
+        <p class="hint-text" role="status">
+          {{ 'admin.llm.team.noModelsInCredential' | t }}
+        </p>
+      }
+
+      @if (limitsLoaded() !== null) {
+        <div class="drawer-status">
+          @if (limitsLoaded()) {
+            <generic-badge tone="success" size="sm">
+              {{ 'admin.llm.team.limits.loaded' | t }}
+            </generic-badge>
+          } @else {
+            <generic-badge tone="gold" size="sm">
+              {{ 'admin.llm.team.limits.missing' | t }}
+            </generic-badge>
+            <a genericButton variant="link" size="sm" routerLink="/admin/llm/providers">
+              {{ 'admin.llm.team.limits.load' | t }}
+            </a>
+            <span class="hint-text">{{ 'admin.llm.team.limits.missingHint' | t }}</span>
+          }
+        </div>
+      }
+
+      @if (sameFamily()) {
+        <generic-callout
+          tone="warning"
+          density="compact"
+          [title]="'admin.llm.team.sameFamily.title' | t"
+        >
+          <p>{{ 'admin.llm.team.sameFamily.body' | t }}</p>
+        </generic-callout>
+      }
+
+      @if (impact() === 'recalibrate') {
+        <p class="hint-text">{{ 'admin.llm.team.confirm.recalibrate' | t }}</p>
+      } @else {
+        <p class="hint-text">{{ 'admin.llm.team.confirm.copilotNote' | t }}</p>
+      }
+    }
+  </div>
+
+  <div footer class="drawer-actions">
+    @if (dirty()) {
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [disabled]="busy() || saving()"
+        (click)="requestClose()"
+      >
+        {{ 'admin.llm.functions.discard' | t }}
+      </generic-button>
+      @if (canWrite()) {
+        <generic-button variant="primary" size="sm" [disabled]="!canSave()" (click)="requestSave()">
+          {{ (busy() || saving() ? 'admin.llm.functions.saving' : 'admin.llm.team.save') | t }}
+        </generic-button>
+      }
+    } @else {
+      <generic-button
+        variant="secondary"
+        size="sm"
+        [disabled]="busy() || saving()"
+        (click)="requestClose()"
+      >
+        {{ 'admin.llm.common.exit' | t }}
+      </generic-button>
+    }
+  </div>
+</generic-drawer>
+
+<generic-confirm-modal
+  [(open)]="confirmOpen"
+  [title]="'admin.llm.team.confirm.title' | t: { name: name() }"
+  [message]="'admin.llm.team.confirm.recalibrate' | t"
+  [confirmLabel]="'admin.llm.team.confirm.action' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  (confirmed)="confirmChange()"
+/>
+
+<generic-confirm-modal
+  destructive
+  [(open)]="confirmingDiscard"
+  [title]="'admin.llm.functions.discardConfirm.title' | t"
+  [message]="'admin.llm.functions.discardConfirm.message' | t"
+  [confirmLabel]="'admin.llm.functions.discard' | t"
+  [cancelLabel]="'admin.llm.functions.discardConfirm.stay' | t"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="keepEditing()"
+/>

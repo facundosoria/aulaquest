@@ -1,0 +1,114 @@
+<generic-widget-card
+  [title]="title()"
+  [size]="size()"
+  [actionLabel]="showAction() ? actionLabel() : ''"
+  [showMenu]="showMenu()"
+  [loading]="loading()"
+  loadingLabel="Cargando pendientes por resolver"
+  [empty]="isEmpty()"
+  (actionClicked)="viewAppeals.emit()"
+  (menuClicked)="menu.emit()"
+>
+  @if (size() === '1x1') {
+  <div class="tr-1x1">
+    <div class="tr-row">
+      <span class="tr-row-num" [class.is-zero]="appealsCount() === 0">{{ appealsCount() }}</span>
+      <div class="tr-row-copy">
+        <span class="tr-row-title">Apelaciones</span>
+        <span class="tr-row-age t-label">
+          @if (appealsCount() > 0) { La más vieja {{ oldestAppealAge() }} } @else { Nada pendiente }
+        </span>
+      </div>
+      @if (appealsCount() > 0) {
+      <button
+        type="button"
+        genericButton
+        variant="secondary"
+        size="sm"
+        class="tr-row-btn"
+        (click)="resolveAppeals.emit()"
+      >
+        Resolver
+      </button>
+      }
+    </div>
+
+    <div class="tr-row">
+      <span class="tr-row-num" [class.is-zero]="enrollmentsCount() === 0">
+        {{ enrollmentsCount() }}
+      </span>
+      <div class="tr-row-copy">
+        <span class="tr-row-title">Inscripciones</span>
+        <span class="tr-row-age t-label">
+          @if (enrollmentsCount() > 0) { La más vieja {{ oldestEnrollmentAge() }} } @else { Nada
+          pendiente }
+        </span>
+      </div>
+      @if (enrollmentsCount() > 0) {
+      <button
+        type="button"
+        genericButton
+        variant="secondary"
+        size="sm"
+        class="tr-row-btn"
+        (click)="onReviewEnrollments()"
+      >
+        Revisar
+      </button>
+      }
+    </div>
+  </div>
+  } @else {
+  <div class="tr-2x1">
+    <div class="tr-half">
+      <span class="tr-half-label t-label">Apelaciones</span>
+      @if (appealsCount() > 0) {
+      <div class="tr-stat">
+        <span class="tr-num t-num-lg">{{ appealsCount() }}</span>
+        <span class="tr-unit t-meta">{{ appealsUnit() }}</span>
+      </div>
+      <span class="tr-age t-meta"> La más vieja <strong>{{ oldestAppealAge() }}</strong> </span>
+      <div class="tr-actions">
+        <button type="button" genericButton variant="secondary" (click)="resolveAppeals.emit()">
+          Resolver
+        </button>
+      </div>
+      } @else {
+      <div class="tr-half-empty">
+        <span class="tr-num tr-num--zero t-num-lg">0</span>
+        <span class="t-meta tr-muted">Nada pendiente</span>
+      </div>
+      }
+    </div>
+
+    <div class="tr-half tr-half--right">
+      <span class="tr-half-label t-label">Inscripciones</span>
+      @if (enrollmentsCount() > 0) {
+      <div class="tr-stat">
+        <span class="tr-num t-num-lg">{{ enrollmentsCount() }}</span>
+        <span class="tr-unit t-meta">{{ enrollmentsSummary() }}</span>
+      </div>
+      <span class="tr-age t-meta"> La más vieja <strong>{{ oldestEnrollmentAge() }}</strong> </span>
+      <div class="tr-actions">
+        <button type="button" genericButton variant="secondary" (click)="onReviewEnrollments()">
+          Revisar
+        </button>
+      </div>
+      } @else {
+      <div class="tr-half-empty">
+        <span class="tr-num tr-num--zero t-num-lg">0</span>
+        <span class="t-meta tr-muted">Nada pendiente</span>
+      </div>
+      }
+    </div>
+  </div>
+  }
+
+  <div widgetEmpty class="tr-empty">
+    <span class="tr-empty-num">0</span>
+    <div class="tr-empty-copy">
+      <span class="t-label tr-empty-ok">Al día</span>
+      <span class="t-item-title">Nada por resolver</span>
+    </div>
+  </div>
+</generic-widget-card>

@@ -1,0 +1,372 @@
+<section class="page" aria-labelledby="calibration-review-title">
+  <header class="header">
+    <h2 id="calibration-review-title">{{ 'calibrationFlow.review.title' | t }}</h2>
+    <p class="intro">{{ 'calibrationFlow.review.intro' | t }}</p>
+  </header>
+
+  @if (revisionReadFailed()) {
+    <generic-callout tone="warning" [live]="true">
+      {{ 'calibrationFlow.review.revisionUnreadable' | t }}
+      <generic-button variant="ghost" size="sm" (click)="refreshRevision()">
+        {{ 'calibrationFlow.review.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+
+  @if (editConflict(); as conflict) {
+    <generic-callout tone="warning" [live]="true">
+      {{ 'calibrationFlow.edit.conflict.' + conflict | t }}
+      @if (conflict === 'stale') {
+        <generic-button variant="ghost" size="sm" (click)="reloadAfterConflict()">
+          {{ 'calibrationFlow.edit.conflict.reload' | t }}
+        </generic-button>
+      }
+    </generic-callout>
+  }
+
+  @if (loading()) {
+    <div class="loading" aria-busy="true">
+      <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.common.loading' | t }}</span>
+      <generic-skeleton variant="card" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (failed()) {
+    <generic-empty-state
+      role="status"
+      [title]="'calibrationFlow.review.loadError' | t"
+      [description]="'calibrationFlow.review.loadErrorBody' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="reload()">
+        {{ 'calibrationFlow.review.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else {
+    <section class="block" aria-labelledby="review-dimensions-title">
+      <p>{{ 'calibrationFlow.review.summaryCases' | t: { count: cases().length } }}</p>
+      <div class="title-row">
+        <h3 id="review-dimensions-title">{{ 'calibrationFlow.review.dimensionsTitle' | t }}</h3>
+        <app-glossary-hint term="criterio" />
+      </div>
+      @if (dimensions().length === 0) {
+        <generic-callout tone="warning" role="status">
+          {{ 'calibrationFlow.review.noDimensions' | t }}
+        </generic-callout>
+      }
+      @if (criteriaEditable() && criteriaDrafts().length > 0) {
+        <app-review-criteria-editor
+          [courseId]="courseId()!"
+          [draftId]="draftId()"
+          [revision]="revision()"
+          [criteria]="criteriaDrafts()"
+          [canWrite]="criteriaEditable()"
+          [otherBusy]="otherSaving('criteria')"
+          (saved)="onSaved($event)"
+          (conflict)="onConflict($event)"
+          (pendingChange)="setPending('criteria', $event)"
+          (savingChange)="setSaving('criteria', $event)"
+        />
+      } @else {
+        <ul class="dimensions">
+          @for (dimension of dimensions(); track dimension.key) {
+            <li>
+              <generic-card padding="sm">
+                <div class="dimension-head">
+                  <strong>{{ dimension.name }}</strong>
+                  @if (dimension.weight !== null) {
+                    <generic-badge size="sm" tone="neutral">
+                      {{ 'calibrationFlow.review.weight' | t: { weight: dimension.weight } }}
+                    </generic-badge>
+                  }
+                </div>
+                @if (dimension.levels.length > 0) {
+                  <ul class="levels">
+                    @for (level of dimension.levels; track level.level) {
+                      <li>
+                        <strong>{{ 'calibrationFlow.review.level.' + level.level | t }}</strong>
+                        @if (level.score !== null) {
+                          <span class="muted">({{ level.score }})</span>
+                        }
+                        {{ level.behavior }}
+                      </li>
+                    }
+                  </ul>
+                }
+              </generic-card>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (!platform()) {
+      <section class="block" aria-labelledby="review-skills-title">
+        <div class="title-row">
+          <h3 id="review-skills-title">{{ 'calibrationFlow.review.guidelinesTitle' | t }}</h3>
+          <app-glossary-hint term="pauta" />
+        </div>
+        <p>{{ 'calibrationFlow.review.guidelinesHelp' | t }}</p>
+        @if (skillsPending()) {
+          <generic-callout tone="warning" role="status">
+            {{ 'calibrationFlow.review.guidelinesPending' | t }}
+          </generic-callout>
+        }
+        <p class="muted">
+          {{ 'calibrationFlow.review.skillsCount' | t: { count: skillCount() } }}
+        </p>
+        @if (catalog.isLoading() && !catalog.value()) {
+          <generic-skeleton variant="text" [lines]="2" />
+        } @else if (catalog.error() && !catalog.value()) {
+          <generic-callout tone="warning" role="status">
+            {{ 'calibrationFlow.review.skillCatalogError' | t }}
+            <generic-button variant="ghost" size="sm" (click)="catalog.reload()">
+              {{ 'calibrationFlow.review.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else {
+          <ul class="skills" [attr.aria-label]="'calibrationFlow.review.skillsCatalog' | t">
+            @for (skill of catalogSkills(); track skill.skill_key) {
+              <li>
+                <generic-checkbox
+                  [label]="skill.name"
+                  [description]="skill.description"
+                  [disabled]="!canWrite() || savingSkills()"
+                  [checked]="isPicked(skill.skill_key)"
+                  (checkedChange)="toggleSkill(skill.skill_key, $event)"
+                />
+              </li>
+            } @empty {
+              <li class="muted">{{ 'calibrationFlow.review.skillsEmpty' | t }}</li>
+            }
+          </ul>
+        }
+        @if (skillCount() > 0) {
+          <generic-checkbox
+            [label]="'calibrationFlow.review.skillsKeep' | t: { count: skillCount() }"
+            [disabled]="!canWrite() || savingSkills()"
+            [checked]="keepCurrent()"
+            (checkedChange)="keepCurrent.set($event)"
+          />
+        }
+        <div class="actions">
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="!canApplySkills()"
+            (click)="applySkills()"
+          >
+            {{
+              (savingSkills()
+                ? 'calibrationFlow.review.skillsSaving'
+                : 'calibrationFlow.review.skillsApply'
+              ) | t
+            }}
+          </generic-button>
+          <generic-import-button
+            accept=".md,text/markdown"
+            variant="secondary"
+            size="sm"
+            [disabled]="!canWrite() || uploading() || savingSkills()"
+            [label]="'calibrationFlow.review.skillUpload' | t"
+            (filesSelected)="attachSkill($event)"
+          />
+        </div>
+        @if (skillProblem(); as problem) {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'calibrationFlow.review.skillProblem.' + problem | t }}
+          </generic-callout>
+        }
+      </section>
+    }
+
+    <section class="block" aria-labelledby="review-cases-title">
+      <p>{{ 'calibrationFlow.review.correctFile' | t }}</p>
+      <div class="title-row">
+        <h3 id="review-cases-title">
+          {{ 'calibrationFlow.review.casesTitle' | t: { count: cases().length } }}
+        </h3>
+        <app-glossary-hint term="caso_de_referencia" />
+      </div>
+      <p class="terms">
+        <span class="terms-label">{{ 'calibrationFlow.glossary.inThisPanel' | t }}</span>
+        <app-glossary-hint term="grilla_de_casos" showName />
+        <app-glossary-hint term="caso_mixto" showName />
+      </p>
+      @if (doubtfulCount() > 0) {
+        <p class="muted">
+          {{ 'calibrationFlow.review.doubtfulFirst' | t: { count: doubtfulCount() } }}
+        </p>
+      }
+      @if (coverage(); as cover) {
+        @if (cover.status === 'MISSING') {
+          <generic-callout tone="danger" [live]="true">
+            <strong>{{ 'calibrationFlow.review.coverage.missingTitle' | t }}</strong>
+            <ul class="coverage-rows">
+              @for (row of cover.rows; track row.criterion) {
+                @for (line of row.lines; track $index) {
+                  <li>{{ line.key | t: line.params }}</li>
+                }
+              }
+            </ul>
+            <span>{{ 'calibrationCopilot.coverage.fix' | t }}</span>
+          </generic-callout>
+        } @else {
+          <generic-callout tone="warning" role="status">
+            <strong>{{ 'calibrationFlow.review.coverage.incompleteTitle' | t }}</strong>
+            <ul class="coverage-rows">
+              @for (row of cover.rows; track row.criterion) {
+                @for (line of row.lines; track $index) {
+                  <li>{{ line.key | t: line.params }}</li>
+                }
+              }
+            </ul>
+          </generic-callout>
+        }
+      }
+      @for (entry of numberedCases(); track entry.item.id) {
+        <app-review-case-card
+          [item]="entry.item"
+          [number]="entry.number"
+          [dimensions]="dimensions()"
+        />
+        @if (casesEditable() && revision() !== null) {
+          <app-review-case-editor
+            [courseId]="courseId()!"
+            [draftId]="draftId()"
+            [revision]="revision()"
+            [item]="entry.item"
+            [number]="entry.number"
+            [dimensions]="dimensions()"
+            [canWrite]="casesEditable()"
+            [otherBusy]="otherSaving('case-' + entry.item.id)"
+            (saved)="onSaved($event)"
+            (conflict)="onConflict($event)"
+            (pendingChange)="setPending('case-' + entry.item.id, $event)"
+            (savingChange)="setSaving('case-' + entry.item.id, $event)"
+          />
+        }
+      } @empty {
+        <generic-callout tone="warning">{{ 'calibrationFlow.review.noCases' | t }}</generic-callout>
+      }
+    </section>
+
+    <footer class="block launch">
+      <p>{{ 'calibrationFlow.review.whatHappens' | t }}</p>
+      @if (!platform()) {
+        <ul class="checks">
+          <li>
+            {{ aiStatusKey() | t }}
+            @if (aiStatusKey() === 'calibrationFlow.review.aiOffEditable' && aiSettingsLink()) {
+              <a [routerLink]="aiSettingsLink()">
+                {{ 'calibrationFlow.review.aiSettingsLink' | t }}
+              </a>
+            }
+          </li>
+          <li>
+            {{
+              (models.isLoading()
+                ? 'calibrationFlow.review.modelLoading'
+                : models.error() || !models.value()
+                  ? 'calibrationFlow.review.modelUnknown'
+                  : models.value()?.default_deployment_id
+                    ? 'calibrationFlow.review.modelPresent'
+                    : 'calibrationFlow.review.modelMissing'
+              ) | t
+            }}
+          </li>
+          <li>
+            {{
+              (skillsPending()
+                ? 'calibrationFlow.review.guidelinesPending'
+                : 'calibrationFlow.review.guidelinesSaved'
+              ) | t
+            }}
+          </li>
+        </ul>
+      }
+      @switch (runProblem()) {
+        @case ('forbidden') {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'calibrationFlow.review.problem.forbidden' | t }}
+          </generic-callout>
+        }
+        @case ('aiDisabled') {
+          <generic-callout tone="danger" [live]="true">
+            {{
+              (aiRequested()
+                ? 'calibrationFlow.review.problem.aiRequested'
+                : canWrite()
+                  ? 'calibrationFlow.review.problem.aiDisabledEditable'
+                  : 'calibrationFlow.review.problem.aiDisabled'
+              ) | t
+            }}
+            @if (!aiRequested() && canWrite() && aiSettingsLink()) {
+              <a [routerLink]="aiSettingsLink()">
+                {{ 'calibrationFlow.review.aiSettingsLink' | t }}
+              </a>
+            }
+          </generic-callout>
+        }
+        @case ('providerLimits') {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'calibrationFlow.review.problem.providerLimits' | t }}
+          </generic-callout>
+        }
+        @case ('noEvaluator') {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'calibrationFlow.review.problem.noEvaluator' | t }}
+          </generic-callout>
+        }
+        @case ('failed') {
+          <generic-callout tone="danger" [live]="true">
+            {{ 'calibrationFlow.review.problem.failed' | t }}
+          </generic-callout>
+        }
+      }
+      @if (coverageBlocks()) {
+        <p class="muted" role="status">{{ 'calibrationFlow.review.coverage.blocked' | t }}</p>
+      }
+      @if (hasUnsavedChanges()) {
+        <p class="muted" role="status" data-testid="unsaved-reason">
+          {{ 'calibrationFlow.edit.calibrateBlocked' | t }}
+        </p>
+      }
+      @if (!platform()) {
+        <app-calibration-model-select
+          [options]="modelOptions()"
+          [value]="modelId()"
+          [defaultId]="modelDefaultId()"
+          [defaultMissing]="modelDefaultMissing()"
+          [loading]="models.isLoading()"
+          [error]="!!models.error()"
+          [disabled]="calibrating() || !canWrite()"
+          (valueChange)="modelId.set($event)"
+          (retry)="models.reload()"
+        />
+      }
+      <div class="actions">
+        <generic-button variant="primary" [disabled]="!canCalibrate()" (click)="calibrate()">
+          {{
+            (calibrating()
+              ? 'calibrationFlow.review.calibrating'
+              : 'calibrationFlow.review.calibrate'
+            ) | t
+          }}
+        </generic-button>
+      </div>
+      @if (!canWrite()) {
+        <p class="muted">{{ 'calibrationFlow.hub.needsWrite' | t }}</p>
+      }
+    </footer>
+  }
+</section>
+
+<generic-confirm-modal
+  [(open)]="confirmLeave"
+  [title]="'calibrationFlow.edit.leave.title' | t"
+  [message]="'calibrationFlow.edit.leave.message' | t"
+  [confirmLabel]="'calibrationFlow.edit.leave.confirm' | t"
+  [cancelLabel]="'calibrationFlow.edit.leave.cancel' | t"
+  [destructive]="true"
+  (confirmed)="resolveLeave(true)"
+  (cancelled)="resolveLeave(false)"
+/>

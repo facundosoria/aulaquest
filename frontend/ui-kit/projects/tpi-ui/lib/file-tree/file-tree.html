@@ -1,0 +1,74 @@
+<ul #treeRoot class="tpi-file-tree" role="tree" [attr.aria-label]="ariaLabel()">
+  @for (node of nodes(); track node.id; let i = $index; let count = $count) {
+  <ng-container
+    [ngTemplateOutlet]="nodeTemplate"
+    [ngTemplateOutletContext]="{ $implicit: node, depth: 0, index: i, size: count }"
+  />
+  }
+</ul>
+
+<ng-template #nodeTemplate let-node let-depth="depth" let-index="index" let-size="size">
+  <li
+    role="treeitem"
+    class="tpi-tree-item"
+    [attr.data-node-id]="node.id"
+    [attr.data-kind]="node.kind"
+    [class.is-selected]="isSelected(node.id)"
+    [class.is-disabled]="node.disabled"
+    [attr.aria-selected]="isSelected(node.id)"
+    [attr.aria-expanded]="node.kind === 'folder' ? isExpanded(node.id) : null"
+    [attr.aria-disabled]="node.disabled ? 'true' : null"
+    [attr.tabindex]="tabbableId() === node.id ? 0 : -1"
+    [attr.aria-level]="depth + 1"
+    [attr.aria-setsize]="size"
+    [attr.aria-posinset]="index + 1"
+    (click)="onNodeClick(node, $event)"
+    (keydown)="onKeydown($event, node)"
+  >
+    <div class="tpi-tree-row" [style.padding-left.rem]="0.875 * depth + 0.5">
+      @if (node.kind === 'folder') {
+      <span
+        class="tpi-tree-chevron"
+        [class.is-open]="isExpanded(node.id)"
+        (click)="toggle(node, $event)"
+        aria-hidden="true"
+      >
+        <generic-icon name="chevron" [size]="14" />
+      </span>
+      <generic-icon
+        [name]="node.icon ?? 'folder'"
+        [size]="16"
+        class="tpi-tree-icon"
+        aria-hidden="true"
+      />
+      } @else {
+      <span class="tpi-tree-spacer" aria-hidden="true"></span>
+      <generic-icon
+        [name]="node.icon ?? 'scroll'"
+        [size]="16"
+        class="tpi-tree-icon"
+        aria-hidden="true"
+      />
+      }
+
+      <span class="tpi-tree-label">{{ node.label }}</span>
+
+      @if (node.badge) {
+      <generic-badge tone="neutral" appearance="soft" size="sm" class="tpi-tree-badge">
+        {{ node.badge }}
+      </generic-badge>
+      }
+    </div>
+
+    @if (node.kind === 'folder' && isExpanded(node.id) && node.children?.length) {
+    <ul role="group" class="tpi-tree-group">
+      @for (child of node.children; track child.id; let i = $index; let count = $count) {
+      <ng-container
+        [ngTemplateOutlet]="nodeTemplate"
+        [ngTemplateOutletContext]="{ $implicit: child, depth: depth + 1, index: i, size: count }"
+      />
+      }
+    </ul>
+    }
+  </li>
+</ng-template>

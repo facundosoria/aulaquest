@@ -1,0 +1,132 @@
+<section class="timeseries-page" aria-labelledby="h-timeseries">
+  <header class="page-head">
+    <app-consumption-page-head>
+      <generic-title id="h-timeseries" [level]="1">
+        {{ 'admin.aiConsumption.timeseries.title' | t }}
+      </generic-title>
+      <app-help-hint [title]="helpTitle()" [steps]="helpSteps()" />
+      <app-timeseries-filters
+        filters
+        [granularityOptions]="granularityOptions()"
+        [domainOptions]="domainOptions()"
+        [granularity]="granularity()"
+        [domain]="domain()"
+        [from]="from()"
+        [to]="to()"
+        [fromError]="fromError()"
+        [toError]="toError()"
+        (granularityChange)="setGranularity($event)"
+        (domainChange)="setDomain($event)"
+        (fromChange)="setFrom($event)"
+        (toChange)="setTo($event)"
+      />
+    </app-consumption-page-head>
+    <!-- One visible line of what the screen is for, as the other pages of the Backoffice. -->
+    <generic-subtitle>{{ 'admin.aiConsumption.timeseries.subtitle' | t }}</generic-subtitle>
+    <p class="tpi-sr-only scope-item">
+      {{ 'admin.aiConsumption.timeseries.domainScope' | t: { domain: domainLabel() } }}
+    </p>
+  </header>
+
+  <section
+    class="results"
+    [attr.aria-label]="'admin.aiConsumption.timeseries.resultsLabel' | t"
+    [attr.aria-busy]="timeseries.isLoading()"
+  >
+    @if (rangeProblem()) {
+      <p class="range-pending">{{ 'admin.aiConsumption.timeseries.fixRange' | t }}</p>
+    } @else {
+      <!-- The previous answer stays on screen while new filters load, so only the first load
+           shows the loading state. -->
+      <app-consumption-state
+        [loading]="timeseries.isLoading() && !shown()"
+        [problem]="problem()"
+        [empty]="isEmpty()"
+        emptyTitleKey="admin.aiConsumption.timeseries.empty"
+        emptyDescriptionKey="admin.aiConsumption.timeseries.emptyHint"
+        (retry)="retry()"
+      >
+        @if (isRefreshing()) {
+          <generic-spinner
+            class="refreshing"
+            size="sm"
+            [label]="'admin.aiConsumption.timeseries.refreshing' | t"
+          />
+        }
+        <div class="data" [class.is-stale]="isRefreshing()">
+          <div class="block">
+            <app-timeseries-summary
+              [items]="summaryItems()"
+              [label]="'admin.aiConsumption.timeseries.summary.label' | t"
+            />
+            @if (comparisonFailed()) {
+              <generic-button class="retry-comparison" variant="link" (click)="retryComparison()">
+                {{ 'admin.aiConsumption.timeseries.summary.retryComparison' | t }}
+              </generic-button>
+            }
+          </div>
+
+          <section class="block" aria-labelledby="h-chart">
+            <!-- The focus lands on the heading after a page change; its hidden part says which
+                 periods are on screen, so that move is the only announcement. -->
+            <div class="block-head">
+              <generic-title #chartHeading id="h-chart" class="block-heading" [level]="2">
+                {{ chartCaption() }}
+                @if (pageRange()) {
+                  <span class="tpi-sr-only">. {{ pageRange() }}</span>
+                }
+              </generic-title>
+              <!-- One view at a time: the table replaces the bars, so the periods are never listed
+                   twice. Both read the same page and share the pager below. -->
+              <generic-segmented
+                class="view-switch"
+                size="sm"
+                [label]="'admin.aiConsumption.timeseries.view.label' | t"
+                [options]="viewOptions()"
+                [value]="view()"
+                (valueChange)="setView($event)"
+              />
+            </div>
+            @if (view() === 'chart') {
+              <app-timeseries-chart
+                labelledBy="h-chart"
+                [bars]="pageBars()"
+                [scale]="chartScale()"
+                [legend]="legendItems()"
+                [legendLabel]="'admin.aiConsumption.timeseries.legend.label' | t"
+              />
+            } @else {
+              <app-timeseries-table [rows]="tableRows()" [caption]="tableCaption()" />
+            }
+            @if (hasPages()) {
+              <div class="pagination">
+                <generic-pagination
+                  appAnnouncePagination
+                  [page]="page()"
+                  (pageChange)="goToPage($event)"
+                  [pageSize]="perPage()"
+                  [pageSizeOptions]="pageSizeOptions()"
+                  allowCustomPageSize
+                  (pageSizeChange)="setPerPage($event)"
+                  [total]="points().length"
+                  [noun]="'admin.aiConsumption.timeseries.periodsNoun' | t"
+                  [showingLabel]="'admin.aiConsumption.timeseries.pagination.showing' | t"
+                  [ofLabel]="'admin.aiConsumption.timeseries.pagination.of' | t"
+                  [pageSizeLabel]="'admin.aiConsumption.timeseries.pagination.pageSize' | t"
+                  [navLabel]="'admin.aiConsumption.timeseries.pagination.nav' | t"
+                  [previousLabel]="'admin.aiConsumption.timeseries.pagination.previous' | t"
+                  [nextLabel]="'admin.aiConsumption.timeseries.pagination.next' | t"
+                  [pageLabel]="'admin.aiConsumption.timeseries.pagination.page' | t"
+                />
+              </div>
+            }
+          </section>
+        </div>
+      </app-consumption-state>
+    }
+  </section>
+
+  <!-- Outside the results: it is on the page from the start (a region added with its text is not
+       read) and outside their aria-busy, and the empty state keeps it. -->
+  <p class="tpi-sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</p>
+</section>

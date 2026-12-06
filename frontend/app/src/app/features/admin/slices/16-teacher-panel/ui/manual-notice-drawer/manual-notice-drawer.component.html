@@ -1,0 +1,47 @@
+<generic-drawer
+  [open]="open()"
+  [dismissable]="!sending()"
+  [title]="'admin.teacherPanel.notice.title' | t"
+  [subtitle]="studentName()"
+  [closeLabel]="'admin.teacherPanel.notice.close' | t"
+  size="md"
+  (closed)="onCancel()"
+>
+  <generic-textarea
+    [label]="'admin.teacherPanel.notice.reason' | t"
+    [placeholder]="'admin.teacherPanel.notice.reasonPlaceholder' | t"
+    [value]="reason()"
+    [maxLength]="maxLength"
+    [showCount]="true"
+    [required]="true"
+    [disabled]="sending()"
+    [attr.aria-busy]="sending()"
+    [error]="reasonError()"
+    (valueChange)="onReasonChange($event)"
+  />
+
+  <div class="actions" footer>
+    <generic-button
+      variant="ghost"
+      size="sm"
+      type="button"
+      [disabled]="sending()"
+      (click)="onCancel()"
+    >
+      {{ 'admin.teacherPanel.notice.cancel' | t }}
+    </generic-button>
+    <generic-button
+      variant="primary"
+      size="sm"
+      type="button"
+      [disabled]="sending()"
+      (click)="submit()"
+    >
+      {{
+        sending()
+          ? ('admin.teacherPanel.notice.sending' | t)
+          : ('admin.teacherPanel.notice.send' | t)
+      }}
+    </generic-button>
+  </div>
+</generic-drawer>

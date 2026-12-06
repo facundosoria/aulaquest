@@ -1,0 +1,90 @@
+<generic-card padding="sm" stack>
+  <section class="editor" aria-labelledby="score-editor-title">
+    <header class="head">
+      <div class="titles">
+        <h3 id="score-editor-title">{{ 'calibrationFlow.scoreEditor.title' | t }}</h3>
+        <p class="subtitle">
+          {{
+            'calibrationFlow.scoreEditor.subtitle'
+              | t: { n: position(), total: total(), min: range.min, max: range.max }
+          }}
+        </p>
+      </div>
+      <generic-button variant="secondary" size="sm" (click)="useAllAi()">
+        {{ 'calibrationFlow.scoreEditor.useAllAi' | t }}
+      </generic-button>
+    </header>
+
+    <generic-table
+      compact
+      rowKey="id"
+      [columns]="columns()"
+      [rows]="tableRows()"
+      [searchable]="false"
+      [pageSize]="allRows"
+      [pageSizeOptions]="[]"
+      [caption]="'calibrationFlow.scoreEditor.caption' | t"
+    >
+      <ng-template genericTableCell="mine" let-row>
+        <span class="mine">
+          <generic-input
+            type="number"
+            [stepper]="false"
+            inputmode="numeric"
+            [min]="range.min"
+            [max]="range.max"
+            [step]="1"
+            labelHidden
+            [label]="inputLabel(row['id'])"
+            [value]="valueOf(row['id'])"
+            [error]="errorOf(row['id'])"
+            (valueChange)="setValue(row['id'], $event)"
+            (keydown)="blockKey($event)"
+          />
+          @let was = wasOf(row['id']);
+          @if (was !== null) {
+            <span class="was">
+              {{ 'calibrationFlow.scoreEditor.was' | t: { value: was } }}
+            </span>
+          }
+        </span>
+      </ng-template>
+      <ng-template genericTableCell="action" let-row>
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [ariaLabel]="useAiLabel(row['id'])"
+          (click)="useAi(row['id'])"
+        >
+          {{ 'calibrationFlow.scoreEditor.useAi' | t }}
+        </generic-button>
+      </ng-template>
+    </generic-table>
+
+    <footer class="foot">
+      <span class="count" role="status">{{ changedText() }}</span>
+      <div class="buttons">
+        <generic-button variant="ghost" (click)="leave()">
+          {{ 'calibrationFlow.common.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" [disabled]="!canAccept()" (click)="accept()">
+          {{ 'calibrationFlow.scoreEditor.accept' | t }}
+        </generic-button>
+      </div>
+    </footer>
+    @if (acceptHint()) {
+      <p class="hint">{{ acceptHint() | t }}</p>
+    }
+  </section>
+</generic-card>
+
+<generic-confirm-modal
+  destructive
+  [(open)]="discardOpen"
+  (cancelled)="kept.emit()"
+  [title]="'calibrationFlow.scoreEditor.discardTitle' | t"
+  [message]="'calibrationFlow.scoreEditor.discardBody' | t"
+  [confirmLabel]="'calibrationFlow.scoreEditor.discard' | t"
+  [cancelLabel]="'calibrationFlow.scoreEditor.keepEditing' | t"
+  (confirmed)="discard()"
+/>

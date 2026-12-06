@@ -1,0 +1,260 @@
+@if (compact()) {
+  <ul class="compact-nodes" [attr.aria-label]="listLabel()">
+    @for (row of rows(); track row.id) {
+      <li
+        class="compact-node"
+        [class.compact-node-selected]="row.selected"
+        [attr.data-node-id]="row.id"
+        (mouseenter)="highlighted.emit(row.id)"
+        (mouseleave)="highlighted.emit(null)"
+        (focusin)="highlighted.emit(row.id)"
+        (focusout)="highlighted.emit(null)"
+      >
+        @if (row.isExam && row.group === 'open') {
+          <!-- An open exam wears the storm cloud in the icon column, where the others have theirs. -->
+          <generic-tooltip [text]="('roadmapLabels.nodeType.boss' | t) + ' · ' + row.statusLabel">
+            <span
+              class="exam-cloud"
+              role="img"
+              [attr.aria-label]="'roadmapLabels.nodeType.boss' | t"
+            >
+              <app-exam-cloud aria-hidden="true" />
+            </span>
+            <!-- The exam keeps the state the other icons carry (attempts, pending...) for screen readers. -->
+            <span class="visually-hidden">{{ row.statusLabel }}</span>
+          </generic-tooltip>
+        } @else {
+          <generic-tooltip [text]="row.statusLabel">
+            <generic-icon
+              [name]="
+                row.group === 'locked' && row.typeIcon !== 'heart'
+                  ? 'lock'
+                  : row.group === 'done'
+                    ? 'check'
+                    : row.typeIcon
+              "
+              [size]="16"
+            />
+            <span class="visually-hidden">{{ row.statusLabel }}</span>
+          </generic-tooltip>
+        }
+        <span class="compact-node-copy">
+          <span class="compact-node-name">{{ row.title }}</span>
+        </span>
+        @if (row.next) {
+          <!-- No star: the next step is still announced to assistive technology. -->
+          <span class="visually-hidden">{{ 'unitNodeList.next' | t }}</span>
+        }
+        @if (row.locate ?? row.action; as action) {
+          <generic-tooltip [text]="'nodeMenu.go' | t">
+            <a
+              genericIconButton
+              class="node-go"
+              size="sm"
+              [routerLink]="worldLink()"
+              [queryParams]="{ node: action.targetId }"
+              queryParamsHandling="merge"
+              [attr.aria-label]="'nodeMenu.goNamed' | t: { name: row.title }"
+              [attr.aria-current]="row.selected ? 'location' : null"
+              (click)="picked.emit(action.targetId)"
+            >
+              <generic-icon name="arrow-right" [size]="16" />
+            </a>
+          </generic-tooltip>
+        }
+        <generic-tooltip [text]="'nodeMenu.details' | t">
+          <button
+            genericIconButton
+            class="node-details"
+            size="sm"
+            type="button"
+            [attr.aria-label]="'nodeMenu.detailsNamed' | t: { name: row.title }"
+            (click)="detailsRequested.emit(row)"
+          >
+            <generic-icon name="eye" [size]="16" />
+          </button>
+        </generic-tooltip>
+        @if (row.availability; as availability) {
+          <!-- Written, not an icon with a tooltip: the student sees it without hovering. -->
+          <span
+            class="availability-chip"
+            [class.availability-chip-gold]="availability.tone === 'gold'"
+            [class.availability-chip-danger]="availability.tone === 'danger'"
+          >
+            <generic-icon [name]="availability.icon" [size]="12" aria-hidden="true" />
+            <span aria-hidden="true">{{ availability.shortLabel }}</span>
+            <span class="visually-hidden">{{ availability.label }}</span>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="panel" role="group" [attr.aria-label]="listLabel()">
+    @for (group of groups(); track group.key) {
+      <section class="group">
+        @if (group.key === 'done') {
+          <generic-button
+            block
+            variant="quiet"
+            size="sm"
+            [ariaExpanded]="doneOpen()"
+            [ariaControls]="'unit-node-done'"
+            (click)="doneOpen.set(!doneOpen())"
+          >
+            <generic-icon name="check" [size]="14" />
+            {{ group.title }}
+            <span class="group-count">{{ group.rows.length }}</span>
+            <generic-icon
+              class="done-chevron"
+              [class.done-chevron-open]="doneOpen()"
+              name="chevron"
+              [size]="14"
+            />
+          </generic-button>
+          @if (doneOpen()) {
+            <div id="unit-node-done">
+              <ng-container
+                [ngTemplateOutlet]="list"
+                [ngTemplateOutletContext]="{ rows: group.rows, label: group.title }"
+              />
+            </div>
+          }
+        } @else {
+          <h3 class="group-title">
+            {{ group.title }}
+            <span class="group-count">{{ group.rows.length }}</span>
+          </h3>
+          <ng-container
+            [ngTemplateOutlet]="list"
+            [ngTemplateOutletContext]="{ rows: group.rows, label: group.title }"
+          />
+        }
+      </section>
+    }
+  </div>
+
+  <ng-template #list let-rows="rows" let-label="label">
+    <ul class="node-list" [attr.aria-label]="label">
+      @for (row of rows; track row.id) {
+        <li>
+          <generic-card padding="sm">
+            <div
+              class="node-card"
+              [class.node-card-locked]="row.locked"
+              (mouseenter)="highlighted.emit(row.id)"
+              (mouseleave)="highlighted.emit(null)"
+              (focusin)="highlighted.emit(row.id)"
+              (focusout)="highlighted.emit(null)"
+            >
+              <div class="node-head">
+                @if (row.isExam) {
+                  <span
+                    class="exam-cloud"
+                    role="img"
+                    [attr.aria-label]="'roadmapLabels.nodeType.boss' | t"
+                  >
+                    <app-exam-cloud aria-hidden="true" />
+                  </span>
+                }
+                <generic-icon class="node-type" [name]="row.typeIcon" [size]="18" />
+                <h4 class="node-title">
+                  @if (row.action && !row.action.button) {
+                    <a
+                      class="node-title-link"
+                      [routerLink]="worldLink()"
+                      [queryParams]="{ node: row.action.targetId }"
+                      queryParamsHandling="merge"
+                      [attr.aria-label]="row.action.ariaLabel"
+                      [attr.aria-current]="row.selected ? 'location' : null"
+                      (click)="picked.emit(row.action.targetId)"
+                    >
+                      {{ row.title }}
+                    </a>
+                  } @else {
+                    {{ row.title }}
+                  }
+                </h4>
+                <generic-badge [tone]="row.statusTone" size="sm" class="node-status-badge">
+                  <generic-icon [name]="row.statusIcon" [size]="12" />
+                  {{ row.statusLabel }}
+                </generic-badge>
+              </div>
+
+              @if (row.next) {
+                <p class="node-next">
+                  <generic-icon name="star" [size]="12" />
+                  {{ 'unitNodeList.next' | t }}
+                </p>
+              }
+              @if (row.selected) {
+                <p class="node-here">
+                  <generic-icon name="map" [size]="12" />
+                  {{ 'unitNodeList.here' | t }}
+                </p>
+              }
+              @if (row.meta) {
+                <p class="node-meta">{{ row.meta }}</p>
+              }
+              @if (row.availability; as availability) {
+                <generic-tooltip [text]="availability.label">
+                  <span
+                    class="node-availability"
+                    [class.node-availability-warning]="availability.tone === 'gold'"
+                    [class.node-availability-danger]="availability.tone === 'danger'"
+                    role="img"
+                    [attr.aria-label]="availability.label"
+                  >
+                    <generic-icon [name]="availability.icon" [size]="14" aria-hidden="true" />
+                    <span class="visually-hidden">{{ availability.label }}</span>
+                  </span>
+                </generic-tooltip>
+              }
+              @if (row.locked) {
+                @if (row.reason) {
+                  <p class="node-reason">
+                    {{ 'unitNodeList.reason' | t: { reason: row.reason } }}
+                  </p>
+                }
+                @if (row.missingRule; as rule) {
+                  <app-missing-rule
+                    [explained]="rule.explained"
+                    [missing]="rule.missing"
+                    [names]="visibleNames()"
+                  />
+                } @else {
+                  @for (note of row.notes; track note) {
+                    <p class="node-pending">{{ note }}</p>
+                  }
+                }
+              }
+              @if (row.fog) {
+                <p class="node-fog">
+                  {{ row.fog }}
+                </p>
+              }
+              @if (row.action; as action) {
+                @if (action.button) {
+                  <a
+                    genericButton
+                    size="sm"
+                    class="node-action"
+                    variant="secondary"
+                    [routerLink]="worldLink()"
+                    [queryParams]="{ node: action.targetId }"
+                    queryParamsHandling="merge"
+                    [attr.aria-label]="action.ariaLabel"
+                    (click)="picked.emit(action.targetId)"
+                  >
+                    {{ action.label }}
+                    <generic-icon name="arrow-right" [size]="14" />
+                  </a>
+                }
+              }
+            </div>
+          </generic-card>
+        </li>
+      }
+    </ul>
+  </ng-template>
+}

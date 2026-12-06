@@ -1,0 +1,45 @@
+<generic-modal
+  size="md"
+  [open]="open()"
+  [title]="'calibrationCopilot.map.title' | t"
+  [closeLabel]="'calibrationCopilot.map.close' | t"
+  (openChange)="$event ? null : closed.emit()"
+>
+  <div class="journey">
+    @for (phase of phaseOrder; track phase) {
+      <section class="journey-phase" [attr.aria-label]="stageGroups[phase] | t">
+        <h3 class="journey-title">{{ stageGroups[phase] | t }}</h3>
+        <ul class="journey-list">
+          @for (task of tasksOf(phase); track task.stage) {
+            <li>
+              <button
+                genericButton
+                variant="ghost"
+                type="button"
+                class="journey-task"
+                [class.is-current]="task.state === 'current'"
+                [disabled]="!task.reached || task.state === 'current'"
+                (click)="goTo.emit(task.stage)"
+              >
+                <span class="mark" aria-hidden="true">
+                  {{ task.state === 'done' ? '✓' : task.state === 'current' ? '•' : '·' }}
+                </span>
+                <span>{{ 'calibrationCopilot.stages.' + stageKey[task.stage] | t }}</span>
+                <span class="state">
+                  {{
+                    (task.state === 'done'
+                      ? 'calibrationCopilot.taskState.done'
+                      : task.state === 'current'
+                        ? 'calibrationCopilot.taskState.current'
+                        : 'calibrationCopilot.taskState.pending'
+                    ) | t
+                  }}
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+</generic-modal>

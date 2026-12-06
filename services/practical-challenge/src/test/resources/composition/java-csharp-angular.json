@@ -1,0 +1,39 @@
+{
+  "composition_version": 2,
+  "catalog_version": 1,
+  "components": [
+    {
+      "id": "orders",
+      "technology_id": "java",
+      "runtime_ref": "java",
+      "function": "BACKEND",
+      "mode": "HTTP_SERVICE",
+      "root": "components/orders",
+      "tasks": [{"id": "run", "kind": "RUN"}, {"id": "test", "kind": "TEST"}],
+      "depends_on": [],
+      "tests": [{"id": "orders-visible", "task": "test", "path": "components/orders/src/test/java"}]
+    },
+    {
+      "id": "ledger",
+      "technology_id": "csharp",
+      "runtime_ref": "dotnet",
+      "function": "BACKEND",
+      "mode": "CONSOLE",
+      "root": "components/ledger",
+      "tasks": [{"id": "run", "kind": "RUN"}, {"id": "test", "kind": "TEST"}],
+      "depends_on": [],
+      "tests": [{"id": "ledger-visible", "task": "test", "path": "components/ledger/Tests"}]
+    },
+    {
+      "id": "web",
+      "technology_id": "angular",
+      "runtime_ref": "node",
+      "function": "FRONTEND",
+      "mode": "BROWSER_DEV_SERVER",
+      "root": "components/web",
+      "tasks": [{"id": "run", "kind": "RUN"}],
+      "depends_on": [{"component_id": "orders", "kind": "HTTP_API", "proxy_prefix": "/orders"}],
+      "tests": []
+    }
+  ]
+}

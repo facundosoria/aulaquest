@@ -1,0 +1,75 @@
+<section class="recap-stage" [attr.aria-label]="'challengeItemRecap.title' | t">
+  <header class="recap-header">
+    @if (showHeading()) {
+      <generic-title [level]="2">{{ 'challengeItemRecap.title' | t }}</generic-title>
+    }
+    <p class="recap-intro">{{ 'challengeItemRecap.intro' | t }}</p>
+  </header>
+  <div class="recap-body">
+    <ul class="item-recap">
+      @for (item of items(); track item.id) {
+        <li
+          [class.item-recap-used]="item.used"
+          [class.item-recap-kept]="!item.used && !item.pending"
+          [class.item-recap-pending]="item.pending"
+        >
+          <span
+            class="item-recap-visual"
+            [class.item-recap-visual-used]="item.used"
+            [class.item-recap-visual-shield]="item.effect === 'ABSORB_FAILURE'"
+            [class.item-recap-visual-xp]="item.effect === 'BOOST_XP'"
+            [class.item-recap-visual-coins]="item.effect === 'BOOST_COINS'"
+            aria-hidden="true"
+          >
+            @if (item.used && item.effect === 'ABSORB_FAILURE') {
+              <span class="item-recap-fragment item-recap-fragment-left">
+                <generic-item-icon [kind]="item.kind" [size]="96" />
+              </span>
+              <span class="item-recap-fragment item-recap-fragment-right">
+                <generic-item-icon [kind]="item.kind" [size]="96" />
+              </span>
+            } @else {
+              <generic-item-icon [kind]="item.kind" [size]="96" />
+            }
+          </span>
+          <div class="item-recap-copy">
+            <!-- The catalog name, the same the entry dialog gave; the effect's name only when the inventory has none. -->
+            <strong>{{ item.name ?? (itemNameKey(item.effect) | t) }}</strong>
+            <span class="item-recap-status">
+              @if (item.pending) {
+                <span class="item-recap-mark" aria-hidden="true">
+                  <generic-icon name="clock" [size]="16" />
+                </span>
+                {{ 'challengeItemRecap.itemPending' | t }}
+              } @else {
+                <span class="item-recap-mark" aria-hidden="true">
+                  <generic-status-icon
+                    [tone]="item.used && !item.noGain ? 'success' : 'neutral'"
+                    [size]="16"
+                  />
+                </span>
+                {{ itemStatusKey(item.effect, item.used, item.noGain) | t }}
+              }
+            </span>
+            @if (item.pending) {
+              <span>{{ 'challengeItemRecap.itemPendingHint' | t }}</span>
+            } @else if (item.noGain) {
+              <!-- A boost with nothing to multiply adds no line about what it added. -->
+            } @else if (item.effect === 'BOOST_XP' && item.used && item.bonusXp !== null) {
+              <span>{{ 'challengeItemRecap.xpBonus' | t: { xp: item.bonusXp } }}</span>
+            } @else if (item.effect === 'BOOST_COINS' && item.used) {
+              <span>{{ 'challengeItemRecap.coinsBoostApplied' | t }}</span>
+            } @else if (!item.used && item.remainingUses !== null) {
+              <span>
+                {{
+                  'accounting.inventory.uses'
+                    | t: { left: item.remainingUses, max: item.maxCharges ?? item.remainingUses }
+                }}
+              </span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

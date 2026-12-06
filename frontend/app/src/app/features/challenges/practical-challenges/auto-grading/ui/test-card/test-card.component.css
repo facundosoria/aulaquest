@@ -1,0 +1,235 @@
+.test-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 1rem);
+}
+
+.test-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+
+  /* The whole header opens and closes the card, not only its chevron. */
+  cursor: pointer;
+}
+
+/* The kit chevron points right: collapsed keeps it, expanded turns it down. */
+.test-card-toggle[aria-expanded='true'] generic-icon {
+  transform: rotate(90deg);
+}
+
+.test-card-heading {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The name and the class path share a line, as tall as the toggle so the number lines up with it. */
+.test-card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 0.25rem) var(--space-3, 0.75rem);
+  min-height: 2rem;
+  min-width: 0;
+}
+
+.test-card-class {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.test-card-component {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Figma 7.1: the number is plain 13px semibold secondary text, not a boxed badge. */
+.card-num {
+  margin-right: var(--space-2, 0.5rem);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* The test name is 14px semibold. */
+.card-name {
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.test-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 0.25rem) var(--space-3, 0.75rem);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.test-card.is-collapsed .test-card-heading {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-1, 0.25rem) var(--space-4, 1rem);
+}
+
+.test-card.is-collapsed .test-card-meta {
+  margin: 0;
+}
+
+.test-card-actions {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: var(--space-1, 0.25rem);
+}
+
+.test-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 1rem);
+}
+
+/*
+ * One flat, wrapping row of fields with a 24px gap and Figma 7.1's proportions (420 / 560 / 140 /
+ * 300 at full width): the grow factors carry the proportions, the minimum widths make the row wrap
+ * by itself, and on a phone every field takes the whole line.
+ */
+.test-card-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4, 1rem) var(--space-5, 1.5rem);
+}
+
+.field-name {
+  flex: 420 1 0;
+  min-width: 11rem;
+}
+
+.field-class {
+  flex: 560 1 0;
+  min-width: 14rem;
+}
+
+/* The weight field and its error stack like the other fields. */
+.field-weight {
+  display: flex;
+  flex: 140 1 0;
+  flex-direction: column;
+  gap: var(--space-1, 0.25rem);
+  min-width: 7rem;
+}
+
+.field-weight-input {
+  min-width: 0;
+}
+
+.field-scoring {
+  flex: 300 1 0;
+  min-width: 11rem;
+}
+
+@media (width <= 40rem) {
+  .field-name,
+  .field-class {
+    flex-basis: 100%;
+  }
+
+  /* Weight and scoring mode still share a line on a phone. */
+  .field-weight {
+    flex-basis: 45%;
+  }
+
+  .field-scoring {
+    flex: 1 1 45%;
+  }
+}
+
+.methods-block {
+  margin-top: 0;
+}
+
+.methods-block > generic-callout {
+  display: block;
+  margin-bottom: var(--space-2, 0.5rem);
+}
+
+.test-card-error {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-danger);
+}
+
+/*
+ * The help button sits on the label line, at the end of its field, over the field box, so the
+ * field keeps its full width (same pattern as challenge-create). Half of --space-1 lifts it onto
+ * the label line; the kit has no smaller spacing token.
+ */
+.field-with-help {
+  position: relative;
+  min-width: 0;
+}
+
+/*
+ * Placed by `appHelpHintBesideTitle` right after the label text, hidden until it knows where that
+ * ends. The gap clears the required asterisk, which the kit draws after the text.
+ */
+.field-help-slot {
+  position: absolute;
+  visibility: hidden;
+  margin-inline-start: var(--space-4);
+}
+
+/* "Qué ve el alumno" and its help on top, the three options one under the other below it. */
+.field-visibility {
+  display: flex;
+  flex: 480 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 16rem;
+  gap: var(--space-2, 0.5rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field-visibility > legend {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.field-visibility app-visibility-selector {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* The help right after "Qué ve el alumno", with a small gap. */
+.field-visibility-help {
+  margin-inline-start: var(--space-2);
+}
+
+/* The weight of the test and its share of the grade, beside the actions of the header. */
+.test-card-weight {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  white-space: nowrap;
+}
+
+.test-card-weight-bar {
+  display: block;
+  width: 7.5rem;
+}

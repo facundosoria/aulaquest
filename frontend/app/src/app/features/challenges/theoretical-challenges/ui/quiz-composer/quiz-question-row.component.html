@@ -1,0 +1,86 @@
+@let current = row();
+<ng-content select=".drag-handle" />
+<span class="question-number" aria-hidden="true">{{ current.position }}</span>
+<div class="question-content">
+  <p class="statement">
+    {{ current.statement || ('myQuiz.inline.untitled' | t) }}
+  </p>
+  <div class="question-meta">
+    @if (menuLayout()) {
+      <span class="meta-line">{{ metaLine() }}</span>
+    } @else {
+      <generic-badge tone="primary" appearance="outline" size="sm">
+        {{ current.typeLabel }}
+      </generic-badge>
+    }
+    @if (current.pendingBankWrite) {
+      <generic-badge tone="secondary" appearance="soft" size="sm">
+        {{ 'myQuiz.composer.pendingBankWrite' | t }}
+      </generic-badge>
+    }
+    @if (current.aiReview) {
+      <generic-badge
+        [tone]="current.aiReview === 'APPROVED' ? 'success' : 'gold'"
+        appearance="soft"
+        size="sm"
+      >
+        {{
+          (current.aiReview === 'APPROVED' ? 'myQuiz.aiReview.approved' : 'myQuiz.aiReview.pending')
+            | t
+        }}
+      </generic-badge>
+    }
+  </div>
+</div>
+@if (!current.pointsHidden) {
+  <div class="points">
+    @if (menuLayout()) {
+      <span class="points-caption" aria-hidden="true">{{ 'myQuiz.wizard.points' | t }}</span>
+    }
+    <!-- The page shares the points out evenly: the row only shows them, the error reads on hover. -->
+    <span
+      class="points-value"
+      [class.is-error]="!!current.pointsError"
+      [class.is-changed]="pointsChanged()"
+      [attr.title]="current.pointsError || null"
+    >
+      <span class="tpi-sr-only">{{ 'myQuiz.composer.pointsLabel' | t }}:</span>
+      {{ current.pointsInput }}
+    </span>
+  </div>
+}
+@if (!readOnly()) {
+  <div class="row-actions">
+    <!-- A question under AI review is not in the quiz yet: the page gives its review actions. -->
+    @if (current.aiReview) {
+      <ng-content select="[aiActions]" />
+    } @else if (menuLayout()) {
+      <generic-dropdown
+        iconOnly
+        align="right"
+        variant="quiet"
+        [label]="'myQuiz.wizard.rowMenu' | t: { position: current.position }"
+        [items]="menuItems()"
+        (itemSelect)="onMenuSelect($event)"
+      />
+    } @else {
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [attr.aria-label]="'myQuiz.composer.editQuestion' | t: { position: current.position }"
+        (click)="edit.emit()"
+      >
+        {{ 'myQuiz.actions.edit' | t }}
+      </generic-button>
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [destructive]="true"
+        [attr.aria-label]="'myQuiz.composer.removeQuestion' | t: { position: current.position }"
+        (click)="remove.emit()"
+      >
+        {{ 'myQuiz.actions.remove' | t }}
+      </generic-button>
+    }
+  </div>
+}

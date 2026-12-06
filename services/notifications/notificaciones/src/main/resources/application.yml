@@ -1,0 +1,460 @@
+app:
+  # M2M client: service-to-service token from the gateway (micro-to-micro-calls-with-a-service-token).
+  # Injected by tpi-system-compose. The localhost gateway is a dev convenience; the prod profile
+  # overrides it with no default. The secret has no literal value anywhere: empty outside prod
+  # (calls to the real gateway are then refused, as before), required in prod.
+  gateway-url: ${GATEWAY_URL:http://localhost:9000}
+  client-id: ${APP_CLIENT_ID:notifications-service}
+  client-secret: ${APP_CLIENT_SECRET:}
+  api:
+    # Fixed by the platform gateway contract: repo tpi-{name} -> {name}-service -> /api/{name}/**.
+    # Routes must hang off this prefix or the gateway does not route them at all.
+    public-path: /api/notifications/public
+    private-path: /api/notifications
+  roadmap:
+    health:
+      endpoint: ${ROADMAP_HEALTH_ENDPOINT:${app.gateway-url}/api/roadmap}
+      audience: ${ROADMAP_HEALTH_AUDIENCE:roadmap-service}
+      timeout-ms: ${ROADMAP_HEALTH_TIMEOUT_MS:1500}
+  accounting:
+    accounts:
+      endpoint: ${ACCOUNTING_ACCOUNTS_ENDPOINT:${app.gateway-url}/api/accounting}
+      audience: ${ACCOUNTING_ACCOUNTS_AUDIENCE:accounting-service}
+      scope: ${ACCOUNTING_ACCOUNTS_SCOPE:accounting.account.read}
+      timeout-ms: ${ACCOUNTING_ACCOUNTS_TIMEOUT_MS:1500}
+  course:
+    attendance:
+      endpoint: ${COURSE_ATTENDANCE_ENDPOINT:${app.gateway-url}/api/course}
+      audience: ${COURSE_ATTENDANCE_AUDIENCE:course-service}
+      scope: ${COURSE_ATTENDANCE_SCOPE:course.attendance.read}
+      timeout-ms: ${COURSE_ATTENDANCE_TIMEOUT_MS:1500}
+    name:
+      endpoint: ${COURSE_NAME_ENDPOINT:${app.gateway-url}/api/course}
+      audience: ${COURSE_NAME_AUDIENCE:course-service}
+      scope: ${COURSE_NAME_SCOPE:course.cohorts.read}
+      timeout-ms: ${COURSE_NAME_TIMEOUT_MS:1500}
+  kafka:
+    topics:
+      courses-lifecycle: courses.events
+      challenges-results: challenges.events
+      system-notifications: notifications.events
+      system-moderation: llm.events
+      mail-events-retry-short: mail.events.retry.short
+      mail-events-retry-standard: mail.events.retry.standard
+      mail-events-retry-quota: mail.events.retry.quota
+      mail-events-dlt: mail.events.dlt
+      user-events: ${KAFKA_TOPIC_USER_EVENTS:users.events}
+      identity-audit-events: ${KAFKA_TOPIC_IDENTITY_AUDIT_EVENTS:identity.audit.events}
+      llm-events: ${KAFKA_TOPIC_LLM_EVENTS:llm.events}
+      chat-events: ${KAFKA_TOPIC_CHAT_EVENTS:chat.events}
+      community-events: ${KAFKA_TOPIC_COMMUNITY_EVENTS:community.events}
+      market-events: ${KAFKA_TOPIC_MARKET_EVENTS:market.events}
+      administration-events: ${KAFKA_TOPIC_ADMINISTRATION_EVENTS:administration.events}
+      roadmap-events: ${KAFKA_TOPIC_ROADMAP_EVENTS:roadmap.events}
+      accounting-events: ${KAFKA_TOPIC_ACCOUNTING_EVENTS:accounting.events}
+    consumer:
+      # Separate from the moderation listener on llm.events: both must see every partition.
+      agent-group-id: ${KAFKA_AGENT_CONSUMER_GROUP:tema-11-chat-agent}
+      bienestar:
+        courses-group: ${KAFKA_BIENESTAR_COURSES_CONSUMER_GROUP:tpi-notifications-bienestar-courses}
+        challenges-group: ${KAFKA_BIENESTAR_CHALLENGES_CONSUMER_GROUP:tpi-notifications-bienestar-challenges}
+        accounting-group: ${KAFKA_BIENESTAR_ACCOUNTING_CONSUMER_GROUP:tpi-notifications-bienestar-accounting}
+        llm-group: ${KAFKA_BIENESTAR_LLM_CONSUMER_GROUP:tpi-notifications-bienestar-llm}
+        roadmap-group: ${KAFKA_BIENESTAR_ROADMAP_CONSUMER_GROUP:tpi-notifications-bienestar-roadmap}
+      chat:
+        courses-group: ${KAFKA_CHAT_COURSES_CONSUMER_GROUP:tpi-notifications-chat-courses}
+        roster-group: ${KAFKA_CHAT_ROSTER_CONSUMER_GROUP:tpi-notifications-chat-roster}
+      system:
+        courses-group: ${KAFKA_SYSTEM_COURSES_CONSUMER_GROUP:tpi-notifications-system-courses}
+        challenges-group: ${KAFKA_SYSTEM_CHALLENGES_CONSUMER_GROUP:tpi-notifications-system-challenges}
+        invalidation-group: ${KAFKA_SYSTEM_INVALIDATION_CONSUMER_GROUP:tpi-notifications-invalidation-challenges}
+        notifications-group: ${KAFKA_SYSTEM_NOTIFICATIONS_CONSUMER_GROUP:tpi-notifications-system-notifications}
+        moderation-group: ${KAFKA_SYSTEM_MODERATION_CONSUMER_GROUP:tpi-notifications-system-moderation}
+      community:
+        events-group: ${KAFKA_COMMUNITY_EVENTS_CONSUMER_GROUP:tpi-notifications-community-events}
+      market:
+        events-group: ${KAFKA_MARKET_EVENTS_CONSUMER_GROUP:tpi-notifications-market-events}
+      users:
+        lifecycle-group: ${KAFKA_USERS_LIFECYCLE_CONSUMER_GROUP:tpi-notifications-user-lifecycle}
+      notifications:
+        chat-messages-group: ${KAFKA_NOTIFICATIONS_CHAT_MESSAGES_CONSUMER_GROUP:tpi-notifications-chat-messages}
+        chat-external-group: ${KAFKA_NOTIFICATIONS_CHAT_EXTERNAL_CONSUMER_GROUP:tpi-notifications-chat-external-broadcast}
+        moderation-incidents-group: ${KAFKA_NOTIFICATIONS_MODERATION_INCIDENTS_CONSUMER_GROUP:tpi-notifications-moderation-incidents}
+        accounting-grant-group: ${KAFKA_NOTIFICATIONS_ACCOUNTING_GRANT_CONSUMER_GROUP:tpi-notifications-accounting-grant}
+    producers:
+      users: ${KAFKA_PRODUCER_USERS:tema-01-users-service}
+  # Wellbeing (student health status, Tema 11). The simulation answers demo data for signals whose
+  # producer does not exist yet (curriculum, ranking, lives); set BIENESTAR_SIMULATION_ENABLED=false
+  # to behave like a world without those contracts and let the components drop out instead.
+  bienestar:
+    simulation:
+      enabled: ${BIENESTAR_SIMULATION_ENABLED:true}
+      challenges: {}
+    dispatch-interval-ms: ${BIENESTAR_DISPATCH_INTERVAL_MS:5000}
+    dispatch-batch-size: ${BIENESTAR_DISPATCH_BATCH_SIZE:100}
+    daily-cron: ${BIENESTAR_DAILY_CRON:0 0 4 * * *}
+    week-close-cron: ${BIENESTAR_WEEK_CLOSE_CRON:0 10 0 * * MON}
+    roster-reconciliation-cron: ${BIENESTAR_ROSTER_CRON:0 30 4 * * *}
+    cleanup-cron: ${BIENESTAR_CLEANUP_CRON:0 0 3 * * SUN}
+    # Raw note at or above which a metric is praised. Independent of the thermometer hysteresis.
+    metric-good-min: ${BIENESTAR_METRIC_GOOD_MIN:80}
+    # Note at or above which a pillar counts as above the objective in the radar caption.
+    pillar-objective: ${BIENESTAR_PILLAR_OBJECTIVE:70}
+    processed-events-retention-days: ${BIENESTAR_PROCESSED_RETENTION_DAYS:30}
+    # Polling of Roadmap's individual health endpoint for XP. Off by default: it needs the
+    # roadmap.health.read scope enabled in the Gateway. Availability comes from the roadmap event
+    # and lives from Accounting, so this sync deliberately ignores those two health fields.
+    roadmap-sync:
+      enabled: ${BIENESTAR_ROADMAP_SYNC_ENABLED:false}
+      # Once a day, an hour before the daily recalculation (daily-cron, 04:00).
+      cron: ${BIENESTAR_ROADMAP_SYNC_CRON:0 0 3 * * *}
+      min-cohort-for-percentile: ${BIENESTAR_ROADMAP_MIN_COHORT:10}
+    # Lives are owned by Accounting. The effective ceiling of each course is PAR-12, resolved by
+    # Courses from the cohort override or the global Backoffice default.
+    lives:
+      course-parameters:
+        endpoint: ${BIENESTAR_LIVES_COURSE_PARAMETERS_ENDPOINT:${app.gateway-url}/api/course}
+        audience: ${BIENESTAR_LIVES_COURSE_PARAMETERS_AUDIENCE:course-service}
+        scope: ${BIENESTAR_LIVES_COURSE_PARAMETERS_SCOPE:course.parameters.read}
+        timeout-ms: ${BIENESTAR_LIVES_COURSE_PARAMETERS_TIMEOUT_MS:1500}
+        cache-ttl: ${BIENESTAR_LIVES_COURSE_PARAMETERS_CACHE_TTL:PT60S}
+      refresh-enabled: ${BIENESTAR_LIVES_REFRESH_ENABLED:true}
+      refresh-cron: ${BIENESTAR_LIVES_REFRESH_CRON:0 15 * * * *}
+    # One-time recovery of the lives of students enrolled before the Accounting consumer started.
+    accounting-backfill:
+      enabled: ${BIENESTAR_ACCOUNTING_BACKFILL_ENABLED:false}
+      cron: ${BIENESTAR_ACCOUNTING_BACKFILL_CRON:0 30 3 * * *}
+  notifications:
+    recipients:
+      # Platform administrators allowed to manage the global catalogs (templates, triggers, categories).
+      admin-user-ids: ${NOTIFICATIONS_ADMIN_USER_IDS:}
+    pagination:
+      default-page-size: 20
+      max-page-size: 50
+    terms:
+      # Terms and Conditions notices (issue #223): one notice per active user of every role.
+      fan-out-page-size: ${TERMS_FAN_OUT_PAGE_SIZE:500}
+      active-users:
+        # tpi-users GET /api/users/active-ids, client_credentials token with scope
+        # users.directory.active-ids (same M2M client as the chat directory). With enabled=false the
+        # notices are skipped and logged ("active user directory not configured").
+        enabled: ${TERMS_ACTIVE_USERS_ENABLED:true}
+        endpoint: ${TERMS_ACTIVE_USERS_ENDPOINT:${app.chat.directory.endpoint}/active-ids}
+        audience: ${TERMS_ACTIVE_USERS_AUDIENCE:users-service}
+        timeout-ms: ${TERMS_ACTIVE_USERS_TIMEOUT_MS:3000}
+        max-retries: ${TERMS_ACTIVE_USERS_MAX_RETRIES:1}
+  mailing:
+    transport: ${MAIL_TRANSPORT:smtp}
+    from: ${MAIL_FROM}
+    retention-days: ${MAIL_LOG_RETENTION_DAYS:30}
+    ratelimit:
+      per-producer-per-minute: ${MAIL_PER_PRODUCER_PER_MINUTE:300}
+      per-recipient-per-10min: ${MAIL_PER_RECIPIENT_PER_10MIN:5}
+      producers:
+        "[tema-01-users-service]": ${MAIL_USERS_PER_MINUTE:500}
+    retry:
+      short:
+        attempts: 3
+        initial-delay: 10s
+        multiplier: 2.0
+      standard:
+        attempts: 3
+        initial-delay: 60s
+        multiplier: 3.0
+      quota:
+        attempts: 8
+        fixed-delay: 90s
+    templates:
+      EMAIL_2FA:
+        file: code-2fa.html
+        subject-key: email.2fa.subject
+        required-variables: [firstNames, code]
+        retry-policy: SHORT
+      EMAIL_ACCOUNT_ACTIVATION:
+        file: account-activation.html
+        subject-key: email.activation.subject
+        required-variables: [firstNames, enlace]
+        retry-policy: STANDARD
+      EMAIL_RESET_PASSWORD:
+        file: reset-password.html
+        subject-key: email.reset.subject
+        required-variables: [firstNames, enlace]
+        retry-policy: STANDARD
+      EMAIL_WHITELIST_REQUEST_PENDING:
+        file: whitelist-request-pending.html
+        subject-key: email.request.subject
+        required-variables: [firstNames, accountStatus]
+        retry-policy: STANDARD
+      EMAIL_WHITELIST_REQUEST_RESOLVED:
+        file: whitelist-request-resolved.html
+        subject-key: email.whitelisting.subject
+        required-variables: [firstNames]
+        retry-policy: STANDARD
+      EMAIL_BREAKGLASS_ALERT:
+        file: breakglass-alert.html
+        subject-key: email.breakglass.subject
+        required-variables: [adminId]
+        retry-policy: STANDARD
+      EMAIL_WHITELIST_SUBMISSION:
+        file: whitelist-submission.html
+        subject-key: email.wl.request.subject
+        required-variables: [emailSolicitado, reason]
+        retry-policy: STANDARD
+      EMAIL_WHITELIST_DECISION:
+        file: whitelist-decision.html
+        subject-key: email.wl.resolved.subject
+        required-variables: [firstNames, emailSolicitado, resultado]
+        retry-policy: STANDARD
+      EMAIL_COURSE_INVITATION_EXISTING:
+        file: course-invitation-existing.html
+        subject-key: email.course.invitation.existing.subject
+        required-variables: [materia, enlace, vence_en_horas]
+        retry-policy: STANDARD
+      EMAIL_COURSE_INVITATION_NEW:
+        file: course-invitation-new.html
+        subject-key: email.course.invitation.new.subject
+        required-variables: [materia, enlace, vence_en_horas]
+        retry-policy: STANDARD
+      EMAIL_COHORT_INVITATION_ALERT:
+        file: cohort-invitation-alert.html
+        subject-key: email.cohort.invitation.alert.subject
+        required-variables: [materia, cantidad, enlace_panel]
+        retry-policy: STANDARD
+      EMAIL_LOGIN_NOTICE:
+        file: login-notice.html
+        subject-key: email.login.notice.subject
+        required-variables: [firstNames, fecha]
+        retry-policy: SHORT
+      EMAIL_NEW_DEVICE_LOGIN:
+        file: new-device-login.html
+        subject-key: email.new.device.login.subject
+        required-variables: [firstNames, fecha, dispositivo]
+        retry-policy: SHORT
+      EMAIL_WHITELIST_REGISTRATION_INVITATION:
+        file: whitelist-registration-invitation.html
+        subject-key: email.wl.registration.invitation.subject
+        required-variables: [enlace]
+        retry-policy: STANDARD
+      EMAIL_SECONDARY_EMAIL_CHANGE_CODE:
+        file: secondary-email-change-code.html
+        subject-key: email.secondary.change.code.subject
+        required-variables: [firstNames, code, correo]
+        retry-policy: SHORT
+        mascot: robot-thinking
+      EMAIL_GOOGLE_LINK_CODE:
+        file: google-link-code.html
+        subject-key: email.google.link.code.subject
+        required-variables: [firstNames, code, correo]
+        retry-policy: SHORT
+        mascot: robot-mail
+      EMAIL_SECONDARY_EMAIL_VERIFICATION:
+        file: secondary-email-verification.html
+        subject-key: email.secondary.verification.subject
+        required-variables: [firstNames, enlace]
+        retry-policy: STANDARD
+      EMAIL_STAFF_INVITATION:
+        file: staff-invitation.html
+        subject-key: email.staff.invitation.subject
+        required-variables: [enlace]
+        retry-policy: STANDARD
+      # HU-9245 AC3: alert sent to all other ADMIN accounts when one ADMIN logs in via MFA emergency recovery.
+      # Users publishes one individual EMAIL_ADMIN_MFA_EMERGENCY_USED event per eligible recipient on
+      # notifications.events. The feature flag users.admin-emergency-recovery.notifications-enabled in tpi-users
+      # must be enabled after this template is deployed.
+      EMAIL_ADMIN_MFA_EMERGENCY_USED:
+        file: admin-mfa-emergency-used.html
+        subject-key: email.admin.mfa.emergency.used.subject
+        required-variables: [adminId, recoveryReference, occurredAt]
+        retry-policy: STANDARD
+      EMAIL_PRIVACY_REQUEST_UPDATE:
+        file: privacy-request-update.html
+        subject-key: email.privacy.request.update.subject
+        required-variables: [firstNames, kind, number, type, status, dueAt, locale]
+        retry-policy: STANDARD
+      EMAIL_PRIVACY_TASK_NOTICE:
+        file: privacy-task-notice.html
+        subject-key: email.privacy.task.notice.subject
+        required-variables: [taskType, number, dueAt, locale]
+        retry-policy: STANDARD
+    bounce-token: ${MAIL_BOUNCE_TOKEN:}
+  channels:
+    discord:
+      bot-token: ${DISCORD_BOT_TOKEN:}
+      client-id: ${DISCORD_CLIENT_ID:}
+      client-secret: ${DISCORD_CLIENT_SECRET:}
+      redirect-uri: ${DISCORD_REDIRECT_URI:}
+      user-redirect-uri: ${DISCORD_USER_REDIRECT_URI:}
+      api-base-url: ${DISCORD_API_BASE_URL:https://discord.com/api/v10}
+    telegram:
+      enabled: ${TELEGRAM_ENABLED:false}
+      bot-token: ${TELEGRAM_BOT_TOKEN:}
+      bot-username: ${TELEGRAM_BOT_USERNAME:}
+      poll-delay-ms: ${TELEGRAM_POLL_DELAY_MS:4000}
+  scheduler:
+    reminder-cron: ${REMINDER_CRON:0 0 4 * * *}
+    ia-governance-cron: ${IA_GOVERNANCE_CRON:0 30 5 * * *}
+  ia-governance:
+    warning-window: ${IA_GOVERNANCE_WARNING_WINDOW:P7D}
+    critical-window: ${IA_GOVERNANCE_CRITICAL_WINDOW:PT48H}
+    deviation-threshold: ${IA_GOVERNANCE_DEVIATION_THRESHOLD:5.0}
+    dimension-deviation-threshold: ${IA_GOVERNANCE_DIMENSION_DEVIATION_THRESHOLD:10.0}
+    draft-cohort-event: ${IA_GOVERNANCE_DRAFT_COHORT_EVENT:COURSE_COHORT_CREATED}
+    deviation-event: ${IA_GOVERNANCE_DEVIATION_EVENT:CALIBRATION_SUSPENDED}
+    docente-role: ${IA_GOVERNANCE_DOCENTE_ROLE:PROFESSOR}
+  chat:
+    agent:
+      enabled: ${CHAT_AGENT_ENABLED:false}
+      author-id: ${CHAT_AGENT_AUTHOR_ID:00000000-0000-0000-0000-000000000011}
+      display-name: ${CHAT_AGENT_DISPLAY_NAME:Agente}
+      max-response-length: ${CHAT_AGENT_MAX_RESPONSE_LENGTH:2000}
+      response-timeout-seconds: ${CHAT_AGENT_RESPONSE_TIMEOUT_SECONDS:60}
+      timeout-check-millis: ${CHAT_AGENT_TIMEOUT_CHECK_MILLIS:5000}
+    moderation:
+      hold-ttl: ${CHAT_MODERATION_HOLD_TTL:PT25H}
+      hold-sweep-ms: ${CHAT_MODERATION_HOLD_SWEEP_MS:60000}
+      history:
+        # Roles allowed to read the backoffice moderation history (HU3/20, T03). The gateway owns
+        # the spelling and the platform is moving to permissions, so this stays configuration.
+        reader-roles: ${CHAT_MODERATION_HISTORY_READER_ROLES:ADMIN,GESTOR}
+      llm:
+        endpoint: ${LLM_MODERATION_ENDPOINT:${app.gateway-url}/api/llm/moderation/v1/decisions}
+        audience: llm-service
+        scope: llm.moderation.decide
+        timeout-ms: ${LLM_MODERATION_TIMEOUT_MS:2500}
+        max-retries: ${LLM_MODERATION_MAX_RETRIES:3}
+    directory:
+      # Users service, called service-to-service (HU3/5, T04). It authenticates like the LLM client:
+      # a client_credentials bearer token from the gateway (app.gateway-url + app.client-id/secret).
+      # The endpoint goes through the gateway and the audience is the target service id.
+      endpoint: ${USERS_DIRECTORY_ENDPOINT:${app.gateway-url}/api/users}
+      audience: ${USERS_DIRECTORY_AUDIENCE:users-service}
+      timeout-ms: ${USERS_DIRECTORY_TIMEOUT_MS:1500}
+      max-retries: ${USERS_DIRECTORY_MAX_RETRIES:3}
+    encryption:
+      # chat_message.content is stored encrypted with AES-256-GCM. Keys are per environment and never
+      # committed: CHAT_ENCRYPTION_KEYS="id:base64,..." (32 random bytes each, e.g. openssl rand -base64 32)
+      # and CHAT_ENCRYPTION_ACTIVE_KEY names the one new text is written with. Without it the
+      # service does not start. Rotating = add a key, make it active, keep the old one to read.
+      keys: ${CHAT_ENCRYPTION_KEYS:}
+      active-key: ${CHAT_ENCRYPTION_ACTIVE_KEY:}
+      # At startup, rewrite whatever is not stored under the active key (old plain text, old keys).
+      backfill-enabled: ${CHAT_ENCRYPTION_BACKFILL_ENABLED:true}
+      backfill-batch-size: ${CHAT_ENCRYPTION_BACKFILL_BATCH_SIZE:500}
+    message-requests:
+      # A declined message request keeps its requester from asking again for this long (ISO-8601).
+      decline-cooldown: ${CHAT_MESSAGE_REQUEST_DECLINE_COOLDOWN:P7D}
+    global-directory:
+      # Local copy of every student and professor (chat_directory_person), reconciled against
+      # tpi-users active-ids + by-ids at startup when empty and then on this cron.
+      sync-enabled: ${CHAT_GLOBAL_DIRECTORY_SYNC_ENABLED:true}
+      reconcile-cron: ${CHAT_GLOBAL_DIRECTORY_RECONCILE_CRON:0 45 3 * * *}
+    rate-limit:
+      enabled: true
+      max: 10
+      window: PT5S
+    course:
+      # Name of the still-unpublished DRAFT cohort event on courses.lifecycle. Provisional until the
+      # contract is agreed with the courses team (HU3/12, T01), so it is a property, not a constant.
+      draft-event: ${CHAT_COURSE_DRAFT_EVENT:COURSE_COHORT_CREATED}
+      backfill:
+        # Start the consumer group once with this in true so the initial replay fills the projection
+        # without firing the change hook for courses that already ended (HU3/12, T07). Flip it back
+        # to false once the backlog has drained.
+        silent: ${CHAT_COURSE_BACKFILL_SILENT:false}
+    retention:
+      parameters:
+        # Backoffice effective value per organization: GET {endpoint}/{key}/effective.
+        endpoint: ${PARAMETERS_ENDPOINT:${app.gateway-url}/api/backoffice/parameters}
+        audience: ${PARAMETERS_AUDIENCE:backoffice-service}
+        scope: ${PARAMETERS_SCOPE:backoffice.parameters.read}
+        timeout-ms: ${PARAMETERS_TIMEOUT_MS:1500}
+      expiration-cron: ${CHAT_RETENTION_EXPIRATION_CRON:0 0 2 * * *}
+      expiration-batch-size: ${CHAT_RETENTION_EXPIRATION_BATCH_SIZE:100}
+
+authz:
+  mode: ${AUTHZ_MODE:off}
+  users-base-url: ${USERS_AUTHZ_BASE_URL:}
+  catalog-path: ${AUTHZ_CATALOG_PATH:}
+  # Shared service-token provider of authz-starter 0.2.0 (cache key: audience, scopes, on_behalf_of,
+  # organization_id). Same credentials as app.client-id/app.client-secret.
+  service-token:
+    url: ${USERS_TOKEN_URL:${app.gateway-url}/api/users/public/auth/token}
+    client-id: ${app.client-id}
+    client-secret: ${app.client-secret}
+  cache:
+    ttl: ${AUTHZ_CACHE_TTL:60s}
+    stale-grace: ${AUTHZ_CACHE_STALE_GRACE:5m}
+  kafka:
+    enabled: ${AUTHZ_KAFKA_ENABLED:false}
+    group-id: ${AUTHZ_KAFKA_GROUP_ID:}
+
+spring:
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  jackson2:
+    property-naming-strategy: SNAKE_CASE
+  application:
+    name: notifications-service
+  cache:
+    # Local cache of the active courses per user that backs the direct-chat eligibility check
+    # (HU3/12, T08). Redis makes the invalidation visible to every replica; the TTL is only a
+    # safety net, since the real invalidation is event-driven.
+    type: redis
+    redis:
+      time-to-live: ${CHAT_COURSE_CACHE_TTL:5m}
+      key-prefix: "chat:"
+      use-key-prefix: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:${KAFKA_SERVERS:localhost:9094}}
+    consumer:
+      group-id: social-notifications-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        max.poll.interval.ms: 1500000
+    listener:
+      ack-mode: manual
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_AUTH:false}
+          starttls:
+            enable: ${MAIL_TLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:${SERVER_PORT:8080}}
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      # Lettuce brings Reactor, so Redis registers a reactive contributor that the membership
+      # check does not see; "redis" still belongs to the group at runtime.
+      validate-group-membership: false
+      group:
+        readiness:
+          include: readinessState,db,redis
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: false
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true

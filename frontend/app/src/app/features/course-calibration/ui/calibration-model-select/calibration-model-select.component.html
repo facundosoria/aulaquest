@@ -1,0 +1,45 @@
+@if (loading()) {
+  <p class="status" role="status">{{ 'calibrationFlow.model.loading' | t }}</p>
+} @else if (error()) {
+  <generic-callout tone="danger" density="compact">
+    <p>{{ 'calibrationFlow.model.loadFailed' | t }}</p>
+    <generic-button variant="ghost" size="sm" (click)="retry.emit()">
+      {{ 'calibrationFlow.common.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (options().length === 0) {
+  <generic-callout tone="warning" density="compact" [title]="'calibrationFlow.model.noneTitle' | t">
+    <p>
+      {{ (platform() ? 'calibrationFlow.model.nonePlatform' : 'calibrationFlow.model.none') | t }}
+    </p>
+    @if (manageLink(); as link) {
+      <a genericButton variant="ghost" size="sm" [routerLink]="link">
+        {{ 'calibrationFlow.model.goToModels' | t }}
+      </a>
+    }
+  </generic-callout>
+} @else {
+  @if (defaultMissing()) {
+    <generic-callout
+      tone="warning"
+      density="compact"
+      [title]="'calibrationFlow.model.defaultMissingTitle' | t"
+    >
+      <p>{{ 'calibrationFlow.model.defaultMissing' | t }}</p>
+      @if (manageLink(); as link) {
+        <a genericButton variant="ghost" size="sm" [routerLink]="link">
+          {{ 'calibrationFlow.model.goToModels' | t }}
+        </a>
+      }
+    </generic-callout>
+  }
+  <generic-select
+    [label]="'calibrationFlow.model.label' | t"
+    [hint]="hint()"
+    [required]="true"
+    [options]="selectOptions()"
+    [value]="value()"
+    [disabled]="disabled()"
+    (valueChange)="valueChange.emit($event)"
+  />
+}

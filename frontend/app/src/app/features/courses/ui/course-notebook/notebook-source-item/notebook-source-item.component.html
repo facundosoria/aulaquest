@@ -1,0 +1,75 @@
+<div class="row">
+  <generic-checkbox
+    class="check"
+    [label]="source().name"
+    [checked]="checked()"
+    [disabled]="!askable()"
+    (checkedChange)="checkedChange.emit($event)"
+  />
+  @if (menu().length > 0) {
+    <generic-dropdown
+      iconOnly
+      size="sm"
+      align="right"
+      [label]="'courses.notebook.sources.options' | t: { name: source().name }"
+      [items]="menu()"
+      (itemSelect)="pick($event)"
+    />
+  }
+</div>
+
+<p class="meta">
+  @if (own()) {
+    @if (processing()) {
+      <generic-badge tone="gold" appearance="outline" size="sm">
+        <generic-spinner size="sm" />
+        {{
+          (source().kind === 'pdf'
+            ? 'courses.notebook.sources.generatingPdf'
+            : 'courses.notebook.sources.state.' + source().state
+          ) | t
+        }}
+      </generic-badge>
+    } @else if (source().state === 'failed') {
+      <generic-badge tone="danger" appearance="outline" size="sm">
+        {{ 'courses.notebook.sources.state.failed' | t }}
+      </generic-badge>
+    } @else {
+      <generic-badge tone="success" appearance="outline" size="sm">
+        {{ 'courses.notebook.sources.state.ready' | t }}
+      </generic-badge>
+    }
+    @for (label of source().labels; track label) {
+      <generic-badge tone="neutral" size="sm">{{ label }}</generic-badge>
+    }
+  } @else {
+    <span>{{ 'courses.notebook.sources.course' | t }}</span>
+  }
+  <span>· {{ 'courses.notebook.sources.kind.' + source().kind | t }}</span>
+  @if (source().pageCount; as pages) {
+    <span>· {{ 'courses.notebook.sources.pages' | t: { count: pages } }}</span>
+  }
+</p>
+
+@if (own() && source().kind === 'pdf' && source().state === 'ready') {
+  <div class="pdf-actions">
+    <generic-button variant="secondary" size="sm" icon="download" (click)="action.emit('download')">
+      {{ 'courses.notebook.sources.download' | t }}
+    </generic-button>
+  </div>
+}
+
+@if (processing()) {
+  <p class="hint">{{ 'courses.notebook.sources.notReady' | t }}</p>
+}
+
+@if (source().failure; as failure) {
+  <generic-callout tone="danger" density="compact" class="failure">
+    {{ failure.message }}
+    @if (failure.retryable) {
+      <generic-button action variant="secondary" size="sm" (click)="action.emit('retry')">
+        {{ 'courses.notebook.sources.retry' | t }}
+      </generic-button>
+    }
+  </generic-callout>
+}

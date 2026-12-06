@@ -1,0 +1,119 @@
+@if (visible() && active() && tiles().length) {
+  <section
+    class="chat-notes"
+    tabindex="-1"
+    [attr.aria-label]="'chat.notes.title' | t"
+    (focusin)="session.touch()"
+    (keydown.escape)="dismiss($event)"
+  >
+    <app-notes-strip
+      [tiles]="tiles()"
+      [ownEmpty]="ownEmpty()"
+      [loading]="session.loading()"
+      [hasMore]="session.hasMore()"
+      [busy]="pending() || editing() || openingChat()"
+      [partial]="session.visibilityPartial()"
+      [readError]="session.readError()"
+      [selectedAuthorId]="viewer()?.authorId ?? (editing() ? selectedAuthorId() : null)"
+      [detailsId]="detailsId"
+      (selectNote)="select($event)"
+      (retry)="session.refresh()"
+      (loadMore)="session.loadMore()"
+    />
+    <div class="notes-status" role="status" aria-live="polite" aria-atomic="true">
+      @if (announcement(); as message) {
+        {{ message | t }}
+      } @else if (expiredSelection()) {
+        {{ 'chat.notes.expired' | t }}
+      }
+    </div>
+    @if (editing()) {
+      <form
+        class="note-detail"
+        [id]="detailsId"
+        (submit)="$event.preventDefault(); submit()"
+        [attr.aria-busy]="pending()"
+      >
+        <header class="note-detail-heading">
+          <h4>{{ 'chat.notes.editorTitle' | t }}</h4>
+          <button
+            genericButton
+            type="button"
+            variant="quiet"
+            size="sm"
+            iconOnly
+            [attr.aria-label]="'chat.notes.dismiss' | t"
+            [attr.title]="'chat.notes.dismiss' | t"
+            [disabled]="pending()"
+            (click)="dismiss()"
+          >
+            <generic-icon name="close" />
+          </button>
+        </header>
+        <label class="note-label" [for]="noteText.textareaId">
+          {{ 'chat.notes.textLabel' | t }}
+        </label>
+        <generic-textarea
+          #noteText
+          class="note-input"
+          [hint]="invalidDraft() ? '' : counter()"
+          [error]="invalidDraft() ? counter() : ''"
+          [required]="true"
+          [rows]="2"
+          [value]="draft()"
+          [disabled]="pending()"
+          (valueChange)="changeDraft($event)"
+          (compositionstart)="composing.set(true)"
+          (compositionend)="composing.set(false)"
+          (keydown)="editorKeydown($event)"
+        />
+        <div class="note-actions">
+          <button genericButton type="submit" size="sm" [disabled]="pending() || !validDraft()">
+            {{ (ownNote() ? 'chat.notes.replace' : 'chat.notes.publish') | t }}
+          </button>
+          @if (deletableNote()) {
+            <button
+              genericButton
+              type="button"
+              variant="danger"
+              size="sm"
+              data-note-delete
+              [disabled]="pending()"
+              (click)="requestDelete()"
+            >
+              {{ 'chat.notes.delete' | t }}
+            </button>
+          }
+        </div>
+      </form>
+    } @else if (viewer(); as tile) {
+      <article
+        class="note-detail note-detail-read"
+        data-note-viewer
+        [id]="detailsId"
+        aria-live="polite"
+      >
+        <p class="note-full-text">{{ tile.note?.text }}</p>
+        <button
+          genericButton
+          type="button"
+          variant="quiet"
+          size="sm"
+          iconOnly
+          [attr.aria-label]="'chat.notes.dismiss' | t"
+          [attr.title]="'chat.notes.dismiss' | t"
+          [disabled]="pending()"
+          (click)="dismiss()"
+        >
+          <generic-icon name="close" />
+        </button>
+      </article>
+    }
+    @if (pending()) {
+      <generic-spinner size="sm" [label]="'chat.notes.saving' | t" />
+    }
+    @if (mutationError(); as error) {
+      <generic-callout tone="danger" density="compact">{{ error | t }}</generic-callout>
+    }
+  </section>
+}

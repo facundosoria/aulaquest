@@ -1,0 +1,145 @@
+<figure class="tpi-chart">
+  @if (viewSelector()) {
+  <generic-segmented
+    class="tpi-chart-view"
+    size="sm"
+    [label]="viewLabels().group"
+    [options]="viewOptions()"
+    [value]="view()"
+    (valueChange)="setView($event)"
+  />
+  } @if (showChart()) {
+  <div
+    class="tpi-chart-canvas"
+    [class.tpi-chart-canvas--scroll]="scrollable()"
+    [attr.tabindex]="scrollable() ? 0 : null"
+    [attr.role]="scrollable() ? 'group' : null"
+    [attr.aria-label]="scrollable() ? caption() || ariaLabel() : null"
+  >
+    <svg
+      [attr.viewBox]="'0 0 ' + viewWidth() + ' ' + viewHeight()"
+      [style.width.px]="svgWidth()"
+      [style.height.px]="svgHeight()"
+      [style.visibility]="hiddenUntilMeasured() ? 'hidden' : null"
+      role="img"
+      [attr.aria-label]="ariaLabel()"
+    >
+      @if (type() === 'donut') {
+      <g [attr.transform]="'rotate(-90 80 ' + donutCy() + ')'">
+        @for (slice of donut(); track slice.label) {
+        <circle
+          r="56"
+          cx="80"
+          [attr.cy]="donutCy()"
+          fill="none"
+          [attr.stroke]="slice.color"
+          stroke-width="22"
+          [attr.stroke-dasharray]="slice.dash"
+          [attr.stroke-dashoffset]="slice.offset"
+        >
+          <title>{{ slice.label }}: {{ slice.text }}</title>
+        </circle>
+        }
+      </g>
+      <text x="80" [attr.y]="donutCy() + 6" text-anchor="middle" class="tpi-chart-total">
+        {{ format()(total()) }}
+      </text>
+      @for (slice of donut(); track slice.label) {
+      <rect x="172" [attr.y]="slice.legendY" width="12" height="12" [attr.fill]="slice.color" />
+      <text x="192" [attr.y]="slice.legendY + 11" class="tpi-chart-label">
+        {{ slice.label }} · {{ slice.text }}
+      </text>
+      } } @else { @for (tick of ticks(); track $index) {
+      <line
+        [attr.x1]="axisFrom()"
+        [attr.x2]="axisTo()"
+        [attr.y1]="tick.y"
+        [attr.y2]="tick.y"
+        class="tpi-chart-guide"
+      />
+      <text
+        [attr.x]="axisFrom() - 4"
+        [attr.y]="tick.y + 4"
+        text-anchor="end"
+        class="tpi-chart-tick"
+      >
+        {{ tick.text }}
+      </text>
+      }
+      <line
+        [attr.x1]="axisFrom()"
+        [attr.x2]="axisTo()"
+        [attr.y1]="axisY()"
+        [attr.y2]="axisY()"
+        class="tpi-chart-axis"
+      />
+      @if (type() === 'line') {
+      <polyline [attr.points]="linePoints()" class="tpi-chart-line" />
+      @for (col of columns(); track col.label) {
+      <circle [attr.cx]="col.cx" [attr.cy]="col.y" r="4" class="tpi-chart-dot">
+        <title>{{ col.name }}: {{ col.text }}</title>
+      </circle>
+      } } @else { @for (col of columns(); track col.label) {
+      <rect
+        [attr.x]="col.x"
+        [attr.y]="col.y"
+        [attr.width]="col.w"
+        [attr.height]="col.h"
+        class="tpi-chart-bar"
+        [class.tpi-chart-bar--muted]="col.muted"
+        [attr.fill]="col.color ?? null"
+      >
+        <title>{{ col.name }}: {{ col.text }}</title>
+      </rect>
+      @if (col.showValue) {
+      <text [attr.x]="col.cx" [attr.y]="col.y - 5" text-anchor="middle" class="tpi-chart-value">
+        {{ col.text }}
+      </text>
+      } } } @for (col of columns(); track col.label) { @if (col.showLabel) {
+      <text
+        [attr.x]="col.cx"
+        [attr.y]="labelY()"
+        [attr.text-anchor]="rotated() ? 'start' : 'middle'"
+        [attr.transform]="rotated() ? 'rotate(45 ' + col.cx + ' ' + (axisY() + 10) + ')' : null"
+        class="tpi-chart-label"
+      >
+        {{ col.label }}
+      </text>
+      @if (col.sublabel && !rotated()) {
+      <text
+        [attr.x]="col.cx"
+        [attr.y]="sublabelY()"
+        text-anchor="middle"
+        class="tpi-chart-label tpi-chart-sublabel"
+      >
+        {{ col.sublabel }}
+      </text>
+      } } } }
+    </svg>
+  </div>
+  } @if (showTable()) {
+  <table class="tpi-chart-table">
+    @if (caption()) {
+    <caption>
+      {{ caption() }}
+    </caption>
+    }
+    <thead>
+      <tr>
+        <th scope="col">{{ viewLabels().labelHeader }}</th>
+        <th scope="col">{{ viewLabels().valueHeader }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of tableRows(); track $index) {
+      <tr>
+        <th scope="row">{{ row.label }}</th>
+        <td>{{ row.text }}</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  } @if (caption() && !showTable()) {
+  <figcaption>{{ caption() }}</figcaption>
+  }
+</figure>

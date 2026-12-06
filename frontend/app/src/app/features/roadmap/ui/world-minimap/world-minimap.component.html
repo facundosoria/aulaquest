@@ -1,0 +1,121 @@
+<!-- ui-review: titles are supplementary hover hints. Translated ARIA names and visible shortcuts
+     provide the accessible controls; keeping one Escape layer lets it close the map immediately. -->
+<button
+  #toggleButton
+  type="button"
+  genericIconButton
+  class="radar-toggle"
+  [hidden]="expanded()"
+  [attr.aria-label]="(expanded() ? 'worldMinimap.close' : 'worldMinimap.open') | t"
+  [attr.title]="((expanded() ? 'worldMinimap.close' : 'worldMinimap.open') | t) + ' (M)'"
+  aria-keyshortcuts="M"
+  [attr.aria-expanded]="expanded()"
+  aria-controls="world-minimap-panel"
+  (click)="toggle()"
+  (keydown.escape)="close($event)"
+>
+  <generic-icon [name]="expanded() ? 'close' : 'map'" [size]="22" />
+  <kbd class="radar-key" aria-hidden="true">M</kbd>
+</button>
+<section
+  id="world-minimap-panel"
+  class="radar"
+  tabindex="-1"
+  [class.radar-open]="expanded()"
+  [attr.inert]="expanded() ? null : ''"
+  [attr.aria-hidden]="!expanded()"
+  [attr.aria-label]="'worldMinimap.title' | t"
+  (keydown.escape)="close($event)"
+>
+  <header class="radar-header">
+    <div class="radar-heading">
+      <button
+        #collapseButton
+        type="button"
+        genericIconButton
+        size="sm"
+        class="radar-collapse"
+        [attr.aria-label]="'worldMinimap.close' | t"
+        [attr.title]="('worldMinimap.close' | t) + ' (M)'"
+        aria-keyshortcuts="M"
+        (click)="close($event)"
+      >
+        <generic-icon name="minus" [size]="14" />
+        <kbd class="radar-key" aria-hidden="true">M</kbd>
+      </button>
+      <strong>{{ 'worldMinimap.title' | t }}</strong>
+    </div>
+    <span class="radar-north" aria-hidden="true">N</span>
+    <div class="radar-controls">
+      <button
+        type="button"
+        genericIconButton
+        size="sm"
+        [attr.aria-label]="'worldMinimap.zoomOut' | t"
+        [attr.title]="'worldMinimap.zoomOut' | t"
+        (click)="zoom(1 / 1.35)"
+      >
+        <generic-icon name="minus" [size]="14" />
+      </button>
+      <button
+        type="button"
+        genericIconButton
+        size="sm"
+        [attr.aria-label]="'worldMinimap.zoomIn' | t"
+        [attr.title]="'worldMinimap.zoomIn' | t"
+        (click)="zoom(1.35)"
+      >
+        <generic-icon name="plus" [size]="14" />
+      </button>
+      <button
+        type="button"
+        genericIconButton
+        size="sm"
+        [attr.aria-label]="'worldMinimap.center' | t"
+        [attr.title]="'worldMinimap.center' | t"
+        (click)="recenter()"
+      >
+        <generic-icon name="map" [size]="14" />
+      </button>
+    </div>
+  </header>
+  <div
+    class="radar-viewport"
+    tabindex="0"
+    role="group"
+    [attr.aria-label]="'worldMinimap.label' | t"
+    aria-describedby="world-minimap-help"
+    (pointerdown)="pointerDown($event)"
+    (pointermove)="pointerMove($event)"
+    (pointerup)="pointerUp($event)"
+    (pointercancel)="pointerUp($event)"
+    (keydown)="keyboard($event)"
+  >
+    <canvas #map role="img" [attr.aria-label]="'worldMinimap.label' | t"></canvas>
+  </div>
+  <div class="radar-legend" aria-hidden="true">
+    @for (symbol of legend; track symbol.kind) {
+      <span [attr.data-map-kind]="symbol.kind">
+        <generic-icon
+          #symbolIcon
+          [name]="symbol.icon"
+          [rendering]="symbol.icon === 'chest' ? 'line' : 'adaptive'"
+          [size]="13"
+          [style.color]="symbol.color"
+        />
+        {{ 'worldMinimap.' + symbol.kind | t }}
+      </span>
+    }
+  </div>
+  <div class="visually-hidden" aria-hidden="true">
+    @for (symbol of statusSymbols; track symbol.kind) {
+      <generic-icon #symbolIcon [name]="symbol.icon" />
+    }
+  </div>
+  <p id="world-minimap-help" class="visually-hidden">{{ 'worldMinimap.help' | t }}</p>
+  <ul class="visually-hidden">
+    @for (label of labels(); track $index) {
+      <li>{{ label }}</li>
+    }
+  </ul>
+</section>

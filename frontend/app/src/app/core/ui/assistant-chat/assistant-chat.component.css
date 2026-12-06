@@ -1,0 +1,220 @@
+/*
+ * Registered as a length so the browser resolves its calc() (nav height, safe area) and the
+ * component can read it. .assistant-chat always sets it, so the initial value is never used.
+ */
+@property --assistant-chat-floor {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Floating, non-modal: the person keeps reading the page next to it. */
+.assistant-chat {
+  /*
+   * The lowest the bubble goes; narrow screens raise it above the bottom navigation. A page whose
+   * action bar sticks to the bottom (a wizard's Next / Save) raises it above that bar too (#2735).
+   */
+  --assistant-chat-floor: calc(var(--space-4) + var(--page-sticky-actions-height, 0px));
+
+  /* Distance from the side edge the bubble sits on: apart from the edge of the page. */
+  --assistant-chat-gutter: var(--space-4);
+
+  /* Where the person left the bubble (--assistant-chat-bottom), kept on screen at any viewport. */
+  --assistant-chat-end: min(
+    max(var(--assistant-chat-bottom, 0px), var(--assistant-chat-floor)),
+    calc(100dvh - var(--assistant-chat-bubble-size) - var(--space-2))
+  );
+  --assistant-chat-bubble-size: 3.5rem;
+  --assistant-chat-origin: bottom right;
+
+  position: fixed;
+  inset-block-end: var(--assistant-chat-end);
+  inset-inline-end: var(--assistant-chat-gutter);
+  z-index: var(--z-popup);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+}
+
+/* Dropped on the left edge: everything mirrors. */
+.assistant-chat.is-left-edge {
+  inset-inline: var(--assistant-chat-gutter) auto;
+  align-items: flex-start;
+
+  --assistant-chat-origin: bottom left;
+}
+
+/* Right edge, next to the global chat side panel: never under it. */
+@media (width > 68rem) {
+  :host-context(.shell:has([data-shell-panel='right'])) .assistant-chat:not(.is-left-edge) {
+    --assistant-chat-gutter: calc(var(--shell-side-panel-width) + var(--space-4));
+  }
+}
+
+/* Above the bottom navigation of narrow screens. */
+@media (width <= 820px) {
+  .assistant-chat {
+    --assistant-chat-floor: calc(
+      var(--shell-bottom-nav-height) + var(--space-2) + env(safe-area-inset-bottom, 0px) +
+        var(--page-sticky-actions-height, 0px)
+    );
+  }
+}
+
+.assistant-chat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: min(26rem, calc(100vw - 2 * var(--space-4)));
+
+  /* Opens above the bubble: never taller than the room there, wherever the bubble is. */
+  max-block-size: min(
+    36rem,
+    calc(
+      100dvh - var(--assistant-chat-end) - var(--assistant-chat-bubble-size) - 2 * var(--space-2)
+    )
+  );
+  padding: var(--space-3);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+
+  /* Grows out of the bubble it hangs from. */
+  transform-origin: var(--assistant-chat-origin);
+  animation: assistant-chat-open 0.18s ease-out;
+}
+
+@keyframes assistant-chat-open {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2)) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-chat-panel {
+    animation: none;
+  }
+}
+
+/* The bubble is being dragged: the open panel waits out of sight and comes back on the drop. */
+.assistant-chat.is-moving .assistant-chat-panel {
+  display: none;
+}
+
+/* Bubble too high for the panel above it: the panel opens under the bubble. */
+.assistant-chat.is-below {
+  inset-block: calc(100dvh - var(--assistant-chat-end) - var(--assistant-chat-bubble-size)) auto;
+  flex-direction: column-reverse;
+
+  --assistant-chat-origin: top right;
+}
+
+.assistant-chat.is-below.is-left-edge {
+  --assistant-chat-origin: top left;
+}
+
+.assistant-chat.is-below .assistant-chat-panel {
+  max-block-size: min(
+    36rem,
+    calc(var(--assistant-chat-end) - var(--assistant-chat-floor) - var(--space-2))
+  );
+}
+
+/* No room above nor below: the panel opens beside the bubble, toward the middle of the screen. */
+.assistant-chat.is-beside .assistant-chat-panel {
+  position: fixed;
+  inset-block-end: var(--assistant-chat-floor);
+  inset-inline: auto
+    calc(var(--assistant-chat-gutter) + var(--assistant-chat-bubble-size) + var(--space-2));
+  inline-size: min(
+    26rem,
+    calc(
+      100vw - var(--assistant-chat-gutter) - var(--assistant-chat-bubble-size) - 2 * var(--space-2)
+    )
+  );
+  max-block-size: calc(100dvh - var(--assistant-chat-floor) - var(--space-2));
+}
+
+.assistant-chat.is-beside.is-left-edge .assistant-chat-panel {
+  inset-inline: calc(
+      var(--assistant-chat-gutter) + var(--assistant-chat-bubble-size) + var(--space-2)
+    )
+    auto;
+}
+
+.assistant-chat-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The icon of the active target, so the heading says who answers even before it is read. */
+.assistant-chat-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface-subtle);
+  color: var(--tpi-primary);
+}
+
+.assistant-chat-heading {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.assistant-chat-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+.assistant-chat-legend {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* Round icon-only bubble; its name comes from the aria-label and the hover tooltip. */
+.assistant-chat-launcher {
+  inline-size: var(--assistant-chat-bubble-size);
+  block-size: var(--assistant-chat-bubble-size);
+  min-inline-size: var(--assistant-chat-bubble-size);
+  padding: 0;
+
+  /* The kit sizes the glyph itself with --tpi-icon-glyph, not the box. */
+  --tpi-icon-box: 2.25rem;
+  --tpi-icon-glyph: 1.625rem;
+
+  border-radius: 50%;
+  justify-content: center;
+  box-shadow: var(--shadow-card);
+
+  /* The person drags it: touch must move the bubble, not scroll the page. */
+  touch-action: none;
+  cursor: grab;
+
+  /* A press that moves must drag the bubble, never select the text around it. */
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.assistant-chat-launcher.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  will-change: transform;
+
+  /* Above the page while it travels. */
+  z-index: 1;
+}

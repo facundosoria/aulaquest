@@ -1,0 +1,124 @@
+<generic-modal
+  size="lg"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="'courses.notebook.pdfModal.title' | t"
+  [subtitle]="
+    'courses.notebook.pdfModal.subtitle' | t: { title: plan()?.title ?? '', version: version() }
+  "
+>
+  <div class="modal-form">
+    <p class="desc muted">
+      {{
+        'courses.notebook.pdfModal.description'
+          | t: { version: version(), sources: selectedSourcesCount() }
+      }}
+    </p>
+
+    <div class="form-grid">
+      <div class="full">
+        <generic-input
+          [label]="'courses.notebook.pdfModal.nameLabel' | t"
+          [hint]="'courses.notebook.pdfModal.nameHint' | t: { name: name().trim() }"
+          [required]="true"
+          [value]="name()"
+          (valueChange)="name.set($event.slice(0, nameMax))"
+        />
+      </div>
+
+      <generic-input
+        type="number"
+        [label]="'courses.notebook.pdfModal.pagesLabel' | t"
+        [hint]="pagesHint()"
+        [min]="1"
+        [max]="teacherMax() ?? undefined"
+        [required]="true"
+        [value]="pagesText()"
+        (valueChange)="pagesText.set($event)"
+      />
+
+      <generic-segmented
+        size="sm"
+        [label]="'courses.notebook.pdfModal.pageSizeLabel' | t"
+        [options]="pageSizeOptions()"
+        [value]="pageSize()"
+        (valueChange)="pageSize.set($event === 'letter' ? 'letter' : 'a4')"
+      />
+
+      <generic-segmented
+        size="sm"
+        [label]="'courses.notebook.pdfModal.fontSizeLabel' | t"
+        [options]="fontSizeOptions()"
+        [value]="fontSize()"
+        (valueChange)="fontSize.set($event === 'large' ? 'large' : 'normal')"
+      />
+
+      <fieldset class="full group">
+        <legend>{{ 'courses.notebook.pdfModal.includeLabel' | t }}</legend>
+        <generic-checkbox
+          [label]="'courses.notebook.pdfModal.coverLabel' | t"
+          [checked]="cover()"
+          (checkedChange)="cover.set($event)"
+        />
+        <generic-checkbox
+          [label]="'courses.notebook.pdfModal.indexLabel' | t"
+          [description]="'courses.notebook.pdfModal.indexDesc' | t: { min: tocMinPages }"
+          [disabled]="!tocAllowed()"
+          [checked]="tocAllowed() && toc()"
+          (checkedChange)="toc.set($event)"
+        />
+        <generic-checkbox
+          [label]="'courses.notebook.pdfModal.sourcesLabel' | t"
+          [description]="'courses.notebook.pdfModal.sourcesDesc' | t"
+          [checked]="sourcesList()"
+          (checkedChange)="sourcesList.set($event)"
+        />
+      </fieldset>
+
+      @if (labels().length > 0) {
+        <fieldset class="full group">
+          <legend>{{ 'courses.notebook.pdfModal.tagsLabel' | t }}</legend>
+          @for (label of labels(); track label.id) {
+            <generic-checkbox
+              [label]="label.name"
+              [checked]="isLabelChosen(label.id)"
+              (checkedChange)="setLabel(label.id, $event)"
+            />
+          }
+        </fieldset>
+      }
+
+      <div class="full summary-box">
+        <generic-data-list [items]="summaryItems()" [columns]="2" dense />
+      </div>
+    </div>
+
+    @if (blocker(); as reason) {
+      <generic-callout tone="warning" density="compact" [live]="true">
+        {{ 'courses.notebook.pdfModal.blocked.' + reason | t: blockerParams() }}
+      </generic-callout>
+    }
+
+    @if (failure(); as key) {
+      <generic-callout tone="danger" density="compact" [live]="true">
+        {{ key | t: { max: failureMax() ?? '' } }}
+      </generic-callout>
+    }
+  </div>
+
+  <div footer class="modal-footer">
+    <generic-button variant="secondary" [disabled]="busy()" (click)="open.set(false)">
+      {{ 'courses.notebook.pdfModal.cancel' | t }}
+    </generic-button>
+    <generic-button
+      variant="primary"
+      icon="pdf"
+      [disabled]="blocker() !== null || busy()"
+      (click)="submit()"
+    >
+      {{
+        (busy() ? 'courses.notebook.pdfModal.submitting' : 'courses.notebook.pdfModal.submit') | t
+      }}
+    </generic-button>
+  </div>
+</generic-modal>

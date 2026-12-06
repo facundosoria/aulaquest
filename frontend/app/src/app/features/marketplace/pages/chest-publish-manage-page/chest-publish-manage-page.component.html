@@ -1,0 +1,54 @@
+@if (forbidden()) {
+  <app-manage-forbidden-state />
+} @else {
+  @if (embedded()) {
+    <p class="tpi-sr-only" tabindex="-1">{{ 'marketplace.chests.manage.createSubtitle' | t }}</p>
+    <ng-container [ngTemplateOutlet]="body" />
+  } @else {
+    <app-page
+      [title]="'marketplace.chests.manage.createTitle' | t"
+      [subtitle]="'marketplace.chests.manage.createSubtitle' | t"
+      [backLink]="link(courseId(), 'chests')"
+      [backLabel]="'marketplace.chests.manage.backToSection' | t"
+    >
+      <ng-container [ngTemplateOutlet]="body" />
+    </app-page>
+  }
+  <ng-template #body>
+    @if (closed()) {
+      <app-course-closed-notice audience="professor" />
+    } @else if (professorReadOnly()) {
+      <generic-callout tone="info" [title]="'marketplace.chests.manage.readOnlyTitle' | t">
+        {{ 'marketplace.chests.manage.readOnlyCreate' | t }}
+      </generic-callout>
+    } @else {
+      <app-chest-editor
+        [layout]="embedded() ? 'single' : 'steps'"
+        [courseId]="courseId()"
+        [initialChest]="session.chest()"
+        [prizePicker]="prizePicker"
+        [createOfferLink]="createOfferLink()"
+        [serverErrors]="session.serverErrors()"
+        [busy]="session.busy()"
+        [saveError]="session.error()"
+        [reloaded]="session.reloaded()"
+        (submitted)="session.submit($event)"
+        (reloadRequested)="session.reload()"
+        (cancelled)="goBack()"
+      />
+    }
+  </ng-template>
+}
+
+@if (leave.pendingUrl()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'marketplace.unsavedLeave.title' | t"
+    [message]="'marketplace.unsavedLeave.message' | t"
+    [confirmLabel]="'marketplace.unsavedLeave.confirm' | t"
+    [cancelLabel]="'marketplace.unsavedLeave.stay' | t"
+    (confirmed)="leave.confirm()"
+    (cancelled)="leave.stay()"
+  />
+}

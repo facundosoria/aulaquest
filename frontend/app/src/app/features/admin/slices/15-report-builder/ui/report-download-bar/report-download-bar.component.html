@@ -1,0 +1,30 @@
+<div class="download-bar" role="group" [attr.aria-label]="'admin.reportBuilder.download.label' | t">
+  <generic-select
+    class="format"
+    [label]="'admin.reportExport.fields.format' | t"
+    [options]="formatOptions"
+    [value]="format()"
+    [disabled]="busy()"
+    (valueChange)="onFormatChange($event)"
+  />
+  <generic-button variant="secondary" size="md" [disabled]="busy()" (click)="onClick()">
+    {{ buttonKey() | t }}
+  </generic-button>
+</div>
+
+<p class="hint">{{ 'admin.reportBuilder.download.hint' | t }}</p>
+
+<!-- Always in the page, so a screen reader hears the file being generated and then saved. -->
+<p class="tpi-sr-only" role="status">
+  @if (state() === 'generating') {
+    {{ 'admin.reportBuilder.download.generatingStatus' | t }}
+  } @else if (saved()) {
+    {{ 'admin.reportBuilder.download.savedStatus' | t }}
+  }
+</p>
+
+@if (error(); as message) {
+  <generic-callout tone="danger" density="compact" [title]="'admin.reportExport.error.title' | t">
+    <p>{{ message }}</p>
+  </generic-callout>
+}

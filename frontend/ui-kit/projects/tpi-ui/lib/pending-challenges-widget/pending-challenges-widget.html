@@ -1,0 +1,123 @@
+<generic-widget-card
+  [title]="resolvedTitle()"
+  [count]="count()"
+  [size]="size()"
+  [actionLabel]="showAction() ? actionLabel() : ''"
+  [showMenu]="showMenu()"
+  [loading]="loading()"
+  loadingLabel="Cargando desafíos pendientes"
+  [empty]="isEmpty()"
+  (actionClicked)="viewAll.emit()"
+  (menuClicked)="menu.emit()"
+>
+  @if (current(); as challenge) {
+  <div class="pc-layout" [attr.data-size]="size()">
+    @if (size() === '1x1') {
+    <div class="pc-1x1-row">
+      <div class="pc-countdown" role="img" [attr.aria-label]="statAriaLabel()">
+        <span class="pc-num pc-num--1x1">{{ daysValue() }}</span>
+        <span class="pc-unit">{{ daysUnit() }}</span>
+      </div>
+
+      <div class="pc-1x1-main">
+        <h3 class="pc-title pc-title--1x1" [attr.title]="challenge.title">{{ challenge.title }}</h3>
+        <div class="pc-actions">
+          <button type="button" genericButton variant="primary" (click)="start.emit(challenge.id)">
+            Empezar
+          </button>
+        </div>
+      </div>
+    </div>
+    } @else if (size() === '1x2') {
+    <div class="pc-1x2-body">
+      <div class="pc-1x2-stat" role="img" [attr.aria-label]="statAriaLabel()">
+        <div class="pc-countdown">
+          <span class="pc-num pc-num--1x2">{{ daysValue() }}</span>
+          <span class="pc-unit pc-unit--lg">{{ daysUnit() }}</span>
+        </div>
+        @if (closeLabel()) {
+        <span class="pc-close t-label">{{ closeLabel() }}</span>
+        }
+      </div>
+
+      <div class="pc-1x2-info">
+        <div class="pc-meta-row">
+          @if (challenge.urgent) {
+          <span class="pc-tag t-label">Urgente</span>
+          }
+          <span class="pc-course t-label" [attr.title]="challenge.course">
+            {{ challenge.course }}
+          </span>
+        </div>
+
+        <h3 class="pc-title pc-title--1x2" [attr.title]="challenge.title">{{ challenge.title }}</h3>
+
+        <button
+          type="button"
+          genericButton
+          variant="primary"
+          class="pc-btn-full"
+          (click)="start.emit(challenge.id)"
+        >
+          Empezar
+        </button>
+      </div>
+    </div>
+    } @else {
+    <div class="pc-2x1-grid">
+      <div class="pc-2x1-stat" role="img" [attr.aria-label]="statAriaLabel()">
+        <div class="pc-countdown">
+          <span class="pc-num pc-num--2x1">{{ daysValue() }}</span>
+          <span class="pc-unit">{{ daysUnit() }}</span>
+        </div>
+        @if (closeLabel()) {
+        <span class="pc-close t-label">{{ closeLabel() }}</span>
+        }
+      </div>
+
+      <div class="pc-2x1-info">
+        <div class="pc-meta-row">
+          @if (challenge.urgent) {
+          <span class="pc-tag t-label">Urgente</span>
+          }
+          <span class="pc-course t-label" [attr.title]="challenge.course">
+            {{ challenge.course }}
+          </span>
+        </div>
+
+        <h3 class="pc-title pc-title--2x1" [attr.title]="challenge.title">{{ challenge.title }}</h3>
+
+        <div class="pc-actions">
+          <button type="button" genericButton variant="primary" (click)="start.emit(challenge.id)">
+            Empezar
+          </button>
+        </div>
+      </div>
+    </div>
+    } @if (challenges().length > 1) {
+    <generic-story-bars
+      [count]="challenges().length"
+      [(activeIndex)]="activeIndex"
+      mode="auto"
+      [paused]="paused()"
+      groupLabel="Elegir desafío"
+      [itemLabels]="storyLabels()"
+    />
+    }
+  </div>
+  }
+
+  <div widgetEmpty class="pc-empty" [attr.data-size]="size()">
+    <div class="pc-empty-stat" role="img" aria-label="0 pendientes">
+      <span class="pc-empty-num">0</span>
+      <span class="pc-empty-unit t-label">pendientes</span>
+    </div>
+    <div class="pc-empty-copy">
+      <span class="pc-empty-pill t-label">Zona despejada</span>
+      <h3 class="pc-empty-title">No hay desafíos abiertos por ahora</h3>
+      @if (size() !== '1x1') {
+      <p class="pc-empty-sub t-meta">Cuando tu profe habilite uno, aparece acá.</p>
+      }
+    </div>
+  </div>
+</generic-widget-card>

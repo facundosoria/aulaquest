@@ -1,0 +1,335 @@
+:host {
+  display: block;
+  min-width: 0;
+  height: 100%;
+  overflow-wrap: anywhere;
+
+  /* The footer of a narrow tile (the store's five columns) stacks its price over its action. */
+  container-type: inline-size;
+}
+
+generic-card {
+  height: 100%;
+}
+
+/* The card is the kit's (square, studs, offset shadow); this shell only lays out its content. */
+.item {
+  --offer: var(--accent-primary-fill);
+  --slot: calc(3.5rem * 1.3);
+
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.density-compact {
+  --slot: calc(2.75rem * 1.3);
+
+  padding: var(--space-3);
+}
+
+.tone-secondary {
+  --offer: var(--accent-secondary-fill);
+}
+
+.tone-gold {
+  --offer: var(--accent-gold-fill);
+}
+
+.tone-danger {
+  --offer: var(--accent-danger-fill);
+}
+
+.tone-success {
+  --offer: var(--accent-success-fill);
+}
+
+.tone-neutral {
+  --offer: var(--text-muted);
+}
+
+.is-paused {
+  --offer: var(--text-muted);
+}
+
+/* Header: the icon module beside the chips. The full card puts the name under both; the compact
+   tile keeps the name beside the icon, under the chips, both starting at the icon's top edge. */
+.item-top {
+  display: grid;
+  grid-template-columns: var(--slot) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.item-badges {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+/* Arcade: the icon slot carries the pixel frame, cut at the corners in two small steps. The card
+   itself stays square. */
+.item-icon {
+  --tint: 14%;
+  --edge: 65%;
+  --chamfer: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 2px,
+    calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 2px),
+    2px calc(100% - 2px),
+    2px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    2px 4px,
+    2px 2px,
+    4px 2px
+  );
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--slot);
+  height: var(--slot);
+  background: color-mix(in srgb, var(--offer) var(--tint), var(--bg-surface-alt));
+  border: var(--border-width) solid
+    color-mix(in srgb, var(--offer) var(--edge), var(--border-subtle));
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--offer) 22%, transparent);
+  clip-path: var(--chamfer);
+}
+
+:host-context([data-theme='dark']) .item-icon {
+  --tint: 9%;
+  --edge: 45%;
+}
+
+:host-context([data-appearance='sober']) .item-icon {
+  background: color-mix(in srgb, var(--offer) var(--tint), var(--bg-surface-alt));
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  clip-path: none;
+}
+
+.item-icon app-item-icon-3d {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.is-paused .item-icon generic-item-icon,
+.is-paused .item-icon app-item-icon-3d {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.item-name,
+.item-effect {
+  margin: 0;
+}
+
+/* Full cards name the offer in the pixel font like the kit's offer card; compact tiles use the UI
+   font so a long name stays easy to scan. */
+.item-name {
+  grid-column: 1 / -1;
+  font-family: var(--font-retro);
+  font-size: var(--fs-h3-px);
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.density-compact .item-name {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* The name takes the same room on every card of a row: short ones keep the space, long ones are
+   cut with an ellipsis (the whole name is the heading's title). */
+.clamp-name .item-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-block-size: 2lh;
+}
+
+.clamp-name.density-compact .item-name {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-block-size: 1lh;
+}
+
+:host-context([data-appearance='sober']) .density-full .item-name {
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.item-effect {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+/* Header placement, after every base rule of the pieces it places. */
+.density-compact .item-top > .item-icon {
+  grid-row: 1 / 3;
+  align-self: start;
+}
+
+.density-compact .item-top {
+  grid-template-rows: auto 1fr;
+}
+
+.density-compact .item-top > .item-badges {
+  align-self: start;
+  align-content: flex-start;
+}
+
+.density-compact .item-effect {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.item-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+/* Transactional footer: pinned to the bottom, so cards of a row line up. */
+.item-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.item-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.item-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.item-notes:empty,
+.item-actions:empty {
+  display: none;
+}
+
+.density-compact .item-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: var(--space-2);
+  align-items: center;
+  padding-top: var(--space-2);
+}
+
+.density-compact .item-foot:has(.item-actions:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Too narrow for the text beside the icon: the chip and the name go under it. The text column
+   (card - 24 padding - 56 icon - 12 gap) must hold the longest category chip, which the kit keeps on
+   one line ("Potenciador de monedas", 147px measured in arcade): 15rem leaves 148px. */
+@container (width < 15rem) {
+  .density-compact .item-top {
+    grid-template-rows: none;
+  }
+
+  .density-compact .item-top > .item-icon {
+    grid-row: auto;
+  }
+
+  .density-compact .item-top > .item-badges {
+    grid-column: 1 / -1;
+  }
+
+  .density-compact .item-name {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+/* The footer stacks its price over the action below 20rem. */
+@container (width < 20rem) {
+  .density-compact .item-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .density-compact .item-actions {
+    justify-content: stretch;
+  }
+}
+
+/* Hover: sober lifts the card with a light shadow; arcade lifts it 3px (vertical only, like
+   every market card), keeps its card shadow and lights the icon frame. Only with motion
+   allowed, and without moving the layout. */
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      filter var(--duration-fast) var(--ease-out);
+  }
+
+  .item-icon {
+    transition: border-color var(--duration-fast) var(--ease-out);
+  }
+
+  :host(:not(.is-static):hover) {
+    transform: translateY(-3px);
+  }
+
+  :host-context([data-appearance='sober']):not(.is-static):hover {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--text-primary) 14%, transparent));
+  }
+
+  :host(:not(.is-static):hover) .item-icon {
+    border-color: var(--offer);
+  }
+
+  :host-context([data-appearance='sober']):not(.is-static):hover .item-icon {
+    border-color: var(--border-highlight);
+  }
+}

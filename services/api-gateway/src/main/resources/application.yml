@@ -1,0 +1,654 @@
+spring:
+  application:
+    name: api-gateway
+
+  # The closed route allowlist of the agent principal lives in its own file so
+  # a change to it is reviewed as a security change. It is NOT optional: without
+  # it the gateway refuses to start instead of silently denying every agent call.
+  config:
+    import: classpath:agent-routes.yml
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Where the Gateway gets the public keys to verify signatures.
+          # Points at users-service's JWKS:
+          #   http://users-service:8082/.well-known/jwks.json   (as the compose sets it)
+          #
+          # NO DEFAULT, on purpose. If it is missing the service does not start
+          # and names the placeholder it could not resolve. A default would be
+          # worse: the Gateway would come up pointing at the wrong JWKS and
+          # answer 401 to EVERYTHING, which gets reported as "login is broken"
+          # and searched for in the wrong place.
+          #
+          # It used to live only in a @Value in SecurityConfig and not here, so
+          # the container failed without anything saying which variable to
+          # export. The tests never noticed: they inject it through
+          # @DynamicPropertySource.
+          jwk-set-uri: ${JWKS_URI}
+
+  cloud:
+    # The circuit-breaker starter ships its own Resilience4j bulkhead with the library
+    # default of 25 concurrent calls per breaker. It sits INSIDE the breaker, answers a
+    # burst of 25+ calls to a healthy service with the fallback 503 and counts each
+    # rejection as a breaker failure, so the breaker then opens for 10 s. Concurrency is
+    # limited by gateway.bulkhead (BulkheadFilter, 64 per destination), the intended and
+    # configurable bulkhead; the hidden one must stay off.
+    circuitbreaker:
+      bulkhead:
+        resilience4j:
+          enabled: false
+    gateway:
+      server:
+        webflux:
+          # Upstream connection pool. Without these limits a pooled keep-alive
+          # connection lives until something closes it, and an upstream (or a
+          # NAT / tailscale hop in between) closes idle connections silently:
+          # the next request that reuses one fails with PrematureCloseException
+          # and the per-destination breaker counts it as a failure. The idle
+          # time must stay BELOW the upstream keep-alive / NAT idle timeout so
+          # the gateway drops the connection first; the background eviction
+          # makes that happen even with no traffic.
+          httpclient:
+            pool:
+              max-idle-time: ${GATEWAY_POOL_MAX_IDLE_TIME:20s}
+              max-life-time: ${GATEWAY_POOL_MAX_LIFE_TIME:5m}
+              eviction-interval: ${GATEWAY_POOL_EVICTION_INTERVAL:10s}
+          # DEC-42 - these are default filters, so EVERY route the locator
+          # generates gets them, including those of services added later.
+          #
+          # The manifesto (§"applied patterns") lists the chain as
+          # rate limit -> bulkhead -> timeout -> retry -> circuit breaker -> fallback,
+          # but that is NOT the order it runs in. SCG sorts route filters (no
+          # Ordered => order 1, 2...) and GlobalFilters into a single list, so
+          # retry and breaker (order 1) end up OUTSIDE the rate limit (@80) and
+          # the bulkhead (@90). RouteTimeout bounds route completion through
+          # response headers inside the breaker; NettyWriteResponseFilter writes
+          # the body afterwards, so neither timeout bounds a stalled response body.
+          #
+          # The CircuitBreaker is NO LONGER here: with a fixed name, a default
+          # filter shares it across ALL destinations (audit bug "Gateway
+          # resilience couples all destinations"). AllowlistRouteLocator adds
+          # it PER ROUTE with name=serviceId, and the static jwks route below
+          # carries its own by hand. SCG indexes the default-filters and the
+          # route's own filters separately and then does a STABLE sort
+          # (AnnotationAwareOrderComparator over RouteDefinitionRouteLocator),
+          # so Retry (default, first in the combined list) still ends up
+          # outside the CircuitBreaker even though it now comes from elsewhere.
+          default-filters:
+            # GET only: the only verb that is idempotent by definition. Retrying
+            # a POST /registration duplicates a sign-up, and retrying a
+            # POST /2fa/verify burns one attempt of the cap of 5. With the breaker
+            # inside, a retry against an open circuit fails fast and costs only
+            # the backoff.
+            #
+            # No jitter: the Spring Cloud Gateway filter does not expose it. With
+            # retries=1 the thundering herd is bounded, but if this ever goes up
+            # to 3 retries it must be replaced by a custom filter.
+            - name: Retry
+              args:
+                retries: 1
+                methods: GET
+                # Every 5xx except 503. On the stable lane the breaker converts 500/502/503/504 into
+                # a fallback 503 that commits the response, so a Retry that reacts to that 503 can
+                # never re-issue the call: it only fails on resetting the committed response
+                # (UNEXPECTED_ERROR in the logs, 500 in the access log while the client got the
+                # fallback). A 503 is therefore not a trigger; the variant lane (no status
+                # conversion) still retries a backend 500/501/502/504.
+                series: ""
+                statuses: INTERNAL_SERVER_ERROR, NOT_IMPLEMENTED, BAD_GATEWAY, GATEWAY_TIMEOUT
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+
+          # DEC-27 - the only static route besides the fallback. The locator only
+          # generates Path=/api/{name}/**; without this the JWKS passes Security
+          # guards and dies on a 404 from the gateway itself.
+          #
+          # It IS users-service (same destination, same lb:// uri), so it
+          # shares users-service's circuit breaker on purpose: a JWKS outage
+          # and a users-service outage are the same outage. statusCodes is NOT
+          # optional: the CircuitBreaker filter only reacts to exceptions in
+          # the reactive chain, so without it a 500 from the backend passes
+          # through and the breaker never opens.
+          routes:
+            - id: jwks
+              uri: lb://users-service
+              predicates:
+                - Path=/.well-known/jwks.json
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: users-service
+                    fallbackUri: forward:/fallback/servicio
+                    statusCodes: 500,502,503,504
+                - name: RouteTimeout
+                  args:
+                    timeout: ${gateway.resilience.time-limiter-timeout}
+
+  # In WebFlux a request hops between threads several times, so the traceId that
+  # micrometer-tracing leaves in a ThreadLocal is gone by the time the logger
+  # runs. With `auto`, Reactor carries it across operators and the pattern can
+  # print it.
+  reactor:
+    context-propagation: auto
+
+  # DEC-42 - the resilience budget assumes a session read takes 500ms or
+  # fails. Without this timeout, Lettuce uses its 60s default: with a Redis
+  # that does NOT refuse the connection but goes silent -- a partition, a GC
+  # pause, a blocked Redis -- every authenticated request hangs for a minute
+  # instead of answering 503 after half a second. DEC-01's fail-closed stops
+  # existing, because it never gets to fail.
+  #
+  # RedisConfig's javadoc already claimed this was here. It was not: it got
+  # lost between "the block is sent by L7" and "the block is applied by Base",
+  # and the only place the timeout existed was a @DynamicPropertySource inside
+  # SessionInvalidationIT -- so the only correct configuration lived in the
+  # test that needed it.
+  data:
+    redis:
+      host:    ${REDIS_HOST:localhost}
+      port:    ${REDIS_PORT:6379}
+      timeout: 500ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle:   8
+          min-idle:   2
+
+# Per-destination time limit. The breaker factory looks up a named time-limiter
+# config with the breaker id (the serviceId) before the ResilienceConfig default,
+# so an entry here overrides GATEWAY_TIMEOUT for that destination only.
+# course-service: activating a cohort publishes COURSE_COHORT_ACTIVATED and the
+# invitation batch inside the request and takes ~3 s, so the 3 s default
+# answered 503 to an activation that had succeeded. Falls back to GATEWAY_TIMEOUT
+# when that is set (25 s in production), 10 s otherwise.
+resilience4j:
+  timelimiter:
+    configs:
+      course-service:
+        timeout-duration: ${GATEWAY_COURSE_TIMEOUT:${GATEWAY_TIMEOUT:10s}}
+      # practical-challenge-service: saving a challenge template commits to the
+      # Git provider inside the request and takes ~9 s, so the 3 s default
+      # answered 503 to a save that had succeeded and the editor then hit 409.
+      # It does NOT inherit GATEWAY_TIMEOUT: production sets that to 25 s, which cut
+      # template/sync calls that take ~25 s and completed with 200 upstream. 28 s
+      # stays below nginx's 30 s read timeout.
+      practical-challenge-service:
+        timeout-duration: ${GATEWAY_PRACTICAL_TIMEOUT:28s}
+      # Theoretical checks permissions through Users and may also check course
+      # membership, so the inherited 3 s limit can cut a successful response.
+      theoretical-challenge-service:
+        timeout-duration: ${GATEWAY_THEORETICAL_TIMEOUT:${GATEWAY_TIMEOUT:10s}}
+      # Engine's first request can fetch its service token and Roadmap data
+      # before responding; allow that cold path to finish.
+      engine-challenge-service:
+        timeout-duration: ${GATEWAY_ENGINE_TIMEOUT:${GATEWAY_TIMEOUT:10s}}
+
+gateway:
+  jwt:
+    expected-issuer: users-service      # DEC-07 - always validated (DEC-44)
+
+  # W2 - variant routing. OFF by default: the stock round-robin runs and
+  # X-Tpi-Variant is ignored. ON: X-Tpi-Variant selects instances by their
+  # `hint` metadata, a variant route lane isolates them from the stable route
+  # and X-Tpi-Served-By reports the chosen instance.
+  # hints: the allowlist of hints (CSV). Empty = no hint can select a variant.
+  variants:
+    enabled: ${GATEWAY_VARIANTS_ENABLED:false}
+    lane-timeout: ${GATEWAY_VARIANTS_LANE_TIMEOUT:28s}
+    hints: ${GATEWAY_VARIANTS_HINTS:}
+    excluded-services: ${GATEWAY_VARIANTS_EXCLUDED_SERVICES:users-service}
+
+  session-cache:                        # DEC-25
+    ttl: 3s
+    max-size: 10000
+
+  organization-state-cache:
+    ttl: ${GATEWAY_ORGANIZATION_STATE_CACHE_TTL:3s}
+    max-size: ${GATEWAY_ORGANIZATION_STATE_CACHE_MAX_SIZE:10000}
+
+  assessment:
+    read-timeout: ${GATEWAY_ASSESSMENT_READ_TIMEOUT:2s}
+    retry-after: ${GATEWAY_ASSESSMENT_RETRY_AFTER:5s}
+
+  # MCP agent principal (type=agent): one Redis read per request, no cache.
+  # The route allowlist is in agent-routes.yml (gateway.agent.routes).
+  agent:
+    read-timeout: ${GATEWAY_AGENT_READ_TIMEOUT:2s}
+    retry-after: ${GATEWAY_AGENT_RETRY_AFTER:5s}
+
+  # Services reached at a fixed URL instead of through Eureka. The route is still
+  # lb://<serviceId>; only the instance lookup is fixed, and discovery is NOT consulted
+  # for that serviceId. Blank = discovery as usual.
+  # mcp-service: MCP_SERVICE_URL (e.g. http://mcp-service.<tailnet>:8104) lets the MCP run
+  # without registering in Eureka.
+  static-services:
+    urls:
+      mcp-service: ${MCP_SERVICE_URL:}
+
+  routing:
+    # DEC-06 - the ONE source of the allowlist. AllowlistRouteLocator reads it
+    # to generate the routes, and the guards and ServiceAudienceFilter read it
+    # to decide.
+    #
+    # Discovery and exposure are different things (Gateway manifesto §04).
+    # A service registering in Eureka does NOT expose it: the gateway only
+    # routes it once its serviceId is in this list. Outside it, 404. That is
+    # friction on purpose, with twelve teams adding services.
+    #
+    # The whole list is overridden with GATEWAY_ALLOWLIST (comma-separated) so
+    # that onboarding a team is one line in the compose and not a PR to this
+    # repo. It still needs a gateway restart; it is never hot.
+    allowlist: ${GATEWAY_ALLOWLIST:users-service}
+    service-id-suffix: "-service"
+    path-prefix: "/api"
+    # Organization-context classes for routed API paths. Each declaration has
+    # a method and path; '*' as method matches every HTTP verb. PUBLIC continues
+    # to use PublicRouteMatcher's existing public-route convention.
+    organization-route-classes:
+      platform:
+        - method: '*'
+          path: /api/users/platform/**
+        - method: '*'
+          path: /api/notifications/admin/**
+        - method: '*'
+          path: /api/llm/admin/**
+        # Help manuals are global platform content; the help chat stays tenant.
+        - method: '*'
+          path: /api/llm/v1/help/manuals
+        - method: '*'
+          path: /api/llm/v1/help/manuals/**
+        - method: '*'
+          path: /api/backoffice/audit/**
+        # Platform export of one organization's period report. Scoped to these
+        # three routes on purpose: /api/backoffice/reports/exports/** stays tenant.
+        - method: POST
+          path: /api/backoffice/platform/organizations/{organizationId}/summary-exports
+        - method: GET
+          path: /api/backoffice/platform/organizations/{organizationId}/summary-exports/{jobId}
+        - method: GET
+          path: /api/backoffice/platform/organizations/{organizationId}/summary-exports/{jobId}/download
+        - method: '*'
+          path: /api/users/me
+        - method: '*'
+          path: /api/users/me/**
+        - method: '*'
+          path: /api/users/auth/**
+        - method: '*'
+          path: /api/users/permissions/catalogue
+        - method: '*'
+          path: /api/users/packs
+        - method: '*'
+          path: /api/users/packs/**
+        - method: '*'
+          path: /api/users/access/**
+        - method: '*'
+          path: /api/users/admin/legal/**
+      service-internal:
+        # Internal service-to-service routes. Only a client-credentials service
+        # token with a signed organization may pass; person and assessment
+        # tokens are rejected at the gateway.
+        - method: '*'
+          path: /api/llm/internal/**
+      service-orgless:
+        - method: '*'
+          path: /api/users/internal/authz/**
+        - method: GET
+          path: /api/users/actuator/health
+        - method: GET
+          path: /api/users/actuator/health/**
+        - method: GET
+          path: /api/users/actuator/prometheus
+        # Assessment tokens and service clients have no tenant context.
+        - method: '*'
+          path: /api/practical-challenge/assessment/**
+        # Global parameter reads do not have tenant context. Writes remain tenant-scoped.
+        - method: GET
+          path: /api/backoffice/parameters
+        - method: GET
+          path: /api/backoffice/parameters/{key}
+        - method: GET
+          path: /api/backoffice/parameters/definitions
+        - method: GET
+          path: /api/backoffice/parameters/definitions/{key}
+        - method: GET
+          path: /api/backoffice/parameters/capabilities
+        - method: GET
+          path: /api/backoffice/parameters/course-defaults
+        - method: GET
+          path: /api/backoffice/parameters/course-defaults/{key}
+        # Sandbox SQL capability is global state that Practical probes without a tenant.
+        - method: GET
+          path: /api/sandbox/sql/operations/capability
+      service-tenant:
+        # The effective course-defaults read is organization-scoped even though
+        # it shares a path shape with the global course-default key endpoint.
+        - method: GET
+          path: /api/backoffice/parameters/course-defaults/effective
+        # Every routed API path is tenant-scoped unless a more specific class matches.
+        - method: '*'
+          path: /api/*/**
+
+  identity:
+    reserved-headers:
+      - X-Principal-Type
+      - X-User-Id
+      - X-Organization-Id
+      - X-Delegated-User
+      - on_behalf_of
+      - X-Service-Id
+      - X-User-Roles
+      - X-Session-Id
+      - X-Service-Scopes
+      - X-Attempt-Id
+      - X-Assessment-Scopes
+      - X-Agent-Client-Id
+      - X-Agent-Scopes
+
+  # DEC-23 - where an account that is NOT enabled may talk to. Today everything
+  # exempt belongs to users-service: if a new micro brings its own onboarding,
+  # its prefix is added here (comma-separated through env) instead of touching
+  # code.
+  account-gate:
+    exempt-prefixes: ${GATEWAY_ACCOUNT_EXEMPT:/api/users/**}
+
+  # D-O2 - coarse route-level service matrix, keyed by organization UUID only.
+  # Organizations without an explicit entry use this bounded default; compose
+  # can still override individual organizations by UUID.
+  organizations:
+    default-enabled-services:
+      - users
+      - notifications
+      - course
+      - llm
+      - theoretical-challenge
+      - accounting
+      - sandbox
+      - practical-challenge
+      - engine-challenge
+      - roadmap
+      - backoffice
+      - market
+      - community
+
+  # DEC-42 - maximum concurrency per destination. See BulkheadFilter: the
+  # breaker measures failures and the bulkhead measures occupancy, and a slow
+  # destination that is not failing yet eats the Gateway's pool without the
+  # breaker noticing.
+  # Order of magnitude for the 120 concurrent users of RF-NFR-03, not calibrated.
+  bulkhead:
+    enabled: ${BULKHEAD_ENABLED:true}
+    max-concurrent-calls: ${BULKHEAD_MAX_CONCURRENT:64}
+    # Dedicated lane for the chat WebSocket: sockets live for hours, so they
+    # must not hold the per-destination permits that the REST calls need.
+    ws-max-concurrent-calls: ${GATEWAY_WS_MAX_CONCURRENT:200}
+    # 0 = reject on the spot. Queueing for a permit is exactly what the bulkhead
+    # exists to avoid: the waiting request still occupies memory and a connection.
+    max-wait: 0ms
+
+  # Retry of a GET/HEAD whose pooled upstream connection was already dead
+  # (PrematureCloseException). See StaleConnectionRetryFilter.
+  upstream-retry:
+    enabled: ${GATEWAY_UPSTREAM_RETRY_ENABLED:true}
+
+  # Resilience thresholds live in CONFIG, not in code. Calibrating means
+  # changing env and recreating the gateway, not a PR with a rebuild.
+  resilience:
+    breaker-sliding-window-size: ${GATEWAY_BREAKER_WINDOW:20}
+    breaker-failure-rate-threshold: ${GATEWAY_BREAKER_THRESHOLD:50}
+    breaker-wait-open: ${GATEWAY_BREAKER_WAIT:10s}
+    breaker-half-open-calls: ${GATEWAY_BREAKER_HALF_OPEN:3}
+    time-limiter-timeout: ${GATEWAY_TIMEOUT:3s}
+    assets-timeout: ${GATEWAY_ASSETS_TIMEOUT:30s}
+    # Dedicated chat WebSocket route (issue #75). Off by default: with the flag
+    # off the generated routes, breakers and bulkhead keys are unchanged. A
+    # WebSocket's publisher completes only when the socket closes, so the
+    # default 3 s time limiter would cut every chat connection.
+    ws-route-enabled: ${GATEWAY_WS_ROUTE_ENABLED:false}
+    ws-timeout: ${GATEWAY_WS_TIMEOUT:1h}
+    bulkhead-retry-after: ${GATEWAY_BULKHEAD_RETRY_AFTER:5s}
+    fallback-retry-after: ${GATEWAY_FALLBACK_RETRY_AFTER:10s}
+
+  # Assessment transport routes bypass default Retry/CircuitBreaker filters and
+  # use independent per-process transfer lanes. The Git path and service id are
+  # fixed by the practical-challenge contract; allowlist membership still gates
+  # both routes.
+  assessment-transport:
+    git-max-concurrent: ${GATEWAY_ASSESSMENT_GIT_MAX_CONCURRENT:50}
+    git-header-timeout: ${GATEWAY_ASSESSMENT_GIT_HEADER_TIMEOUT:300s}
+    git-response-idle-timeout: ${GATEWAY_ASSESSMENT_GIT_RESPONSE_IDLE_TIMEOUT:300s}
+    # Total admission-to-completion deadline; must cover header and idle timeouts.
+    git-max-duration: ${GATEWAY_ASSESSMENT_GIT_MAX_DURATION:30m}
+    git-connect-timeout: ${GATEWAY_ASSESSMENT_GIT_CONNECT_TIMEOUT:5s}
+    sse-enabled: ${GATEWAY_ASSESSMENT_SSE_ENABLED:false}
+    sse-path: ${GATEWAY_ASSESSMENT_SSE_PATH:}
+    sse-max-concurrent: ${GATEWAY_ASSESSMENT_SSE_MAX_CONCURRENT:50}
+    sse-header-timeout: ${GATEWAY_ASSESSMENT_SSE_HEADER_TIMEOUT:300s}
+    sse-response-idle-timeout: ${GATEWAY_ASSESSMENT_SSE_RESPONSE_IDLE_TIMEOUT:300s}
+    # Must be at least the SSE header and response idle timeouts.
+    sse-max-duration: ${GATEWAY_ASSESSMENT_SSE_MAX_DURATION:60m}
+    sse-connect-timeout: ${GATEWAY_ASSESSMENT_SSE_CONNECT_TIMEOUT:5s}
+    overload-retry-after: ${GATEWAY_ASSESSMENT_OVERLOAD_RETRY_AFTER:5s}
+    unavailable-retry-after: ${GATEWAY_ASSESSMENT_UNAVAILABLE_RETRY_AFTER:10s}
+
+  rate-limit:
+    enabled: true
+    # DEC-24 - the auth route IS expensive and its bucket is keyed by IP.
+    expensive-routes:
+      # The PAT exchange is public by design. The MCP calls it from one tailnet IP,
+      # so the IP cap is coarse (120/min); the fine limit is per PAT inside users.
+      # It must stay BEFORE /public/auth/** below, the first match wins.
+      - path: /api/users/public/auth/agent-tokens/exchange
+        key: IP
+        capacity: ${RATE_LIMIT_AGENT_EXCHANGE_CAPACITY:120}
+        refill-per-minute: ${RATE_LIMIT_AGENT_EXCHANGE_REFILL:120}
+      # MCP ingress is public (the MCP validates the PAT itself): cap it per IP,
+      # generous because one agent session issues many calls.
+      - path: /api/mcp/public/**
+        key: IP
+        capacity: ${RATE_LIMIT_MCP_PUBLIC_CAPACITY:300}
+        refill-per-minute: ${RATE_LIMIT_MCP_PUBLIC_REFILL:300}
+      - path: /api/users/public/auth/**
+        key: IP
+        capacity: ${RATE_LIMIT_AUTH_CAPACITY:600}
+        refill-per-minute: ${RATE_LIMIT_AUTH_REFILL:600}
+      # Registration sends emails, and /resend-activation sends them
+      # unauthenticated to any address it is given. Without this entry the only
+      # cap is the link TTL, which is not a cap. Much tighter than auth: a
+      # person retries three or four times, a script does not.
+      # Order of magnitude, not calibrated.
+      - path: /api/users/public/registration/**
+        key: IP
+        capacity: ${RATE_LIMIT_REGISTRATION_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_REGISTRATION_REFILL:10}
+      # Invitation buckets are per endpoint and per IP. Keep these specific
+      # entries before any future invitations wildcard: the first match wins.
+      - path: /api/users/public/invitations/register
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_STRICT_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_STRICT_REFILL:10}
+      - path: /api/users/public/invitations/resend-otp
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_STRICT_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_STRICT_REFILL:10}
+      - path: /api/users/public/invitations/avatar-upload
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_STRICT_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_STRICT_REFILL:10}
+      - path: /api/users/public/invitations/verify-otp
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_STRICT_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_STRICT_REFILL:10}
+      - path: /api/users/public/invitations/peek
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_RELAXED_CAPACITY:30}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_RELAXED_REFILL:30}
+      - path: /api/users/public/invitations/redeem
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_RELAXED_CAPACITY:30}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_RELAXED_REFILL:30}
+      # Staff invitation endpoints precede any broader users matcher.
+      - path: /api/users/public/staff-invitations/register
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_STRICT_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_STRICT_REFILL:10}
+      - path: /api/users/public/staff-invitations/verify-otp
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_STRICT_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_STRICT_REFILL:10}
+      - path: /api/users/public/staff-invitations/resend-otp
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_STRICT_CAPACITY:10}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_STRICT_REFILL:10}
+      - path: /api/users/public/staff-invitations/peek
+        key: IP
+        capacity: ${RATE_LIMIT_INVITATIONS_RELAXED_CAPACITY:30}
+        refill-per-minute: ${RATE_LIMIT_INVITATIONS_RELAXED_REFILL:30}
+      # Attendance QR scan. The route is already public by the /api/{service}/public/** convention,
+      # so it needs no allow rule; what it does need is a per-IP cap, because it is anonymous and a
+      # whole classroom scans from the same campus network within a few seconds. Only the claim
+      # endpoint is limited, so other public attendance endpoints do not drain its budget. The
+      # capacity covers the largest expected class. The key is the IP on purpose: the class shares
+      # the campus network, and a student rejected here scans over mobile data instead, which
+      # raises an alert for the professor but never blocks the attendance. The QR token rotates
+      # every few seconds, so this cap only keeps the anonymous endpoint from being flooded.
+      # Order of magnitude, not calibrated.
+      - path: /api/course/public/attendance/claims
+        key: IP
+        capacity: ${RATE_LIMIT_ATTENDANCE_SCAN_CAPACITY:600}
+        refill-per-minute: ${RATE_LIMIT_ATTENDANCE_SCAN_REFILL:300}
+      # Notifications validates its own provider token; this public webhook
+      # also gets a per-IP flood limit at the Gateway.
+      - path: /api/notifications/mailing/bounces
+        key: IP
+        capacity: ${RATE_LIMIT_MAIL_BOUNCE_CAPACITY:600}
+        refill-per-minute: ${RATE_LIMIT_MAIL_BOUNCE_REFILL:600}
+    # DEC-24 - where the real IP for the per-IP bucket comes from.
+    #
+    # With the reverse proxy in front this can NO LONGER be left empty: if the
+    # gateway does not trust the previous hop, it ignores X-Forwarded-For and
+    # takes nginx's IP, which is the same for everyone. The per-IP bucket would
+    # become a global bucket and the first script to hammer /auth would leave
+    # everyone without login.
+    #
+    # The default covers Docker's bridge network range. It is broad on purpose
+    # and safe because the gateway publishes no port: the only one that can
+    # send it a request is nginx, which lives with it on the tpi-edge network.
+    trusted-proxies: ${GATEWAY_TRUSTED_PROXIES:172.16.0.0/12,127.0.0.1/32}
+
+# ---------------------------------------------------------------------------
+# Every lot adds its own block here. This file has ONE owner (see
+# TASK-ASSIGNMENT.md): send the block instead of committing it, or ten branches
+# collide in the same place.
+#
+#   spring.cloud.gateway  -> L7  (routing, the static JWKS route, fallback)
+#   spring.data.redis     -> L7  (session repository)
+#   resilience4j          -> L10 (breaker, bulkhead, fallback)
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# OpenAPI / Swagger UI — THE documentation screen of the subsystem.
+#
+# The gateway has almost no endpoints of its own (just the fallback), so what
+# it contributes here is NOT documenting itself: it is being the ONLY place
+# where ALL the APIs are. `urls` draws the dropdown with one spec per service.
+#
+# EVERYTHING hangs off /api/docs/**, and each piece has its reason:
+#
+#   - It starts with /api/ because nginx only proxies /api/, /.well-known/ and
+#     /dev/ to here. Any other path falls into the Angular SPA and returns its
+#     index.html: a blank screen that does not look like a routing problem.
+#   - It is NOT /api/{service}/... on purpose. The locator generates one route
+#     per allowlisted service, and "docs" is not a service: it matches none,
+#     so the request is not routed and is served by this very process. If a
+#     "docs-service" ever existed in the allowlist, it would swallow this.
+#   - swagger-ui.path has ONE EXTRA segment (/ui) on purpose: springdoc hangs
+#     the static resources off the PARENT of that path, not the path itself.
+#     With /api/docs the assets would go to /api/swagger-ui/** and TWO holes
+#     would have to be opened in SecurityConfig; with /api/docs/ui they go to
+#     /api/docs/swagger-ui/** and a single one is enough.
+#
+# The `urls` are RELATIVE: the BROWSER resolves them against the same origin
+# (nginx :3000), not this process. Putting http://users-service:8082/... would
+# point at a host that only exists inside the Docker network.
+# ---------------------------------------------------------------------------
+springdoc:
+  api-docs:
+    path: /api/docs/v3/api-docs
+    enabled: ${OPENAPI_ENABLED:true}
+  swagger-ui:
+    path: /api/docs/ui
+    enabled: ${OPENAPI_ENABLED:true}
+    disable-swagger-default-url: true
+    # The dropdown. Each team that joins adds ITS line here, with the same
+    # public prefix it already uses so the spec passes without a token.
+    # ASCII ONLY in the VALUES of this file. It is not aesthetics: a value with
+    # a non-ASCII character comes out as mojibake in the response
+    # ("Tema 01 Â· ..."), even though the file's bytes are correct UTF-8 and
+    # the JVM runs with file.encoding=UTF-8. The same character in a .java
+    # comes out fine, so the problem is the YAML loader, not the container's
+    # encoding.
+    #
+    # Today there is no other non-ASCII value in the application.yml files of
+    # the two repos -- that is why nobody had stepped on it. If text with
+    # accents is ever needed, it goes in a .java, not here.
+    urls:
+      - name: users-service - Tema 01 - Identidad y Usuarios
+        url: /api/users/public/v3/api-docs
+      - name: api-gateway
+        url: /api/docs/v3/api-docs
+    operations-sorter: method
+    tags-sorter: alpha
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true          # the gateway is the ONLY one that needs the registry
+    # Gateway manifesto §10. Without this Eureka marks UP on the heartbeat
+    # alone, which says "the process is alive", not "it can serve". An instance
+    # with readiness DOWN -no database, no Redis, still starting- would keep
+    # receiving traffic from the balancer. With this, the status Eureka
+    # publishes is Actuator's.
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  # Without this the default sampling is 10%: nine out of ten requests have no
+  # active span and come out with no traceId. To be able to follow ANY request
+  # through the logs, everything is sampled.
+  tracing:
+    sampling:
+      probability: 1.0
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      # `gateway` used to be in this list and did NOTHING: with Boot 4.1 /
+      # Spring Cloud 2025.1.3 the endpoint is not registered (the actuator
+      # exposes four endpoints and /actuator/gateway/routes gives 404). Dead
+      # config that makes people think there is a way to see the route table,
+      # and there is not.
+      #
+      # To find out whether a service is routed, ask at the door:
+      #   404 route-not-found  -> not in the allowlist
+      #   503 service-unavailable -> in the allowlist, no UP instances
+      #   anything else  -> it is routed and the destination answered
+      # And to see who is registered: http://localhost:8761/eureka/apps
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never

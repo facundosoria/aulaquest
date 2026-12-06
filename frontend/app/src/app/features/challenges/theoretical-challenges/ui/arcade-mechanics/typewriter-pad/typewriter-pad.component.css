@@ -1,0 +1,168 @@
+/* The pixel typewriter, ported from the approved prototype (mechanics/preview.html). The art is 112 x 88, shown at 3x. */
+
+:host {
+  display: block;
+  color: #e8e6dc;
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+}
+
+.machine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The stage is the art's canvas at 3x: layers stack in the order body, sheet, carriage, typebar, key. */
+.tw-stage {
+  position: relative;
+  width: 336px;
+  height: 264px;
+  max-width: 100%;
+  overflow: hidden;
+
+  /* The host that lays the pad out sets the scale: the letters are 10 px on the art's own size. */
+  zoom: var(--tw-zoom, 1);
+
+  --paper: #f3ead2;
+  --ps: #d6c8a4;
+  --metal: #b8bec8;
+}
+
+.layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 336px;
+  height: 264px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* The carriage carries the sheet, the text and its own layer: it moves one character per letter. */
+.carro {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 336px;
+  height: 264px;
+  will-change: transform;
+}
+
+/* The sheet runs on past the frame: the carriage drags it to the left as the text grows. */
+.sheet-ext {
+  position: absolute;
+  left: 84px;
+  top: 12px;
+  width: 1000px;
+  height: 105px;
+  background:
+    linear-gradient(var(--ps), var(--ps)) 0 30px / 100% 3px no-repeat,
+    linear-gradient(var(--ps), var(--ps)) 0 51px / 100% 3px no-repeat,
+    var(--paper);
+}
+
+.holder-ext {
+  position: absolute;
+  left: 84px;
+  top: 93px;
+  width: 1000px;
+  height: 3px;
+  background: var(--metal);
+}
+
+.tw-text {
+  position: absolute;
+  left: 163.5px;
+  top: 46px;
+  height: 14px;
+  display: flex;
+}
+
+/* Each letter is a cell of one character width, printed a little darker or lighter than its neighbor. */
+.ch {
+  flex: none;
+  width: 9px;
+  height: 14px;
+  text-align: center;
+  font:
+    10px/14px 'Courier New',
+    Courier,
+    monospace;
+  color: #2a2422;
+}
+
+/* An erased character turns to paper for a moment before it disappears. */
+.ch.erase {
+  background: #fff;
+  color: transparent;
+}
+
+/* The key sprite sits over the pad at the key the letter belongs to. */
+.kp {
+  position: absolute;
+  width: 21px;
+  height: 21px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* The hidden input keeps the physical keyboard working; it is still announced to screen readers. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
+.saved {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 14px;
+  color: #ffd34d;
+  text-align: center;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  color: #e8e6dc;
+  background: #2a2a36;
+  border: 0;
+  padding: 8px 12px;
+  box-shadow: 0 3px 0 #0b0b12;
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
+}
+
+.hint {
+  font-size: 11px;
+  color: #7d7b8c;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.machine:focus-within .hint {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint,
+  .btn {
+    transition: none;
+  }
+}

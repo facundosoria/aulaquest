@@ -1,0 +1,115 @@
+<app-page
+  [title]="
+    (isSection()
+      ? 'courses.sectionForm.titles.newSection'
+      : 'courses.sectionForm.titles.newSubsection'
+    ) | t
+  "
+  [subtitle]="subtitle()"
+  [backLink]="backLink()"
+  [backLabel]="'challengeNodeCreate.backToCourse' | t"
+>
+  <!-- The tabs of the form are the steps: each number goes to its step, like the other pages. -->
+  @if (!loading() && canWrite() && !parentMissing() && form(); as f) {
+    <nav actions class="cn-steps" [attr.aria-label]="'challengeNodeCreate.steps.label' | t">
+      <ol>
+        @for (item of f.tabs(); track item.id; let i = $index; let last = $last) {
+          <li
+            class="cn-step-item"
+            [class.is-active]="i === activeIndex()"
+            [class.is-done]="i < activeIndex()"
+          >
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              [iconOnly]="true"
+              [variant]="
+                i === activeIndex() ? 'primary' : i < activeIndex() ? 'secondary' : 'ghost'
+              "
+              [disabled]="creating() || (i > activeIndex() && !f.canAdvance())"
+              [attr.aria-current]="i === activeIndex() ? 'step' : null"
+              [attr.aria-label]="
+                'challengeNodeCreate.steps.goTo' | t: { number: i + 1, name: item.label }
+              "
+              (click)="goToStep(item.id)"
+            >
+              {{ i + 1 }}
+            </button>
+            <span class="cn-step-label" aria-hidden="true">{{ item.label }}</span>
+          </li>
+          @if (!last) {
+            <li class="cn-step-line" aria-hidden="true"></li>
+          }
+        }
+      </ol>
+    </nav>
+  }
+
+  <!-- While it loads, the placeholder draws the strip and the card of the form. -->
+  @if (loading()) {
+    <app-form-steps-skeleton actions [count]="2" />
+  }
+  @if (loading()) {
+    <app-form-skeleton layout="form" showActions [label]="'challengeNodeCreate.loading' | t" />
+  } @else {
+    @if (!canWrite()) {
+      <generic-callout tone="info" [title]="'challengeNodeCreate.readOnlyTitle' | t">
+        <p>{{ 'challengeNodeCreate.readOnly' | t }}</p>
+      </generic-callout>
+    } @else if (parentMissing()) {
+      <generic-callout tone="danger" [title]="'challengeNodeCreate.errors.unitMissingTitle' | t">
+        <p>{{ 'challengeNodeCreate.errors.unitMissing' | t }}</p>
+      </generic-callout>
+    } @else {
+      <!-- The same form as the side sheet, with every option it has, hosted in the page. -->
+      <generic-card class="cn-card" padding="md">
+        <app-section-form-modal
+          mode="create"
+          [entityKind]="kind()"
+          presentation="inline"
+          [showPrerequisites]="true"
+          [showMapFields]="mapSection()"
+          [prerequisiteOptions]="prerequisiteOptions()"
+          [submitting]="creating()"
+          [requestError]="errorMessage()"
+          (submitted)="create($event)"
+          (cancelled)="cancel()"
+        />
+      </generic-card>
+
+      <footer class="cn-actions" appStickyActions>
+        <generic-button variant="ghost" [disabled]="creating()" (click)="cancel()">
+          {{ 'courses.common.cancel' | t }}
+        </generic-button>
+        @if (activeIndex() > 0) {
+          <generic-button variant="ghost" [disabled]="creating()" (click)="form()?.previous()">
+            {{ 'entityEditor.wizard.previous' | t }}
+          </generic-button>
+        }
+        @if (form()?.isLastStep() ?? true) {
+          <generic-button variant="primary" [disabled]="creating()" (click)="form()?.submit()">
+            {{ (creating() ? 'courses.sectionForm.creating' : createKey()) | t }}
+          </generic-button>
+        } @else {
+          <generic-button variant="primary" [disabled]="creating()" (click)="form()?.next()">
+            {{ 'entityEditor.wizard.next' | t }}
+          </generic-button>
+        }
+      </footer>
+    }
+  }
+</app-page>
+
+@if (pendingNavigation()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'challengeForm.unsavedLeave.title' | t"
+    [message]="'challengeForm.unsavedLeave.description' | t"
+    [confirmLabel]="'challengeForm.unsavedLeave.confirm' | t"
+    [cancelLabel]="'challengeForm.unsavedLeave.stay' | t"
+    (confirmed)="confirmLeave()"
+    (cancelled)="cancelLeave()"
+  />
+}

@@ -1,0 +1,232 @@
+:host {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.restart-icon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The touch pad: hidden where there is a keyboard and a fine pointer, a cross on touch screens. */
+.pad {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .pad {
+    display: grid;
+    grid-template-areas:
+      '. up .'
+      'left . right'
+      '. down .';
+    grid-template-columns: repeat(3, auto);
+    gap: var(--space-2);
+    justify-content: center;
+  }
+
+  .pad [data-direction='up'] {
+    grid-area: up;
+  }
+
+  .pad [data-direction='left'] {
+    grid-area: left;
+  }
+
+  .pad [data-direction='right'] {
+    grid-area: right;
+  }
+
+  .pad [data-direction='down'] {
+    grid-area: down;
+  }
+}
+
+.blocks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.blocks-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.blocks-title {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.counter {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-done {
+  color: var(--tpi-text);
+  font-size: var(--fs-h2);
+}
+
+.counter-total {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.list {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* Pending blocks have a dashed edge and solved ones a solid edge: the state is readable without color. */
+.block {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--tpi-border);
+  border-left: 0.25rem dashed var(--tpi-danger);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+}
+
+.block-solved {
+  border: 1px solid var(--tpi-border);
+  border-left: 0.25rem solid var(--tpi-success);
+  background: color-mix(in srgb, var(--tpi-success) 8%, var(--tpi-surface));
+}
+
+.block-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  color: var(--tpi-danger);
+  background: color-mix(in srgb, var(--tpi-danger) 14%, var(--tpi-surface));
+}
+
+.block-solved .block-icon {
+  color: var(--tpi-success);
+  background: color-mix(in srgb, var(--tpi-success) 18%, var(--tpi-surface));
+}
+
+.block-text {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.block-topic {
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.block-statement {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  line-clamp: 1;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.block-state {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.block-solved .block-state {
+  color: var(--tpi-success);
+}
+
+.score {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--tpi-border);
+}
+
+.score-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.score-value {
+  color: var(--tpi-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.score-note {
+  margin: var(--space-1) 0 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}

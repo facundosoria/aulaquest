@@ -1,0 +1,176 @@
+/* The pixel lectern's parchment, drawn at 224 x 160 and shown at 3x (672 x 480), shrinking with the screen. */
+
+:host {
+  display: block;
+  color: #e8e6dc;
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+}
+
+.parchment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The stage keeps the sheet's shape: every position below is a share of its 672 x 480 canvas.
+   It is as wide as the 3x art allows, and never taller than the machine's panel leaves room for
+   (88cqh panel minus about 13rem of question, tools and hints), so the whole sheet, seal and quill
+   stay inside the dialog. Under 672px the text scales with the stage (cqw), so the ink keeps its
+   place on the paper. */
+.stage {
+  position: relative;
+  width: min(
+    var(--parch-max, 672px),
+    100%,
+    max(14rem, calc((var(--parch-room, 88cqh) - 13rem) * 1.4))
+  );
+  aspect-ratio: 224 / 160;
+  container-type: inline-size;
+
+  --ink: #0e0e12;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* The text sits on the smooth center of the sheet: 72 px in from the top and left, 528 px wide, 300 px tall. */
+.field {
+  position: absolute;
+  left: 10.714%;
+  top: 15%;
+  width: 78.571%;
+  height: 62.5%;
+  margin: 0;
+}
+
+.field textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--ink);
+  font:
+    calc(100cqw * 20 / 672) / 1.35 ui-monospace,
+    Consolas,
+    'Courier New',
+    monospace;
+  outline: none;
+}
+
+.field textarea:focus-visible {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
+}
+
+/* The quill lies in the lower-left corner, outside the text. 16 x 16 px at 3x. */
+.quill {
+  position: absolute;
+  left: 3.57%;
+  bottom: 5%;
+  width: 7.14%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* The seal is 24 x 24 px at 3x, in the lower-right corner. */
+.seal {
+  position: absolute;
+  right: 3.57%;
+  bottom: 5%;
+  width: 10.71%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.seal img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.seal:disabled {
+  cursor: default;
+  filter: grayscale(0.8) brightness(0.7);
+}
+
+.seal:focus-visible {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
+}
+
+/* The hidden label keeps the field named for screen readers. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.saved {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 14px;
+  color: #ffd34d;
+  text-align: center;
+}
+
+.btn {
+  font: inherit;
+  font-size: 13px;
+  color: #e8e6dc;
+  background: #2a2a36;
+  border: 0;
+  padding: 8px 12px;
+  box-shadow: 0 3px 0 #0b0b12;
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
+}
+
+.hint {
+  font-size: 11px;
+  color: #7d7b8c;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.parchment:focus-within .hint {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint,
+  .btn {
+    transition: none;
+  }
+}

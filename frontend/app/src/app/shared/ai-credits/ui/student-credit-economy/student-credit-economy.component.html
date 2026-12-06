@@ -1,0 +1,160 @@
+@if (failure(); as kind) {
+  <generic-callout
+    [tone]="kind === 'failed' ? 'danger' : 'info'"
+    density="compact"
+    [title]="'aiCredits.economy.student.title' | t"
+  >
+    <p>{{ 'aiCredits.economy.student.' + kind | t }}</p>
+    @if (kind === 'failed') {
+      <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+        {{ 'aiCredits.retry' | t }}
+      </generic-button>
+    }
+  </generic-callout>
+} @else if (managed(); as balance) {
+  <generic-section-card
+    [title]="'aiCredits.economy.student.title' | t"
+    [headingLevel]="2"
+    [description]="description()"
+  >
+    <div class="economy">
+      <div class="metrics">
+        <app-credit-amount
+          [label]="'aiCredits.economy.student.spendable' | t"
+          [amount]="amount(balance.spendable)"
+          [exactOnlyWhenFractional]="true"
+        />
+        <app-credit-amount
+          [label]="'aiCredits.economy.student.accounting' | t"
+          [amount]="amount(balance.accounting)"
+          [exactOnlyWhenFractional]="true"
+        />
+        <app-credit-amount
+          [label]="'aiCredits.economy.student.assigned' | t"
+          [amount]="amount(balance.assigned)"
+          [exactOnlyWhenFractional]="true"
+        />
+        <app-credit-amount
+          [label]="'aiCredits.economy.student.consumed' | t"
+          [amount]="amount(balance.consumed)"
+          [exactOnlyWhenFractional]="true"
+        />
+        <app-credit-amount
+          [label]="'aiCredits.economy.student.reserved' | t"
+          [amount]="amount(balance.reserved)"
+          [exactOnlyWhenFractional]="true"
+        />
+        <app-credit-amount
+          [label]="'aiCredits.economy.student.frozenUnreserved' | t"
+          [amount]="amount(balance.frozenUnreserved)"
+          [exactOnlyWhenFractional]="true"
+        />
+      </div>
+      @if (balance.spendable === null) {
+        <generic-callout tone="warning" density="compact">
+          {{ 'aiCredits.economy.student.spendableUnavailable' | t }}
+        </generic-callout>
+      }
+      @if (reasonKey(); as reason) {
+        <generic-callout tone="warning" density="compact">
+          {{ 'aiCredits.economy.student.restricted' | t: { reason: (reason | t) } }}
+        </generic-callout>
+      }
+
+      <section class="part" aria-labelledby="student-credit-origin">
+        <h3 id="student-credit-origin">{{ 'aiCredits.economy.student.breakdownTitle' | t }}</h3>
+        @for (group of groups(); track group.fundingKey + group.acquisitionKey) {
+          <div class="group">
+            <h4>{{ group.fundingKey | t }} · {{ group.acquisitionKey | t }}</h4>
+            @for (row of group.rows; track $index) {
+              <div class="row">
+                <p class="row-head">
+                  <generic-badge size="sm" [tone]="row.restricted ? 'gold' : 'success'">
+                    {{ row.backingKey | t }}
+                  </generic-badge>
+                  @if (row.reasonKey) {
+                    <span>{{ row.reasonKey | t }}</span>
+                  }
+                  @if (row.restrictedAt) {
+                    <span>
+                      {{
+                        'aiCredits.economy.student.restrictedAt'
+                          | t: { date: (row.restrictedAt | appDateTime) ?? '' }
+                      }}
+                    </span>
+                  }
+                </p>
+                <dl class="figures">
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.assigned' | t }}</dt>
+                    <dd>{{ credits(row.assigned) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.consumed' | t }}</dt>
+                    <dd>{{ credits(row.consumed) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.reserved' | t }}</dt>
+                    <dd>{{ credits(row.reserved) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.usable' | t }}</dt>
+                    <dd>{{ credits(row.usable) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.frozenUnreserved' | t }}</dt>
+                    <dd>{{ credits(row.frozenUnreserved) }}</dd>
+                  </div>
+                </dl>
+              </div>
+            }
+          </div>
+        } @empty {
+          <p>{{ 'aiCredits.economy.student.breakdownEmpty' | t }}</p>
+        }
+      </section>
+
+      @if (purchases().length > 0) {
+        <section class="part" aria-labelledby="student-credit-purchases">
+          <h3 id="student-credit-purchases">
+            {{ 'aiCredits.economy.student.purchasesTitle' | t }}
+          </h3>
+          <p>{{ 'aiCredits.economy.student.purchasesHint' | t }}</p>
+          <ul class="purchases">
+            @for (purchase of purchases(); track purchase.orderId) {
+              <li class="row">
+                <p class="row-head">
+                  <span>{{ 'aiCredits.economy.student.order' | t: { id: purchase.orderId } }}</span>
+                  <generic-badge size="sm" [tone]="purchase.tone">
+                    {{ purchase.stateKey | t }}
+                  </generic-badge>
+                </p>
+                <dl class="figures">
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.delivered' | t }}</dt>
+                    <dd>{{ credits(purchase.delivered) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.withdrawn' | t }}</dt>
+                    <dd>{{ credits(purchase.withdrawn) }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'aiCredits.economy.student.remaining' | t }}</dt>
+                    <dd>{{ credits(purchase.remaining) }}</dd>
+                  </div>
+                </dl>
+              </li>
+            }
+          </ul>
+          @if (marketLink(); as link) {
+            <div>
+              <a genericButton variant="link" [routerLink]="link">
+                {{ 'aiCredits.economy.student.market' | t }}
+              </a>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </generic-section-card>
+}

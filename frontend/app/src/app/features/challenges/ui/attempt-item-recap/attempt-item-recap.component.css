@@ -1,0 +1,307 @@
+/*
+ * Fills at least the slot the page gives it: the heading stays on top, the items sit in the middle of
+ * what is left. It has no scroll of its own (it would clip the halo and the boost jumps): when the
+ * items do not fit, the page scrolls.
+ */
+:host {
+  display: block;
+}
+
+.recap-stage {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100%;
+  animation: recap-stage-enter 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.recap-header {
+  text-align: left;
+}
+
+.recap-intro {
+  max-width: 42rem;
+  margin: var(--space-2) 0 0;
+  color: var(--tpi-text-secondary);
+}
+
+.recap-body {
+  display: grid;
+  place-items: center;
+}
+
+.item-recap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  list-style: none;
+}
+
+.item-recap li {
+  display: grid;
+  width: 16rem;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  text-align: center;
+  animation: recap-item-enter 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.item-recap li:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.item-recap li:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+.item-recap li:nth-child(n + 4) {
+  animation-delay: 360ms;
+}
+
+.item-recap-visual {
+  position: relative;
+  display: grid;
+  width: 8rem;
+  height: 8rem;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tpi-primary) 10%, transparent);
+}
+
+.item-recap-visual-used::before {
+  position: absolute;
+  inset: 0;
+  border: var(--border-width) solid color-mix(in srgb, var(--tpi-primary) 55%, transparent);
+  border-radius: 50%;
+  content: '';
+  animation: recap-halo 1000ms ease-out 180ms both;
+}
+
+/* The shield's halo goes off with the break, not with the card's entrance. */
+.item-recap-visual-used.item-recap-visual-shield::before {
+  border-color: color-mix(in srgb, var(--tpi-danger) 60%, transparent);
+  animation-delay: 1250ms;
+}
+
+/*
+ * The shield breaks once its card has finished coming in (700ms) and holds still a moment, so the
+ * student sees it whole first: a shake, then the halves fly apart and stay apart.
+ */
+.item-recap-fragment {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation-duration: 1100ms;
+  animation-delay: 900ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+.item-recap-fragment-left {
+  clip-path: polygon(0 0, 52% 0, 48% 44%, 54% 52%, 48% 100%, 0 100%);
+  animation-name: recap-shield-left;
+}
+
+.item-recap-fragment-right {
+  clip-path: polygon(52% 0, 100% 0, 100% 100%, 48% 100%, 54% 52%, 48% 44%);
+  animation-name: recap-shield-right;
+}
+
+.item-recap-visual-used.item-recap-visual-xp {
+  animation: recap-xp-use 1100ms ease-out 180ms both;
+}
+
+.item-recap-visual-used.item-recap-visual-coins {
+  animation: recap-coins-use 1200ms ease-out 180ms both;
+}
+
+.item-recap-visual-used.item-recap-visual-coins::after {
+  position: absolute;
+  width: 4rem;
+  height: 4rem;
+  border: calc(2 * var(--border-width)) solid var(--tpi-warning);
+  border-radius: 50%;
+  content: '';
+  animation: recap-coins-burst 900ms ease-out 260ms both;
+}
+
+.item-recap-copy {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  max-width: 20rem;
+}
+
+.item-recap-copy strong {
+  color: var(--tpi-text);
+}
+
+.item-recap-copy > span:not(.item-recap-status) {
+  color: var(--tpi-text-secondary);
+}
+
+.item-recap-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.item-recap-mark {
+  display: inline-flex;
+  color: var(--tpi-warning);
+}
+
+/* Only a fade: the stage fills the page's height, so moving it would overflow the page for a moment. */
+@keyframes recap-stage-enter {
+  0% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes recap-item-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.92);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes recap-halo {
+  45% {
+    opacity: 0.8;
+    transform: scale(1.2);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes recap-shield-left {
+  0%,
+  30% {
+    transform: translate(0, 0) rotate(0);
+  }
+
+  10% {
+    transform: translate(-0.2rem, 0) rotate(-4deg);
+  }
+
+  20% {
+    transform: translate(0.2rem, 0) rotate(4deg);
+  }
+
+  100% {
+    opacity: 0.45;
+    transform: translate(-1.75rem, 0.9rem) rotate(-28deg);
+  }
+}
+
+@keyframes recap-shield-right {
+  0%,
+  30% {
+    transform: translate(0, 0) rotate(0);
+  }
+
+  10% {
+    transform: translate(-0.2rem, 0) rotate(-4deg);
+  }
+
+  20% {
+    transform: translate(0.2rem, 0) rotate(4deg);
+  }
+
+  100% {
+    opacity: 0.45;
+    transform: translate(1.75rem, 0.5rem) rotate(28deg);
+  }
+}
+
+@keyframes recap-xp-use {
+  38% {
+    transform: translateY(-1.25rem) scale(1.3);
+  }
+
+  68% {
+    transform: translateY(0.25rem) scale(0.95);
+  }
+
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes recap-coins-use {
+  32% {
+    transform: translateY(-1.25rem) rotate(24deg) scale(1.3);
+  }
+
+  62% {
+    transform: translateY(0.3rem) rotate(-12deg) scale(0.95);
+  }
+
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@keyframes recap-coins-burst {
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@media (width < 600px) {
+  .item-recap {
+    gap: var(--space-3);
+  }
+
+  .item-recap li {
+    width: 9rem;
+  }
+
+  .item-recap-visual {
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap-stage,
+  .item-recap li,
+  .item-recap-visual-used,
+  .item-recap-visual-used::before,
+  .item-recap-visual-used.item-recap-visual-coins::after {
+    animation: none;
+  }
+
+  /* Without motion the spent shield is shown already broken, never whole as if it were kept. */
+  .item-recap-fragment {
+    animation: none;
+    opacity: 0.45;
+  }
+
+  .item-recap-fragment-left {
+    transform: translate(-1.75rem, 0.9rem) rotate(-28deg);
+  }
+
+  .item-recap-fragment-right {
+    transform: translate(1.75rem, 0.5rem) rotate(28deg);
+  }
+}

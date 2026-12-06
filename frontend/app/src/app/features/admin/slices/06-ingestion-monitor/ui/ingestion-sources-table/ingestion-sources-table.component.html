@@ -1,0 +1,137 @@
+<div class="sources-head">
+  <ng-content />
+  <generic-view-toggle
+    [mode]="view()"
+    (modeChange)="setView($event)"
+    [groupLabel]="'admin.backoffice.ingestion.viewMode' | t"
+    [cardsLabel]="'admin.backoffice.ingestion.viewCardsLabel' | t"
+    [cardsTitle]="'admin.backoffice.ingestion.viewCards' | t"
+    [listLabel]="'admin.backoffice.ingestion.viewListLabel' | t"
+    [listTitle]="'admin.backoffice.ingestion.viewList' | t"
+  />
+</div>
+
+@if (view() === 'list') {
+  <generic-table
+    [columns]="columns()"
+    [rows]="rows()"
+    [searchable]="false"
+    [pageSize]="rows().length || 1"
+    rowKey="sourceTeam"
+    [selectedRowKey]="selectedTeam() || null"
+    [actions]="actions()"
+    actionsMode="menu"
+    actionsLabelKey="name"
+    [actionsHeader]="'admin.backoffice.ingestion.monitor.sources.actions' | t"
+    [caption]="'admin.backoffice.ingestion.monitor.sources.caption' | t"
+    (sortChange)="setSort($event)"
+    (actionClick)="onTableAction($event.row, $event.action.id)"
+  >
+    <ng-template genericTableCell="name" let-row>
+      <span class="source-name">{{ row.name }}</span>
+    </ng-template>
+    <ng-template genericTableCell="status" let-row>
+      <generic-status-label [label]="row.status" [tone]="row.tone" [detail]="row.statusDetail" />
+    </ng-template>
+    <ng-template genericTableCell="lastEvent" let-row>
+      <span [attr.title]="row.lastEventExact || null">{{ row.lastEventLabel }}</span>
+    </ng-template>
+    <ng-template genericTableCell="openFailures" let-row>
+      <span [class.has-open]="row.openFailures > 0">{{ row.openFailures }}</span>
+    </ng-template>
+  </generic-table>
+} @else {
+  <!-- Same layout as the source cards the monitor had: the state beside the name, then one line per
+       figure with the number in bold. The left edge carries the colour of a state that needs
+       attention; the badge says it in words. -->
+  <ul class="source-grid" role="list">
+    @for (source of pageViews(); track source.sourceTeam) {
+      <li
+        class="source-card"
+        [class.is-failing]="source.statusKind === 'FAILING'"
+        [class.is-disconnected]="source.statusKind === 'DISCONNECTED'"
+        [class.is-selected]="source.sourceTeam === selectedTeam()"
+      >
+        <div class="source-top">
+          <div class="source-title">
+            <h3 class="source-name">{{ source.name }}</h3>
+            <generic-badge size="sm" [tone]="source.badgeTone">{{ source.status }}</generic-badge>
+          </div>
+          <generic-dropdown
+            iconOnly
+            align="right"
+            [label]="actionsLabel(source.name)"
+            [items]="menuItems()"
+            (itemSelect)="run(source.sourceTeam, $event.id)"
+          />
+        </div>
+
+        <span class="line" [attr.title]="source.lastEventExact || null">
+          @if (source.lastEventAge) {
+            {{
+              'admin.backoffice.ingestion.monitor.sources.cardLastEvent'
+                | t: { age: source.lastEventAge }
+            }}
+          } @else {
+            {{ 'admin.backoffice.ingestion.monitor.sources.cardNever' | t }}
+          }
+        </span>
+
+        @if (source.statusKind === 'DISABLED' || source.statusKind === 'DISCONNECTED') {
+          <span class="line">{{ source.statusDetail }}</span>
+        } @else {
+          <span class="line">
+            <b>{{ source.processed }}</b>
+            {{ 'admin.backoffice.ingestion.monitor.sources.cardInPeriod' | t }}
+          </span>
+          @if (source.errorRate) {
+            <span class="line" [class.has-open]="source.openFailures > 0">
+              <b>{{ source.errorRate }}</b>
+              {{ 'admin.backoffice.ingestion.monitor.sources.cardErrorRate' | t }}
+            </span>
+          }
+          <span class="counters">
+            <span>
+              <b>{{ source.recoveredFailures }}</b>
+              {{ 'admin.backoffice.ingestion.monitor.sources.cardRecovered' | t }}
+            </span>
+            <span>
+              <b>{{ source.totalDuplicates }}</b>
+              {{ 'admin.backoffice.ingestion.monitor.sources.cardDuplicates' | t }}
+            </span>
+          </span>
+          @if (source.openFailures > 0) {
+            <span class="line has-open">
+              <b>{{ source.openFailures }}</b>
+              {{ 'admin.backoffice.ingestion.monitor.sources.cardOpen' | t }}
+            </span>
+          }
+        }
+      </li>
+    }
+  </ul>
+}
+
+<!-- The same pager as every list of the monitor, for the table and the cards. -->
+@if (total() > 0) {
+  <div class="pager-row">
+    <generic-pagination
+      appAnnouncePagination
+      [noun]="'admin.backoffice.ingestion.monitor.sources.noun' | t"
+      [navLabel]="'admin.backoffice.ingestion.monitor.sources.navLabel' | t"
+      [showingLabel]="'common.pagination.showing' | t"
+      [ofLabel]="'common.pagination.of' | t"
+      [pageSizeLabel]="'admin.backoffice.ingestion.monitor.filters.pageSize' | t"
+      [previousLabel]="'common.pagination.previous' | t"
+      [nextLabel]="'common.pagination.next' | t"
+      [pageLabel]="'common.pagination.page' | t"
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [total]="total()"
+      (pageChange)="page.set($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
+  </div>
+}

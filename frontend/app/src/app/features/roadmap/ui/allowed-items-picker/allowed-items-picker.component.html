@@ -1,0 +1,126 @@
+<div class="item-filters">
+  <generic-search-field
+    [label]="'entityEditor.itemList.search' | t"
+    [placeholder]="
+      (layout() === 'cards'
+        ? 'entityEditor.itemList.search'
+        : 'entityEditor.itemList.searchPlaceholder'
+      ) | t
+    "
+    [clearLabel]="'challengePool.clear' | t"
+    [value]="search()"
+    (valueChange)="search.set($event)"
+  />
+  <generic-select
+    [label]="'entityEditor.itemList.type' | t"
+    [labelHidden]="layout() === 'cards'"
+    [options]="typeOptions()"
+    [value]="typeFilter()"
+    (valueChange)="setTypeFilter($event)"
+  />
+</div>
+
+@if (noneAvailable()) {
+  <p class="availability-note" data-testid="items-none-available">
+    {{ 'entityEditor.itemList.noneAvailable' | t }}
+  </p>
+} @else if (someUnavailable()) {
+  <p class="availability-note" data-testid="items-some-unavailable">
+    {{ 'entityEditor.itemList.someUnavailable' | t }}
+  </p>
+}
+
+@if (filteredRows().length === 0) {
+  <p class="list-empty">{{ 'entityEditor.itemList.emptyFilter' | t }}</p>
+} @else {
+  <div class="select-all">
+    <generic-checkbox
+      [label]="'entityEditor.allowedItemsSelectAll' | t"
+      [disabled]="disabled() || noneAvailable()"
+      [checked]="allSelected()"
+      (checkedChange)="setAll($event)"
+    />
+    @if (layout() === 'cards') {
+      <span class="allowed-count">{{ allowedCount() }}</span>
+    }
+  </div>
+  <!-- ui-kit#162: selectable list of the catalog, until the kit has a filterable listbox. -->
+  <div class="item-table">
+    <!-- Column titles; hidden from readers, each option already says what it holds. -->
+    <div class="item-columns" aria-hidden="true">
+      <span></span>
+      <span>{{ 'entityEditor.itemList.columns.icon' | t }}</span>
+      <span>{{ 'entityEditor.itemList.columns.name' | t }}</span>
+      <span>{{ 'entityEditor.itemList.columns.type' | t }}</span>
+      @if (showEffect()) {
+        <span>{{ 'entityEditor.itemList.columns.effect' | t }}</span>
+      }
+    </div>
+    <div
+      class="item-list"
+      role="listbox"
+      aria-multiselectable="true"
+      [attr.aria-label]="'entityEditor.allowedItems' | t"
+    >
+      @for (row of filteredRows(); track row.key) {
+        <button
+          #option
+          type="button"
+          genericButton
+          variant="quiet"
+          class="item-option"
+          [class.selected]="isSelected(row)"
+          [class.unavailable]="!isAvailable(row)"
+          role="option"
+          [attr.aria-selected]="isSelected(row)"
+          [attr.aria-disabled]="disabled() || !isAvailable(row) ? 'true' : null"
+          [attr.tabindex]="tabIndexOf(row)"
+          (focus)="onOptionFocus(row)"
+          (keydown)="onListKeydown($event)"
+          (click)="toggle(row)"
+        >
+          <!-- Painted tick: the row is the control and aria-selected already announces it. -->
+          <span class="item-check" aria-hidden="true">
+            @if (isSelected(row)) {
+              <generic-icon name="check" [size]="12" />
+            }
+          </span>
+          <span class="item-icon">
+            <generic-item-icon
+              [kind]="row.kind"
+              [tier]="row.tier ?? 1"
+              [variant]="row.variant ?? 'default'"
+              [size]="layout() === 'cards' ? 48 : 28"
+            />
+          </span>
+          @if (layout() === 'cards') {
+            <span class="item-text">
+              <strong class="item-name">{{ row.name }}</strong>
+              <span class="item-type">
+                {{ 'entityEditor.itemList.types.' + row.type | t }}
+                @if (!isAvailable(row)) {
+                  · {{ 'entityEditor.itemList.unavailable' | t }}
+                }
+              </span>
+            </span>
+          } @else {
+            <strong class="item-name">{{ row.name }}</strong>
+            <span class="item-badge">
+              <generic-badge tone="neutral" appearance="soft" size="sm">
+                {{ 'entityEditor.itemList.types.' + row.type | t }}
+              </generic-badge>
+              @if (!isAvailable(row)) {
+                <generic-badge tone="gold" appearance="soft" size="sm">
+                  {{ 'entityEditor.itemList.unavailable' | t }}
+                </generic-badge>
+              }
+            </span>
+          }
+          @if (showEffect()) {
+            <span class="item-effect">{{ row.effectLabel }}</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+}

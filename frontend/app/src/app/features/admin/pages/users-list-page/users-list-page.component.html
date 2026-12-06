@@ -1,0 +1,203 @@
+<div class="page">
+  <div class="visually-hidden">
+    <generic-title [level]="1">{{ 'admin.usersList.title' | t }}</generic-title>
+  </div>
+
+  <div class="toolbar" role="search">
+    <generic-filter-chips
+      class="toolbar-filter"
+      [label]="'admin.usersList.columns.role' | t"
+      [multiple]="true"
+      [options]="roleOptions()"
+      [value]="roleFilter()"
+      (valueChange)="setRole($event)"
+    />
+    <div class="toolbar-right">
+      <generic-search-field
+        class="toolbar-search"
+        [label]="'admin.usersList.search.label' | t"
+        [placeholder]="'admin.usersList.search.placeholder' | t"
+        [clearLabel]="'admin.usersList.search.clear' | t"
+        [value]="searchText()"
+        (valueChange)="setQuery($event)"
+      />
+      <generic-filter
+        class="toolbar-status-filter"
+        [showLabel]="true"
+        [label]="'common.filters.regionLabel' | t"
+        [clearLabel]="'common.actions.clearFilters' | t"
+        [groups]="statusFilterGroups()"
+        [value]="statusFilterSelection()"
+        (valueChange)="onStatusFilterChange($event)"
+      />
+      @if (perms.can('manageWhitelist')) {
+        <generic-button
+          class="toolbar-new"
+          variant="primary"
+          [attr.aria-expanded]="creating()"
+          (click)="openCreate()"
+        >
+          {{ 'admin.usersList.newUser' | t }}
+        </generic-button>
+      }
+    </div>
+  </div>
+
+  <p class="visually-hidden" role="status" aria-live="polite">
+    @if (users.hasValue()) {
+      {{
+        (totalElements() === 1 ? 'admin.usersList.countOne' : 'admin.usersList.countMany')
+          | t: { count: totalElements() }
+      }}
+    } @else if (!users.error()) {
+      {{ 'admin.usersList.loading' | t }}
+    }
+  </p>
+
+  @if (users.error()) {
+    <generic-callout tone="danger" [title]="'admin.usersList.loadErrorTitle' | t">
+      {{ errorMessage() }}
+      <generic-button action variant="ghost" size="sm" (click)="users.reload()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (!users.hasValue()) {
+    <div class="table-card table-skeleton tpi-table-wrap" aria-busy="true">
+      @for (row of skeletonRows(); track row) {
+        <generic-skeleton variant="text" [lines]="1" />
+      }
+    </div>
+  } @else if (totalElements() === 0 && !hasActiveFilters()) {
+    <div class="users-layout">
+      <generic-empty-state class="layout-main" [title]="'admin.usersList.empty' | t" />
+    </div>
+  } @else if (totalElements() === 0) {
+    <div class="users-layout">
+      <generic-empty-state
+        class="layout-main"
+        [title]="'admin.usersList.noMatch.title' | t"
+        [description]="'admin.usersList.noMatch.description' | t"
+      />
+    </div>
+  } @else {
+    <div class="results">
+      <div class="users-layout">
+        <div class="table-card">
+          <generic-table
+            rowKey="id"
+            [columns]="columns()"
+            [rows]="tableRows()"
+            [searchable]="false"
+            [manualSort]="true"
+            [sortKey]="sortKey()"
+            [sortDir]="sortDir()"
+            (sortChange)="onTableSort($event)"
+            [pageSize]="tableRows().length"
+            [caption]="'admin.usersList.title' | t"
+            [emptyMessage]="'admin.usersList.noMatch.title' | t"
+            [selectedRowKey]="roleUser()?.id ?? null"
+          >
+            <ng-template genericTableCell="name" let-row>
+              @let user = userOf(row);
+              <app-user-mini-profile
+                class="user-cell"
+                [userId]="user.id"
+                [publicRef]="user.publicRef ?? null"
+                [openOnHover]="true"
+                [name]="user.firstNames + ' ' + user.lastNames"
+              >
+                <generic-avatar
+                  size="xs"
+                  ring="none"
+                  aria-hidden="true"
+                  [src]="avatarSrc(user)"
+                  [name]="user.firstNames + ' ' + user.lastNames"
+                />
+                <a
+                  miniProfileLink
+                  class="user-link"
+                  [routerLink]="profilePath(user.publicRef ?? user.id)"
+                >
+                  <span class="user-identity">
+                    <span class="user-name">{{ user.firstNames }} {{ user.lastNames }}</span>
+                    <span class="email" [title]="user.email">{{ user.email }}</span>
+                  </span>
+                </a>
+              </app-user-mini-profile>
+            </ng-template>
+            <ng-template genericTableCell="role" let-row>
+              <span class="fit">{{ userOf(row).role | roleLabel }}</span>
+            </ng-template>
+            <ng-template genericTableCell="status" let-row>
+              @let meta = statusMeta(userOf(row).accountStatus);
+              <generic-status-label [label]="meta.label" [tone]="meta.tone" />
+            </ng-template>
+            <ng-template genericTableCell="createdAt" let-row>
+              @let user = userOf(row);
+              <span class="fit num">{{ user.createdAt ? (user.createdAt | localDay) : '—' }}</span>
+            </ng-template>
+            <ng-template genericTableCell="actions" let-row>
+              @let user = userOf(row);
+              <generic-dropdown
+                iconOnly
+                align="right"
+                [attr.data-user-id]="user.id"
+                [label]="
+                  'admin.usersList.rowActionsAria'
+                    | t: { name: user.firstNames + ' ' + user.lastNames }
+                "
+                [items]="menuFor(user)"
+                (itemSelect)="onAction(user, $event)"
+              />
+            </ng-template>
+          </generic-table>
+        </div>
+      </div>
+
+      @if (showPager()) {
+        <!-- Full width on purpose: the kit lays the summary left and the page numbers centred in
+             one row, and stacks them only when its own box is narrow. -->
+        <div class="pager-row">
+          <generic-pagination
+            appAnnouncePagination
+            allowCustomPageSize
+            [noun]="'admin.usersList.noun' | t"
+            [page]="visiblePageIndex()"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            [total]="totalElements()"
+            (pageChange)="setPage($event)"
+            (pageSizeChange)="setPageSize($event)"
+          />
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- New admin or role change: one drawer over the table, so the table keeps its full width. -->
+@if (creating()) {
+  <app-user-create-page
+    [embedded]="true"
+    (created)="onUserCreated()"
+    (cancelled)="creating.set(false)"
+  />
+} @else if (roleUser(); as user) {
+  <app-user-role-page
+    [embedded]="true"
+    [id]="user.id"
+    [currentRole]="user.role"
+    [userName]="user.firstNames + ' ' + user.lastNames"
+    (saved)="onRoleSaved()"
+    (cancelled)="closeRole()"
+  />
+}
+
+@if (deleteTarget(); as target) {
+  <app-user-delete-dialog
+    [user]="target"
+    (deleted)="onUserDeleted()"
+    (closed)="deleteTarget.set(null)"
+  />
+}

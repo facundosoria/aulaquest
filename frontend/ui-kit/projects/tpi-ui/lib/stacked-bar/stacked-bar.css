@@ -1,0 +1,115 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.tpi-stacked-bar-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  position: relative;
+}
+
+.tpi-stacked-bar-track-wrap {
+  position: relative;
+  width: 100%;
+  padding-bottom: 24px;
+}
+
+.tpi-stacked-bar-track {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+:root:not([data-appearance='sober']) .tpi-stacked-bar-track {
+  border-radius: 0;
+  height: 16px;
+}
+
+.tpi-stacked-bar-segment {
+  height: 100%;
+  flex: none;
+  background-color: var(--seg-color);
+  position: relative;
+  cursor: pointer;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.tpi-stacked-bar-segment:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+  z-index: 3;
+}
+
+/* Pending segment: striped */
+.tpi-stacked-bar-segment.is-pending {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--seg-color),
+    var(--seg-color) 6px,
+    color-mix(in srgb, var(--seg-color) 30%, var(--bg-surface)) 6px,
+    color-mix(in srgb, var(--seg-color) 30%, var(--bg-surface)) 12px
+  );
+  opacity: 0.85;
+}
+
+/* Failed segment: danger outline + stripes */
+.tpi-stacked-bar-segment.is-failed {
+  box-shadow: inset 0 0 0 2px var(--urgent);
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--urgent) 35%, var(--seg-color)),
+    color-mix(in srgb, var(--urgent) 35%, var(--seg-color)) 6px,
+    color-mix(in srgb, var(--urgent) 65%, var(--bg-surface)) 6px,
+    color-mix(in srgb, var(--urgent) 65%, var(--bg-surface)) 12px
+  );
+}
+
+/* Marker line and label */
+.tpi-stacked-bar-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+}
+
+.tpi-stacked-bar-marker-line {
+  width: 0;
+  height: 16px;
+  border-left: 2px dashed var(--text-muted);
+}
+
+:root:not([data-appearance='sober']) .tpi-stacked-bar-marker-line {
+  height: 18px;
+}
+
+.tpi-stacked-bar-marker-label {
+  position: absolute;
+  top: 18px;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tpi-stacked-bar-segment,
+  .tpi-stacked-bar-marker {
+    transition: none !important;
+    animation: none !important;
+  }
+}

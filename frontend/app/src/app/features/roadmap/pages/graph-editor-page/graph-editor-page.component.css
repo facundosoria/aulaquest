@@ -1,0 +1,508 @@
+:host {
+  display: block;
+}
+
+/*
+ * Only the page's own blocks: top bar, workspace, quick type picker, inspector column, unit and
+ * empty views. Each inspector view (`ui/*-inspector`, `ui/node-connections`,
+ * `ui/requirement-popover`) carries its own styles.
+ */
+
+/* Shared: flex row, centred. */
+.topbar,
+.view-head {
+  display: flex;
+  align-items: center;
+}
+
+/* Shared: grid with a medium gap. */
+.relation-popover,
+.popover-options,
+.popover-option {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Shared: secondary micro text. */
+.hint,
+.kicker,
+.panel-meta,
+.popover-note {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+/* Shared: unstyled list. */
+.popover-options {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Shared: no margin. */
+.hint,
+.kicker,
+.panel-title,
+.panel-meta,
+.popover-title,
+.popover-error {
+  margin: 0;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---- Top bar: back, title and save state, then the map's context, search and «+ Nuevo» ---- */
+
+.topbar {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: 0;
+}
+
+.title-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-inline-end: auto;
+}
+
+.title,
+.subtitle {
+  margin: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  line-height: 1.15;
+}
+
+.subtitle {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--tpi-success);
+  font-weight: 600;
+}
+
+.save::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.save.is-busy {
+  color: var(--tpi-warning);
+}
+
+.topbar-search {
+  flex: 0 1 10rem;
+  min-width: 8rem;
+}
+
+.topbar-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+}
+
+/* One row on desktop, like the mock; the title yields first. */
+@media (width >= 75rem) {
+  .topbar {
+    flex-wrap: nowrap;
+  }
+
+  .title-block {
+    flex: 1 0 11rem;
+  }
+
+  .title,
+  .subtitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---- Workspace: the map fills the height; the inspector folds away ---- */
+
+.workspace {
+  display: grid;
+  position: relative;
+  grid-template-columns: var(--structure-width, 14.75rem) minmax(0, 1fr) 21.25rem;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 26rem;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* A folded column leaves the grid, so the map takes its width. */
+.workspace.is-tree-folded {
+  grid-template-columns: minmax(0, 1fr) 21.25rem;
+}
+
+.workspace.is-side-folded {
+  grid-template-columns: var(--structure-width, 14.75rem) minmax(0, 1fr);
+}
+
+.workspace.is-tree-folded.is-side-folded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Edge arrows: fold or open each side column from the map's own border. */
+.edge-toggle {
+  display: grid;
+  position: absolute;
+  top: 50%;
+  z-index: 6;
+  place-items: center;
+  width: 1.25rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid var(--tpi-border);
+  background: var(--tpi-surface);
+  color: var(--tpi-text-secondary);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.edge-toggle:hover,
+.edge-toggle:focus-visible {
+  color: var(--tpi-text);
+}
+
+.edge-toggle-tree {
+  left: 0;
+  border-inline-start: 0;
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+.edge-toggle-side {
+  right: 0;
+  border-inline-end: 0;
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.structure-pane[hidden] {
+  display: none;
+}
+
+.structure-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.graph-pane {
+  /* A plain box the map fills absolutely: no grid row or percentage chain can collapse it. */
+  display: block;
+  position: relative;
+  height: 100%;
+  min-height: 32rem;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+/* ---- Inspector: a compact work panel. Head and footer fixed, the body scrolls ---- */
+
+.panel {
+  container: inspector / inline-size;
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  font-size: var(--fs-small);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+/* No button grows to a second line: short labels, never wrapped. */
+.panel [genericButton] {
+  white-space: nowrap;
+}
+
+/* Unit and empty views; the other views bring their own body. */
+.panel-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3) var(--space-6) var(--space-3) var(--space-3);
+  overflow-y: auto;
+}
+
+.kicker {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.panel-title {
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* The unit view: ← back, then its kind. */
+.view-head {
+  gap: var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-1));
+}
+
+/* ---- Quick type picker at the drop: a small floating card, never a modal ---- */
+
+.relation-popover {
+  position: absolute;
+  z-index: 7;
+  width: 18rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  box-shadow:
+    0 0 0 1px var(--tpi-border),
+    0 12px 32px color-mix(in srgb, var(--tpi-bg) 70%, transparent);
+}
+
+.popover-title {
+  font-size: var(--fs-ui);
+  font-weight: 700;
+}
+
+.popover-option {
+  grid-template-columns: 7.5rem 1fr;
+  align-items: center;
+}
+
+.popover-note {
+  overflow-wrap: anywhere;
+}
+
+.popover-note.is-refused {
+  font-style: italic;
+}
+
+.popover-error {
+  color: var(--tpi-danger);
+  font-size: var(--fs-small);
+}
+
+.popover-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Programmatic focus targets (panel heading) keep a visible ring. */
+.panel-title:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* On narrow screens the canvas fills the workspace; panels use kit drawers. */
+@media (width < 48rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .graph-pane {
+    height: 70vh;
+  }
+
+  .panel {
+    height: auto;
+    overflow: visible;
+  }
+
+  .panel-body {
+    overflow-y: visible;
+  }
+}
+
+.mobile-panel {
+  container: inspector / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+@media (width < 48rem) {
+  .topbar {
+    align-items: stretch;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar-search,
+  .topbar-select {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+.mobile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.batch-panel {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+}
+
+.batch-panel h2,
+.batch-panel p {
+  margin: 0;
+}
+
+.batch-actions,
+.batch-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Over the empty map, above the canvas that has nothing to draw. */
+.empty-map {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+}
+
+.structure-resize {
+  position: absolute;
+  z-index: 7;
+  inset-block: 0;
+  left: var(--structure-width, 14.75rem);
+  width: var(--space-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.structure-resize:hover,
+.structure-resize:focus-visible {
+  background: var(--tpi-primary);
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: -2px;
+}
+
+.workspace.is-resizing-structure {
+  user-select: none;
+  cursor: col-resize;
+}
+
+.node-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.inspector-surface,
+.inspector-hero {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.inspector-biome {
+  font-size: var(--fs-title-1);
+}
+
+.inspector-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.inspector-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.inspector-stats generic-stat {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inspector-connections {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--space-3);
+  background: var(--tpi-surface);
+}
+
+.inspector-connections h4,
+.inspector-connections p,
+.inspector-connections ul {
+  margin: 0;
+}
+
+.inspector-connections ul {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.inspector-connections li {
+  padding: var(--space-2);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--space-3);
+}

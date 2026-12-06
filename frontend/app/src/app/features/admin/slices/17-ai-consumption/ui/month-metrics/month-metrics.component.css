@@ -1,0 +1,111 @@
+/* Four figures: two by two, so the numbers fill the width. Three once the month is closed: one row
+   (two columns would leave a lone figure). One column when the block is narrow. The columns follow
+   the width the block gets, not the window (the shell keeps a sidebar). */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.metrics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4) var(--space-5);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stats {
+  --cards: 2;
+
+  display: grid;
+  grid-template-columns: repeat(var(--cards), auto);
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats.closed {
+  --cards: 3;
+}
+
+@container (max-width: 36rem) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats.closed {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 24rem) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats.closed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* One block, plain figures: the number leads, its name sits above it, no card around each. */
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.k {
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 500;
+}
+
+.v {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* An estimate, not a measure: quieter than the figures that were counted, and tagged. */
+.v.est {
+  color: var(--tpi-text-secondary);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.hint {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.tag {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* A heading and its help button side by side; the title may wrap so the badge stays on its row. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}

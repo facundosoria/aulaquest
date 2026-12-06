@@ -1,0 +1,507 @@
+<!-- extras -->
+<section id="extras" class="tpi-card tpi-studs kit-section">
+  <h2>Colaboración y datos</h2>
+  <tpi-uses
+    [components]="['generic-copy-button', 'generic-data-diff', 'generic-citation-list', 'generic-file-tree', 'generic-palette-picker', 'generic-reorder-list', 'generic-timeline', 'generic-user-mini-profile', 'generic-profile-header']"
+  />
+  <span class="kit-label">Copiar al portapapeles</span>
+  <div class="row">
+    <generic-copy-button value="git clone https://github.com/2026-P4-FE/2026-PIV-TPI-UI-KIT" />
+    <generic-copy-button value="npm install" [iconOnly]="false" label="Copiar comando" size="sm" />
+  </div>
+
+  <span class="kit-label">Diferencias entre dos versiones</span>
+  <generic-data-diff
+    [before]="before"
+    [after]="after"
+    [fieldLabels]="diffLabels"
+    caption="Cambios en la configuración del nivel"
+  />
+
+  <span class="kit-label">Fuentes consultadas</span>
+  <div class="row">
+    <generic-citation-list [citations]="citations" mode="popover" />
+    <generic-citation-list [citations]="citations" mode="chips" />
+  </div>
+
+  <span class="kit-label">Árbol de archivos</span>
+  <generic-file-tree
+    [nodes]="files"
+    [selectedId]="selectedFile()"
+    [expandedIds]="expanded"
+    ariaLabel="Archivos del proyecto"
+    (nodeSelect)="selectedFile.set($event.id)"
+  />
+
+  <span class="kit-label">Selector de color</span>
+  <generic-palette-picker
+    [(value)]="color"
+    [presets]="presets"
+    ariaLabel="Color del curso"
+    [clearable]="true"
+  />
+
+  <span class="kit-label">Reordenar con teclado o arrastrando</span>
+  <generic-reorder-list
+    [items]="sections()"
+    ariaLabel="Secciones del curso"
+    (reordered)="sections.set($event)"
+  />
+  <span class="kit-label">Con acciones por elemento</span>
+  <p class="tpi-hint lead">
+    <code>genericReorderItemActions</code> agrega controles en cada fila y
+    <code>[showPosition]="false"</code> oculta el número.
+  </p>
+  <generic-reorder-list
+    [items]="actionSections()"
+    ariaLabel="Secciones con acciones"
+    [showPosition]="false"
+    (reordered)="actionSections.set($event)"
+  >
+    <ng-template genericReorderItemActions let-item let-listDisabled="listDisabled">
+      <generic-dropdown
+        iconOnly
+        [label]="'Acciones de ' + item.label"
+        [items]="[{ id: 'edit', label: 'Editar' }, { id: 'archive', label: 'Archivar' }]"
+        [disabled]="listDisabled"
+        (itemSelect)="lastSectionAction.set($event.label + ': ' + item.label)"
+      />
+    </ng-template>
+  </generic-reorder-list>
+  <p class="tpi-hint" role="status">{{ lastSectionAction() }}</p>
+
+  <span class="kit-label">Línea de tiempo</span>
+  <generic-timeline [items]="events" ariaLabel="Evidencias del desafío" />
+
+  <span class="kit-label">Mini perfil</span>
+  <generic-user-mini-profile [user]="user" mode="card" actionLabel="Ver perfil completo" />
+
+  <span id="perfil-demo" class="kit-label">Encabezado de perfil · propio, con acciones</span>
+  <generic-profile-header
+    name="Alumno2 Tpi"
+    roleLabel="Alumno"
+    email="alumno2@example.com"
+    memberSinceLabel="Miembro desde 29/10/26"
+    [tabs]="profileTabs"
+    editable
+    (changeBanner)="profileAction.set('Cambiar banner')"
+    (changePhoto)="profileAction.set('Cambiar foto')"
+    (editDescription)="profileAction.set('Agregar descripción')"
+  />
+  <p aria-live="polite">Última acción: {{ profileAction() }}</p>
+
+  <span class="kit-label">Encabezado de perfil · de solo lectura</span>
+  <generic-profile-header
+    name="Profesor Tres Tpi"
+    roleLabel="Profesor"
+    description="Docente de Programación 5 y Base de Datos I."
+    memberSinceLabel="Miembro desde 12/03/25"
+  />
+</section>
+
+<!-- variants -->
+<section id="variants" class="tpi-card tpi-studs kit-section">
+  <h2>Variantes nuevas</h2>
+  <tpi-uses
+    [components]="['generic-button', 'generic-stepper', 'generic-section-card', 'generic-progress']"
+  />
+  <span class="kit-label">Botón con borde de éxito e ícono</span>
+  <div class="row">
+    <generic-button variant="outline-success" icon="check">Aprobar</generic-button>
+    <generic-button variant="outline-success" icon="check" iconPosition="end"
+      >Aprobar</generic-button
+    >
+  </div>
+
+  <span class="kit-label">Pasos de solo lectura</span>
+  <generic-stepper [steps]="steps" [currentIndex]="1" [readonly]="true" />
+
+  <span class="kit-label">Sección con estado y acción en la cabecera</span>
+  <generic-section-card title="1. Pedir" status="Completa" statusTone="success">
+    <generic-button headerEnd size="sm" variant="ghost">Editar</generic-button>
+    <p>Contenido de la sección.</p>
+  </generic-section-card>
+
+  <span class="kit-label">Barra apilada por nivel</span>
+  <generic-progress [stack]="levels" label="Preguntas por dificultad" />
+</section>
+
+<!-- widgets -->
+<section id="widgets" class="tpi-card tpi-studs kit-section">
+  <h2>Widgets del home</h2>
+  <tpi-uses
+    [components]="['generic-widget-grid', 'generic-widget-picker', 'generic-at-risk-students-widget', 'generic-attendance-widget', 'generic-backpack-widget', 'generic-calendar-widget', 'generic-course-attendance-widget', 'generic-graded-work-widget', 'generic-pending-challenges-widget', 'generic-pending-corrections-widget', 'generic-pending-surveys-widget', 'generic-today-class-widget', 'generic-to-resolve-widget', 'generic-widget', 'generic-widget-row']"
+  />
+  <span class="kit-label">Calificaciones (2×1 y 1×1)</span>
+  <generic-widget-grid>
+    <generic-graded-work-widget
+      size="2x1"
+      [courses]="gradesCourses"
+      [selectedCourseId]="gradesCourseId()"
+      [grades]="grades"
+      (courseChange)="gradesCourseId.set($event)"
+      (viewAll)="lastWidgetAction.set('Ver calificaciones')"
+      (menu)="lastWidgetAction.set('Menú Calificaciones')"
+    />
+    <generic-graded-work-widget
+      size="1x1"
+      [courses]="gradesCourses"
+      [selectedCourseId]="gradesCourseId()"
+      [grades]="grades"
+      (courseChange)="gradesCourseId.set($event)"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label">Últimas entregas: el mismo widget con otro título</span>
+  <generic-widget-grid>
+    <generic-graded-work-widget
+      title="Últimas entregas"
+      actionLabel="Ver entregas"
+      size="2x1"
+      [courses]="gradesCourses"
+      [selectedCourseId]="gradesCourseId()"
+      [grades]="deliveries"
+      (courseChange)="gradesCourseId.set($event)"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label">Desafíos pendientes</span>
+  <generic-widget-grid>
+    <generic-pending-challenges-widget
+      size="2x1"
+      [challenges]="challenges"
+      (start)="lastWidgetAction.set('Empezar desafío: ' + $event)"
+      (viewAll)="lastWidgetAction.set('Ver desafíos (2x1)')"
+      (menu)="lastWidgetAction.set('Menú Desafíos (2x1)')"
+    />
+    <generic-pending-challenges-widget
+      size="1x1"
+      [challenges]="challenges"
+      (start)="lastWidgetAction.set('Empezar desafío: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Desafíos (1x1)')"
+    />
+    <generic-pending-challenges-widget
+      size="1x2"
+      [challenges]="challenges"
+      (start)="lastWidgetAction.set('Empezar desafío: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Desafíos (1x2)')"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label"
+    >Para corregir (home docente): en grande cada desafío tiene su botón «Corregir»</span
+  >
+  <generic-widget-grid>
+    <generic-pending-corrections-widget
+      size="2x1"
+      [items]="corrections"
+      (grade)="lastWidgetAction.set('Corregir: ' + $event)"
+      (viewAll)="lastWidgetAction.set('Ir a corregir')"
+      (menu)="lastWidgetAction.set('Menú Para corregir')"
+    />
+    <generic-pending-corrections-widget
+      size="1x1"
+      [items]="corrections"
+      (grade)="lastWidgetAction.set('Corregir (1x1): ' + $event)"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label">Alumnos en riesgo (home docente)</span>
+  <generic-widget-grid>
+    <generic-at-risk-students-widget
+      size="2x1"
+      [students]="atRiskStudents"
+      [attendanceMinimum]="70"
+      (notify)="lastWidgetAction.set('Avisar alumno: ' + $event)"
+      (viewPanel)="lastWidgetAction.set('Ver panel docente')"
+      (menu)="lastWidgetAction.set('Menú Alumnos en riesgo')"
+    />
+    <generic-at-risk-students-widget
+      size="1x1"
+      [students]="atRiskStudents"
+      [attendanceMinimum]="70"
+      (notify)="lastWidgetAction.set('Avisar alumno (1x1): ' + $event)"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label">Clase de hoy (home docente): selector de materia + asistencia QR</span>
+  <generic-widget-grid>
+    <generic-today-class-widget
+      [classes]="todayClasses"
+      (courseChange)="lastWidgetAction.set('Cargar asistencia: ' + $event)"
+      (takeAttendance)="lastWidgetAction.set('Tomar asistencia: ' + $event)"
+      (showQr)="lastWidgetAction.set('Mostrar QR: ' + $event)"
+      (closeClass)="lastWidgetAction.set('Cerrar clase: ' + $event)"
+      (viewList)="lastWidgetAction.set('Ver lista completa: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Clase de hoy')"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label"
+    >Por resolver (home docente): apelaciones anónimas y solicitudes de inscripción</span
+  >
+  <generic-widget-grid>
+    <generic-to-resolve-widget
+      size="2x1"
+      [appeals]="pendingAppeals"
+      [enrollments]="enrollmentRequests"
+      (resolveAppeals)="lastWidgetAction.set('Resolver apelaciones')"
+      (reviewEnrollments)="lastWidgetAction.set('Revisar inscripciones: ' + ($event ?? 'todas'))"
+      (viewAppeals)="lastWidgetAction.set('Ver apelaciones')"
+      (menu)="lastWidgetAction.set('Menú Por resolver')"
+    />
+    <generic-to-resolve-widget
+      size="1x1"
+      [appeals]="pendingAppeals"
+      [enrollments]="enrollmentRequests"
+      (resolveAppeals)="lastWidgetAction.set('Resolver apelaciones (1x1)')"
+      (reviewEnrollments)="lastWidgetAction.set('Revisar inscripciones (1x1)')"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label"
+    >Asistencia por curso (home docente): promedio contra el mínimo y, en grande, alumnos bajo el
+    mínimo</span
+  >
+  <generic-widget-grid>
+    @for (size of widgetSizes; track size) {
+    <generic-course-attendance-widget
+      [size]="size"
+      [courses]="courseAttendance"
+      [students]="studentsBelowMinimum"
+      [minimum]="70"
+      (actionClicked)="lastWidgetAction.set('Ver asistencias: ' + size)"
+      (sizeChange)="lastWidgetAction.set('Tamaño elegido: ' + $event + ' (desde ' + size + ')')"
+      (removed)="lastWidgetAction.set('Quitar widget: ' + size)"
+    />
+    }
+  </generic-widget-grid>
+
+  <span class="kit-label">Encuestas pendientes</span>
+  <generic-widget-grid>
+    <generic-pending-surveys-widget
+      [surveys]="surveys"
+      (respond)="lastWidgetAction.set('Responder encuesta: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Encuestas')"
+    />
+    <generic-pending-surveys-widget
+      [surveys]="[]"
+      (menu)="lastWidgetAction.set('Menú Encuestas (vacío)')"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label">Asistencia</span>
+  <generic-widget-grid>
+    <generic-attendance-widget
+      size="2x1"
+      [minimum]="70"
+      [courses]="attendance"
+      (openCourse)="lastWidgetAction.set('Abrir asistencia curso: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Asistencia (2x1)')"
+    />
+    <generic-attendance-widget
+      size="1x1"
+      [minimum]="70"
+      [courses]="attendance"
+      (openCourse)="lastWidgetAction.set('Abrir asistencia curso: ' + $event)"
+    />
+    <generic-attendance-widget
+      size="4x1"
+      [minimum]="70"
+      [courses]="attendance"
+      (openCourse)="lastWidgetAction.set('Abrir asistencia curso: ' + $event)"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label">Mochila</span>
+  <generic-widget-grid>
+    <generic-backpack-widget
+      [courses]="backpack"
+      [selectedCourseId]="backpackCourseId()"
+      (courseChange)="backpackCourseId.set($event)"
+      (open)="lastWidgetAction.set('Abrir mochila: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Mochila')"
+    />
+    <generic-backpack-widget
+      [courses]="backpack"
+      selectedCourseId="b1"
+      [hasNewItem]="true"
+      (open)="lastWidgetAction.set('Abrir mochila (nuevo): ' + $event)"
+    />
+    <generic-backpack-widget [courses]="[]" />
+  </generic-widget-grid>
+
+  <span class="kit-label">Calendario: cambiá de mes con las flechas</span>
+  <generic-widget-grid>
+    <generic-calendar-widget
+      size="2x2"
+      [events]="calendarEvents"
+      today="2026-11-21"
+      month="2026-11-01"
+      (monthChange)="lastWidgetAction.set('Mes calendario: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Calendario 2x2')"
+    />
+    <generic-calendar-widget
+      size="1x1"
+      [events]="calendarEvents"
+      today="2026-11-21"
+      month="2026-11-01"
+      (monthChange)="lastWidgetAction.set('Mes calendario 1x1: ' + $event)"
+      (menu)="lastWidgetAction.set('Menú Calendario 1x1')"
+    />
+  </generic-widget-grid>
+
+  <span class="kit-label"
+    >Grilla Bento ordenable y personalizable (FLIP 2D, redimensión por esquina/píldora y acomodo de
+    huecos)</span
+  >
+  <div class="row">
+    <generic-button
+      size="sm"
+      [variant]="homeCustomizing() ? 'primary' : 'secondary'"
+      [pressed]="homeCustomizing()"
+      icon="sliders"
+      (click)="homeCustomizing.set(!homeCustomizing())"
+      >{{ homeCustomizing() ? 'Terminar personalización' : 'Personalizar Bento' }}</generic-button
+    >
+    <generic-button size="sm" variant="secondary" icon="sort" (click)="packHome(homeGrid)"
+      >{{ homeAnalysis().holes ? 'Acomodar ' + homeAnalysis().holes + ' hueco(s)' : 'Grilla sin
+      huecos' }}</generic-button
+    >
+    <generic-button size="sm" variant="quiet" (click)="simulateGapHome(homeGrid)"
+      >Simular hueco 1+2+2</generic-button
+    >
+    <generic-button size="sm" variant="quiet" (click)="resetHome(homeGrid)"
+      >Restablecer</generic-button
+    >
+  </div>
+  <generic-widget-grid
+    #homeGrid
+    reorderable
+    [(customizing)]="homeCustomizing"
+    (reordered)="reorderHome(homeGrid, $event)"
+  >
+    @for (w of homeWidgets(); track w.id) {
+    <div
+      genericWidgetSlot
+      [attr.data-widget]="w.id"
+      [layout]="w.layout"
+      (layoutChange)="resizeHome(homeGrid, w.id, $event)"
+    >
+      @switch (w.id) { @case ('grades') {
+      <generic-graded-work-widget
+        [size]="sizeOf(w.layout)"
+        [courses]="gradesCourses"
+        [selectedCourseId]="gradesCourseId()"
+        [grades]="grades"
+        (courseChange)="gradesCourseId.set($event)"
+        (viewAll)="lastWidgetAction.set('Ver calificaciones (Bento ' + w.layout + ')')"
+        (menu)="removeHome(homeGrid, w.id)"
+      />
+      } @case ('attendance') {
+      <generic-attendance-widget
+        [size]="sizeOf(w.layout)"
+        [minimum]="70"
+        [courses]="attendance"
+        (openCourse)="lastWidgetAction.set('Abrir asistencia curso: ' + $event)"
+        (menu)="removeHome(homeGrid, w.id)"
+      />
+      } @case ('surveys') {
+      <generic-pending-surveys-widget
+        [surveys]="surveys"
+        (respond)="lastWidgetAction.set('Responder encuesta: ' + $event)"
+        (menu)="removeHome(homeGrid, w.id)"
+      />
+      } @case ('challenges') {
+      <generic-pending-challenges-widget
+        [size]="sizeOf(w.layout)"
+        [challenges]="challenges"
+        (start)="lastWidgetAction.set('Empezar desafío: ' + $event)"
+        (menu)="removeHome(homeGrid, w.id)"
+      />
+      } @case ('calendar') {
+      <generic-calendar-widget
+        [size]="sizeOf(w.layout)"
+        [events]="calendarEvents"
+        today="2026-11-21"
+        month="2026-11-01"
+        (menu)="removeHome(homeGrid, w.id)"
+      />
+      } @case ('backpack') {
+      <generic-backpack-widget
+        [courses]="backpack"
+        [selectedCourseId]="backpackCourseId()"
+        (courseChange)="backpackCourseId.set($event)"
+        (open)="lastWidgetAction.set('Abrir mochila: ' + $event)"
+        (menu)="removeHome(homeGrid, w.id)"
+      />
+      } }
+    </div>
+    }
+  </generic-widget-grid>
+
+  <span class="kit-label">Estados: cargando y vacío</span>
+  <generic-widget-grid>
+    <generic-graded-work-widget size="2x1" [loading]="true" [grades]="[]" />
+    <generic-graded-work-widget size="2x1" [courses]="gradesCourses" [grades]="[]" />
+    <generic-pending-challenges-widget size="2x1" [challenges]="[]" />
+    <generic-pending-corrections-widget size="2x1" [items]="[]" />
+    <generic-at-risk-students-widget size="2x1" [students]="[]" />
+    <generic-pending-surveys-widget [surveys]="[]" />
+    <generic-today-class-widget [classes]="[]" />
+    <generic-to-resolve-widget size="2x1" />
+    <generic-course-attendance-widget
+      size="mini"
+      [courses]="[]"
+      (emptyActionClicked)="lastWidgetAction.set('Tomar asistencia (vacío)')"
+    />
+    <generic-attendance-widget size="2x1" [courses]="[]" />
+    <generic-backpack-widget [courses]="[]" />
+    <generic-calendar-widget size="2x2" [loading]="true" />
+    <generic-calendar-widget size="1x1" [events]="[]" today="2026-11-21" month="2026-11-01" />
+  </generic-widget-grid>
+  <span class="kit-label">Grilla vacía y selector de widgets</span>
+  <generic-widget-grid [empty]="true" (addRequested)="pickerOpen.set(true)" />
+  <div class="row">
+    <generic-button variant="secondary" (click)="pickerOpen.set(true)"
+      >Abrir selector de widgets</generic-button
+    >
+  </div>
+  <generic-drawer [(open)]="pickerOpen" title="Agregar widgets" subtitle="Elegí uno y su tamaño.">
+    <generic-widget-picker
+      [options]="pickerOptions"
+      [preview]="pickerPreview"
+      (add)="addFromPicker($event)"
+    />
+  </generic-drawer>
+  <ng-template #pickerPreview let-option let-size="size">
+    @switch (option.id) { @case ('challenges') {
+    <generic-pending-challenges-widget [size]="size" [challenges]="challenges" />
+    } @case ('grades') {
+    <generic-graded-work-widget [size]="size" [courses]="gradesCourses" [grades]="grades" />
+    } @case ('attendance') {
+    <generic-attendance-widget [size]="size" [courses]="attendance" />
+    } @case ('backpack') {
+    <generic-backpack-widget [courses]="backpack" selectedCourseId="b1" />
+    } @case ('surveys') {
+    <generic-pending-surveys-widget [surveys]="surveys" />
+    } @case ('calendar') {
+    <generic-calendar-widget
+      [size]="size"
+      [events]="calendarEvents"
+      today="2026-11-21"
+      month="2026-11-01"
+    />
+    } @case ('deliveries') {
+    <generic-graded-work-widget
+      title="Últimas entregas"
+      [size]="size"
+      [courses]="gradesCourses"
+      [grades]="deliveries"
+    />
+    } }
+  </ng-template>
+  <p class="kit-label" aria-live="polite">
+    Última acción del menú: {{ lastWidgetAction() || '—' }}
+  </p>
+</section>

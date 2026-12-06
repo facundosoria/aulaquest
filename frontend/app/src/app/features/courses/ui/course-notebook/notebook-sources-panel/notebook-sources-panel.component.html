@@ -1,0 +1,206 @@
+<aside class="panel" [attr.aria-label]="'courses.notebook.sources.region' | t">
+  <header class="panel-head">
+    <h2 class="panel-title">{{ 'courses.notebook.sources.title' | t }}</h2>
+    <div class="head-actions">
+      <generic-button
+        variant="secondary"
+        size="sm"
+        icon="edit"
+        [disabled]="!counters().canAddLinkOrNote"
+        [ariaLabel]="'courses.notebook.sources.noteAria' | t"
+        (click)="startAdding('note')"
+      >
+        {{ 'courses.notebook.sources.note' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        size="sm"
+        icon="plus"
+        [disabled]="!canAdd()"
+        [ariaLabel]="'courses.notebook.sources.addAria' | t"
+        (click)="startAdding('source')"
+      >
+        {{ 'courses.notebook.sources.add' | t }}
+      </generic-button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="panel-body">
+      <generic-skeleton variant="text" [lines]="5" />
+    </div>
+  } @else {
+    <div class="panel-tabs">
+      <generic-tabs
+        idPrefix="notebook-sources"
+        [tabs]="tabs()"
+        [activeId]="shownTab()"
+        (activeIdChange)="onTab($event)"
+      />
+      @if (shownTab() !== 'summary') {
+        <generic-checkbox
+          class="select-all"
+          [label]="'courses.notebook.sources.selectAll' | t"
+          [description]="
+            'courses.notebook.sources.inUse'
+              | t
+                : {
+                    used: courseInUse().used + ownInUse().used,
+                    total: courseInUse().total + ownInUse().total,
+                  }
+          "
+          [checked]="allChecked()"
+          (checkedChange)="allChange.emit($event)"
+        />
+      }
+    </div>
+
+    @if (shownTab() === 'course') {
+      <section
+        class="panel-body"
+        role="tabpanel"
+        id="notebook-sources-panel-course"
+        aria-labelledby="notebook-sources-tab-course"
+      >
+        @for (group of groups(); track group.unit) {
+          @let use = inUse(group.sources);
+          <generic-disclosure
+            flush
+            density="compact"
+            [title]="group.unit ?? ('courses.notebook.sources.noUnit' | t)"
+            [open]="isUnitOpen(group.unit)"
+            (openChange)="setUnitOpen(group.unit, $event)"
+          >
+            <generic-badge
+              disclosureStats
+              size="sm"
+              [attr.aria-label]="'courses.notebook.sources.unitInUse' | t: use"
+              [tone]="use.used === use.total ? 'success' : use.used === 0 ? 'neutral' : 'gold'"
+            >
+              {{ use.used }}/{{ use.total }}
+            </generic-badge>
+            <div class="unit-body">
+              <generic-checkbox
+                class="unit-all"
+                [label]="'courses.notebook.sources.wholeUnit' | t"
+                [checked]="unitChecked(group.sources)"
+                (checkedChange)="unitChange.emit({ unit: group.unit, selected: $event })"
+              />
+              @for (source of group.sources; track source.id) {
+                <app-notebook-source-item
+                  [source]="source"
+                  [checked]="isChecked(source)"
+                  (checkedChange)="sourceChange.emit({ id: source.id, selected: $event })"
+                  (action)="request.emit({ source, action: $event })"
+                />
+              }
+            </div>
+          </generic-disclosure>
+        } @empty {
+          <p class="note">{{ 'courses.notebook.sources.none' | t }}</p>
+        }
+      </section>
+    } @else if (shownTab() === 'own') {
+      <section
+        class="panel-body"
+        role="tabpanel"
+        id="notebook-sources-panel-own"
+        aria-labelledby="notebook-sources-tab-own"
+      >
+        @let count = counters();
+        <div class="own-head">
+          <span class="own-title">{{ 'courses.notebook.sources.own' | t }}</span>
+          @if (count.total; as total) {
+            <generic-badge tone="neutral" size="sm">{{ total.used }}/{{ total.max }}</generic-badge>
+          }
+        </div>
+        @if (count.files || count.linksAndNotes) {
+          <div class="counters">
+            @if (count.files; as files) {
+              <span class="count" [class.is-full]="files.used >= files.max">
+                {{
+                  'courses.notebook.sources.filesCount'
+                    | t: { used: files.used, max: files.max, mb: maxFileMb() }
+                }}
+              </span>
+            }
+            @if (count.linksAndNotes; as linksAndNotes) {
+              <span class="count" [class.is-full]="linksAndNotes.used >= linksAndNotes.max">
+                {{
+                  'courses.notebook.sources.linksAndNotesCount'
+                    | t: { used: linksAndNotes.used, max: linksAndNotes.max }
+                }}
+              </span>
+            }
+          </div>
+        }
+        @if (count.total; as total) {
+          <generic-progress
+            size="sm"
+            tone="primary"
+            [value]="total.used"
+            [max]="total.max"
+            [ariaLabel]="'courses.notebook.sources.ownProgress' | t"
+          />
+        }
+
+        <div class="labels-bar">
+          @if (labels().length > 0) {
+            <generic-segmented
+              size="sm"
+              [label]="'courses.notebook.sources.filter' | t"
+              [options]="filterOptions()"
+              [value]="labelFilter() ?? ''"
+              (valueChange)="onFilter($event)"
+            />
+          }
+          <generic-button variant="ghost" size="sm" icon="edit" (click)="manageLabels.emit()">
+            {{ 'courses.notebook.labels.manage' | t }}
+          </generic-button>
+        </div>
+
+        @if (count.total && count.total.used >= count.total.max) {
+          <generic-callout tone="warning" density="compact">
+            {{ 'courses.notebook.sources.limit' | t: { max: count.total.max } }}
+          </generic-callout>
+        }
+
+        @for (source of shownOwn(); track source.id) {
+          <app-notebook-source-item
+            [source]="source"
+            [checked]="isChecked(source)"
+            (checkedChange)="sourceChange.emit({ id: source.id, selected: $event })"
+            (action)="request.emit({ source, action: $event })"
+          />
+        } @empty {
+          @if (ownSources().length === 0) {
+            <generic-empty-state
+              appearance="plain"
+              [description]="'courses.notebook.sources.ownEmpty' | t"
+            />
+          }
+        }
+      </section>
+    } @else if (shownTab() === 'summary') {
+      <section
+        class="panel-body panel-body-summary"
+        role="tabpanel"
+        id="notebook-sources-panel-summary"
+        aria-labelledby="notebook-sources-tab-summary"
+      >
+        <app-notebook-summary-panel
+          [plan]="plan()"
+          [summaryVersion]="summaryVersion()"
+          [summaryText]="summaryText()"
+          [selectedSourcesCount]="selectedSourcesCount()"
+          [pdfEnabled]="pdfEnabled()"
+          [saving]="planSaving()"
+          [planError]="planError()"
+          [generatedSelected]="generatedSelected()"
+          (createPdf)="createPdf.emit()"
+          (planChange)="planChange.emit($event)"
+        />
+      </section>
+    }
+  }
+</aside>

@@ -1,0 +1,179 @@
+:host {
+  display: block;
+}
+
+/* Spacing comes only from the --space-* scale (8px grid): it groups and lets each block breathe. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.page-header {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 70ch;
+}
+
+.eyebrow,
+.lead {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.eyebrow {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.callout-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Title and file loading share one row; the button sits on the baseline of the input box. */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.title-field {
+  flex: 1 1 24rem;
+  min-width: min(24rem, 100%);
+}
+
+.file-button {
+  flex: 0 0 auto;
+}
+
+/* One editor across the page: its code or its visual editor. */
+.workspace {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.pane {
+  display: block;
+  min-width: 0;
+}
+
+.pane-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--space-6);
+}
+
+.pane-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  color: var(--tpi-text);
+}
+
+/*
+ * The editor and its placeholder follow the window: 65% of it, never under 360 px (a phone on its
+ * side) nor over 720 px (a large monitor). `workspaceHeightPx()` gives the visual editor the same
+ * value.
+ */
+.code-editor,
+.editor-loading {
+  display: block;
+  height: clamp(360px, 65vh, 720px);
+}
+
+.code-editor {
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.editor-loading {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.pane-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.size {
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin: 0;
+  color: var(--tpi-danger);
+}
+
+.removed {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* The action bar closes the page: a note on the left, Cancel then the primary on the right. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+}
+
+.actions-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.actions-buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/*
+ * Phones: the file button and the two final actions take the whole width, Cancel and Save in equal
+ * halves, so they are easy to reach with a thumb. From a tablet up they keep the size of their label.
+ */
+@media (width < 40rem) {
+  .file-button,
+  .actions-buttons {
+    flex: 1 1 100%;
+  }
+
+  .actions-buttons {
+    margin-inline-start: 0;
+  }
+
+  .actions-buttons > generic-button {
+    flex: 1 1 0;
+  }
+}

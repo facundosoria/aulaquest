@@ -1,0 +1,51 @@
+# Harness E2E de Roadmap (docs/E2E-FLUJO-COMPLETO.md) — plantilla de entorno.
+#
+# Copiar a tu shell o a un archivo fuera del repo y exportar. NO versionar
+# valores reales: credenciales, cookies y bootstrap del entorno son secretos.
+#
+# No es un application*.properties: el harness es caja negra y este archivo solo
+# documenta el contrato de variables E2E_*. Las system properties equivalentes
+# (-DE2E_GATEWAY=... o -De2e.gateway=...) tienen prioridad sobre el entorno.
+
+# --- Gateway y cohorte (obligatorios) ---
+E2E_GATEWAY=http://localhost:8080
+E2E_COURSE_ID=00000000-0000-0000-0000-000000000000
+
+# --- Kafka (obligatorio para publicar eventos) ---
+E2E_KAFKA_BOOTSTRAP=localhost:29092
+E2E_COURSES_TOPIC=courses.events
+E2E_CHALLENGES_TOPIC=challenges.events
+E2E_COURSES_PRODUCER=tema-02-courses-service
+E2E_CHALLENGES_PRODUCER=tema-03-challenges-service
+E2E_XP=250
+
+# --- Profesor: login/2FA o cookie directa ---
+# Si se define E2E_PROFESSOR_COOKIE, se omite el login (acepta "fu_at=..." o el JWT suelto).
+E2E_PROFESSOR_EMAIL=profesor@example.com
+E2E_PROFESSOR_PASSWORD=
+E2E_PROFESSOR_COOKIE=
+# Código 2FA explícito (si no hay dev-mailbox accesible).
+E2E_PROFESSOR_2FA_CODE=
+
+# --- Alumno: login/2FA o cookie directa ---
+E2E_STUDENT_EMAIL=alumno@example.com
+E2E_STUDENT_PASSWORD=
+E2E_STUDENT_COOKIE=
+E2E_STUDENT_2FA_CODE=
+# Opcional: si falta, se resuelve por whoami.
+E2E_STUDENT_ID=
+
+# --- Desafíos ---
+# Valor del query ?type= del pool (HU-47). El controlador acepta PRACTICAL|THEORETICAL;
+# el harness reintenta con el alias PRACTICAL_CHALLENGE ante un 400.
+E2E_CHALLENGE_POOL_TYPE=PRACTICAL
+# Fallback si el pool del profesor viniera vacío (mismo curso).
+E2E_CHALLENGE_ID=
+
+# --- Dev-mailbox del código 2FA (opcional; hoy Users no expone endpoint) ---
+# Admiten los placeholders {email} y {challengeId}; con URL absoluta o path por Gateway.
+E2E_MAILBOX_URL=/api/users/public/dev/mailbox?email={email}
+
+# --- Cliente de servicio (opcional; reservado para pasos M2M futuros) ---
+E2E_SERVICE_CLIENT_ID=
+E2E_SERVICE_CLIENT_SECRET=

@@ -1,0 +1,130 @@
+<header class="panel-header" [class.panel-header-conversation]="view() === 'conversation'">
+  @if (view() === 'conversation') {
+    <div class="panel-header-top">
+      <button
+        genericIconButton
+        type="button"
+        size="sm"
+        class="panel-back panel-header-action"
+        [attr.aria-label]="'chat.panel.back' | t"
+        [attr.title]="'chat.panel.back' | t"
+        (click)="back.emit()"
+      >
+        <generic-icon class="panel-back-icon" name="chevron" [size]="16" />
+      </button>
+      <div class="panel-header-actions">
+        <ng-content select="[chatPanelActions]" />
+        @if (showExpand()) {
+          <button
+            genericIconButton
+            type="button"
+            size="sm"
+            class="panel-expand panel-header-action"
+            [attr.aria-label]="'chat.panel.expand' | t"
+            [attr.title]="'chat.panel.expand' | t"
+            (click)="expand.emit()"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </button>
+        }
+        <button
+          genericIconButton
+          type="button"
+          size="sm"
+          class="panel-close panel-header-action"
+          [attr.aria-label]="'chat.panel.close' | t"
+          [attr.title]="'chat.panel.close' | t"
+          (click)="closed.emit()"
+        >
+          <generic-icon name="close" [size]="14" />
+        </button>
+      </div>
+    </div>
+    <div class="panel-heading">
+      <h2 class="panel-title">{{ heading() || ('chat.panel.title' | t) }}</h2>
+      @if (subheading() || presenceDot() !== null) {
+        <p class="panel-subheading">
+          @if (presenceDot() !== null) {
+            <span
+              class="panel-presence-dot"
+              [class.panel-presence-dot-online]="presenceDot()"
+              [class.panel-presence-dot-offline]="!presenceDot()"
+              aria-hidden="true"
+            ></span>
+          }
+          @if (subheading()) {
+            <span>{{ subheading() }}</span>
+          }
+        </p>
+      }
+    </div>
+  } @else {
+    <div class="panel-heading">
+      <h2 class="panel-title">{{ heading() || ('chat.panel.title' | t) }}</h2>
+    </div>
+    <div class="panel-header-actions">
+      <button
+        genericIconButton
+        type="button"
+        size="sm"
+        class="panel-expand panel-header-action"
+        [attr.aria-label]="'chat.panel.expand' | t"
+        [attr.title]="'chat.panel.expand' | t"
+        (click)="expand.emit()"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </svg>
+      </button>
+      <button
+        genericIconButton
+        type="button"
+        size="sm"
+        class="panel-close panel-header-action"
+        [attr.aria-label]="'chat.panel.close' | t"
+        [attr.title]="'chat.panel.close' | t"
+        (click)="closed.emit()"
+      >
+        <generic-icon name="close" [size]="14" />
+      </button>
+    </div>
+  }
+</header>
+
+@if (view() === 'list') {
+  <div class="panel-tools">
+    <ng-content select="[chatPanelTools]" />
+  </div>
+}
+
+<div class="panel-body">
+  <ng-content />
+</div>
+
+@if (view() === 'list') {
+  <footer class="panel-footer">
+    <ng-content select="[chatPanelFooter]" />
+  </footer>
+}

@@ -1,0 +1,276 @@
+:host {
+  display: block;
+}
+
+.showcase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+  container-type: inline-size;
+}
+
+.hero-carousel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.hero {
+  --glow: var(--accent-primary-fill, var(--tpi-primary));
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+
+  /* Fixed, so every slide has the size of the tallest one (the goal, with its progress bar);
+     long texts are clamped below. */
+  height: 20rem;
+
+  /* The kit's `tpi-card tpi-studs` classes give the border, radius, fill, studs and depth shadow;
+     the copy and the art bring their own padding. The overflow clips the art, not the shadow. */
+  padding: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+}
+
+/* The sober appearance keeps the hero flat, as it was before the kit frame. */
+:host-context([data-appearance='sober']) .hero {
+  box-shadow: none;
+}
+
+.hero[data-kind='goal'] {
+  --glow: var(--good);
+}
+
+.hero[data-kind='chest'] {
+  --glow: var(--accent-gold);
+}
+
+.hero[data-kind='auction'] {
+  --glow: var(--urgent);
+}
+
+.hero-copy {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-5) var(--space-6);
+}
+
+/* Nothing in the copy shrinks to fit: a text that does not fit is clamped, never squashed. */
+.hero-copy > * {
+  flex: none;
+}
+
+.hero-eyebrow {
+  color: var(--text-primary);
+  opacity: 0.82;
+}
+
+.pulse {
+  display: inline-block;
+  width: var(--space-1);
+  height: var(--space-1);
+  margin-right: var(--space-1);
+  border-radius: 50%;
+  background: var(--tpi-success);
+  vertical-align: middle;
+}
+
+.hero h2 {
+  max-width: 24rem;
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-title-1);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.hero h2,
+.hero-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.hero p {
+  max-width: 24rem;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+/* A new slide brings its text in from the side and its art up from smaller. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy {
+    animation: hero-copy-in 0.4s var(--ease-out, ease) both;
+  }
+
+  .hero-media > * {
+    animation: hero-media-in 0.45s var(--ease-out, ease) both;
+  }
+}
+
+@keyframes hero-copy-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-5));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-media-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-price {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-title-2);
+  font-weight: 700;
+}
+
+.hero-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(100%, 24rem);
+  color: var(--text-primary);
+}
+
+.hero-media {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 55%,
+    color-mix(in srgb, var(--glow) 45%, transparent),
+    transparent 62%
+  );
+}
+
+.hero-arrows {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+}
+
+.hero-arrows generic-button {
+  color: var(--text-primary);
+}
+
+.hero-count {
+  font-size: var(--fs-small);
+  opacity: 0.85;
+}
+
+/* Both headings scroll with the page, like the preview. The kit's header sticks at the top of the
+   viewport with the sticky layer (z-index 30, the shell bar's own); `.showcase` is a flex
+   container, so a static header would still honor that z-index and paint over the bar.
+   TODO(ui-kit#496): the kit header paints --bg-app, but the app shell panel is --bg-surface; a
+   static header needs no fill of its own, so it shows the panel. */
+generic-page-header {
+  z-index: auto;
+  position: static;
+  background: transparent;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.section-title generic-page-header {
+  min-width: 0;
+}
+
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* The cards fill their row (`fill` and `stack` on the card), so both are as tall as the taller one
+   and the link of each sits at the foot. */
+.mini {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.mini h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  line-height: 1.4;
+}
+
+.mini p {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.mini generic-progress {
+  width: 100%;
+}
+
+/* The button sits at the foot of the card; the line above it keeps a little air. */
+.mini > :nth-last-child(2) {
+  margin-bottom: var(--space-2);
+}
+
+.mini a {
+  margin-top: auto;
+}
+
+@media (width <= 48rem) {
+  .hero {
+    grid-template-columns: 1.2fr 0.8fr;
+    min-height: 13.75rem;
+  }
+
+  .hero-copy {
+    padding: var(--space-3);
+  }
+
+  .hero-media generic-item-icon,
+  .hero-media generic-icon {
+    max-width: 100%;
+  }
+
+  .mini-grid {
+    grid-template-columns: 1fr;
+  }
+}

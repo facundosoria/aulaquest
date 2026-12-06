@@ -1,0 +1,63 @@
+<article class="provider" [class.row]="layout() === 'row'" [attr.aria-labelledby]="titleId()">
+  <div class="identity">
+    <generic-avatar
+      class="logo"
+      aria-hidden="true"
+      [name]="label()"
+      [size]="layout() === 'row' ? 'sm' : 'md'"
+    />
+    <div class="text">
+      <h3 class="name" [id]="titleId()">{{ label() }}</h3>
+      <span class="meta">
+        {{ 'profile.assistantKey.provider.method.' + method() | t }}
+        @if (storedKey(); as key) {
+          ·
+          <span class="mono">{{ key.maskedKey }}</span>
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="status">
+    <generic-badge [tone]="badge().tone" [appearance]="badge().appearance" size="sm">
+      {{
+        (badge().label === 'idle' || badge().label === 'connected'
+          ? 'profile.assistantKey.provider.status.' + badge().label
+          : 'profile.assistantKey.status.' + badge().label
+        ) | t
+      }}
+    </generic-badge>
+    @if (showPriority() && storedKey(); as key) {
+      <generic-badge [tone]="key.priority === 1 ? 'primary' : 'neutral'" size="sm">
+        {{ 'profile.assistantKey.priority.' + key.priority | t }}
+      </generic-badge>
+    }
+  </div>
+
+  <p class="usage">{{ usageKey() | t: { count: courseCount() } }}</p>
+
+  <div class="action">
+    <button
+      genericButton
+      type="button"
+      size="sm"
+      [variant]="storedKey() ? 'secondary' : 'primary'"
+      [disabled]="busy()"
+      aria-haspopup="dialog"
+      [attr.aria-label]="
+        (storedKey()
+          ? 'profile.assistantKey.provider.manageAria'
+          : 'profile.assistantKey.provider.connectAria'
+        ) | t: { provider: label() }
+      "
+      (click)="open.emit()"
+    >
+      {{
+        (storedKey()
+          ? 'profile.assistantKey.provider.manage'
+          : 'profile.assistantKey.provider.connect'
+        ) | t
+      }}
+    </button>
+  </div>
+</article>

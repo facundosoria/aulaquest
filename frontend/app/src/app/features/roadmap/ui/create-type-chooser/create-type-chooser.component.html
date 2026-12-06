@@ -1,0 +1,38 @@
+<generic-modal
+  size="sm"
+  [open]="true"
+  [title]="'graphEditor.create.title' | t"
+  [closeLabel]="'common.actions.close' | t"
+  (closed)="cancelled.emit()"
+>
+  <div class="chooser">
+    <generic-option-cards
+      density="compact"
+      name="create-kind"
+      [label]="'graphEditor.create.title' | t"
+      [options]="options()"
+      [(value)]="kind"
+    />
+    @if (needsSection()) {
+      @if (places().length === 0) {
+        <generic-callout tone="warning" [title]="'nodeWizard.noSectionsTitle' | t">
+          {{ 'nodeWizard.noSectionsBody' | t }}
+        </generic-callout>
+      } @else {
+        <generic-select
+          [label]="'graphEditor.create.where' | t"
+          [options]="places()"
+          [(value)]="sectionId"
+        />
+      }
+    }
+  </div>
+  <div footer class="chooser-actions">
+    <generic-button variant="quiet" (click)="cancelled.emit()">
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="!canContinue()" (click)="confirm()">
+      {{ 'nodeWizard.next' | t }}
+    </generic-button>
+  </div>
+</generic-modal>

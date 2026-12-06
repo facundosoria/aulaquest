@@ -1,0 +1,149 @@
+<ul class="modules">
+  @for (module of modules(); track module.id) {
+  <li
+    [class.section]="module.state !== undefined"
+    [class.is-current]="module.state === 'current'"
+    [class.is-locked]="module.state === 'locked'"
+    [class.is-completed]="module.state === 'completed'"
+  >
+    <button
+      type="button"
+      class="module"
+      [attr.aria-expanded]="module.state === 'locked' ? null : isExpanded(module)"
+      [attr.aria-controls]="isExpanded(module) ? module.id + '-lessons' : null"
+      [attr.aria-disabled]="module.state === 'locked' ? 'true' : null"
+      [attr.aria-current]="module.state === 'current' ? 'step' : null"
+      (click)="toggleModule(module)"
+    >
+      @if (module.state === 'locked') {
+      <generic-icon class="lead" name="lock" [size]="14" />
+      } @else {
+      <span class="chev" [class.open]="isExpanded(module)" aria-hidden="true"></span>
+      }
+      <span class="label">{{ module.label }}</span>
+      @if (module.statusLabel) {
+      <span class="status">{{ module.statusLabel }}</span>
+      } @else if (totalCount(module)) {
+      <span class="tag tpi-num">{{ doneCount(module) }}/{{ totalCount(module) }}</span>
+      }
+    </button>
+    @if (isExpanded(module)) {
+    <div class="body" [id]="module.id + '-lessons'">
+      @for (sub of module.subsections ?? []; track sub.id) {
+      <div class="subsection">
+        <button
+          type="button"
+          class="sub-head"
+          [attr.aria-expanded]="isSubsectionExpanded(sub)"
+          [attr.aria-controls]="isSubsectionExpanded(sub) ? sub.id + '-lessons' : null"
+          (click)="toggleSubsection(sub)"
+        >
+          <span class="chev" [class.open]="isSubsectionExpanded(sub)" aria-hidden="true"></span>
+          <span class="label">{{ sub.label }}</span>
+          @if (sub.statusLabel) {
+          <span class="status">{{ sub.statusLabel }}</span>
+          }
+        </button>
+        @if (isSubsectionExpanded(sub)) {
+        <ng-container
+          [ngTemplateOutlet]="lessonList"
+          [ngTemplateOutletContext]="{ $implicit: sub.lessons, module, sub, listId: sub.id + '-lessons' }"
+        />
+        }
+      </div>
+      } @if (module.lessons.length) {
+      <ng-container
+        [ngTemplateOutlet]="lessonList"
+        [ngTemplateOutletContext]="{ $implicit: module.lessons, module, sub: null, listId: null }"
+      />
+      }
+    </div>
+    }
+  </li>
+  }
+</ul>
+
+<ng-template #lessonList let-lessons let-module="module" let-sub="sub" let-listId="listId">
+  <ul class="lessons" [attr.id]="listId">
+    @for (lesson of lessons; track lesson.id) {
+    <li>
+      @if (isActivity(lesson)) {
+      <div
+        class="activity"
+        [class.is-next]="lesson.action === 'start'"
+        [class.is-locked]="isLocked(lesson)"
+        [class.active]="activeLessonId() === lesson.id"
+      >
+        <button
+          type="button"
+          class="activity-open"
+          [disabled]="isLocked(lesson)"
+          [attr.aria-current]="activeLessonId() === lesson.id ? 'true' : null"
+          [attr.aria-describedby]="hasState(lesson) ? lesson.id + '-state' : null"
+          (click)="onLessonClick(module, lesson)"
+        >
+          <span class="type" aria-hidden="true" [style.--outline-type-color]="iconColor(lesson)">
+            <generic-icon [name]="lesson.icon ?? 'book'" [size]="16" />
+          </span>
+          <span class="activity-text">
+            <span class="activity-name">{{ lesson.label }}</span>
+            @if (lesson.meta) {
+            <span class="activity-meta">{{ lesson.meta }}</span>
+            } @if (lesson.note) {
+            <span class="activity-meta">{{ lesson.note }}</span>
+            }
+          </span>
+        </button>
+        <span class="activity-side">
+          @switch (lesson.action) { @case ('markAsRead') {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="isLocked(lesson)"
+            [ariaLabel]="actionText(lesson) + ': ' + lesson.label"
+            (click)="onMarkAsRead(module, sub, lesson)"
+            >{{ actionText(lesson) }}</generic-button
+          >
+          } @case ('start') {
+          <generic-button
+            variant="primary"
+            size="sm"
+            [disabled]="isLocked(lesson)"
+            [ariaLabel]="actionText(lesson) + ': ' + lesson.label"
+            (click)="onStart(module, sub, lesson)"
+            >{{ actionText(lesson) }}</generic-button
+          >
+          } @case (undefined) {} @default {
+          <span
+            class="state"
+            [id]="lesson.id + '-state'"
+            [class.state-read]="lesson.action === 'read'"
+            [class.state-locked]="lesson.action === 'locked'"
+            >{{ actionText(lesson) }}</span
+          >
+          } }
+        </span>
+      </div>
+      } @else {
+      <button
+        type="button"
+        class="lesson"
+        [class.active]="activeLessonId() === lesson.id"
+        [disabled]="lesson.locked"
+        [attr.aria-current]="activeLessonId() === lesson.id ? 'true' : null"
+        (click)="onLessonClick(module, lesson)"
+      >
+        @if (lesson.completed) {
+        <generic-icon name="check" [size]="14" />
+        } @else if (lesson.locked) {
+        <generic-icon name="lock" [size]="14" />
+        } @else {
+        <span class="dot" aria-hidden="true"></span>
+        }
+        <span class="label">{{ lesson.label }}</span>
+      </button>
+      }
+    </li>
+    }
+  </ul>
+</ng-template>

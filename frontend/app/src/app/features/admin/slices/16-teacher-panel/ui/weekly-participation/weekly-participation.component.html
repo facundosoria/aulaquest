@@ -1,0 +1,79 @@
+@if (status() === 'ready') {
+  <!-- No card around the block nor around its charts, like the summary above: loose cards and the
+       charts of the kit. With no heading on the page, the group carries the name of the block. -->
+  <div
+    class="weekly"
+    role="group"
+    [attr.aria-label]="'admin.teacherPanel.insights.weekly.title' | t"
+  >
+    <!-- The figures of the last week the period holds whole: a partial one would read as a drop.
+         Which week it is goes in one short line above the cards, which also names their list. -->
+    <div class="last-week">
+      <generic-text size="sm" [id]="lastWeekLabelId" [muted]="true">
+        {{ lastWeekName() }}
+      </generic-text>
+      <ul class="last-week-cards" [attr.aria-labelledby]="lastWeekLabelId">
+        @for (figure of figures(); track figure.key) {
+          <li>
+            <!-- How the figure moved goes beside it, as its muted suffix, not on a line of its own:
+                 the cards stay short, so the charts beside them set the height of the row. -->
+            <generic-stat [label]="figure.label" [value]="figure.value" [of]="figure.change" />
+            <!-- The stat has no slot for a help, so it sits in the top corner of the card. -->
+            <app-staff-hint
+              position="top"
+              class="help"
+              [label]="figure.helpLabel"
+              [text]="figure.help"
+            />
+          </li>
+        }
+      </ul>
+    </div>
+    <!-- Only charts, each its own box with its heading, its view selector and its caption inside,
+         like the donut of the summary: no card nor note around them. -->
+    <div class="weekly-charts">
+      <!-- The labels under the points are short (the day and the month of each week) so every week
+           has one; the caption says the year and which week is partial, the group is named with
+           the full dates, and the accessible table lists the same weeks with their full date. It
+           is a group, not an image, so the view selector inside stays reachable. A time series
+           always starts as a line, whatever the platform default view (SYS-09) says. -->
+      <div class="weekly-chart" role="group" [attr.aria-label]="chartName()">
+        <app-dashboard-accessible-chart
+          chartType="line"
+          labelMode="rotate"
+          ignoreDefaultView
+          [heading]="'admin.teacherPanel.insights.weekly.title' | t"
+          [chartData]="points()"
+          [caption]="chartCaption()"
+          [tableData]="weekTable()"
+          [viewHeight]="chartHeight"
+          [valueAxis]="true"
+          [max]="scaleMax()"
+          [valueFormat]="studentsFormat()"
+        />
+      </div>
+      <!-- How much of the course took part in the last full week. Without the size of the course,
+           or without a full week, there is no share to draw and the line takes the room. It keeps
+           the height of the line in every view, so the two stay level and nothing under them
+           moves when either changes its view. -->
+      @if (participation(); as donut) {
+        <app-dashboard-accessible-chart
+          class="weekly-donut"
+          chartType="donut"
+          [heading]="'admin.teacherPanel.insights.weekly.lastWeekTitle' | t"
+          [chartData]="donut.slices"
+          [caption]="donut.caption"
+          [viewHeight]="chartHeight"
+        />
+      }
+    </div>
+  </div>
+} @else {
+  <!-- Nothing to split: one card, as wide as the row, says why there is no data. -->
+  <app-teacher-panel-insight-block
+    [heading]="'admin.teacherPanel.insights.weekly.title' | t"
+    [note]="'admin.teacherPanel.insights.weekly.note' | t"
+    [status]="status()"
+    (retry)="retry.emit()"
+  />
+}

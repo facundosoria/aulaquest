@@ -1,0 +1,57 @@
+<button
+  #triggerButton
+  cdkOverlayOrigin
+  #triggerOrigin="cdkOverlayOrigin"
+  type="button"
+  class="tpi-popover-trigger"
+  [class.tpi-btn]="ghostIcon()"
+  [class.tpi-btn-ghost]="ghostIcon()"
+  [class.tpi-btn-icon]="ghostIcon()"
+  [class.tpi-popover-trigger-open]="visible()"
+  aria-haspopup="dialog"
+  [attr.aria-label]="triggerLabel()"
+  [attr.aria-expanded]="visible()"
+  [attr.aria-controls]="visible() ? panelId : null"
+  [disabled]="disabled()"
+  (click)="toggle()"
+  (keydown)="onTriggerKeydown($event)"
+>
+  <ng-content select="[popoverTrigger]" />
+</button>
+
+<ng-template
+  cdk-connected-overlay
+  [cdkConnectedOverlayOrigin]="triggerOrigin"
+  [cdkConnectedOverlayOpen]="overlayOpen()"
+  [cdkConnectedOverlayPositions]="positions()"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayViewportMargin]="viewportMargin()"
+  [cdkConnectedOverlayFlexibleDimensions]="false"
+  [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+  (attach)="onAttach()"
+  (overlayOutsideClick)="onOutsideClick($event)"
+  (overlayKeydown)="onOverlayKeydown($event)"
+  (positionChange)="onPositionChange($event)"
+  (detach)="onDetach()"
+>
+  <div
+    #panel
+    class="tpi-popover-panel"
+    [class]="panelClasses()"
+    [class.tpi-popover-panel-closing]="closing()"
+    [attr.inert]="closing() ? '' : null"
+    role="dialog"
+    aria-modal="false"
+    tabindex="-1"
+    [id]="panelId"
+    [attr.aria-label]="resolvedPanelLabel()"
+    [style.width.px]="panelWidth()"
+    [style.max-width]="panelMaxWidth()"
+    [style.max-height]="panelMaxHeight()"
+    [style.transform-origin]="transformOrigin()"
+    (keydown)="onPanelKeydown($event)"
+    (focusout)="onPanelFocusOut($event)"
+  >
+    <ng-content />
+  </div>
+</ng-template>

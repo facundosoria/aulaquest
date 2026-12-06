@@ -1,0 +1,98 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="block" aria-busy="true">
+      <generic-skeleton variant="text" [lines]="1" />
+      <div class="stats">
+        @for (stat of [0, 1, 2, 3]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    </div>
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.survey.loading' | t }}
+    </span>
+  }
+  @case ('error') {
+    @if (forbidden()) {
+      <app-error-state
+        [title]="'dashboards.course.summary.survey.forbidden.title' | t"
+        [description]="'dashboards.course.summary.survey.forbidden.description' | t"
+      />
+    } @else {
+      <app-error-state
+        [title]="'dashboards.course.summary.survey.error.title' | t"
+        [description]="'dashboards.course.summary.survey.error.description' | t"
+        [retryLabel]="'common.actions.retry' | t"
+        (retry)="retry.emit()"
+      />
+    }
+  }
+  @default {
+    <section class="block" aria-labelledby="cohort-survey-title">
+      <div class="header-row">
+        <h3 id="cohort-survey-title">
+          {{ 'dashboards.course.summary.survey.title' | t }}
+        </h3>
+        @if (exportUrl(); as url) {
+          <a
+            genericButton
+            variant="secondary"
+            size="sm"
+            [href]="url"
+            download
+            [attr.aria-label]="'dashboards.course.summary.survey.downloadCsv' | t"
+          >
+            {{ 'dashboards.course.summary.survey.downloadCsv' | t }}
+          </a>
+        }
+      </div>
+
+      <generic-card>
+        <div class="stats">
+          <generic-stat
+            [label]="'dashboards.course.summary.survey.responses' | t"
+            [value]="responses() | appNumber"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.survey.abstentions' | t"
+            [value]="abstentionsText()"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.survey.satisfied' | t"
+            [value]="satisfiedText()"
+            [hint]="'dashboards.course.summary.survey.satisfiedHint' | t"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.survey.detractors' | t"
+            [value]="detractorText()"
+            [hint]="'dashboards.course.summary.survey.detractorsHint' | t"
+          />
+        </div>
+
+        @if (insufficientSample()) {
+          <div class="notice-container">
+            <generic-callout tone="info" [live]="true">
+              {{ 'dashboards.course.summary.survey.insufficientSample.description' | t }}
+            </generic-callout>
+          </div>
+        } @else if (availableAfterClose()) {
+          <div class="notice-container">
+            <generic-callout tone="info" [live]="true">
+              {{ 'dashboards.course.summary.survey.pendingClose.description' | t }}
+            </generic-callout>
+          </div>
+        } @else if (canShowDistribution()) {
+          <div class="chart-container">
+            <app-dashboard-accessible-chart
+              chartType="bar-horizontal"
+              [heading]="'dashboards.course.summary.survey.caption' | t"
+              [caption]="'dashboards.course.summary.survey.caption' | t"
+              [chartData]="chartPoints()"
+              [height]="240"
+            />
+          </div>
+        }
+      </generic-card>
+    </section>
+  }
+}

@@ -1,0 +1,94 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.settings {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: end;
+}
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Each switch floats on its own, with its (i): no border and no background around it. */
+.pill {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/*
+ * "Cambios guardados" floats under the switches in the gap before the tabs, so showing or
+ * hiding it never changes the height of the page. The animation lasts as long as the timer that
+ * removes it (SAVED_MESSAGE_MS in the page), so it fades out before it goes.
+ */
+.saved {
+  position: absolute;
+  top: 100%;
+  right: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  pointer-events: none;
+}
+
+.flash {
+  display: block;
+  animation: saved-flash 2500ms ease-out both;
+}
+
+@keyframes saved-flash {
+  0% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+
+  8%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (width <= 40rem) {
+  .settings {
+    justify-items: stretch;
+  }
+
+  .switches {
+    justify-content: flex-start;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+}

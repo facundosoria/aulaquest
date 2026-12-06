@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: DB_Practical_Challenges
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      # Required, no default: copy .env.example to .env and set it. Postgres only reads it when
+      # it initializes an EMPTY data directory; an existing postgres_data volume keeps its old one.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-practical_challenges}
+    # Loopback only: the database has no authentication beyond the password and Docker's
+    # iptables rules bypass host firewalls, so "5432:5432" would expose it on every interface.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-practical_challenges}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: App_Practical_Challenges
+    # NO "ports:" ON PURPOSE (only expose:). This service trusts the identity
+    # headers injected by the API gateway, so publishing 8094 would let anyone
+    # forge "X-User-Roles: ADMIN" without a token. Use a local override with
+    # "127.0.0.1:8094:8094" if you need to hit it directly for a check.
+    expose:
+      - "8094"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-practical_challenges}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
+      # The prod profile refuses the fake tutor client at startup, so the default is the real one.
+      TUTOR_CLIENT: ${TUTOR_CLIENT:-http}
+      # The prod profile has no defaults for the platform endpoints; these keep the previous local values.
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-event-bus:29092}
+      EUREKA_URL: ${EUREKA_URL:-http://localhost:8761/eureka/}
+      GATEWAY_URL: ${GATEWAY_URL:-http://api-gateway:8080}
+      JWKS_URL: ${JWKS_URL:-http://api-gateway:8080/.well-known/jwks.json}
+      AUTHZ_MODE: ${AUTHZ_MODE:-on}
+      APP_CLIENT_SECRET: ${APP_CLIENT_SECRET:?set APP_CLIENT_SECRET in .env}
+      TUTOR_FAKE_MAX_INTERACTIONS_PER_SESSION: ${TUTOR_FAKE_MAX_INTERACTIONS_PER_SESSION:-3}
+      # Assessment environment (HU-01, HU-02). The pepper is a secret: set it in your .env, never here.
+      # With the mocks off (the default) pairing and the exchange answer 503 until the eligibility,
+      # deadline, challenge environment, Git proxy and activity record exist; set
+      # ASSESSMENT_MOCK_ENABLED=true to run the app mock against the mocked parts (M1 to M5).
+      ASSESSMENT_PAIRING_PEPPER: ${ASSESSMENT_PAIRING_PEPPER:-}
+      ASSESSMENT_MOCK_ENABLED: ${ASSESSMENT_MOCK_ENABLED:-false}
+      # PostgreSQL holds the real event store, so the session events go there even with the mocks on.
+      ASSESSMENT_MOCK_IN_MEMORY_EVENTS: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Distroless ships no shell and no applet symlinks (no /bin/wget): call the busybox copied in the
+      # Dockerfile with the applet as argument. wget exits non-zero on the 503 of a DOWN readiness.
+      # Readiness is served on the management port (management.server.port=8087), not on 8094.
+      test: ["CMD", "/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://localhost:8087/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    # Container memory: the JVM heap is 60% of it (Dockerfile) and app.sql.max-allocation-mb is sized from that heap.
+    mem_limit: 2g
+    restart: always
+
+volumes:
+  postgres_data:

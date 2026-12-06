@@ -1,0 +1,225 @@
+<div class="alerts-filter-bar">
+  <generic-input
+    class="filter-search"
+    type="search"
+    [label]="'admin.alerts.list.searchLabel' | t"
+    [placeholder]="'admin.alerts.list.searchPlaceholder' | t"
+    [value]="searchName()"
+    (valueChange)="searchName.set($event)"
+  />
+  <generic-segmented
+    class="filter-status"
+    [label]="'admin.alerts.list.status.label' | t"
+    [options]="statusOptions()"
+    [value]="statusFilter()"
+    (valueChange)="setStatusFilter($event)"
+  />
+  <generic-select
+    class="filter-indicator"
+    [label]="indicatorLabel()"
+    [options]="indicatorOptions()"
+    [value]="indicatorFilter()"
+    (valueChange)="setIndicatorFilter($event)"
+  />
+  <!-- The same searchable course picker as every other screen: pick by name, never type an id. -->
+  <app-course-picker
+    class="filter-course"
+    [label]="filterTexts().label"
+    [allowAll]="true"
+    [allLabel]="filterTexts().all"
+    [specialOptions]="platformOption()"
+    [value]="courseFilter()"
+    (valueChange)="courseFilter.set($event)"
+  />
+  <generic-view-toggle
+    class="filter-view"
+    [mode]="mode()"
+    (modeChange)="setMode($event)"
+    [groupLabel]="'admin.alerts.list.view.label' | t"
+    [cardsLabel]="'admin.alerts.list.view.cards' | t"
+    [cardsTitle]="'admin.alerts.list.view.cards' | t"
+    [listLabel]="'admin.alerts.list.view.list' | t"
+    [listTitle]="'admin.alerts.list.view.list' | t"
+  />
+</div>
+
+<p class="tpi-sr-only" aria-live="polite">{{ rangeLabel() }}</p>
+
+@if (loading() && alerts().length === 0) {
+  <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+  <span class="tpi-sr-only" role="status">{{ 'admin.alerts.loading' | t }}</span>
+} @else if (total() === 0) {
+  <generic-empty-state
+    [title]="
+      (hasFilters() ? 'admin.alerts.list.filteredTitle' : 'admin.alerts.list.emptyTitle') | t
+    "
+    [description]="
+      (hasFilters()
+        ? 'admin.alerts.list.filteredDescription'
+        : 'admin.alerts.list.emptyDescription'
+      ) | t
+    "
+  >
+    @if (hasFilters()) {
+      <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+        {{ 'admin.alerts.list.clearFilters' | t }}
+      </generic-button>
+    }
+  </generic-empty-state>
+} @else if (mode() === 'cards') {
+  <ul class="alerts-container" role="list">
+    @for (alert of visible(); track alert.id) {
+      <li class="alert-item">
+        <generic-card
+          class="alert-card"
+          padding="md"
+          [class.alert-inactive]="alert.status !== 'ACTIVE'"
+        >
+          <div class="alert-header">
+            <h3 class="indicator-title">{{ getIndicatorLabel(alert) }}</h3>
+            <!-- The same ⋮ the table rows offer: both views carry the same actions (list-views). -->
+            <generic-dropdown
+              iconOnly
+              align="right"
+              [label]="actionsLabel(alert)"
+              [items]="cardActions()"
+              [disabled]="deleting()"
+              (itemSelect)="delete.emit(alert)"
+            />
+            <!-- Status and course share one row, so the card spends a single line on them. -->
+            <div class="alert-badges">
+              <generic-badge class="alert-status-badge" [tone]="statusTone(alert)" size="sm">
+                {{ statusLabel(alert) }}
+              </generic-badge>
+              <generic-badge
+                class="alert-course-badge"
+                [tone]="alert.courseId ? 'primary' : 'neutral'"
+                size="sm"
+              >
+                {{ courseLabel(alert) }}
+              </generic-badge>
+            </div>
+          </div>
+
+          <div class="alert-body">
+            <div class="metric-row">
+              <span class="metric-label">{{ 'admin.alerts.list.metric' | t }}</span>
+              <span class="metric-value">{{ formatValue(alert) }}</span>
+            </div>
+
+            @if (alert.durationMinutes) {
+              <div class="duration-row">
+                <span class="metric-label">{{ 'admin.alerts.list.duration' | t }}</span>
+                <span class="duration-value">
+                  {{ 'admin.alerts.list.minutes' | t: { count: alert.durationMinutes } }}
+                </span>
+              </div>
+            }
+
+            @if (alert.details) {
+              <p class="alert-details">{{ getAlertDescription(alert) }}</p>
+            }
+
+            <div class="timestamps-row">
+              <!-- When it fired is what the admin looks for first, so it reads like the metric. -->
+              <span class="timestamp-item timestamp-triggered">
+                {{ 'admin.alerts.list.triggeredAt' | t: { date: dateTime(alert.triggeredAt) } }}
+              </span>
+              @if (alert.resolvedAt) {
+                <span class="timestamp-item">
+                  {{ 'admin.alerts.list.inactiveSince' | t: { date: dateTime(alert.resolvedAt) } }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="alert-footer">
+            @if (alert.notifiedAt) {
+              <generic-button variant="ghost" size="sm" class="notified-button" [disabled]="true">
+                {{ notifiedLabel(alert) }}
+              </generic-button>
+            } @else if (canNotify(alert)) {
+              <generic-button
+                variant="primary"
+                size="sm"
+                class="notify-button"
+                [disabled]="deleting()"
+                (click)="notify.emit(alert)"
+              >
+                {{ 'admin.alerts.list.notify' | t }}
+              </generic-button>
+            } @else if (isGlobalActive(alert)) {
+              <p class="global-note">{{ 'admin.alerts.list.globalNoNotify' | t }}</p>
+            }
+          </div>
+        </generic-card>
+      </li>
+    }
+  </ul>
+} @else {
+  <generic-table
+    [columns]="columns()"
+    [rows]="rows()"
+    [searchable]="false"
+    [pageSize]="rows().length"
+    [caption]="'admin.alerts.list.caption' | t"
+    rowKey="id"
+    [actionsHeader]="'admin.alerts.list.columns.actions' | t"
+    actionsMode="menu"
+    actionsLabelKey="name"
+    [actions]="rowActions()"
+    (actionClick)="onRowAction($event.row)"
+    (sortChange)="onSortChange($event)"
+  >
+    <!-- The cells hold what the backend sorts by; each template shows the words. -->
+    <ng-template genericTableCell="value" let-row>{{ row.valueText }}</ng-template>
+    <ng-template genericTableCell="triggeredAt" let-row>{{ row.triggeredAtText }}</ng-template>
+    <ng-template genericTableCell="status" let-row>
+      @if (alertOf(row); as alert) {
+        <generic-badge [tone]="statusTone(alert)" size="sm">{{ row.statusText }}</generic-badge>
+      }
+    </ng-template>
+    <ng-template genericTableCell="notification" let-row>
+      @if (alertOf(row); as alert) {
+        @if (alert.notifiedAt) {
+          <span class="cell-muted">{{ row.notificationText }}</span>
+        } @else if (canNotify(alert)) {
+          <!-- Secondary in the table: one primary per row would turn the grid into buttons. -->
+          <generic-button
+            variant="secondary"
+            size="sm"
+            class="notify-button"
+            [disabled]="deleting()"
+            (click)="notify.emit(alert)"
+          >
+            {{ 'admin.alerts.list.notify' | t }}
+          </generic-button>
+        } @else if (isGlobalActive(alert)) {
+          <span class="cell-muted">{{ 'admin.alerts.list.globalNoNotify' | t }}</span>
+        }
+      }
+    </ng-template>
+  </generic-table>
+}
+
+@if (total() > pageSizeOptions()[0]) {
+  <div class="pagination">
+    <generic-pagination
+      [page]="page()"
+      (pageChange)="changePage($event)"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions()"
+      allowCustomPageSize
+      (pageSizeChange)="changePageSize($event)"
+      [total]="total()"
+      [noun]="'admin.alerts.list.noun' | t"
+      [showingLabel]="'common.pagination.showing' | t"
+      [ofLabel]="'common.pagination.of' | t"
+      [pageSizeLabel]="'common.pagination.pageSize' | t"
+      [navLabel]="'common.pagination.nav' | t"
+      [previousLabel]="'common.pagination.previous' | t"
+      [nextLabel]="'common.pagination.next' | t"
+      [pageLabel]="'common.pagination.page' | t"
+    />
+  </div>
+}

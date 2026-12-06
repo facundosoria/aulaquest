@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  font-family: inherit;
+}
+
+.tpi-reorder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tpi-reorder-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card, 6px);
+  color: var(--text-primary);
+  transition:
+    transform var(--duration-fast, 150ms) ease,
+    box-shadow var(--duration-fast, 150ms) ease,
+    border-color var(--duration-fast, 150ms) ease;
+}
+
+.tpi-reorder-item.is-grabbed,
+.tpi-reorder-item.is-dragged {
+  transform: scale(1.02);
+  box-shadow: var(--shadow-overlay, 0 8px 16px rgba(0, 0, 0, 0.12));
+  border-color: var(--border-highlight, #0284c7);
+  z-index: 2;
+}
+
+.tpi-reorder-item.is-drag-over {
+  border-style: dashed;
+  border-color: var(--border-highlight, #0284c7);
+  background: var(--bg-surface-alt);
+}
+
+.tpi-reorder-item.is-disabled {
+  pointer-events: none;
+}
+
+/* Opacity cannot be undone by a child, so dim the row's parts: a disabled item keeps its actions. */
+.tpi-reorder-item.is-disabled > :not(.tpi-item-extra),
+.tpi-item-extra[inert] {
+  opacity: 0.5;
+}
+
+/* Drag handle: meets touch target guidelines min 44x44px */
+.tpi-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -0.25rem 0 -0.25rem -0.25rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: grab;
+  border-radius: var(--radius-control, 4px);
+  touch-action: none;
+  flex: none;
+  transition:
+    background-color var(--duration-fast, 150ms) ease,
+    color var(--duration-fast, 150ms) ease;
+}
+
+.tpi-drag-handle:hover:not(:disabled) {
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+}
+
+.tpi-drag-handle:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.tpi-reorder-item.is-grabbed .tpi-drag-handle {
+  cursor: grabbing;
+  color: var(--accent-primary-text, #0284c7);
+}
+
+.tpi-item-position {
+  flex: none;
+}
+
+.tpi-item-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tpi-item-label {
+  font-weight: 600;
+  font-size: var(--fs-body, 0.875rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tpi-item-desc {
+  font-size: var(--fs-caption, 0.8125rem);
+  color: var(--text-muted);
+}
+
+/* Move buttons */
+.tpi-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
+
+.tpi-item-extra {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
+
+.tpi-move-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control, 4px);
+  background: var(--bg-surface-alt);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast, 150ms) ease,
+    color var(--duration-fast, 150ms) ease,
+    border-color var(--duration-fast, 150ms) ease;
+}
+
+.tpi-move-btn:hover:not(:disabled) {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-control, var(--border-subtle));
+}
+
+.tpi-move-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tpi-move-btn:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}

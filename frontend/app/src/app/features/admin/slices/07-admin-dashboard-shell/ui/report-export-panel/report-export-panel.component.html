@@ -1,0 +1,283 @@
+<generic-card padding="md" class="report-export-card">
+  <generic-title class="panel-title" [level]="2">
+    {{ 'admin.reportExport.title' | t }}
+  </generic-title>
+  <p class="panel-description">{{ 'admin.reportExport.description' | t }}</p>
+
+  <!--
+    One message, one channel (standards §11): a finished export is announced by the success toast
+    of the tracker. This notice is the persistent, visible copy with the download action, so it is
+    deliberately NOT a live region (and its callout has [live]="false").
+  -->
+  <div class="ready-notice">
+    @if (readyJob(); as ready) {
+      <generic-callout tone="success" [title]="'admin.reportExport.ready.title' | t" [live]="false">
+        <p>
+          {{ reportLabel(ready) }} · {{ courseLabel(ready.courseId) }} ({{ ready.format }})
+          @if (ready.expiresAt) {
+            · {{ 'admin.reportExport.ready.availableUntil' | t }}
+            {{ ready.expiresAt | appDateTime }}
+          }
+        </p>
+        <div class="ready-actions">
+          <generic-button variant="ghost" size="sm" (click)="dismissReady()">
+            {{ 'admin.reportExport.ready.dismiss' | t }}
+          </generic-button>
+          <generic-button
+            variant="primary"
+            size="sm"
+            [disabled]="downloadingJobId() !== null"
+            [ariaLabel]="
+              downloadingJobId() === ready.jobId
+                ? undefined
+                : downloadLabel(ready, 'admin.reportExport.ready.downloadLabel')
+            "
+            (click)="downloadReady(ready)"
+          >
+            {{
+              downloadingJobId() === ready.jobId
+                ? ('admin.reportExport.jobs.downloading' | t)
+                : ('admin.reportExport.ready.download' | t)
+            }}
+          </generic-button>
+        </div>
+      </generic-callout>
+    }
+  </div>
+
+  <form class="export-form" (submit)="$event.preventDefault(); submit()">
+    <generic-select
+      [label]="'admin.reportExport.fields.report' | t"
+      [options]="typeOptions()"
+      [value]="selectedType()"
+      (valueChange)="onTypeChange($event)"
+    />
+
+    <!--
+      With a report of the builder the course is the one of that report: shown, never asked. With
+      none there is no course to show, so the field is left out (a locked, empty one says nothing)
+      and the note under the form says why.
+    -->
+    @if (!definitionMissing()) {
+      <app-course-picker
+        [label]="'admin.reportExport.fields.course' | t"
+        [allowAll]="!courseRequired()"
+        [allLabel]="platformOnly() ? ('admin.reportExport.wholePlatform' | t) : ''"
+        [required]="courseRequired()"
+        [disabled]="platformOnly() || definitionRequired()"
+        [hint]="
+          platformOnly()
+            ? ('admin.reportExport.platformOnlyHint' | t)
+            : definitionRequired()
+              ? ('admin.reportExport.dynamic.courseHint' | t)
+              : ''
+        "
+        [error]="courseMissing() ? ('admin.reportExport.courseRequired' | t) : ''"
+        [value]="shownCourseId()"
+        (valueChange)="onCourseChange($event)"
+      />
+    }
+
+    @if (formatOptions.length > 1) {
+      <generic-select
+        [label]="'admin.reportExport.fields.format' | t"
+        [options]="formatOptions"
+        [value]="selectedFormat()"
+        (valueChange)="onFormatChange($event)"
+      />
+    }
+
+    <div class="submit-field">
+      <!-- Same height as the label of the fields next to it, so the button lines up with their controls. -->
+      <span class="submit-spacer" aria-hidden="true">&nbsp;</span>
+      <generic-button
+        #submitButton
+        type="submit"
+        variant="primary"
+        size="md"
+        [disabled]="submitting() || definitionMissing()"
+        [ariaDescribedBy]="definitionMissing() ? dynamicNoteId : null"
+      >
+        {{
+          submitting()
+            ? ('admin.reportExport.submit.generating' | t)
+            : ('admin.reportExport.submit.generate' | t: { format: selectedFormat() })
+        }}
+      </generic-button>
+    </div>
+  </form>
+
+  <!--
+    Under the form, so choosing the report does not push the fields down. The live region is always
+    in the page and its callouts are not live themselves: a region that appears together with its
+    text is often not announced, and this way the change of report (the summary, or the reason the
+    button is off) is read once. The button points at it while it is off.
+  -->
+  <div class="dynamic-note" role="status" [id]="dynamicNoteId">
+    @if (definitionRequired()) {
+      @if (definition()) {
+        <generic-callout
+          tone="info"
+          density="compact"
+          [live]="false"
+          [title]="'admin.reportExport.dynamic.readyTitle' | t"
+        >
+          <p>{{ definitionSummary() }}</p>
+        </generic-callout>
+      } @else {
+        <generic-callout
+          tone="warning"
+          density="compact"
+          [live]="false"
+          [title]="'admin.reportExport.dynamic.missingTitle' | t"
+        >
+          <p>{{ 'admin.reportExport.dynamic.missingBody' | t }}</p>
+        </generic-callout>
+      }
+    }
+  </div>
+
+  @if (error(); as message) {
+    <generic-callout tone="danger" density="compact" [title]="'admin.reportExport.error.title' | t">
+      <p>{{ message }}</p>
+    </generic-callout>
+  }
+
+  @if (jobs().length > 0) {
+    <app-list-filter-bar
+      class="job-filters"
+      [label]="'admin.reportExport.filters.bar' | t"
+      [activeCount]="activeJobFilters()"
+      [total]="matchingJobs().length"
+      hasMore
+      [moreCount]="activeDates()"
+      [moreLabel]="'admin.reportExport.filters.moreLabel' | t"
+      (cleared)="clearJobFilters()"
+    >
+      <generic-search-field
+        search
+        [label]="'common.filters.search' | t"
+        [placeholder]="'admin.reportExport.filters.searchPlaceholder' | t"
+        [clearLabel]="'admin.reportExport.filters.clearSearch' | t"
+        [value]="jobFilters().query"
+        (valueChange)="onJobQueryChange($event)"
+      />
+      <generic-select
+        filters
+        [label]="'admin.reportExport.filters.status' | t"
+        [options]="statusFilterOptions()"
+        [value]="jobFilters().status"
+        (valueChange)="onJobStatusChange($event)"
+      />
+      <generic-select
+        filters
+        [label]="'admin.reportExport.fields.format' | t"
+        [options]="formatFilterOptions()"
+        [value]="jobFilters().format"
+        (valueChange)="onJobFormatChange($event)"
+      />
+      <div more class="job-dates">
+        <generic-input
+          type="date"
+          [label]="'admin.reportExport.filters.from' | t"
+          [max]="jobFilters().to || undefined"
+          [value]="jobFilters().from"
+          (valueChange)="onJobFromChange($event)"
+        />
+        <generic-input
+          type="date"
+          [label]="'admin.reportExport.filters.to' | t"
+          [min]="jobFilters().from || undefined"
+          [value]="jobFilters().to"
+          (valueChange)="onJobToChange($event)"
+        />
+      </div>
+    </app-list-filter-bar>
+
+    @if (matchingJobs().length === 0) {
+      <generic-empty-state
+        [title]="'common.states.filtered.title' | t"
+        [description]="'common.states.filtered.description' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="clearJobFilters()">
+          {{ 'common.actions.clearFilters' | t }}
+        </generic-button>
+      </generic-empty-state>
+    } @else {
+      <ul class="jobs" [attr.aria-label]="'admin.reportExport.jobs.label' | t">
+        @for (job of pageJobs(); track job.jobId) {
+          <li class="job">
+            <div class="job-info">
+              <span class="job-name">
+                {{ reportLabel(job) }} · {{ courseLabel(job.courseId) }} ({{ job.format }})
+              </span>
+              @if (job.status === 'COMPLETED' && job.expiresAt) {
+                <small class="job-detail">
+                  {{ 'admin.reportExport.jobs.availableUntil' | t }}
+                  {{ job.expiresAt | appDateTime }}
+                </small>
+              }
+              <!-- Worker details may contain SQL or internal errors, so only translated copy is shown. -->
+              @if (job.status === 'FAILED') {
+                <small class="job-detail job-error">
+                  {{ failureDetail(job) }}
+                </small>
+              } @else {
+                <small role="status" class="job-detail job-note">{{ jobNotice(job) }}</small>
+              }
+            </div>
+            <div class="job-actions">
+              <!-- ui-review: an @let declaration, not visible text. -->
+              @let view = badgeFor(job);
+              <generic-badge size="sm" [tone]="view.tone" [appearance]="view.appearance">
+                @if (view.icon; as icon) {
+                  <generic-icon [name]="icon" [size]="12" />
+                }
+                {{ statusLabel(job) }}
+              </generic-badge>
+              @if (job.status === 'COMPLETED') {
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="downloadingJobId() !== null"
+                  [ariaLabel]="downloadingJobId() === job.jobId ? undefined : downloadLabel(job)"
+                  (click)="download(job)"
+                >
+                  {{
+                    downloadingJobId() === job.jobId
+                      ? ('admin.reportExport.jobs.downloading' | t)
+                      : ('admin.reportExport.jobs.download' | t)
+                  }}
+                </generic-button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+
+      @if (showJobPager()) {
+        <!-- Under the list, outside of it: the exports of the session are paged here. -->
+        <div class="pager-row">
+          <generic-pagination
+            appAnnouncePagination
+            [page]="jobPage()"
+            [pageSize]="jobPageSize()"
+            [pageSizeOptions]="jobPageSizeOptions"
+            allowCustomPageSize
+            [total]="matchingJobs().length"
+            [noun]="'admin.reportExport.jobs.noun' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            (pageChange)="onJobPageChange($event)"
+            (pageSizeChange)="onJobPageSizeChange($event)"
+          />
+        </div>
+      }
+    }
+  }
+</generic-card>

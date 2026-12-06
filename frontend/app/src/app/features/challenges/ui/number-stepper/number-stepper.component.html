@@ -1,0 +1,45 @@
+@if (currentKind === 'attempts') {
+  <generic-input
+    type="number"
+    [stepper]="false"
+    [min]="minimum"
+    [max]="maximum"
+    [value]="displayValue !== null ? '' + displayValue : ''"
+    [label]="label() || (labelKey | t)"
+    [labelHidden]="true"
+    ariaDescribedBy="attemptsHint"
+    [disabled]="disabled()"
+    (valueChange)="setValue($event)"
+  />
+  <!-- Read with the field; the visible help of the field is its "i". -->
+  <span class="tpi-sr-only" id="attemptsHint">{{ attemptsHint | t: attemptsHintParams }}</span>
+} @else if (currentKind === 'time') {
+  <generic-input
+    type="number"
+    [stepper]="false"
+    name="timeLimit"
+    [min]="1"
+    [max]="10080"
+    [value]="value() !== null ? '' + value() : ''"
+    [placeholder]="placeholder() || (placeholderKey | t)"
+    [label]="'challengeCreate.ui.numberStepper.minutesPerAttempt' | t"
+    [labelHidden]="true"
+    ariaDescribedBy="timeHint"
+    [disabled]="disabled()"
+    (valueChange)="setValue($event)"
+  />
+  <span class="tpi-sr-only" id="timeHint">{{ timeHintKey | t: timeHintParams }}</span>
+} @else {
+  <generic-input
+    type="number"
+    [stepper]="false"
+    [min]="minimum"
+    [max]="maximum"
+    [value]="value() !== null ? '' + value() : ''"
+    [unit]="suffix() || label()"
+    [label]="label() || (labelKey | t)"
+    [labelHidden]="true"
+    [disabled]="disabled()"
+    (valueChange)="setValue($event)"
+  />
+}

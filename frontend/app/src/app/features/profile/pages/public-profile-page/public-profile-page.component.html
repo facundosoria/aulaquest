@@ -1,0 +1,142 @@
+<div class="page">
+  <generic-page-loading [loading]="profile() === undefined" [title]="'profile.loading' | t" />
+
+  @if (profile(); as p) {
+    @if (partial()) {
+      <generic-callout tone="warning" [title]="'profile.error.partialTitle' | t">
+        <generic-button variant="secondary" size="sm" (click)="retry()">
+          {{ 'profile.error.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+    <div class="profile-layout">
+      <generic-card padding="none">
+        <div
+          class="profile-banner"
+          [class.fallback]="!p.bannerUrl || bannerError()"
+          aria-hidden="true"
+        >
+          @if (p.bannerUrl && !bannerError()) {
+            <img [src]="p.bannerUrl" alt="" (error)="bannerError.set(true)" />
+          }
+        </div>
+
+        <section class="identity" aria-labelledby="profile-name">
+          <div class="photo-col">
+            <generic-avatar
+              [name]="fullName()"
+              [src]="avatarError() ? undefined : (p.avatarUrl ?? undefined)"
+              size="2xl"
+            />
+          </div>
+
+          <div class="main">
+            <div class="head">
+              <div class="titles">
+                <div class="name-row">
+                  <h1 id="profile-name">{{ fullName() }}</h1>
+                  @if (p.role) {
+                    <generic-badge tone="secondary" size="sm">
+                      {{ 'navbar.roles.' + p.role | t }}
+                    </generic-badge>
+                  }
+                </div>
+
+                @if (p.email) {
+                  <p class="email">
+                    {{ p.email }}
+                    @if (p.emailVerified) {
+                      <span class="verified">
+                        <generic-icon name="check" [size]="12" />
+                        {{ 'profile.identity.verified' | t }}
+                      </span>
+                    }
+                  </p>
+                }
+
+                @if (p.githubUsername) {
+                  <a
+                    [href]="'https://github.com/' + p.githubUsername"
+                    target="_blank"
+                    rel="noopener"
+                    class="github-link"
+                  >
+                    &#64;{{ p.githubUsername }}
+                  </a>
+                }
+              </div>
+
+              @if (p.accountStatus) {
+                <generic-badge [tone]="isActive() ? 'success' : 'gold'" size="sm">
+                  @if (isActive()) {
+                    <generic-icon name="check" [size]="12" />
+                  }
+                  {{ 'profile.status.' + p.accountStatus | t }}
+                </generic-badge>
+              }
+            </div>
+
+            @if (p.description) {
+              <p class="bio">{{ p.description }}</p>
+            }
+
+            @if (facts().length > 0) {
+              <dl class="facts">
+                @for (fact of facts(); track fact.labelKey) {
+                  <div class="fact">
+                    <dt>{{ fact.labelKey | t }}</dt>
+                    <dd class="tpi-num">{{ fact.value }}</dd>
+                  </div>
+                }
+              </dl>
+            }
+          </div>
+        </section>
+      </generic-card>
+
+      @if (adminDataFailed()) {
+        <p class="hint" role="status">{{ 'profile.publicProfile.adminDataFailed' | t }}</p>
+      }
+      @if (details(); as extended) {
+        <div class="extended-fields">
+          <generic-card padding="md" class="profile-card">
+            <header class="card-header">
+              <generic-title [level]="3">{{ 'profile.details.title' | t }}</generic-title>
+              <p class="card-subtitle">{{ 'profile.publicProfile.detailsSubtitle' | t }}</p>
+            </header>
+            <app-profile-details-view
+              [details]="extended"
+              emailVisibleLabel="profile.details.emailVisibleToCourse"
+            />
+          </generic-card>
+
+          @if (hasActivity()) {
+            <generic-card padding="md" class="profile-card">
+              <header class="card-header">
+                <generic-title [level]="3">{{ 'profile.activity.title' | t }}</generic-title>
+                <p class="card-subtitle">{{ 'profile.publicProfile.activitySubtitle' | t }}</p>
+              </header>
+              <app-profile-activity-view [details]="extended" />
+            </generic-card>
+          }
+        </div>
+      } @else {
+        <p class="hint">{{ 'profile.publicProfile.hint' | t }}</p>
+      }
+    </div>
+  } @else if (state()?.status === 'unavailable') {
+    <generic-empty-state
+      [title]="'profile.error.unavailableTitle' | t"
+      [description]="'profile.error.unavailableDescription' | t"
+    >
+      <generic-button action variant="secondary" size="sm" (click)="retry()">
+        {{ 'profile.error.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (state()?.status === 'missing') {
+    <generic-empty-state
+      [title]="'profile.error.notFoundTitle' | t"
+      [description]="'profile.error.notFoundDescription' | t"
+    />
+  }
+</div>

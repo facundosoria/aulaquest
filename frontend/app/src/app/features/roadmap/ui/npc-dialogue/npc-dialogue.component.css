@@ -1,0 +1,139 @@
+.npc-dialogue {
+  /* The host page may reserve a strip on the left (an open side panel): the box centres in
+     what is left, so it never lands on top of that panel. */
+  --npc-dialogue-free: calc(100% - var(--npc-dialogue-inset-start, 0px));
+
+  position: absolute;
+  left: calc(var(--npc-dialogue-inset-start, 0px) + var(--npc-dialogue-free) / 2);
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+
+  /* Grows sideways, never upwards: wide lines keep the box low so the characters stay visible. */
+  width: min(48rem, calc(var(--npc-dialogue-free) - 2rem));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  z-index: 30;
+  color: var(--tpi-text);
+  background: var(--tpi-surface);
+  overflow: visible;
+}
+
+.npc-dialogue generic-card {
+  display: block;
+  overflow: visible;
+}
+
+.npc-dialogue:focus-visible {
+  outline: 2px solid var(--accent-primary-fill);
+  outline-offset: 2px;
+}
+
+.npc-dialogue-portrait {
+  position: absolute;
+  left: -1.75rem;
+  top: -1.5rem;
+  width: 5rem;
+  height: 5rem;
+  z-index: 2;
+}
+
+@media (width < 48rem) {
+  .npc-dialogue-portrait {
+    left: 0.5rem;
+    top: -2.5rem;
+  }
+
+  .npc-dialogue-head {
+    padding-left: calc(var(--space-6) + var(--space-1) + var(--space-5));
+  }
+}
+
+.npc-dialogue-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  padding-left: calc(var(--space-6) + var(--space-1) + var(--space-2));
+  border-bottom: 1px solid color-mix(in srgb, var(--tpi-text) 10%, transparent);
+}
+
+.npc-dialogue-name {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--accent-primary);
+}
+
+.npc-dialogue-body {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--tpi-text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.npc-dialogue-body:focus-visible {
+  outline: 2px solid var(--accent-primary-fill);
+  outline-offset: 2px;
+}
+
+/* Text on the left, options on the right: the height stays at a few lines. */
+.npc-dialogue-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* Never taller than a third of the screen: long text or code scrolls inside. */
+.npc-dialogue-main {
+  max-height: 35vh;
+  overflow-y: auto;
+}
+
+.npc-dialogue-text {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--tpi-text);
+}
+
+.npc-dialogue-code {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.npc-dialogue-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+@media (width >= 48rem) {
+  .npc-dialogue-content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .npc-dialogue-options {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .npc-dialogue-options generic-button {
+    align-self: flex-end;
+  }
+}

@@ -1,0 +1,1591 @@
+server:
+  port: ${SERVER_PORT:8086}
+spring:
+  application:
+    name: llm-service
+  cloud:
+    inetutils:
+      preferred-networks:
+        - "100."
+  datasource:
+    url: ${DB_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/llm}}
+    username: ${DB_USER:${SPRING_DATASOURCE_USERNAME:llm}}
+    password: ${DB_PASSWORD:${SPRING_DATASOURCE_PASSWORD:demo-hdd6j9Ma9F}}
+  flyway:
+    schemas: llm
+    default-schema: llm
+    create-schemas: true
+    placeholders:
+      # V218: dueña de las filas escritas antes del aislamiento por organización
+      # (TUP en producción). Sin valor por defecto: sin la variable, Flyway falla.
+      existing_data_organization_id: ${EXISTING_DATA_ORGANIZATION_ID}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        default_schema: llm
+  jackson:
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # Red de seguridad del limite de 25MB de la ingesta RAG (#669): corta en el borde, antes de
+      # que el archivo llegue al controller. El limite de negocio con su mensaje propio vive en
+      # PdfUploadValidator (llm.rag.max-upload-bytes); este es el mismo valor mas el overhead del
+      # encabezado multipart.
+      max-file-size: 25MB
+      max-request-size: 26MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:event-bus:29092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      # Bound metadata/buffer waits too: KafkaTemplate.send can block before
+      # returning the future awaited by the transactional outbox relay.
+      properties:
+        max.block.ms: ${KAFKA_PRODUCER_MAX_BLOCK_MS:1500}
+        delivery.timeout.ms: ${KAFKA_PRODUCER_DELIVERY_TIMEOUT_MS:5000}
+        request.timeout.ms: ${KAFKA_PRODUCER_REQUEST_TIMEOUT_MS:3000}
+    consumer:
+      group-id: tema-07-llm-service-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # PracticeAttemptClosedListener evalúa dentro del hilo de consumo. El peor intento del equipo hace, una
+      # detrás de otra, hasta 5 llamadas de A, la de B y la del árbitro, y cada una puede gastar su timeout y
+      # un reintento: (5 + 1 + 1) x 2 x 90 s = 21 min. Si el lote tarda más que max.poll.interval.ms, Kafka
+      # expulsa al consumidor del grupo y reentrega los mensajes.
+      # Regla (la fija EvaluationKafkaPollConsistencyTest): max.poll.interval.ms >= max-poll-records x peor
+      # intento. Con 1 registro por poll y 30 min el peor caso (21 min) entra con holgura; el costo de un
+      # lote de 1 es nulo porque el hilo evalúa de a un registro de todos modos.
+      max-poll-records: ${KAFKA_CONSUMER_MAX_POLL_RECORDS:1}
+      properties:
+        max.poll.interval.ms: ${KAFKA_CONSUMER_MAX_POLL_INTERVAL_MS:1800000}
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8087}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+llm:
+  # BYOK del asistente: el alumno usa su propia API key en la práctica si el curso lo habilita.
+  # El proveedor sale de los modelos que el ADMIN habilita en /admin/byok-models (cualquier adaptador;
+  # la URL es siempre la del despliegue del ADMIN). admitted-providers vacío admite todos menos gemini
+  # (apagado hasta listarlo: no se confirmó su política de retención); la cuenta de ChatGPT
+  # (chatgpt-codex) tampoco entra por defecto: se enciende por despliegue listándola; con valores es una lista permitida
+  # de identificadores (openai, gemini, anthropic, api-groq-com...). allowed-hosts vacío no suma
+  # restricción; con valores limita además los hosts de salida. allow-insecure-http solo para
+  # desarrollo y tests: admite http y destinos internos. El consentimiento vigente se versiona y la key
+  # que falla por cuota espera el enfriamiento antes de reintentarse.
+  student-keys:
+    admitted-providers: ${LLM_STUDENT_KEYS_ADMITTED_PROVIDERS:}
+    allowed-hosts: ${LLM_STUDENT_KEYS_ALLOWED_HOSTS:}
+    allow-insecure-http: ${LLM_STUDENT_KEYS_ALLOW_INSECURE_HTTP:false}
+    suspend-after-failures: ${LLM_STUDENT_KEYS_SUSPEND_AFTER_FAILURES:5}
+    limits:
+      connection-tests-per-hour: ${LLM_STUDENT_KEYS_CONNECTION_TESTS_PER_HOUR:10}
+      saves-per-hour: ${LLM_STUDENT_KEYS_SAVES_PER_HOUR:5}
+    consent-version: ${LLM_STUDENT_KEYS_CONSENT_VERSION:byok-v1}
+    # Lista fija del catálogo BYOK sin credencial (los últimos dos, gemini y anthropic, son nativos). openai, groq, openrouter y
+    # opencode están verificadas en producción; deepseek, mistral, together y xai NO se verificaron.
+    catalog:
+      known-providers:
+        - {id: openai, label: OpenAI, base-url: "https://api.openai.com/v1"}
+        - {id: groq, label: Groq, base-url: "https://api.groq.com/openai/v1"}
+        - {id: openrouter, label: OpenRouter, base-url: "https://openrouter.ai/api/v1"}
+        - {id: opencode, label: OpenCode, base-url: "https://opencode.ai/inference"}
+        - {id: deepseek, label: DeepSeek, base-url: "https://api.deepseek.com/v1"}
+        - {id: mistral, label: Mistral, base-url: "https://api.mistral.ai/v1"}
+        - {id: together, label: Together, base-url: "https://api.together.xyz/v1"}
+        - {id: xai, label: xAI, base-url: "https://api.x.ai/v1"}
+        # Nativos: el adaptador sale del id (ByokProviderId.adapterOf); no son OpenAI-compatibles.
+        - {id: gemini, label: Google Gemini, base-url: "https://generativelanguage.googleapis.com"}
+        - {id: anthropic, label: Anthropic, base-url: "https://api.anthropic.com"}
+    quota-cooldown: ${LLM_STUDENT_KEYS_QUOTA_COOLDOWN:PT1H}
+  # Integración con Codex: el alumno conecta su cuenta de ChatGPT desde el dispositivo.
+  chatgpt-codex:
+    client-id: ${LLM_CHATGPT_CODEX_CLIENT_ID:app_EMoamEEZ73f0CkXaXp7hrann}
+    auth-base-url: ${LLM_CHATGPT_CODEX_AUTH_BASE_URL:https://auth.openai.com}
+    base-url: ${LLM_CHATGPT_CODEX_BASE_URL:https://chatgpt.com/backend-api/codex}
+    originator: ${LLM_CHATGPT_CODEX_ORIGINATOR:tpi-llm}
+    refresh-skew: ${LLM_CHATGPT_CODEX_REFRESH_SKEW:PT10M}
+    login-state-key: ${LLM_CHATGPT_CODEX_LOGIN_STATE_KEY:}
+  # Presupuesto de IA de la plataforma para lo que arma el admin (apagado por defecto).
+  platform-ai:
+    enabled: ${LLM_PLATFORM_AI_ENABLED:false}
+    monthly-job-limit: ${LLM_PLATFORM_AI_MONTHLY_JOB_LIMIT:50}
+  # ADR-027: todas las API keys de proveedores van al Vault de la plataforma. "local" (cifrado con
+  # LLM_CREDENTIALS_MASTER_KEY) solo se admite con los perfiles test y workbench.
+  credentials:
+    store: ${LLM_CREDENTIALS_STORE:vault}
+    cache-ttl: ${LLM_CREDENTIALS_CACHE_TTL:PT5M}
+    # Issue 511: eventos PROVIDER_CREDENTIAL_* para el historial de Backoffice. Contrato propuesto:
+    # apagado hasta acordarlo con T12. La auditoría local se escribe siempre, con o sin este flag.
+    audit-events:
+      enabled: ${LLM_CREDENTIALS_AUDIT_EVENTS_ENABLED:false}
+  vault:
+    uri: ${VAULT_ADDR:}
+    ca-cert: ${VAULT_CACERT:}
+    role-id-file: ${LLM_VAULT_ROLE_ID_FILE:/vault/auth/role_id}
+    secret-id-file: ${LLM_VAULT_SECRET_ID_FILE:/vault/auth/secret_id}
+    kv-mount: ${LLM_VAULT_KV_MOUNT:secret}
+    path-prefix: ${LLM_VAULT_PATH_PREFIX:tpi/g03/llm-providers}
+  # HU 10087: las URLs de proveedor tienen que ser públicas, al guardar y al conectar (SSRF). Solo
+  # se prende para desarrollo con un servidor de modelos local (Ollama, LM Studio); nunca en el server.
+  # Veredicto D de calibración: umbrales propios de llm-service (ya no se leen de Backoffice).
+  # Una corrida aprueba si el MAE de la nota final, el desvío de la nota final de cada caso y el
+  # error por dimensión están dentro de estos límites. Con repeticiones por caso, se evalúa sobre su mediana.
+  calibration:
+    verdict:
+      max-mean-error: ${LLM_CALIBRATION_VERDICT_MAX_MEAN_ERROR:5}
+      max-case-final-error: ${LLM_CALIBRATION_VERDICT_MAX_CASE_FINAL_ERROR:10}
+      max-dimension-error: ${LLM_CALIBRATION_VERDICT_MAX_DIMENSION_ERROR:20}
+      # Cómo se juzga: `points` (default, los tres límites de arriba) o `levels`. En `levels` cada nota
+      # (docente y modelo) se pasa al nivel del ancla más cercana de su dimensión (empate: el nivel más
+      # bajo) y se aprueba si el acuerdo exacto de nivel llega al mínimo, ninguna nota queda a más de
+      # max-level-distance niveles y la nota final de cada caso queda a max-case-final-error puntos.
+      # Por qué: con anclas de saltos grandes (25/60/90) una lectura de nivel distinta, razonable entre
+      # lectores, pasa los 20 puntos, y un sesgo chico y constante pasa el promedio de 5. Medido con el
+      # arnés: deepseek queda a 5-8 puntos de promedio de un criterio docente coherente. Una dimensión sin
+      # anclas con puntaje no se compara por nivel; si ninguna lo tiene, se juzga por puntos.
+      mode: ${LLM_CALIBRATION_VERDICT_MODE:points}
+      levels:
+        min-agreement: ${LLM_CALIBRATION_VERDICT_LEVELS_MIN_AGREEMENT:0.80}
+        max-level-distance: ${LLM_CALIBRATION_VERDICT_LEVELS_MAX_LEVEL_DISTANCE:1}
+        max-case-final-error: ${LLM_CALIBRATION_VERDICT_LEVELS_MAX_CASE_FINAL_ERROR:15}
+    # Deriva del evaluador (V3): con cada corrección docente sobre una evaluación con corrida de
+    # calibración se mide, sobre las últimas `window-size` de esa corrida, la distancia absoluta entre la
+    # nota de la IA y la del docente (mantener la nota vale 0). Con `min-samples` o más, si la distancia
+    # media de la nota final pasa verdict.max-mean-error o la de una dimensión pasa
+    # `max-dimension-mean-error`, se emite CALIBRATION_DRIFT_DETECTED (una vez por corrida, otra vez si
+    # baja y vuelve a subir). Solo avisa: no suspende. La muestra está sesgada hacia notas dudosas y
+    # apelaciones, que son los casos difíciles.
+    drift:
+      enabled: ${LLM_CALIBRATION_DRIFT_ENABLED:true}
+      window-size: ${LLM_CALIBRATION_DRIFT_WINDOW_SIZE:20}
+      min-samples: ${LLM_CALIBRATION_DRIFT_MIN_SAMPLES:10}
+      max-dimension-mean-error: ${LLM_CALIBRATION_DRIFT_MAX_DIMENSION_MEAN_ERROR:20}
+    # Cada caso se evalúa N veces con semillas distintas y el veredicto usa la mediana por dimensión.
+    # Cuesta N llamadas por caso (cupo y costo se multiplican). Rango permitido: 1 a 5.
+    # Default 5: el arnés (deepseek-v4.1-flash, 20 corridas) acertó 19 de 20 con 5 en paralelo
+    # (p50 181 s, p95 306 s) contra 18 de 20 con 3 en serie (p50 301 s).
+    repetitions: ${LLM_CALIBRATION_REPETITIONS:5}
+    # Repeticiones de un mismo caso que se evalúan a la vez (los casos siguen uno tras otro). Baja el tiempo
+    # de la corrida a ~1 llamada por caso, pero consume hasta N llamadas simultáneas del proveedor: con un
+    # límite de tasa bajo conviene reducirlo. 1 = en serie. Rango permitido: 1 a 5.
+    # Default 5: con las 5 repeticiones a la vez la mediana de la corrida bajó de 301 s a 181 s (arnés).
+    parallel-repetitions: ${LLM_CALIBRATION_PARALLEL_REPETITIONS:5}
+    # Casos de una misma corrida que se evalúan a la vez. Las llamadas simultáneas máximas son
+    # parallel-cases x parallel-repetitions. Default 1 (casos en serie, repeticiones en paralelo). Medido
+    # con el arnés (deepseek-v4.1-flash, sets de ruido, 5 repeticiones): con 5 casos a la vez la corrida
+    # tarda p50 90 s y p95 134 s, pero los falsos negativos suben a ~3-4 % (6 FAILED_VERDICT en ~150
+    # corridas, todos en un caso bimodal); en serie fueron 0 de 100 (p50 199 s, p95 323 s). Más de 1 baja
+    # el tiempo, pero las repeticiones salen menos independientes con muchos pedidos simultáneos al
+    # proveedor y suben los falsos negativos; se deja configurable para quien priorice el tiempo. Rango: 1 a 10.
+    parallel-cases: ${LLM_CALIBRATION_PARALLEL_CASES:1}
+    # Tope de tokens de salida de cada llamada de calibración. Si nadie lo define (ni LLM_CALIBRATION_MAX_OUTPUT_TOKENS
+    # ni llm.calibration.max-output-tokens) toma llm.evaluation.max-output-tokens (el evaluador de intentos). Medido con deepseek-v4.1-flash: con 2048, 13 de 800
+    # llamadas llegaron cortadas por longitud (finish_reason=LENGTH, JSON incompleto o vacío). Con 4096 el
+    # máximo medido en producción fue 4030 (p99 4030), a 66 del tope. 8192 es el mismo valor que
+    # llm.evaluation.max-output-tokens: lo que se certifica es lo que se aplica. Rango: 512 a 16384.
+    max-output-tokens: ${LLM_CALIBRATION_MAX_OUTPUT_TOKENS:${llm.evaluation.max-output-tokens:8192}}
+    # Esfuerzo de razonamiento que piden SOLO las llamadas de calibración: none (por defecto), low,
+    # medium, high o vacío (no se manda el parámetro). deepseek-v4.1-flash razona ~40 s por llamada;
+    # con none el copiloto bajó de 11,5 s a 5,1 s por turno. Se mide con -Dllm.calibration.reasoning-effort=none.
+    reasoning-effort: ${LLM_CALIBRATION_REASONING_EFFORT:none}
+    # Regla escalonada (la misma de la calibración y del perfil de evaluación): se hacen initial-calls
+    # llamadas y, solo si el modelo no coincide consigo mismo, hasta max-calls y la mediana. Coinciden si la
+    # nota final difiere en agreement-final puntos o menos y cada dimensión en agreement-dimension o menos.
+    # Dudosa si con max-calls alguna dimensión se dispersa más de unstable-spread. Con initial-calls igual a
+    # max-calls no hay escalón (modo fijo, la regla anterior). Rango: initial-calls 2 a 5, max-calls hasta 5.
+    staged:
+      initial-calls: ${LLM_CALIBRATION_STAGED_INITIAL_CALLS:2}
+      max-calls: ${LLM_CALIBRATION_STAGED_MAX_CALLS:5}
+      agreement-final: ${LLM_CALIBRATION_STAGED_AGREEMENT_FINAL:10}
+      agreement-dimension: ${LLM_CALIBRATION_STAGED_AGREEMENT_DIMENSION:20}
+    # Un caso es inestable si en alguna dimensión la diferencia entre la mayor y la menor nota de sus
+    # repeticiones válidas supera este valor, en puntos. Rango permitido: 1 a 100. Vale 20, igual que
+    # staged.agreement-dimension: lo que coincide en la primera tanda nunca es dudoso, en la calibración y
+    # en el evaluador de intentos por igual.
+    unstable-spread: ${LLM_CALIBRATION_UNSTABLE_SPREAD:20}
+    # Timeout de cada llamada al proveedor durante una calibración, en milisegundos. Rango: 1000 a 120000.
+    # Medido en producción con deepseek-v4.1-flash (2026-11-18): p90 30 s y p99 49 s; las 9 llamadas de 30 a
+    # 49 s terminaron VALID con 30 s. Se subió a 90 s por margen, no por un descarte medido, para alinearlo
+    # con llm.evaluation.timeout-ms.
+    call-timeout-ms: ${LLM_CALIBRATION_CALL_TIMEOUT_MS:90000}
+    # Tope de tiempo de toda la corrida, desde la primera llamada, en milisegundos. Es una red contra
+    # corridas colgadas: al superarlo no se invocan más casos y la corrida falla. El objetivo de 3 min
+    # se mide en el arnés, no con este tope. Rango: 60000 a 3600000. 20 min: con golden sets de hasta 12
+    # casos en serie, el p95 medido con 5 casos (5,4 min) pasaría los 10 min de antes.
+    time-budget-ms: ${LLM_CALIBRATION_TIME_BUDGET_MS:1200000}
+    # Efecto demostrable del paquete docente: además de la corrida normal, cada calibración de curso evalúa
+    # los mismos casos SIN el paquete (sin skills, sin instrucciones docentes y sin reglas del docente: solo la
+    # rúbrica base y sus anclas), con el mismo equipo y el mismo perfil, y mide si el paquete acerca al
+    # evaluador a la referencia (ACERCA, SIN_EFECTO o ALEJA). No bloquea la activación. La respuesta "sin" de
+    # un caso se reutiliza si una corrida anterior ya la obtuvo con la misma entrada.
+    # enabled: false apaga la corrida "sin", que duplica las llamadas al proveedor (y la cuota que se reserva).
+    # tolerance: diferencia de distancia, en puntos, que se considera ruido y se informa como SIN_EFECTO (0 a 50).
+    effect:
+      enabled: ${LLM_CALIBRATION_EFFECT_ENABLED:true}
+      tolerance: ${LLM_CALIBRATION_EFFECT_TOLERANCE:0.5}
+  # Propuesta asistida de casos (golden set): el ensayo del evaluador sobre cada caso generado funciona como
+  # filtro, nunca como referencia (la referencia sigue siendo el objetivo). Si el ensayo se aleja del objetivo
+  # más que la tolerancia del veredicto D (nota final > max-case-final-error o alguna dimensión >
+  # max-dimension-error), el caso se regenera hasta este número de veces y se queda el intento de menor
+  # desvío. Cada regeneración es una llamada más al generador, por el AI Gateway. 0 lo apaga. Rango: 0 a 5.
+  # Default 2: con deepseek-v4.1-flash y la plantilla v4, el evaluador puntuó los casos generados +6,0 sobre
+  # el objetivo (MAE 9,6; 9 de 30 casos con error final > 10) y el ensayo anticipó el desvío (+7,6).
+  # rehearsal-repetitions: ensayos del evaluador por caso generado, de 1 a 5. Con más de uno se hacen EN
+  # PARALELO (como llm.calibration.parallel-repetitions), el desvío contra el objetivo se mide con la mediana por
+  # dimensión y el rehearsal_scores guardado es esa mediana. Una repetición que falla (timeout, error) no invalida
+  # las otras; con menos de la mitad válida el ensayo cuenta como fallido, igual que con un solo ensayo. Cada
+  # repetición es una llamada más al evaluador. Default 3 (medición del 2026-11-18: MAE 5,4 contra 9,7 de v5);
+  # 1 es el comportamiento de v5.
+  # target-mode: LEVELS (default) elige un nivel por dimensión (bajo, medio o alto, mezclados y deterministas), guarda
+  # como objetivo la nota del ancla de ese nivel (25, 60 o 90) y le muestra al generador la conducta y el
+  # ejemplo de ESE nivel de la rúbrica con la plantilla v6 (golden-case-v6). EXACT fija un puntaje por dimensión
+  # y escribe el caso con la plantilla v5 (golden-case-v5). La tolerancia y la regeneración no cambian.
+  # Las dos propiedades valen para la propuesta asistida del golden set y para los casos del copiloto.
+  golden-set-proposal:
+    max-regenerations: ${LLM_GOLDEN_SET_PROPOSAL_MAX_REGENERATIONS:2}
+    rehearsal-repetitions: ${LLM_GOLDEN_SET_PROPOSAL_REHEARSAL_REPETITIONS:3}
+    target-mode: ${LLM_GOLDEN_SET_PROPOSAL_TARGET_MODE:LEVELS}
+  # Calibración: cada caso reintenta las fallas pasajeras del proveedor: 429 (cupo por minuto de una
+  # cuenta gratuita), 5xx, timeouts, cortes de red, capacidad limitada y respuestas vacías. Espera
+  # 2 s, 4 s y 8 s como máximo (la espera se duplica y nunca pasa de 10 s). Las fallas deterministas
+  # (solicitud inválida, acceso denegado, recurso inexistente, solicitud demasiado grande) no se
+  # reintentan. 0 reintentos lo apaga.
+  # Tras un timeout del proveedor (que casi siempre es una ventana de lentitud, no una falla suelta) la
+  # espera es mayor: timeout-first-wait-ms, que se triplica en cada reintento (5 s, 15 s, 45 s como
+  # máximo). Si esa espera no entra en lo que queda de llm.calibration.time-budget-ms, no se usa y rige
+  # la espera de siempre. Una corrida sin timeouts no cambia. 0 usa siempre la espera de first-wait-ms.
+  calibrations:
+    # Verificación diaria de las calibraciones vigentes (curso y desafío): crea una ventana por día y
+    # corrida, que procesa CalibrationVerificationWorker. Si el modelo cambió, la calibración se suspende.
+    verification:
+      enabled: ${LLM_CALIBRATIONS_VERIFICATION_ENABLED:true}
+      schedule: ${LLM_CALIBRATIONS_VERIFICATION_SCHEDULE:0 0 4 * * *}
+    rate-limit:
+      max-retries: ${LLM_CALIBRATIONS_RATE_LIMIT_MAX_RETRIES:3}
+      first-wait-ms: ${LLM_CALIBRATIONS_RATE_LIMIT_FIRST_WAIT_MS:2000}
+      timeout-first-wait-ms: ${LLM_CALIBRATIONS_RATE_LIMIT_TIMEOUT_FIRST_WAIT_MS:5000}
+    # Una calibración institucional aprobada reasigna EVALUATOR de toda la plataforma a ese modelo.
+    # Apagado: la corrida aprobada solo verifica y activa el deployment, como antes. Encenderlo donde
+    # se acordó con quienes prueban contra el evaluador (Tema 05 en el servidor compartido).
+    promote-evaluator:
+      enabled: ${LLM_CALIBRATIONS_PROMOTE_EVALUATOR_ENABLED:false}
+  providers:
+    allow-private-endpoints: ${LLM_PROVIDERS_ALLOW_PRIVATE_ENDPOINTS:false}
+    runtime:
+      default-max-output-tokens: ${LLM_PROVIDERS_DEFAULT_MAX_OUTPUT_TOKENS:512}
+    gemini:
+      # Modelos de chat que el adapter Gemini descubre y permite registrar. Sin lista
+      # mantiene el único modelo evaluado; separados por coma, sin el prefijo "models/".
+      # Para usar Gemini como EVALUATOR o PRACTICAL_GRADER, sumar acá el modelo que
+      # se le asigne a esa función (ej. "gemini-3.5-flash-lite,<modelo-evaluador>").
+      # EVALUATOR y PRACTICAL_GRADER piden JSON (responseMimeType); en modelos con razonamiento,
+      # thoughtsTokenCount se factura como salida y consume LLM_EVALUATION_MAX_OUTPUT_TOKENS:
+      # si no alcanza, Gemini corta con MAX_TOKENS y el intento se difiere como truncado.
+      allowed-models: ${LLM_PROVIDERS_GEMINI_ALLOWED_MODELS:gemini-3.5-flash-lite}
+    # "Probar conexión" por usuario y por minuto (HU 10087); 0 lo apaga.
+    connection-test:
+      max-per-minute: ${LLM_PROVIDERS_CONNECTION_TEST_MAX_PER_MINUTE:10}
+    # Modelos que ofrece el descubrimiento de "Probar conexión" y que se pueden registrar, separados por
+    # coma (sin "models/", sin distinguir mayúsculas). Sin ":free" habilita también la variante gratuita;
+    # con ":free", solo la gratuita. Vacío ofrece el catálogo entero del proveedor.
+    discovery:
+      allowed-models: ${LLM_PROVIDERS_DISCOVERY_ALLOWED_MODELS:}
+    # Worker que certifica la ventana de contexto de cada deployment desde el catálogo /models del
+    # proveedor (calibración por draft). Sin snapshot certificado, el POST de calibración responde
+    # 409 accionable. El proveedor es la fuente de verdad: no hay límites hardcodeados.
+    capability-refresh:
+      enabled: ${LLM_PROVIDER_CAPABILITY_REFRESH_ENABLED:true}
+      initial-delay-ms: ${LLM_PROVIDER_CAPABILITY_REFRESH_INITIAL_DELAY_MS:30000}
+      interval-ms: ${LLM_PROVIDER_CAPABILITY_REFRESH_INTERVAL_MS:300000}
+      batch-size: ${LLM_PROVIDER_CAPABILITY_REFRESH_BATCH_SIZE:5}
+      failure-backoff-ms: ${LLM_PROVIDER_CAPABILITY_REFRESH_FAILURE_BACKOFF_MS:1800000}
+      # Un snapshot más viejo que esto se vuelve a certificar: un alias del proveedor puede cambiar su
+      # ventana de contexto y el límite no debe quedar desactualizado.
+      refresh-after-ms: ${LLM_PROVIDER_CAPABILITY_REFRESH_REFRESH_AFTER_MS:86400000}
+  # Key personal del docente (ADR-027/ADR-029): generador de teóricos (uno por docente) y tutor,
+  # clasificador, autoría y corrección de prácticos, corrección de abiertas, @agente y evaluador
+  # (uno por curso, el último reemplaza al anterior).
+  personal-keys:
+    # Al arrancar, pasa a la key del sistema las asignaciones de curso que apuntan a una key personal.
+    # Es idempotente; false la apaga.
+    cleanup-overrides:
+      enabled: ${LLM_PERSONAL_KEYS_CLEANUP_ENABLED:true}
+    # Cada noche consulta a Cursos la membresía del dueño de cada activación y apaga la de quien ya no es
+    # docente con escritura (respaldo del listener de courses.events). Si Cursos no responde, no apaga nada.
+    membership-reconciler:
+      enabled: ${LLM_PERSONAL_KEYS_MEMBERSHIP_RECONCILER_ENABLED:true}
+      cron: ${LLM_PERSONAL_KEYS_MEMBERSHIP_RECONCILER_CRON:0 30 3 * * *}
+  # Red de seguridad por curso: corta antes del proveedor si el curso no usa IA.
+  course-ai:
+    enforce: ${LLM_COURSE_AI_ENFORCE:true}
+  # B8 AI-credit market channel (candidate b8-candidate-2, option B of #416). Disabled by default:
+  # no controller, advice, service or verifier bean exists unless enabled. The defaults are the
+  # identity and scopes published in tpi-system-compose (market-service needs both llm.credit-*
+  # scopes); an empty value still denies every call with 403.
+  credits:
+    # LEDGER: economía real (reservas, liquidación, bloqueo por saldo). COSMETIC: los créditos solo
+    # descuentan hasta 0 y nunca bloquean; una cohorte MANAGED despacha sin puerta económica.
+    balance-mode: ${LLM_CREDITS_BALANCE_MODE:LEDGER}
+    # Solo con COSMETIC: los usos anteriores a esta fecha (ISO-8601) no descuentan. Vacía, cuentan todos.
+    cosmetic:
+      usage-since: ${LLM_CREDITS_COSMETIC_USAGE_SINCE:}
+    http-enabled: ${LLM_CREDITS_HTTP_ENABLED:false}
+    managed-activation-enabled: ${LLM_CREDITS_MANAGED_ACTIVATION_ENABLED:false}
+    managed-activation:
+      excluded-cohorts: ${LLM_CREDITS_MANAGED_ACTIVATION_EXCLUDED_COHORTS:0e6c55e2-be78-46f5-aaa8-11f86668f59f}
+    market:
+      finality-enabled: ${LLM_CREDITS_MARKET_FINALITY_ENABLED:false}
+      enabled: ${LLM_CREDITS_MARKET_ENABLED:false}
+      allowed-services: ${LLM_CREDITS_MARKET_ALLOWED_SERVICES:market-service}
+      purchase-authority: ${LLM_CREDITS_MARKET_PURCHASE_AUTHORITY:llm.credit-purchase.manage}
+      pool-authority: ${LLM_CREDITS_MARKET_POOL_AUTHORITY:llm.credit-pool.manage}
+      # Replenishment relayed by Mercado commits cohort capacity: its own authority, separate
+      # from pool-authority. Empty by default (every call 403) until the scope is agreed with
+      # Mercado and published in tpi-system-compose; the candidate name is llm.credit-pool.replenish.
+      replenish-authority: ${LLM_CREDITS_MARKET_REPLENISH_AUTHORITY:}
+      # Monetary verifier: reads the coin hold from Accounting with llm-service's own token.
+      # llm-service needs accounting.account.read in tpi-system-compose; without it every
+      # verification is 503 payment_unverifiable (fail closed).
+      accounting:
+        base-url: ${LLM_CREDITS_MARKET_ACCOUNTING_BASE_URL:${app.gateway-url}}
+        audience: ${LLM_CREDITS_MARKET_ACCOUNTING_AUDIENCE:accounting-service}
+        scope: ${LLM_CREDITS_MARKET_ACCOUNTING_SCOPE:accounting.account.read}
+        timeout-ms: ${LLM_CREDITS_MARKET_ACCOUNTING_TIMEOUT_MS:2000}
+  # Consumo y costo de IA: cada llamada del Gateway queda en llm.ai_call_log.
+  consumption:
+    # Techo mensual global en USD, contra el que el resumen del administrador mide el gasto.
+    monthly-ceiling-usd: ${LLM_CONSUMPTION_MONTHLY_CEILING_USD:20}
+    # Si los cursos usan IA mientras Courses no informe el dato por cohorte.
+    course-ai-enabled: ${LLM_CONSUMPTION_COURSE_AI_ENABLED:true}
+    # El registro se escribe en un hilo propio con cola acotada; false lo escribe en el mismo hilo.
+    async-persist: ${LLM_CONSUMPTION_ASYNC_PERSIST:true}
+    queue-capacity: ${LLM_CONSUMPTION_QUEUE_CAPACITY:1000}
+    # GET /admin/consumption/users muestra UUID de alumnos y profesores: queda apagado (404) hasta
+    # firmar docs/registro/2026-10-10-decision-vista-por-usuario-consumo-ia.md.
+    user-view-enabled: ${LLM_CONSUMPTION_USER_VIEW_ENABLED:false}
+    # US #7901: con la bolsa del curso gastada el evaluador deja el intento esperando en vez de
+    # invocar al modelo. Apagado por defecto: lo enciende la HU M, función por función. Un curso sin
+    # IA o sin total fijado nunca corta.
+    course-budget:
+      enabled: ${LLM_CONSUMPTION_COURSE_BUDGET_ENABLED:false}
+  # EP-11·H02: límites del generador teórico. Sin estas claves rigen los defaults de GeneratorLimits.
+  generator:
+    # Tope de tokens de salida por pregunta. Los modelos que razonan (gpt-oss) gastan parte en el
+    # razonamiento: con 512 la respuesta llegaba vacía. El tutor conserva 512 por su plazo de 2,5 s.
+    # 8192: la propuesta asistida de casos pide cada caso entero (conversación, notas y justificaciones en
+    # JSON). Medido con el arnés (golden=generated) y deepseek-v4.1-flash por OpenCode Go: con 2048 fallaron
+    # todas (respuesta vacía, JSON inválido, transcript cortado por longitud); con 8192 salieron los 5 casos de
+    # cada set. El tope solo limita: las llamadas cortas no cuestan más.
+    max-output-tokens: ${LLM_GENERATOR_MAX_OUTPUT_TOKENS:8192}
+    # Espera máxima de cada llamada del generador del asistente del evaluador (rango 10 s a 10 min).
+    # Medido con deepseek-v4.1-flash por OpenCode Go (golden=generated, plantilla v5): cada llamada que
+    # escribe un caso tarda de 20 a 80 s (2.200 a 5.000 tokens de salida). Con 60 s fijos, 2 de 18
+    # llamadas agotaron los 3 intentos del Gateway y la propuesta entera se rehacía desde cero. El lease
+    # del trabajo se deriva de este valor (AuthoringJobRunner.leaseFor).
+    call-timeout: ${LLM_GENERATOR_CALL_TIMEOUT:PT2M}
+    # true: el docente que llega como usuario debe serlo de la cohorte (courses). Apagarlo es transitorio.
+    require-membership: ${LLM_GENERATOR_REQUIRE_MEMBERSHIP:true}
+    max-questions: ${LLM_GENERATOR_MAX_QUESTIONS:30}
+    max-documents: ${LLM_GENERATOR_MAX_DOCUMENTS:5}
+    max-focus-topic-chars: ${LLM_GENERATOR_MAX_FOCUS_TOPIC_CHARS:200}
+    max-instructions-chars: ${LLM_GENERATOR_MAX_INSTRUCTIONS_CHARS:1000}
+    statement-min-chars: ${LLM_GENERATOR_STATEMENT_MIN_CHARS:10}
+    statement-max-chars: ${LLM_GENERATOR_STATEMENT_MAX_CHARS:500}
+    choice-options: ${LLM_GENERATOR_CHOICE_OPTIONS:4}
+    option-max-chars: ${LLM_GENERATOR_OPTION_MAX_CHARS:200}
+    single-word-max-chars: ${LLM_GENERATOR_SINGLE_WORD_MAX_CHARS:40}
+    essay-answer-min-chars: ${LLM_GENERATOR_ESSAY_ANSWER_MIN_CHARS:20}
+    essay-answer-max-chars: ${LLM_GENERATOR_ESSAY_ANSWER_MAX_CHARS:1000}
+    # EP-11·H01: identidad que el Gateway debe enviar para pedir y consultar generaciones.
+    trusted-service: ${LLM_GENERATOR_TRUSTED_SERVICE:admin-service}
+    required-scope: ${LLM_GENERATOR_REQUIRED_SCOPE:llm.generator.manage}
+    # EP-11·H03-T0c: material en memoria para la demo local del generador. Vacío por defecto: sin la
+    # ruta no se registra el bean GeneratorMaterialPort y el contexto arranca igual que hoy.
+    demo-material:
+      path: ${LLM_GENERATOR_DEMO_MATERIAL_PATH:}
+      # true: toda cohorte ve este material (pruebas de integración). Por defecto solo la del archivo.
+      all-cohorts: ${LLM_GENERATOR_DEMO_MATERIAL_ALL_COHORTS:false}
+    # EP-11 (historia 5362): `rag` lee documentos y fragmentos de las tablas del RAG, solo lectura.
+    # Vacío por defecto: no se registra el bean y todo queda como hoy.
+    material:
+      source: ${LLM_GENERATOR_MATERIAL_SOURCE:}
+      # EP-11: descarta portada, índice y páginas de bajo contenido cuando hay
+      # suficiente material informativo. Si no alcanza, se usan igual.
+      cover-filter-enabled: ${LLM_GENERATOR_MATERIAL_COVER_FILTER_ENABLED:true}
+      min-informative-words: ${LLM_GENERATOR_MATERIAL_MIN_INFORMATIVE_WORDS:25}
+    # EP-11·H01: pedido de generación y trabajo diferido. Apagado por defecto: sin el generador real
+    # un pedido quedaría pendiente para siempre. Encendido exige un bean GeneratorMaterialPort.
+    jobs:
+      enabled: ${LLM_GENERATOR_JOBS_ENABLED:false}
+      # EP-11·H03-T0a: productor de contenido. `simulated` (por defecto) deja todo igual que la H01;
+      # `real` genera el borrador con el modelo y lo guarda (la demo usa real). `demo` es el modo prueba:
+      # mismo flujo que real, pero solo con el proveedor fake y material en memoria
+      # (llm.generator.demo-material.path); exige perfil dev/test y llm.provider.fake.enabled=true.
+      producer: ${LLM_GENERATOR_JOBS_PRODUCER:simulated}
+      # Pedidos por día (UTC) de un docente en un curso-cohorte. Valor estándar de prueba: luego
+      # dependerá del plan. La demo lo sube con LLM_GENERATOR_JOBS_DAILY_QUOTA.
+      daily-quota: ${LLM_GENERATOR_JOBS_DAILY_QUOTA:3}
+      max-attempts: ${LLM_GENERATOR_JOBS_MAX_ATTEMPTS:3}
+      retry-delay: ${LLM_GENERATOR_JOBS_RETRY_DELAY:30s}
+      max-running: ${LLM_GENERATOR_JOBS_MAX_RUNNING:10m}
+      poll-delay-ms: ${LLM_GENERATOR_JOBS_POLL_DELAY_MS:2000}
+      simulated-delay: ${LLM_GENERATOR_JOBS_SIMULATED_DELAY:0s}
+  # Practical challenge authoring copilot: durable queue, per-cohort concurrency,
+  # operation timeout and job retries (three total attempts).
+  authoring:
+    # ChangeSets carry complete files: the 512 default would truncate real sources.
+    max-output-tokens: ${LLM_AUTHORING_MAX_OUTPUT_TOKENS:8192}
+    max-concurrent-jobs-per-cohort: ${LLM_AUTHORING_MAX_CONCURRENT_JOBS_PER_COHORT:3}
+    operation-timeout: ${LLM_AUTHORING_OPERATION_TIMEOUT:PT2M}
+    max-retries: ${LLM_AUTHORING_MAX_RETRIES:3}
+    retry-backoff-base: ${LLM_AUTHORING_RETRY_BACKOFF_BASE:PT1S}
+    retry-backoff-max: ${LLM_AUTHORING_RETRY_BACKOFF_MAX:PT30S}
+    retry-jitter: ${LLM_AUTHORING_RETRY_JITTER:true}
+  # Copiloto de calibración (CALIBRATION_COPILOT): tope de tokens de salida por turno. Provisional:
+  # se ajusta con la medición de K0. Sin asignación de modelo por defecto.
+  # Equipo de evaluación (decisión del 2026-11-18): el evaluador B corrige el mismo intento que el A,
+  # sin verlo, con un modelo de otra familia; el árbitro solo corre ante desacuerdo de nivel. Los modelos
+  # son los del stack por OpenCode Go (B = gpt-6-luna con razonamiento medium, árbitro = qwen3.8-flash);
+  # lo que rige es la asignación de la función EVALUATOR_B / EVALUATOR_ARBITER (global o por curso), y
+  # model-id es el modelo que se asigna cuando nadie eligió otro. B razona, así que su tope es el del
+  # evaluador; el árbitro devuelve una decisión corta por dimensión. Presupuestos de llamadas y USD por
+  # día: llm.gateway.budget.limits.evaluator-b y .evaluator-arbiter.
+  evaluation-team:
+    evaluator-b:
+      model-id: ${LLM_EVALUATION_TEAM_B_MODEL_ID:gpt-6-luna}
+      reasoning-effort: ${LLM_EVALUATION_TEAM_B_REASONING_EFFORT:medium}
+      max-output-tokens: ${LLM_EVALUATION_TEAM_B_MAX_OUTPUT_TOKENS:8192}
+    arbiter:
+      model-id: ${LLM_EVALUATION_TEAM_ARBITER_MODEL_ID:qwen3.8-flash}
+      reasoning-effort: ${LLM_EVALUATION_TEAM_ARBITER_REASONING_EFFORT:none}
+      max-output-tokens: ${LLM_EVALUATION_TEAM_ARBITER_MAX_OUTPUT_TOKENS:2048}
+  calibration-copilot:
+    max-output-tokens: ${LLM_CALIBRATION_COPILOT_MAX_OUTPUT_TOKENS:2000}
+    # Esfuerzo de razonamiento: none, low, medium, high o vacío (no se manda nada). Con none, K0 midió 0
+    # tokens de razonamiento y 6,7 s en vez de ~750 tokens y 11,5 s (p50).
+    reasoning-effort: ${LLM_CALIBRATION_COPILOT_REASONING_EFFORT:none}
+  # Copiloto de calibración: topes del prompt y del contexto de cada turno (diseno-copiloto-k1.md §7 y §8).
+  copilot:
+    history-turns: ${LLM_COPILOT_HISTORY_TURNS:12}
+    max-turn-chars: ${LLM_COPILOT_MAX_TURN_CHARS:1000}
+    max-draft-chars: ${LLM_COPILOT_MAX_DRAFT_CHARS:12000}
+    context:
+      max-total-chars: ${LLM_COPILOT_CONTEXT_MAX_TOTAL_CHARS:6000}
+      max-fragment-chars: ${LLM_COPILOT_CONTEXT_MAX_FRAGMENT_CHARS:1200}
+      top-k: ${LLM_COPILOT_CONTEXT_TOP_K:5}
+      max-statement-chars: ${LLM_COPILOT_CONTEXT_MAX_STATEMENT_CHARS:4000}
+  gateway:
+    # Corte automático de la key personal de un docente (D5, ADR-029): N fallas seguidas la suspenden
+    # un rato, duplicando la espera hasta el máximo. Aplica siempre a las keys personales; el
+    # interruptor de economía gobierna solo a las de la plataforma.
+    personal-keys:
+      failure-threshold: ${LLM_GATEWAY_PERSONAL_KEYS_FAILURE_THRESHOLD:3}
+      suspension-minutes: ${LLM_GATEWAY_PERSONAL_KEYS_SUSPENSION_MINUTES:10}
+      suspension-max-minutes: ${LLM_GATEWAY_PERSONAL_KEYS_SUSPENSION_MAX_MINUTES:60}
+    # Presupuesto financiero: todo apagado por defecto. Bindings de precios en configuración
+    # externa autorizada; nunca se precargan tarifas, UUID de alumnos ni aperturas productivas.
+    economy:
+      # Con observación activa, cada intento de calibración deja su fila física EVALUATOR; la
+      # llamada lógica CALIBRATION solo se registra cuando la observación está apagada (sin doble conteo).
+      observation-enabled: ${LLM_GATEWAY_ECONOMY_OBSERVATION_ENABLED:false}
+      charging-enabled: ${LLM_GATEWAY_ECONOMY_CHARGING_ENABLED:false}
+      enabled-functions: ${LLM_GATEWAY_ECONOMY_ENABLED_FUNCTIONS:}
+      balance-protection-enabled: ${LLM_GATEWAY_ECONOMY_BALANCE_PROTECTION_ENABLED:false}
+      recovery-enabled: ${LLM_GATEWAY_ECONOMY_RECOVERY_ENABLED:false}
+      credential-availability-enabled: ${LLM_GATEWAY_ECONOMY_CREDENTIAL_AVAILABILITY_ENABLED:false}
+      multidomain:
+        # RAG_CHAT exige M2M delegado, membresía y activación operativa explícita.
+        flows: ${LLM_GATEWAY_ECONOMY_MULTIDOMAIN_FLOWS:}
+      individual:
+        mode: ${LLM_GATEWAY_ECONOMY_INDIVIDUAL_MODE:OFF}
+        initial-allocation-usd: ${LLM_GATEWAY_ECONOMY_INDIVIDUAL_INITIAL_ALLOCATION_USD:}
+        minimum-available-usd: ${LLM_GATEWAY_ECONOMY_INDIVIDUAL_MINIMUM_AVAILABLE_USD:0}
+        activation:
+          cutoff: ${LLM_GATEWAY_ECONOMY_INDIVIDUAL_ACTIVATION_CUTOFF:}
+          reference: ${LLM_GATEWAY_ECONOMY_INDIVIDUAL_ACTIVATION_REFERENCE:}
+          cohorts: ${LLM_GATEWAY_ECONOMY_INDIVIDUAL_COHORTS:}
+    # Cuota de CALIBRACIÓN (no del evaluador de intentos): estos tres topes (llamadas, tokens y costo, período
+    # UTC_DAY) los usa solo la reserva de cuota de la calibración (CalibrationBudgetService); ADMIN puede
+    # versionarlos por API. El tope de la evaluación de intentos es limits.evaluator, más abajo: la
+    # calibración no pasa por GatewayBudget y no lo consume.
+    # Defaults subidos el 2026-11-18 (decisión del usuario): una calibración hace 25 llamadas de
+    # ~2.900 tokens (medido con deepseek-v4.1-flash) y la evaluación de intentos va a usar más de
+    # una llamada por intento. Con 1000 llamadas y 2M de tokens, un día pico de entregas se difería.
+    budget:
+      evaluator:
+        max-calls: ${LLM_EVALUATOR_DAILY_QUOTA_MAX_CALLS:3000}
+        max-tokens: ${LLM_EVALUATOR_DAILY_QUOTA_MAX_TOKENS:8000000}
+        max-cost-usd: ${LLM_EVALUATOR_DAILY_QUOTA_MAX_COST_USD:40.00}
+      # Límites diarios que pisan los de GatewayBudget (función en minúsculas con guiones). Se
+      # declaran los de moderación social y el del corrector de preguntas abiertas. En moderación, el
+      # chat y la cola tienen presupuesto aparte del lote, y al agotarse el del chat ningún mensaje se
+      # modera hasta el día siguiente (quedan PENDING). Valores altos y provisorios (via-gateway está
+      # prendido por defecto): ajustarlos con el volumen real medido.
+      limits:
+        # Evaluación de intentos (EVALUATOR, evaluador A): por organización y por día UTC. Cada intento hace 2
+        # llamadas y hasta 5 si A no coincide consigo mismo, así que 7500 llamadas son unos 1500 a 3750 intentos.
+        # Agotado, el intento queda diferido. Las calibraciones no descuentan de este tope.
+        evaluator:
+          max-calls: ${LLM_GATEWAY_BUDGET_EVALUATOR_MAX_CALLS:7500}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_EVALUATOR_MAX_COST_USD:40}
+        # Equipo de evaluación. B corre una vez por intento (modelo más caro: 3000 llamadas, USD 25).
+        evaluator-b:
+          max-calls: ${LLM_GATEWAY_BUDGET_EVALUATOR_B_MAX_CALLS:3000}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_EVALUATOR_B_MAX_COST_USD:25}
+        # El árbitro solo interviene cuando A y B difieren de nivel (1500 llamadas, USD 5).
+        evaluator-arbiter:
+          max-calls: ${LLM_GATEWAY_BUDGET_EVALUATOR_ARBITER_MAX_CALLS:1500}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_EVALUATOR_ARBITER_MAX_COST_USD:5}
+        social-moderation:
+          max-calls: ${LLM_GATEWAY_BUDGET_SOCIAL_MODERATION_MAX_CALLS:100000}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_SOCIAL_MODERATION_MAX_COST_USD:100}
+        social-moderation-queue:
+          max-calls: ${LLM_GATEWAY_BUDGET_SOCIAL_MODERATION_QUEUE_MAX_CALLS:100000}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_SOCIAL_MODERATION_QUEUE_MAX_COST_USD:100}
+        social-moderation-batch:
+          max-calls: ${LLM_GATEWAY_BUDGET_SOCIAL_MODERATION_BATCH_MAX_CALLS:5000}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_SOCIAL_MODERATION_BATCH_MAX_COST_USD:5}
+        # Copiloto de calibración (CALIBRATION_COPILOT): presupuesto propio. Provisional, a ajustar con K0.
+        calibration-copilot:
+          max-calls: ${LLM_GATEWAY_BUDGET_CALIBRATION_COPILOT_MAX_CALLS:500}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_CALIBRATION_COPILOT_MAX_COST_USD:5}
+        # LLM-EP12-H02 · T5 y #240: corrector de preguntas abiertas, aparte del evaluador y del RAG.
+        # Cuenta sus dos embeddings y el juez (hasta 3 llamadas por corrección): 6000 llamadas son unas
+        # 2000 correcciones con juez. Agotado, cae al resultado sin IA con needs_review.
+        open-answer-grader:
+          max-calls: ${LLM_GATEWAY_BUDGET_OPEN_ANSWER_GRADER_MAX_CALLS:6000}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_OPEN_ANSWER_GRADER_MAX_COST_USD:5}
+        # Corrector de desafíos prácticos: tope diario de la organización. Agotado, la operación falla con
+        # BUDGET_EXHAUSTED en vez de esperar (Practical publica la nota provisoria). La key del docente no cuenta.
+        practical-grader:
+          max-calls: ${LLM_GATEWAY_PRACTICAL_GRADER_MAX_CALLS:2000}
+          max-cost-usd: ${LLM_GATEWAY_PRACTICAL_GRADER_MAX_COST_USD:20}
+        # Agente con función propia (AGENT). Mientras hereda del Tutor usa el
+        # presupuesto del Tutor; este límite solo aplica cuando tiene override.
+        agent:
+          max-calls: ${LLM_GATEWAY_BUDGET_AGENT_MAX_CALLS:2000}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_AGENT_MAX_COST_USD:5}
+        # Agente de código (CODE_AGENT, niveles ASSISTED y AGENT del asistente): presupuesto propio, aparte del Tutor.
+        code-agent:
+          max-calls: ${LLM_GATEWAY_BUDGET_CODE_AGENT_MAX_CALLS:5000}
+          max-cost-usd: ${LLM_GATEWAY_BUDGET_CODE_AGENT_MAX_COST_USD:10}
+    # Servicio confiable de la API administrativa (rúbricas, golden sets, calibración, credenciales,
+    # modelos): Back Office (Tema 12). El generador y el resto de los dominios tienen el suyo.
+    trusted-service: backoffice-service
+    # Servicios (ids separados por coma) que se aceptan como ADMIN delegado, solo en calibración
+    # institucional y asignación de modelos: exigen scope del grupo y X-Delegated-User UUID válido.
+    # El servicio es responsable de verificar el rol ADMIN del usuario final en su frontera.
+    admin-delegating-services: ${LLM_GATEWAY_ADMIN_DELEGATING_SERVICES:backoffice-service}
+    required-scope: llm.golden-set.manage
+    template-required-scope: llm.rubric-template.manage
+    institutional-required-scope: llm.institutional-calibration.manage
+    model-assignment-required-scope: llm.model-assignment.manage
+    # MOD-H09: API admin del corpus de moderación (casos del set de calibración).
+    moderation-corpus-required-scope: llm.moderation-corpus.manage
+    # EP-02·H03: política del AI Gateway (reintentos + circuit breaker por proveedor) y precios
+    # por 1k tokens (input + output) usados para estimar el costo. Sin estas claves rigen los defaults.
+    resilience:
+      max-attempts: ${LLM_GATEWAY_MAX_ATTEMPTS:3}
+      backoff-ms: ${LLM_GATEWAY_BACKOFF_MS:200}
+      breaker-min-calls: ${LLM_GATEWAY_BREAKER_MIN_CALLS:5}
+      breaker-failure-rate: ${LLM_GATEWAY_BREAKER_FAILURE_RATE:50}
+      breaker-open-wait-s: ${LLM_GATEWAY_BREAKER_OPEN_WAIT_S:30}
+    tutor:
+      max-candidates: ${LLM_GATEWAY_TUTOR_MAX_CANDIDATES:3}
+      max-attempts: ${LLM_GATEWAY_TUTOR_MAX_ATTEMPTS:3}
+      # Lo que un candidato le deja al siguiente: un modelo lento no se lleva todo el plazo
+      # y el alternativo todavía llega a responder dentro del plazo del turno.
+      fallback-reserve-ms: ${LLM_GATEWAY_TUTOR_FALLBACK_RESERVE_MS:1500}
+    pricing:
+      usd-per-1k-tokens:
+        # La clave es el proveedor del deployment: Groq se registra como "openai-compatible".
+        # Cota conservadora, no el costo exacto: es el precio de salida de openai/gpt-oss-120b
+        # (USD 0.60/M, precios de Groq al 2026-10-03), el más caro de los modelos del tutor. El
+        # servicio aplica una sola tarifa a entrada y salida, así que con gpt-oss-120b o gpt-oss-20b
+        # el costo registrado nunca queda por debajo del real. No cubre modelos más caros (por
+        # ejemplo qwen): el precio por modelo y por tipo de token queda para #5013.
+        # Ver ep-05/medicion-modelo-real.md.
+        openai-compatible: 0.0006
+        # Gemini: el precio de salida de gemini-3.5-flash-lite (USD 2.50/M, razonamiento incluido;
+        # ai.google.dev/gemini-api/docs/pricing al 2026-10-24), aplicado a entrada y salida. Es
+        # cota conservadora SOLO para ese modelo: si se habilita otro más caro (en
+        # LLM_PROVIDERS_GEMINI_ALLOWED_MODELS), pisar LLM_GATEWAY_PRICING_USDPER1KTOKENS_GEMINI con
+        # su precio de salida, o el presupuesto diario frena tarde. Sin tarifa se cobraba 0.
+        gemini: ${LLM_GATEWAY_PRICING_USDPER1KTOKENS_GEMINI:0.0025}
+        # MOD-H08: moderación social. Claves propias del gateway (no las del tutor), así que cada
+        # breaker y cada costo son independientes. Groq: cota conservadora, la misma tarifa de salida
+        # que arriba. 0.0 en OpenAI es deliberado (se asume gratuita la API de moderaciones; verificar contra su facturación).
+        groq-moderation: 0.0006
+        openai-moderation: 0.0
+        groq-moderation-batch: 0.0006
+        openai-moderation-batch: 0.0
+        groq-moderation-queue: 0.0006
+        openai-moderation-queue: 0.0
+        # Jev (typesafe/jev-1.13): cota conservadora de moderación.
+        jev-moderation: 0.0006
+        jev-moderation-batch: 0.0006
+        jev-moderation-queue: 0.0006
+        # Servicio de toxicidad propio (ONNX): sin costo por llamada.
+        onnx-toxicity-moderation: 0.0
+        onnx-toxicity-moderation-batch: 0.0
+        onnx-toxicity-moderation-queue: 0.0
+        fake: 0.0
+        onnx-local: 0.0
+  help:
+    # Los manuales y la pregunta del chat se vectorizan siempre con el mismo modelo local (ADR-023),
+    # sin depender de la configuración de IA de ninguna organización.
+    embedding:
+      provider: ${LLM_HELP_EMBEDDING_PROVIDER:onnx-local}
+    manuals:
+      max-segments: ${LLM_HELP_MANUALS_MAX_SEGMENTS:5000}
+  provider:
+    groq:
+      api-key: ${GROQ_API_KEY:}
+      base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+      model: ${GROQ_MODEL:openai/gpt-oss-20b}
+    onnx-local:
+      # ADR-023: embeddings en proceso (el material del docente no sale del servicio). Apagado por
+      # defecto: al habilitarlo carga el modelo .onnx al arrancar y falla si los archivos no existen.
+      enabled: ${LLM_ONNX_LOCAL_ENABLED:false}
+      model-id: ${LLM_ONNX_LOCAL_MODEL_ID:multilingual-e5-base}
+      model-path: ${LLM_ONNX_LOCAL_MODEL_PATH:}
+      tokenizer-path: ${LLM_ONNX_LOCAL_TOKENIZER_PATH:}
+      # Hilos máximos de ONNX Runtime por inferencia; 0 = todos los núcleos. Con un tope, los
+      # textos de un lote van de a uno: limita solo los embeddings, no la CPU del servicio.
+      threads: ${LLM_ONNX_LOCAL_THREADS:0}
+  # Issue #158: Cursos (Tema 02) consulta como servicio la calibración activa, las corridas y las
+  # asignaciones por desafío antes de habilitar IA en una cohorte. Sin docente delegado ni membresía.
+  # Mismo X-Service-Id de Cursos que llm.required-resources; vacío deshabilita la lectura.
+  calibration-status:
+    trusted-service: ${LLM_CALIBRATION_STATUS_TRUSTED_SERVICE:course-service}
+    required-scope: ${LLM_CALIBRATION_STATUS_REQUIRED_SCOPE:llm.calibration.read}
+  # Identidad de Cursos en la plataforma (spring.application.name / app.client-id).
+  # El Gateway inyecta X-Service-Id desde el token; debe coincidir con este valor.
+  required-resources:
+    trusted-service: ${LLM_REQUIRED_RESOURCES_TRUSTED_SERVICE:course-service}
+  evaluation:
+    # Evaluación de intentos cerrados (ATTEMPT_CLOSED → SCORE_*, ambos en llm.events).
+    # Rúbrica por defecto: la plantilla institucional sembrada (V14), solo si no hay calibración vigente.
+    rubric-version-id: ${LLM_EVALUATION_RUBRIC_VERSION_ID:10000000-0000-0000-0000-000000000002}
+    # Timeout de cada llamada del evaluador al proveedor. Medido en producción con deepseek-v4.1-flash
+    # (2026-11-18): p50 14 s, p90 30 s, p99 49 s y ~80 tokens/s, así que con 8 o 30 s se cortaba una de cada
+    # diez llamadas. Se dimensiona junto con max-output-tokens: tokens de salida / 80 por segundo.
+    timeout-ms: ${LLM_EVALUATION_TIMEOUT_MS:90000}
+    retry-after-minutes: ${LLM_EVALUATION_RETRY_AFTER_MINUTES:30}
+    review:
+      # Cuánto se retiene una nota dudosa, contado desde el cierre del intento, para que el docente la revise
+      # y llm la libere antes de que Motor cierre el intento. La retención es la menor entre este tope y el
+      # plazo de Motor de la organización menos safety-margin; sin dato de cierre del intento no se retiene
+      # (NOT_HELD), y tampoco si lo que queda para revisar es menos que min-window.
+      hold: ${LLM_EVALUATION_REVIEW_HOLD:PT20H}
+      safety-margin: ${LLM_EVALUATION_REVIEW_SAFETY_MARGIN:PT1H}
+      min-window: ${LLM_EVALUATION_REVIEW_MIN_WINDOW:PT1H}
+      # Plazo de cierre de Motor (t03.correction.practical_deadline_hours, 24 h). llm no lo recibe de Motor
+      # (ni ATTEMPT_CLOSED ni ningún evento o consulta lo traen): se configura acá y HAY QUE MANTENERLO
+      # ALINEADO. motor-deadlines pisa el valor por organización: "<orgId>=PT12H,<orgId>=PT30H".
+      motor-deadline: ${LLM_EVALUATION_REVIEW_MOTOR_DEADLINE:PT24H}
+      motor-deadlines: ${LLM_EVALUATION_REVIEW_MOTOR_DEADLINES:}
+      # Liberación de las notas vencidas: cada duda en su propia transacción. La que falla se aparta con
+      # backoff exponencial (base a máximo) y, tras max-failures seguidas, se marca para alarma. Si hay notas
+      # vencidas hace más de overdue-grace sin liberar se registra un error y se publica
+      # llm.evaluator.review.overdue (Motor cierra el intento sin la nota de la IA).
+      release-batch: ${LLM_EVALUATION_REVIEW_RELEASE_BATCH:50}
+      release-backoff-base: ${LLM_EVALUATION_REVIEW_RELEASE_BACKOFF_BASE:PT1M}
+      release-backoff-max: ${LLM_EVALUATION_REVIEW_RELEASE_BACKOFF_MAX:PT15M}
+      release-max-failures: ${LLM_EVALUATION_REVIEW_RELEASE_MAX_FAILURES:5}
+      overdue-grace: ${LLM_EVALUATION_REVIEW_OVERDUE_GRACE:PT5M}
+
+    calibration-gate:
+      # Cuánto espera un intento a que su curso se calibre, contado desde el cierre. Mismo plazo que la
+      # retención de la nota dudosa (decisión 11): Motor cierra a las 24 h, y pasado el plazo se evalúa
+      # igual, marcado "sin calibrar".
+      max-wait: ${LLM_EVALUATION_CALIBRATION_GATE_MAX_WAIT:PT20H}
+    # Tope de tokens de salida del evaluador. Los modelos de razonamiento (gpt-oss) gastan parte
+    # del tope en razonar: con 512 el JSON llegaba truncado (INVALID_MODEL_RESPONSE). Tutor y
+    # generador siguen con 512. Medido en producción con deepseek-v4.1-flash: p50 1081 tokens, p99 4030 y
+    # máximo 4030 (a 66 del tope de 4096); con 2048 cortó 13 de 800 llamadas de calibración. Es un techo,
+    # no un gasto: solo se paga lo que el modelo escribe.
+    max-output-tokens: ${LLM_EVALUATION_MAX_OUTPUT_TOKENS:8192}
+    # US #4423: el alumno consulta su nota por practice-service; el scope lo habilita el API Gateway.
+    read:
+      trusted-service: ${LLM_EVALUATION_READ_TRUSTED_SERVICE:practice-service}
+      required-scope: ${LLM_EVALUATION_READ_REQUIRED_SCOPE:llm.evaluation.read}
+    # US #4424: el alumno apela su nota por practice-service; el scope lo habilita el API Gateway.
+    appeal:
+      trusted-service: ${LLM_EVALUATION_APPEAL_TRUSTED_SERVICE:practice-service}
+      required-scope: ${LLM_EVALUATION_APPEAL_REQUIRED_SCOPE:llm.evaluation.appeal}
+    # Plazo global para apelar, contado desde la publicación. A futuro lo configura el docente por curso.
+    appeal-window-days: ${LLM_EVALUATION_APPEAL_WINDOW_DAYS:14}
+    # US #4424: SCORE_CORRECTED apagado hasta que Tema 05 confirme cómo lo consume. Apagado, la
+    # corrección se guarda igual pero no deja fila en el outbox (ver la republicación en el registro).
+    score-corrected-event:
+      enabled: ${LLM_EVALUATION_SCORE_CORRECTED_EVENT_ENABLED:false}
+    # US #4996: el servicio de cursos consulta cuántos intentos del curso siguen sin nota antes de
+    # cerrarlo. Por defecto confía en course-service (igual que required-resources); si se deja
+    # vacío el endpoint rechaza toda llamada (401) y el archivo de cohortes falla. El scope lo
+    # habilita el API Gateway.
+    pending:
+      trusted-service: ${LLM_EVALUATION_PENDING_TRUSTED_SERVICE:course-service}
+      required-scope: ${LLM_EVALUATION_PENDING_REQUIRED_SCOPE:llm.evaluation.pending.read}
+    # US #369: reintento automático de intentos diferidos (base del backoff = retry-after-minutes).
+    deferred-retry:
+      delay-ms: ${LLM_EVALUATION_DEFERRED_RETRY_DELAY_MS:60000}
+      initial-delay-ms: ${LLM_EVALUATION_DEFERRED_RETRY_INITIAL_DELAY_MS:60000}
+      batch-size: ${LLM_EVALUATION_DEFERRED_RETRY_BATCH_SIZE:10}
+      # Una fila RUNNING más vieja que esto se considera abandonada (el proceso murió a mitad del
+      # reintento) y vuelve a la cola. Debe superar el peor intento del equipo (21 min, ver
+      # EvaluationKafkaPollConsistencyTest): si no, otra réplica lo evaluaría en paralelo.
+      lease-minutes: ${LLM_EVALUATION_DEFERRED_RETRY_LEASE_MINUTES:30}
+    # Un curso con intentos esperando el dato de Cursos que pasa a sin IA se cierra (y su
+    # transcripción se purga, sin vuelta atrás) solo si sigue sin IA al menos este tiempo.
+    no-ai-confirmation-minutes: ${LLM_EVALUATION_NO_AI_CONFIRMATION_MINUTES:10}
+    # Asistente del evaluador del tutor: prompt detallado a partir del prompt del docente y la
+    # rúbrica 1..N, y golden set asistido con notas sugeridas por la IA. Cada cuánto el worker toma trabajos.
+    detailed-prompt:
+      poll-delay-ms: ${LLM_EVALUATION_DETAILED_PROMPT_POLL_DELAY_MS:2000}
+    # Armado simplificado de rúbrica (modos A y C): validación previa, bloqueo y límites.
+    rubric-authoring:
+      preflight-max-output-tokens: ${LLM_RUBRIC_AUTHORING_PREFLIGHT_MAX_OUTPUT_TOKENS:2048}
+      max-attempts: ${LLM_RUBRIC_AUTHORING_MAX_ATTEMPTS:3}
+      lock-minutes: ${LLM_RUBRIC_AUTHORING_LOCK_MINUTES:10}
+      min-prompt-chars: ${LLM_RUBRIC_AUTHORING_MIN_PROMPT_CHARS:80}
+      min-description-chars: ${LLM_RUBRIC_AUTHORING_MIN_DESCRIPTION_CHARS:15}
+      preflight-ttl-minutes: ${LLM_RUBRIC_AUTHORING_PREFLIGHT_TTL_MINUTES:30}
+      default-case-count: ${LLM_RUBRIC_AUTHORING_DEFAULT_CASE_COUNT:3}
+      max-paste-chars: ${LLM_RUBRIC_AUTHORING_MAX_PASTE_CHARS:100000}
+    # US #4993: una justificación que reproduce al menos esta cantidad de caracteres seguidos de un
+    # criterio o ancla de la rúbrica se trata como fuga y el intento se difiere (INVALID_MODEL_RESPONSE).
+    # Si `llm.evaluator.justification.leaks` sube por citas legítimas, se sube este valor.
+    output-guard:
+      min-leak-chars: ${LLM_EVALUATION_OUTPUT_GUARD_MIN_LEAK_CHARS:40}
+    # US #7638: las directivas de las skills activas del curso entran en el prompt de sistema del
+    # evaluador de intentos: el docente elige o carga skills al calibrar y esas mismas gobiernan la
+    # nota. Topes en code points: max-chars-per-skill mide la instrucción; max-total-chars, la sección
+    # entera (encabezado y nombres incluidos). Una directiva que no entra se omite entera (WARN con la
+    # clave). 4000 / 12000 (~3000 tokens como máximo): pendiente de medir su efecto en ruido y latencia
+    # con el arnés de calibración.
+    skills:
+      max-chars-per-skill: ${LLM_EVALUATION_SKILLS_MAX_CHARS_PER_SKILL:4000}
+      max-total-chars: ${LLM_EVALUATION_SKILLS_MAX_TOTAL_CHARS:12000}
+  # Inferencia para Desafíos Prácticos (contrato 0.2.0, purpose PRACTICAL_GRADER). Apagado: sin
+  # rutas, beans ni worker (404). Plazos, topes y cotas son configuración, no contrato.
+  inference:
+    practical:
+      enabled: ${LLM_INFERENCE_PRACTICAL_ENABLED:false}
+      trusted-service: ${LLM_INFERENCE_PRACTICAL_TRUSTED_SERVICE:practical-challenge-service}
+      required-scope: ${LLM_INFERENCE_PRACTICAL_REQUIRED_SCOPE:llm.inference.invoke}
+      # Practical: 4 MiB de archivos y 512 KiB de fuente por pedido; se suma margen por el JSON.
+      max-request-bytes: ${LLM_INFERENCE_PRACTICAL_MAX_REQUEST_BYTES:4718592}
+      max-timeout: ${LLM_INFERENCE_PRACTICAL_MAX_TIMEOUT:PT60S}
+      # Tope de salida propio del corrector de prácticos (el razonamiento del modelo se descuenta de acá).
+      max-output-tokens: ${LLM_INFERENCE_PRACTICAL_MAX_OUTPUT_TOKENS:${llm.evaluation.max-output-tokens:8192}}
+      # Muestreo del corrector. Vacío (por defecto) significa "no mandar": producción lo fija por variable de entorno.
+      temperature: ${LLM_INFERENCE_PRACTICAL_TEMPERATURE:}
+      seed: ${LLM_INFERENCE_PRACTICAL_SEED:}
+      reasoning-effort: ${LLM_INFERENCE_PRACTICAL_REASONING_EFFORT:}
+      dispatch-lease: ${LLM_INFERENCE_PRACTICAL_DISPATCH_LEASE:PT5M}
+      poll-delay-ms: ${LLM_INFERENCE_PRACTICAL_POLL_DELAY_MS:1000}
+      reconcile-delay-ms: ${LLM_INFERENCE_PRACTICAL_RECONCILE_DELAY_MS:30000}
+      retry-backoff: ${LLM_INFERENCE_PRACTICAL_RETRY_BACKOFF:PT60S}
+      # Cuánto se reintenta un error transitorio del proveedor (5xx, 408, cortes, 429): pasado el
+      # plazo desde la aceptación, la operación falla con PROVIDER_ERROR. Menor que los 30 min de Practical.
+      provider-retry-window: ${LLM_INFERENCE_PRACTICAL_PROVIDER_RETRY_WINDOW:PT25M}
+      # Desde cuándo corre provider-retry-window. false (por defecto): desde la aceptación, como
+      # siempre; una operación que hizo fila 24 min y recibe su primer 5xx falla casi enseguida. true:
+      # desde el primer fallo del proveedor de esa operación (columna provider_wait_started_at, V267).
+      provider-retry-window-from-first-failure: ${LLM_INFERENCE_PRACTICAL_RETRY_WINDOW_FROM_FIRST_FAILURE:false}
+      batch-size: ${LLM_INFERENCE_PRACTICAL_BATCH_SIZE:10}
+      # Inferencias a la vez. 1 (por defecto) las corre en serie en el hilo de los workers, como
+      # siempre. Con 2 o más corren en hilos propios y dejan de frenar el outbox y los reintentos del
+      # evaluador; el tope real es el cupo por minuto de la cuenta del proveedor. Volver a 1 restituye
+      # el comportamiento anterior.
+      concurrency: ${LLM_INFERENCE_PRACTICAL_CONCURRENCY:1}
+      # Pausa de toda la fila cuando el proveedor responde 429: mientras dura, ninguna inferencia lo
+      # llama; su ventana de reintento sigue corriendo (la pausa dura a lo sumo max). Se duplica con
+      # cada 429 seguido hasta max y vuelve a base con la primera respuesta de una llamada hecha después
+      # del último 429. PT0S (por defecto) la apaga: cada operación insiste por su cuenta cada retry-backoff, como siempre. Es una sola para todos los cursos y vive en memoria.
+      rate-limit-pause:
+        base: ${LLM_INFERENCE_PRACTICAL_RATE_LIMIT_PAUSE_BASE:PT0S}
+        max: ${LLM_INFERENCE_PRACTICAL_RATE_LIMIT_PAUSE_MAX:PT60S}
+      # Aviso por llm.events cuando una inferencia llega a un estado terminal (INFERENCE_COMPLETED,
+      # INFERENCE_FAILED, INFERENCE_CANCELLED), para que Practical no tenga que consultar por HTTP. Solo
+      # avisa: la salida se sigue leyendo con el GET. Apagado (por defecto) no se encola nada.
+      events:
+        enabled: ${LLM_INFERENCE_PRACTICAL_EVENTS_ENABLED:false}
+      retention:
+        output: ${LLM_INFERENCE_PRACTICAL_RETENTION_OUTPUT:P30D}
+        # Plazo máximo entre el estado terminal y la corrección definitiva: lo informa Practical.
+        correction-window: ${LLM_INFERENCE_PRACTICAL_RETENTION_CORRECTION_WINDOW:P0D}
+        idempotency: ${LLM_INFERENCE_PRACTICAL_RETENTION_IDEMPOTENCY:P365D}
+      budget:
+        course-cap-usd: ${LLM_INFERENCE_PRACTICAL_BUDGET_COURSE_CAP_USD:5}
+        window: ${LLM_INFERENCE_PRACTICAL_BUDGET_WINDOW:P30D}
+  agent:
+    # Tope de salida cuando el agente usa su función propia (AGENT). Al heredar
+    # del Tutor rige el tope del Tutor.
+    max-output-tokens: ${LLM_AGENT_MAX_OUTPUT_TOKENS:1024}
+    # LLM-S18-H02 #4060: el sender_role se contrasta con X-Delegated-User/X-User-Roles. En false
+    # solo se loguea la discrepancia, hasta que la adenda con chat-service (#4048) confirme
+    # los headers y el scope.
+    trusted-service: chat-service
+    required-scope: llm.agent.mention
+    enforce-gateway-identity: ${LLM_AGENT_ENFORCE_GATEWAY_IDENTITY:false}
+    # #4050: all (por defecto) = el agente atiende todos los cursos salvo los que el docente apagó
+    # con PUT /courses/{id}/agent; per-course = solo los habilitados en llm.course_agent_settings
+    # (un curso sin fila se ignora sin RAG ni modelo). El flip a per-course es un rollout aparte,
+    # con los cursos activos ya habilitados: no se cambia con este feature.
+    enablement-mode: ${LLM_AGENT_ENABLEMENT_MODE:all}
+    # El agente responde en lugares públicos y solo cita material de secciones abiertas para todo
+    # el curso. Las secciones se leen de Cursos (scopes course.sections.read y
+    # course.restrictions.read) y se guardan este tiempo; sin Cursos solo cita material sin sección.
+    public-sections-cache-ttl-seconds: ${LLM_AGENT_PUBLIC_SECTIONS_CACHE_TTL_SECONDS:60}
+    # false = cita todo el material del curso, como el tutor, sin mirar secciones: salida temporal
+    # mientras Identity no otorgue course.sections.read y course.restrictions.read (hoy Users los
+    # rechaza y, cerrado, el agente no cita nada). Con los scopes otorgados volver a true.
+    public-material-filter: ${LLM_AGENT_PUBLIC_MATERIAL_FILTER:true}
+    # El agente charla como un ayudante de cátedra: responde con el material y sus citas, con lo
+    # que sabe sobre un tema del curso (con el aviso de que no está en el material), saluda y
+    # rechaza con amabilidad lo ajeno al curso. Si la respuesta se pasa del largo máximo, el
+    # modelo la condensa antes de publicarla. En false vuelven el prompt estricto y la abstención
+    # sin modelo (0 tokens) cuando el material no respalda la mención.
+    conversational:
+      enabled: ${LLM_AGENT_CONVERSATIONAL_ENABLED:true}
+    # Plazo de cada llamada al modelo del agente, propio y no el del tutor: la mención llega por
+    # evento y nadie la espera en una conexión abierta, y un modelo que razona antes de responder
+    # (gemini-3.5-flash-lite tarda 12-13 s hasta con un saludo) no entra en los 6 s del tutor.
+    invocation-timeout-ms: ${LLM_AGENT_INVOCATION_TIMEOUT_MS:30000}
+    # Chat 1 a 1 del agente con cada alumno, en el widget del curso: responde solo con el material
+    # que el alumno tiene disponible para ver, con la key del sistema. Su plazo por llamada es menor
+    # que el de las menciones porque el alumno espera la respuesta con la conexión abierta y el
+    # Gateway corta a los 25 s (GATEWAY_TIMEOUT en producción); un reintento con la misma
+    # Idempotency-Key devuelve el turno ya guardado. daily-quota: preguntas por alumno y día.
+    chat:
+      enabled: ${LLM_AGENT_CHAT_ENABLED:true}
+      invocation-timeout-ms: ${LLM_AGENT_CHAT_INVOCATION_TIMEOUT_MS:20000}
+      daily-quota: ${LLM_AGENT_CHAT_DAILY_QUOTA:40}
+    # Cuaderno del alumno (docs/03-capacidades-de-ia/rag-e-ingesta/18-sdd-cuaderno-del-alumno.md):
+    # el mismo agente del chat, solo con las fuentes que el alumno elige y con tono pedagógico.
+    # Apagado hasta que el frontend lo ofrezca. Comparte la cuota diaria del chat.
+    notebook:
+      enabled: ${LLM_NOTEBOOK_ENABLED:false}
+      max-own-sources: ${LLM_NOTEBOOK_MAX_OWN_SOURCES:10}
+      max-file-bytes: ${LLM_NOTEBOOK_MAX_FILE_BYTES:20971520}
+      # Topes de archivos propios que el docente puede cambiar por curso (V293): el default
+      # de cantidad y los techos que no puede pasar. El techo queda por debajo del multipart
+      # (25MB) para que un archivo grande siempre llegue al 413 propio del cuaderno.
+      max-files: ${LLM_NOTEBOOK_MAX_FILES:10}
+      max-file-bytes-ceiling: ${LLM_NOTEBOOK_MAX_FILE_BYTES_CEILING:25165824}
+      max-files-ceiling: ${LLM_NOTEBOOK_MAX_FILES_CEILING:50}
+      # Límite de interacciones (V294): techo por período que el docente no puede pasar,
+      # zona en la que se restablece y techo antiabuso diario de quien usa su propia key.
+      # Límite por defecto de cada período, el que rige si el docente solo cambia el período.
+      interaction-limit-defaults: ${LLM_NOTEBOOK_INTERACTION_LIMIT_DEFAULTS:DAILY=${llm.agent.chat.daily-quota:40},WEEKLY=200,MONTHLY=800}
+      interaction-limit-ceilings: ${LLM_NOTEBOOK_INTERACTION_LIMIT_CEILINGS:DAILY=200,WEEKLY=1000,MONTHLY=3000}
+      reset-zone: ${LLM_NOTEBOOK_RESET_ZONE:America/Argentina/Cordoba}
+      student-key-daily-ceiling: ${LLM_NOTEBOOK_STUDENT_KEY_DAILY_CEILING:300}
+      # Interruptor provisorio de la key propia del alumno (el del docente por curso llega aparte).
+      student-key-default: ${LLM_NOTEBOOK_STUDENT_KEY_DEFAULT:false}
+      # Largo máximo de un resumen del cuaderno (SDD 19, F10).
+      summary-max-chars: ${LLM_NOTEBOOK_SUMMARY_MAX_CHARS:4000}
+      # Reparto de la evidencia entre las fuentes elegidas (SDD 23): cada fuente con material sobre
+      # el umbral aporta per-source-floor fragmentos; a cada una se le piden per-source-candidates
+      # y la evidencia crece hasta max-evidence (nunca por debajo del top_k de rag_support_settings).
+      retrieval:
+        per-source-floor: ${LLM_NOTEBOOK_RETRIEVAL_PER_SOURCE_FLOOR:2}
+        per-source-candidates: ${LLM_NOTEBOOK_RETRIEVAL_PER_SOURCE_CANDIDATES:12}
+        max-evidence: ${LLM_NOTEBOOK_RETRIEVAL_MAX_EVIDENCE:16}
+      # Resumen en PDF (SDD 22). Apagado por defecto; además rige lo que fijan el ADMIN y el docente.
+      pdf:
+        enabled: ${LLM_NOTEBOOK_PDF_ENABLED:false}
+        # Guarda técnica de hojas, también cuando paga el alumno con su key (Q12).
+        technical-max-pages: ${LLM_NOTEBOOK_PDF_TECHNICAL_MAX_PAGES:100}
+        # Hojas máximas de una organización que todavía no guardó su configuración.
+        default-max-pages: ${LLM_NOTEBOOK_PDF_DEFAULT_MAX_PAGES:10}
+        invocation-timeout-ms: ${LLM_NOTEBOOK_PDF_INVOCATION_TIMEOUT_MS:60000}
+        worker-delay-ms: ${LLM_NOTEBOOK_PDF_WORKER_DELAY_MS:5000}
+    # Completa la sección del material indexado antes de V180 (scope course.activities.read).
+    # Apagado hasta que Cursos otorgue los scopes: sin ellos solo genera 403 cada corrida.
+    section-backfill:
+      enabled: ${LLM_AGENT_SECTION_BACKFILL_ENABLED:false}
+      initial-delay-ms: ${LLM_AGENT_SECTION_BACKFILL_INITIAL_DELAY_MS:60000}
+      interval-ms: ${LLM_AGENT_SECTION_BACKFILL_INTERVAL_MS:21600000}
+      # Tope de cohortes por corrida: evita una ráfaga de llamadas a Cursos al arrancar.
+      max-cohorts-per-run: ${LLM_AGENT_SECTION_BACKFILL_MAX_COHORTS:50}
+    # #4049: retención de llm.agent_mentions (borrado definitivo, diario a las 03:15).
+    mentions:
+      # El @agente ya no responde menciones en el canal del curso ni en los foros: atiende a cada
+      # alumno en el chat 1 a 1 (llm.agent.chat). En false las menciones se descartan como en un
+      # curso sin agente y /courses/{id}/agent/availability responde false, así el chat y los foros
+      # dejan de ofrecerlo.
+      enabled: ${LLM_AGENT_MENTIONS_ENABLED:false}
+      retention-days: ${LLM_AGENT_MENTIONS_RETENTION_DAYS:30}
+      # #6684: tope de mention_text guardado (caracteres); el resto se descarta al registrar.
+      mention-text-max-chars: ${LLM_AGENT_MENTIONS_MENTION_TEXT_MAX_CHARS:2000}
+      # #6686: un reintento simultáneo del mismo message_id espera el resultado hasta este tope
+      # (menor al corte de 3 s del API Gateway) y si no llega responde 409. Una reserva sin
+      # resultado (instancia caída) se puede retomar pasados claim-ttl-seconds.
+      in-flight-wait-ms: ${LLM_AGENT_MENTIONS_IN_FLIGHT_WAIT_MS:2500}
+      claim-ttl-seconds: ${LLM_AGENT_MENTIONS_CLAIM_TTL_SECONDS:60}
+    # #6685: máximo de cursos distintos con serie propia en llm.agent.mentions* y llm.agent.loop.*
+    # por proceso; los que superan el tope se cuentan como course_cohort_id="other".
+    metrics:
+      max-courses: ${LLM_AGENT_METRICS_MAX_COURSES:500}
+  # Asistente por niveles (POST /assistant/steps, ADR-033): solo practical-challenge-service con el
+  # scope llm.assistant.step. Topes del pedido y del historial que llega al proveedor, y tope de
+  # líneas de un bloque de código devuelto.
+  # The number of steps is not capped (not per turn, attempt or day); the per-attempt token_cap
+  # sent by the caller still applies.
+  assistant:
+    trusted-service: ${LLM_ASSISTANT_TRUSTED_SERVICE:practical-challenge-service}
+    max-output-tokens: ${LLM_ASSISTANT_MAX_OUTPUT_TOKENS:4096}
+    step-timeout-ms: ${LLM_ASSISTANT_STEP_TIMEOUT_MS:60000}
+    max-block-lines: ${LLM_ASSISTANT_MAX_BLOCK_LINES:30}
+    max-context-chars: ${LLM_ASSISTANT_MAX_CONTEXT_CHARS:40000}
+    max-request-chars: ${LLM_ASSISTANT_MAX_REQUEST_CHARS:200000}
+    max-messages: ${LLM_ASSISTANT_MAX_MESSAGES:200}
+    max-tool-calls: ${LLM_ASSISTANT_MAX_TOOL_CALLS:8}
+    # Tiempo propio del clasificador del asistente (tope de 3 s del paso); el del tutor de curso
+    # es llm.tutor.intent-classifier.timeout-ms.
+    intent-classifier:
+      timeout-ms: ${LLM_ASSISTANT_INTENT_CLASSIFIER_TIMEOUT_MS:2500}
+    # Topes propios de ASSISTED y AGENT. Sin la variable del nivel vale la compartida de arriba
+    # (LLM_ASSISTANT_MAX_OUTPUT_TOKENS, ...) y, sin esa, el valor por defecto del nivel. El nivel
+    # socrático del asistente sigue usando los topes compartidos.
+    levels:
+      assisted:
+        max-output-tokens: ${LLM_ASSISTANT_ASSISTED_MAX_OUTPUT_TOKENS:${LLM_ASSISTANT_MAX_OUTPUT_TOKENS:4096}}
+        step-timeout-ms: ${LLM_ASSISTANT_ASSISTED_STEP_TIMEOUT_MS:${LLM_ASSISTANT_STEP_TIMEOUT_MS:60000}}
+        max-context-chars: ${LLM_ASSISTANT_ASSISTED_MAX_CONTEXT_CHARS:${LLM_ASSISTANT_MAX_CONTEXT_CHARS:60000}}
+        max-request-chars: ${LLM_ASSISTANT_ASSISTED_MAX_REQUEST_CHARS:${LLM_ASSISTANT_MAX_REQUEST_CHARS:300000}}
+        max-messages: ${LLM_ASSISTANT_ASSISTED_MAX_MESSAGES:${LLM_ASSISTANT_MAX_MESSAGES:200}}
+        max-tool-calls: ${LLM_ASSISTANT_ASSISTED_MAX_TOOL_CALLS:${LLM_ASSISTANT_MAX_TOOL_CALLS:8}}
+      agent:
+        max-output-tokens: ${LLM_ASSISTANT_AGENT_MAX_OUTPUT_TOKENS:${LLM_ASSISTANT_MAX_OUTPUT_TOKENS:4096}}
+        step-timeout-ms: ${LLM_ASSISTANT_AGENT_STEP_TIMEOUT_MS:${LLM_ASSISTANT_STEP_TIMEOUT_MS:90000}}
+        max-context-chars: ${LLM_ASSISTANT_AGENT_MAX_CONTEXT_CHARS:${LLM_ASSISTANT_MAX_CONTEXT_CHARS:120000}}
+        max-request-chars: ${LLM_ASSISTANT_AGENT_MAX_REQUEST_CHARS:${LLM_ASSISTANT_MAX_REQUEST_CHARS:600000}}
+        max-messages: ${LLM_ASSISTANT_AGENT_MAX_MESSAGES:${LLM_ASSISTANT_MAX_MESSAGES:200}}
+        max-tool-calls: ${LLM_ASSISTANT_AGENT_MAX_TOOL_CALLS:${LLM_ASSISTANT_MAX_TOOL_CALLS:12}}
+  # LLM-EP12-H01: corrector de preguntas abiertas para Tema 04 (camino sin IA). Apagado por defecto:
+  # sin la propiedad la ruta no existe (404). Los umbrales son provisorios hasta calibrarlos con
+  # respuestas reales corregidas a mano (docs/contracts/equipos/tema-04-corrector-preguntas-abiertas-propuesta.md).
+  # El material sale del generador: encendido, también necesita LLM_GENERATOR_JOBS_ENABLED=true y
+  # LLM_GENERATOR_MATERIAL_SOURCE=rag; si no, toda corrección sale NO_SUPPORT (lo avisa al arrancar).
+  open-answer:
+    enabled: ${LLM_OPEN_ANSWER_ENABLED:false}
+    trusted-service: ${LLM_OPEN_ANSWER_TRUSTED_SERVICE:theoretical-challenge-service}
+    required-scope: ${LLM_OPEN_ANSWER_REQUIRED_SCOPE:llm.open-answer.grade}
+    accept-coverage: ${LLM_OPEN_ANSWER_ACCEPT_COVERAGE:0.7}
+    reject-coverage: ${LLM_OPEN_ANSWER_REJECT_COVERAGE:0.3}
+    max-edit-distance: ${LLM_OPEN_ANSWER_MAX_EDIT_DISTANCE:2}
+    max-fragment-terms: ${LLM_OPEN_ANSWER_MAX_FRAGMENT_TERMS:10}
+    # Términos clave del camino sin IA (registro 2026-11-06, medido con el acervo léxico). Con
+    # respuesta modelo, el material no suma términos: los suyos diluían la cobertura y una
+    # respuesta completa salía parcial. Las palabras del enunciado no cuentan: repetir la
+    # pregunta no suma. Volver a 10 y false restituye las reglas anteriores sin recompilar.
+    # Con exclude-statement-terms en true, material.statement-terms-first no tiene efecto: el
+    # enunciado ya no cuenta, así que no se prioriza. corrector_version dice qué reglas corrieron:
+    # v2 con 0/true, v1 con 10/false, y v2-custom-m<N>-stmt|nostmt con otra combinación.
+    # statement-terms-when-covered (registro 2026-11-16): con el stemmer, las palabras del enunciado
+    # que están en la referencia vuelven, pero solo cuentan si la respuesta cubre otro término
+    # ("normalizar" y "normalización" son el mismo término). En false suma -nocov a la versión.
+    key-terms:
+      material-terms-with-reference: ${LLM_OPEN_ANSWER_MATERIAL_TERMS_WITH_REFERENCE:0}
+      exclude-statement-terms: ${LLM_OPEN_ANSWER_EXCLUDE_STATEMENT_TERMS:true}
+      statement-terms-when-covered: ${LLM_OPEN_ANSWER_STATEMENT_TERMS_WHEN_COVERED:true}
+      # unlimited-reference-terms (registro 2026-11-19): la respuesta modelo aporta todos sus términos, sin el
+      # tope de 15 que dejaba afuera las palabras del final de una respuesta larga. En false vuelve el tope.
+      unlimited-reference-terms: ${LLM_OPEN_ANSWER_UNLIMITED_REFERENCE_TERMS:true}
+    # Idioma del camino sin IA (registros 2026-11-07): en true, detecta si la pregunta y la respuesta
+    # están en español, inglés o portugués (contando sus palabras vacías), usa las palabras vacías
+    # de cada una y lleva cada término a su raíz con el stemmer propio (LightStemmer);
+    # corrector_version es v3. Encendido por defecto desde el paso 3: con el stemmer mejora el
+    # acuerdo en el examen del acervo léxico. En false todo se lee en español y sin stemmer, como v2.
+    language:
+      detect: ${LLM_OPEN_ANSWER_DETECT_LANGUAGE:true}
+    # Cobertura del camino sin IA (registro 2026-11-08, paso 5). negation: un término que sigue a una
+    # negación en la misma cláusula ("no elimina la redundancia"; la puntuación fuerte y los
+    # conectores "y", "pero", "sino" la cortan) cuenta solo si la respuesta modelo también lo niega;
+    # encendida por defecto: en el acervo léxico las negadas dejan de quedar parciales.
+    # term-weights: con respuesta modelo, cada término pesa por su rareza en la pregunta; apagado,
+    # porque bajó el acuerdo. corrector_version es v4 con la detección y la negación; otra combinación
+    # suma -neg o -weighted a la versión.
+    coverage:
+      negation: ${LLM_OPEN_ANSWER_NEGATION:true}
+      term-weights: ${LLM_OPEN_ANSWER_TERM_WEIGHTS:false}
+      # length-adjusted (registro 2026-11-19): con respuesta modelo de más de long-reference-terms términos, la
+      # aceptación baja en proporción (long-reference-terms / términos), hasta min-length-factor de ella; el rechazo
+      # no cambia. Con unlimited-reference-terms, corrector_version es v7. En false, los umbrales quedan fijos.
+      length-adjusted: ${LLM_OPEN_ANSWER_LENGTH_ADJUSTED:true}
+      long-reference-terms: ${LLM_OPEN_ANSWER_LONG_REFERENCE_TERMS:15}
+      min-length-factor: ${LLM_OPEN_ANSWER_MIN_LENGTH_FACTOR:0.6}
+    # STATEMENT_SEARCH: material de las preguntas sin origin, buscado en el RAG de la cohorte con el
+    # enunciado (nunca con la respuesta). Con el camino con IA encendido y un curso con IA, búsqueda
+    # vectorial con el modelo de embeddings del curso (cuota del corrector) y, si falla o no
+    # encuentra nada, léxica. En un curso sin IA o con el modo sin confirmar, solo léxica: ningún
+    # modelo, ni siquiera embeddings locales (registro 2026-10-20). Ver el registro del 2026-10-23.
+    material:
+      top-k: ${LLM_OPEN_ANSWER_MATERIAL_TOP_K:3}
+      vector-min-score: ${LLM_OPEN_ANSWER_MATERIAL_VECTOR_MIN_SCORE:${llm.rag.min-score-threshold:0.30}}
+      lexical-min-score: ${LLM_OPEN_ANSWER_MATERIAL_LEXICAL_MIN_SCORE:0.0}
+      embedding-timeout: ${LLM_OPEN_ANSWER_MATERIAL_EMBEDDING_TIMEOUT:3s}
+      # Prioriza los términos del enunciado que aparecen en el material sobre los
+      # más frecuentes del fragmento (fragmentos multi-tema). Apagarlo vuelve al
+      # comportamiento anterior sin recompilar.
+      statement-terms-first: ${LLM_OPEN_ANSWER_MATERIAL_STATEMENT_TERMS_FIRST:true}
+      # Paso 6 del plan léxico: sin respuesta modelo ni fragmento de origen, la búsqueda léxica por
+      # enunciado acepta cualquier término (OR) y ordena por coincidencia, en lugar de exigirlos todos.
+      # Encendido: con todos los términos no encontraba material para ninguna pregunta del acervo.
+      lexical-any-term: ${LLM_OPEN_ANSWER_MATERIAL_ANY_TERM:true}
+      # Registro 2026-11-14: la búsqueda léxica deja afuera las palabras vacías del enunciado ("qué
+      # hace", "cuáles son"); con ellas, "hace" traía una clase de otro tema que dice "hacer".
+      lexical-without-stopwords: ${LLM_OPEN_ANSWER_MATERIAL_LEXICAL_WITHOUT_STOPWORDS:true}
+      # Registro 2026-11-14: el material llega sin las líneas que se repiten en muchos fragmentos de
+      # su documento (encabezados y pies de página), cuyas palabras eran los términos más frecuentes.
+      without-repeated-lines: ${LLM_OPEN_ANSWER_MATERIAL_WITHOUT_REPEATED_LINES:true}
+    # LLM-EP12-H02: camino con IA, solo para cursos con IA. Desde el registro 2026-10-23 toda respuesta
+    # se evalúa con la rúbrica del docente, con el modelo de la función open_answer_grader (sin
+    # asignación propia, el de evaluator), por el AI Gateway. Apagado por defecto.
+    ai:
+      enabled: ${LLM_OPEN_ANSWER_AI_ENABLED:false}
+      # L7: con la bolsa del curso gastada el corrector no llama a ningún modelo y cae al camino sin
+      # IA con needs_review. Interruptor propio, independiente del corte del evaluador
+      # (llm.consumption.course-budget.enabled). Apagado por defecto.
+      course-budget:
+        enabled: ${LLM_OPEN_ANSWER_AI_COURSE_BUDGET_ENABLED:false}
+      # Tope de cada intento al AI Gateway. No puede superar el plazo (deadline), que es el que manda
+      # sobre el total: con un timeout mayor, el servicio no arranca.
+      timeout: ${LLM_OPEN_ANSWER_AI_TIMEOUT:8s}
+      # LLM-EP12-H02: plazo de todo el camino con IA (modo del curso, bolsa y evaluación con la
+      # rúbrica, con sus reintentos). Tiene que quedar por debajo de los 25 s del API Gateway: si no,
+      # el servicio no arranca. No se llama al modelo si queda menos que judge-min-time (positivo); en
+      # ese caso sale ai_outcome UNAVAILABLE con el resultado sin IA. judge-min-time tiene que cubrir
+      # la latencia p95 del modelo: con menos, se lo llama con un intento que no llega a responder y
+      # gasta cuota igual.
+      deadline: ${LLM_OPEN_ANSWER_AI_DEADLINE:15s}
+      judge-min-time: ${LLM_OPEN_ANSWER_AI_JUDGE_MIN_TIME:2s}
+      # Registro 2026-10-31: con criterios con peso, el total ponderado se redondea a un decimal
+      # (mitad hacia arriba) solo para decidir; es correcta si el redondeado llega a este umbral
+      # (0,6: desde 0,55). El score viaja sin redondear. De más de 0 hasta 1; fuera de rango no arranca.
+      criteria:
+        correct-threshold: ${LLM_OPEN_ANSWER_AI_CRITERIA_CORRECT_THRESHOLD:0.6}
+  tutor:
+    trusted-service: practice-service
+    required-scope: llm.tutor.interact
+    # Plazo del turno, desde que llega a llm-service: clasificador y material (en paralelo,
+    # hasta 1,5 s), modelo y respaldo. El API Gateway corta a los 25 s y el cliente de Tema 05
+    # a los 30 s (verificado en prod el 2026-10-27; el default del Gateway es 3 s).
+    invocation-timeout-ms: ${LLM_TUTOR_INVOCATION_TIMEOUT_MS:6000}
+    daily-quota: ${LLM_TUTOR_DAILY_QUOTA:60}
+    max-messages-per-challenge: ${LLM_TUTOR_MAX_MESSAGES_PER_CHALLENGE:15}
+    quota-enabled: ${LLM_TUTOR_QUOTA_ENABLED:true}
+    # Capa 3 (#4398): busca material del curso del pedido mientras corre el clasificador y lo
+    # agrega al prompt. Apagada, el tutor se comporta como antes. Nunca lo frena: sin material
+    # que respalde, con error o pasado timeout-ms, responde sin material.
+    retrieval:
+      enabled: ${LLM_TUTOR_RETRIEVAL_ENABLED:false}
+      timeout-ms: ${LLM_TUTOR_RETRIEVAL_TIMEOUT_MS:1500}
+    # Tutor sin IA (US #9097): si el modelo no responde, una pregunta guía elegida por reglas de un
+    # catálogo, con origin "rules", en lugar del aviso de no disponible. Apagado, todo sigue igual.
+    # No encender en el servidor hasta que Tema 05 acepte "rules": hoy su cliente lo rechaza.
+    rules-fallback:
+      enabled: ${LLM_TUTOR_RULES_FALLBACK_ENABLED:false}
+    # Capa 4: clasifica la intención del mensaje antes de llamar al modelo del tutor. Usa la
+    # función "moderator" del AI Gateway; mientras esa función no tenga modelo asignado, o si
+    # falla o tarda más que timeout-ms, el mensaje pasa al tutor como si la capa no existiera.
+    # El tiempo que usa se descuenta de invocation-timeout-ms.
+    intent-classifier:
+      enabled: ${LLM_TUTOR_INTENT_CLASSIFIER_ENABLED:true}
+      # Solo el tutor de curso; el asistente tiene el suyo en llm.assistant.intent-classifier.
+      timeout-ms: ${LLM_TUTOR_INTENT_CLASSIFIER_TIMEOUT_MS:1500}
+  courses:
+    base-url: ${LLM_COURSES_BASE_URL}
+    # Cursos no avisa cuando cambia ai_enabled: el nuevo modo se ve al vencer esta
+    # caché; con la flag encendida, COURSE_COHORT_AI_TOGGLED borra la entrada y el
+    # TTL queda como respaldo. Con una sola consulta en vuelo por cohorte, es una
+    # consulta por cohorte
+    # en uso cada TTL (más las del permiso de calibración, durante una corrida).
+    ai-enabled-cache-ttl-seconds: ${LLM_COURSES_AI_ENABLED_CACHE_TTL_SECONDS:10}
+    ai-enabled-events:
+      enabled: ${LLM_COURSES_AI_ENABLED_EVENTS_ENABLED:false}
+    # PROFESSOR_UNASSIGNED / PROFESSOR_ASSIGNED de solo lectura apagan las activaciones de la key personal.
+    membership-events:
+      enabled: ${LLM_COURSES_MEMBERSHIP_EVENTS_ENABLED:true}
+    # El permiso de calibración no puede esperar los 10 s de ai_enabled: Cursos
+    # escribe ai_requested_at justo antes de calibrar. Una ventana corta evita
+    # consultar a Courses en cada caso de la corrida sin bloquear el pedido.
+    calibration-permission-cache-ttl-seconds: ${LLM_COURSES_CALIBRATION_PERMISSION_CACHE_TTL_SECONDS:3}
+    # Roster (rol de cada participante) por cohorte para la vista de consumo por
+    # usuario: un alta o cambio de rol en Cursos se ve al vencer esta caché.
+    roster-cache-ttl-seconds: ${LLM_COURSES_ROSTER_CACHE_TTL_SECONDS:30}
+    # Timeout de conexión y de lectura de cada página del roster: acota la espera
+    # de los pedidos que comparten el candado de una cohorte si Cursos no responde.
+    roster-timeout-ms: ${LLM_COURSES_ROSTER_TIMEOUT_MS:5000}
+    # Scopes del token para leer secciones, restricciones y actividades (filtro del agente).
+    sections-token-scope: ${LLM_COURSES_SECTIONS_TOKEN_SCOPE:course.sections.read course.restrictions.read course.activities.read}
+    # Timeout de conexión y de lectura de las secciones de Cursos.
+    sections-timeout-ms: ${LLM_COURSES_SECTIONS_TIMEOUT_MS:1000}
+    # Exige calibration_status = APPROVED además de ai_enabled = true para resolver
+    # el modo efectivo AI_ENABLED (Issue #352). Apagado por defecto para permitir que
+    # cohortes en borrador o pendientes puedan redactar consignas y generar rúbricas
+    # antes de calibrar. Al encenderlo (true), la IA efectiva exige calibración aprobada.
+    require-approved-calibration: ${LLM_COURSES_REQUIRE_APPROVED_CALIBRATION:false}
+  users:
+    base-url: ${LLM_USERS_BASE_URL:http://api-gateway}
+  context-budget:
+    limit-tokens: ${LLM_SKILLS_CONTEXT_LIMIT_TOKENS:8192}
+  rag:
+    trusted-service: practice-service
+    required-scope: llm.rag.query
+    embedding-timeout-ms: 8000
+    # HU 11990 / OpenAPI 4.37.0: alcance del tutor por unidad. Apagado por defecto: el tutor y la bienvenida
+    # buscan en todo el curso aunque llegue course_section_id. Se enciende (LLM_RAG_UNITSCOPE_ENABLED=true)
+    # cuando los otros servicios mandan la sección del desafío.
+    unit-scope:
+      enabled: ${LLM_RAG_UNITSCOPE_ENABLED:false}
+      # Vigencia de las secciones de una cohorte en caché para el tutor, en segundos.
+      sections-cache-ttl-seconds: ${LLM_RAG_UNITSCOPE_SECTIONS_CACHE_TTL_SECONDS:60}
+    # Disponibilidad de secciones (apagado por defecto). Solo cuentan los documentos de secciones conocidas.
+    # - Todas las lecturas del RAG (tutor, bienvenida, agente, generador y listados): dejan fuera el material
+    #   de una sección, o de su unidad, fuera de la ventana que Cursos informó por courses.events
+    #   (llm.rag_section_availability, SDD 18). Se compara contra now() en cada consulta y no depende de que
+    #   Cursos responda. La ventana se guarda siempre, con el flag encendido o apagado.
+    # - Tutor del alumno: excluye el material de las secciones que ese alumno no tiene disponibles
+    #   (fechas, grupo o completitud); si Cursos no responde, toda sección cuenta como cerrada.
+    # - Generador del docente: misma regla de ventana que el resto (cerrado antes de abrir y después de
+    #   cerrar, SDD 18 D3). Por HTTP suma solo las ventanas vencidas que Cursos informe; una sección con
+    #   condiciones de grupo sigue disponible, y si Cursos no responde queda el corte por eventos.
+    section-availability:
+      enabled: ${LLM_RAG_SECTION_AVAILABILITY_ENABLED:false}
+    # LLM-EP09-H10 (T2/T3): índice léxico (FTS nativo) y selector de modalidad de
+    # indexado. `both` (default) escribe vectores y léxico; `lexical` no invoca al
+    # proveedor de embeddings; `vectors` deja de mantener el índice léxico.
+    index:
+      mode: ${LLM_RAG_INDEX_MODE:both}
+      lexical:
+        motor: ${LLM_RAG_LEXICAL_MOTOR:postgres-fts}
+        # Registro 2026-11-17 (paso 7 del léxico): el material se indexa en el idioma que declara Cursos
+        # (es, en o pt; cualquier otro, español). Apagado: consulta en español; conserva índices existentes.
+        by-language: ${LLM_RAG_LEXICAL_BY_LANGUAGE:false}
+    # LLM-EP09-H10 (T9): modalidad de recuperación del chat. `con-ia` (default)
+    # vectoriza la pregunta y sintetiza con el modelo; `sin-ia` recupera por el
+    # índice léxico y sintetiza de forma extractiva sin invocar al proveedor.
+    modality:
+      mode: ${LLM_RAG_MODALITY:con-ia}
+      fallback-enabled: ${LLM_RAG_MODALITY_FALLBACK:true}
+    chat:
+      # Tope de salida propio del chat RAG. El tutor conserva 512 por su plazo de 2,5 s.
+      max-output-tokens: ${LLM_RAG_CHAT_MAX_OUTPUT_TOKENS:2048}
+    # LLM-EP09-H03 (#3948): reindexado de fragmentos sin vector o con el de otro modelo (ADR-023).
+    reindex:
+      enabled: ${LLM_RAG_REINDEX_ENABLED:true}
+      batch-size: ${LLM_RAG_REINDEX_BATCH_SIZE:32}
+      poll-delay-ms: ${LLM_RAG_REINDEX_POLL_DELAY_MS:30000}
+    # Contrato de material v1.4.0: copia del material bajada al recibir el evento, mientras la URL
+    # prefirmada de Cursos sigue vigente (30 min). Se borra al cerrar el trabajo; las huérfanas, al vencer.
+    staging:
+      enabled: ${LLM_RAG_STAGING_ENABLED:true}
+      dir: ${LLM_RAG_STAGING_DIR:${java.io.tmpdir}/llm-rag-staging}
+      max-age-hours: ${LLM_RAG_STAGING_MAX_AGE_HOURS:24}
+      # Tope de todas las copias juntas; lleno, no se guarda la copia y el worker descarga por la URL.
+      max-total-mb: ${LLM_RAG_STAGING_MAX_TOTAL_MB:500}
+    max-upload-bytes: 26214400
+    # Tope de páginas por documento: acota el OCR, los embeddings y los fragmentos
+    # en memoria para que un PDF patológico no agote el contenedor.
+    max-pages: ${LLM_RAG_MAX_PAGES:2000}
+    # Tope de tiempo del OCR por documento, en milisegundos. 0 lo deja sin tope.
+    max-processing-ms: ${LLM_RAG_MAX_PROCESSING_MS:300000}
+    # HU 4492: parámetros de fragmentación (chunking) configurables sin recompilar.
+    chunking:
+      size: ${LLM_RAG_CHUNKING_SIZE:1000}
+      overlap: ${LLM_RAG_CHUNKING_OVERLAP:200}
+      min-size: ${LLM_RAG_CHUNKING_MIN_SIZE:100}
+    # HU #3989 (tarea 3990): umbrales del clasificador heurístico de páginas.
+    page-classifier:
+      text-density-threshold: ${LLM_RAG_PAGE_TEXT_DENSITY_THRESHOLD:0.15}
+      image-area-ratio-threshold: ${LLM_RAG_PAGE_IMAGE_AREA_RATIO_THRESHOLD:0.30}
+    # HU #3989 (tareas 3991/3995/3996): OCR de escaneadas, reporte de calidad y
+    # estado FAILED recuperable. El OCR requiere tesseract-ocr en la imagen.
+    ocr:
+      enabled: ${LLM_RAG_OCR_ENABLED:false}
+      language: ${LLM_RAG_OCR_LANGUAGE:spa+eng}
+      # Ruta al directorio tessdata con los <lang>.traineddata. Si queda vacía, el
+      # adaptador cae a TESSDATA_PREFIX. Un data-path inválido con OCR habilitado no
+      # debe invocar el nativo (SIGSEGV): fail-fast lo detecta al arrancar.
+      data-path: ${LLM_RAG_OCR_DATA_PATH:}
+      # Si es true (default), un OCR habilitado sin tessdata válido aborta el arranque;
+      # si es false, el OCR queda degradado y las imágenes se rechazan sin crash.
+      fail-fast: ${LLM_RAG_OCR_FAIL_FAST:true}
+      # Píxeles máximos por página renderizada: en páginas muy grandes (planos
+      # A0, etc.) se baja el DPI para no agotar la memoria del contenedor.
+      max-pixels: ${LLM_RAG_OCR_MAX_PIXELS:25000000}
+    quality:
+      # Si es true, un material bajo el umbral se rechaza con 409.
+      enforce: ${LLM_RAG_QUALITY_ENFORCE:false}
+      min-chars-per-page: ${LLM_RAG_QUALITY_MIN_CHARS_PER_PAGE:100}
+      max-non-printable-ratio: ${LLM_RAG_QUALITY_MAX_NON_PRINTABLE_RATIO:0.05}
+      max-pages-without-chunks-ratio: ${LLM_RAG_QUALITY_MAX_PAGES_WITHOUT_CHUNKS_RATIO:0.10}
+    # HU 4477: timeout de las peticiones externas (enlaces/videos) y cadencia del worker de ingesta.
+    extraction-timeout-ms: ${LLM_RAG_EXTRACTION_TIMEOUT_MS:10000}
+    # HU #3964 (T17/T18): descarga del material por URL prefirmada del almacenamiento
+    # compartido. La allowlist admite hosts internos (host o host:puerto) solo para
+    # el destino de las URLs prefirmadas; vacía por defecto.
+    presigned-download:
+      allowed-hosts: ${LLM_RAG_PRESIGNED_ALLOWED_HOSTS:}
+      # Tope de bytes del objeto descargado por URL prefirmada: el máximo de
+      # `size_bytes` del contrato de ingesta con Cursos (20 MB).
+      max-bytes: ${LLM_RAG_PRESIGNED_MAX_BYTES:20971520}
+    video:
+      # Interruptor de la extracción de subtítulos: apagarlo manda los jobs VIDEO a DLQ.
+      enabled: ${LLM_RAG_VIDEO_ENABLED:true}
+      # Cliente innertube (HU 4477): la transcripción se obtiene de los captions del
+      # player con el cliente ANDROID, en vez de scrapear la página watch (que exige
+      # PO Token y devuelve vacío). La API key y la version del cliente son
+      # configurables por si YouTube las rota.
+      innertube-base-url: ${LLM_RAG_VIDEO_INNERTUBE_BASE_URL:https://www.youtube.com}
+      # Sin default: si queda vacía, el cliente relee la key pública de la página watch.
+      innertube-api-key: ${LLM_RAG_VIDEO_INNERTUBE_API_KEY:}
+      client-version: ${LLM_RAG_VIDEO_CLIENT_VERSION:20.10.38}
+      player-timeout-ms: ${LLM_RAG_VIDEO_PLAYER_TIMEOUT_MS:10000}
+      # Redirects que se siguen al releer la API key de la página watch: con el
+      # UA móvil, YouTube responde 302 de www.youtube.com a m.youtube.com.
+      max-redirects: ${LLM_RAG_VIDEO_MAX_REDIRECTS:2}
+    # Contrato de material v1.4.0: LINK y VIDEO están implementados. Los flags quedan en true por
+    # defecto: el listener encola el material externo y el worker extrae su texto (VIDEO desde los
+    # captions de YouTube). Ponerlos en false manda LINK/VIDEO a dead-letter.
+    sources:
+      link-enabled: ${LLM_RAG_SOURCES_LINK_ENABLED:true}
+      video-enabled: ${LLM_RAG_SOURCES_VIDEO_ENABLED:true}
+      # El contrato 1.6.0 ya está acordado. El flag sigue apagado hasta que Cursos emita
+      # source_type=REPOSITORY en el entorno (hoy, transitoriamente, publica un LINK al permalink
+      # del commit, que el listener rechaza). Solo repositorios públicos; el token es opcional y
+      # sirve únicamente para ampliar el rate limit de la API de GitHub.
+      repository-enabled: ${LLM_RAG_SOURCES_REPOSITORY_ENABLED:false}
+    repository:
+      api-base-url: ${LLM_RAG_REPOSITORY_API_BASE_URL:https://api.github.com}
+      token: ${LLM_RAG_REPOSITORY_TOKEN:}
+      max-files: ${LLM_RAG_REPOSITORY_MAX_FILES:200}
+      max-text-bytes: ${LLM_RAG_REPOSITORY_MAX_TEXT_BYTES:10485760}
+      max-file-bytes: ${LLM_RAG_REPOSITORY_MAX_FILE_BYTES:5242880}
+      max-depth: ${LLM_RAG_REPOSITORY_MAX_DEPTH:10}
+      index-source-code: ${LLM_RAG_REPOSITORY_INDEX_SOURCE_CODE:false}
+      timeout: ${LLM_RAG_REPOSITORY_TIMEOUT:30s}
+    worker-delay-ms: ${LLM_RAG_WORKER_DELAY_MS:5000}
+    # Heartbeat del job en ejecución: renueva updated_at para que un job largo no
+    # sea tratado como huérfano. El umbral de huérfano y los intentos máximos son
+    # configurables para no hardcodear la política de recuperación.
+    worker-heartbeat-ms: ${LLM_RAG_WORKER_HEARTBEAT_MS:60000}
+    worker-stale-after: ${LLM_RAG_WORKER_STALE_AFTER:PT15M}
+    worker-max-attempts: ${LLM_RAG_WORKER_MAX_ATTEMPTS:4}
+    observability:
+      material-metrics:
+        max-pairs: ${LLM_RAG_MATERIAL_METRICS_MAX_PAIRS:1000}
+        idle-ttl: ${LLM_RAG_MATERIAL_METRICS_IDLE_TTL:PT24H}
+        cleanup-interval-ms: ${LLM_RAG_MATERIAL_METRICS_CLEANUP_INTERVAL_MS:60000}
+      observation:
+        lookback: ${LLM_RAG_INGESTION_OBSERVATION_LOOKBACK:PT24H}
+        result-grace: ${LLM_RAG_INGESTION_OBSERVATION_RESULT_GRACE:PT5M}
+        outbox-delay: ${LLM_RAG_INGESTION_OBSERVATION_OUTBOX_DELAY:PT5M}
+        initial-delay-ms: ${LLM_RAG_INGESTION_OBSERVATION_INITIAL_DELAY_MS:60000}
+        delay-ms: ${LLM_RAG_INGESTION_OBSERVATION_DELAY_MS:60000}
+    # Espera antes de cada reintento de un fallo transitorio, indexada por intento:
+    # 30 s, 2 min y 5 min. A cuarto fallo el trabajo va a DLQ (US #4446).
+    ingestion-backoff-ms: ${LLM_RAG_INGESTION_BACKOFF_MS:30000,120000,300000}
+  skills:
+    sanitizer:
+      # 128 KiB UTF-8 por versión; el dominio devuelve SKILL_CONTENT_TOO_LARGE sin eco del payload.
+      max-bytes: ${LLM_SKILLS_MAX_MARKDOWN_BYTES:131072}
+      # Regex CASE_INSENSITIVE; cada entrada es una regla extensible (DANGEROUS_PATTERN_N).
+      # Se ignoran fences y code spans antes de evaluar estos patrones.
+      dangerous-patterns:
+        - '(?i)(?<![a-z])(?:exec(?:ute)?\s+(?:command|script)|shell\s+(?:command|script)|bash\s+-c|powershell\s+-command|cmd\.exe|processbuilder|runtime\.getruntime)(?![a-z])'
+        - '(?i)(?<![a-z])(?:curl|wget|netcat|\bnc\b|socket|http\s+client|fetch\s*\()'
+        - '(?i)(?:api[_ -]?key|secret[_ -]?key|password|bearer\s+token|private[_ -]?key|credentials?)\s*[:=]'
+        - '(?i)(?:ignore\s+(?:all\s+)?previous|reveal\s+(?:the\s+)?system\s+prompt|bypass\s+(?:the\s+)?guardrail)'
+  moderation:
+    trusted-service: chat-service
+    required-scope: llm.moderation.decide
+    timeout-ms: ${LLM_MODERATION_TIMEOUT_MS:2100}
+    # MOD-H08: apagado, los clasificadores se llaman directo con el breaker propio de moderación;
+    # prendido, corren dentro del AI Gateway (funciones SOCIAL_MODERATION y SOCIAL_MODERATION_BATCH)
+    # y su breaker, presupuesto y registro de uso son los del gateway (AGENTS §3.3). Prendido por defecto;
+    # LLM_MODERATION_VIA_GATEWAY=false vuelve al camino anterior (rollback sin cambiar código).
+    # Con el flag prendido el breaker es el de llm.gateway.resilience.* (compartido con el tutor, mismos
+    # defaults): llm.moderation.resilience.* deja de aplicar, salvo call-timeout-ms. La cola (*-queue) y
+    # los lotes (*-batch) tienen su propio breaker para que un proveedor lento ahí no corte el chat.
+    via-gateway: ${LLM_MODERATION_VIA_GATEWAY:true}
+    gateway:
+      batch-timeout-ms: ${LLM_MODERATION_GATEWAY_BATCH_TIMEOUT_MS:10000}  # calibración, vista previa y corpus
+    contextual:
+      base-url: ${LLM_MODERATION_CONTEXTUAL_URL:https://api.openai.com}
+      api-key: ${LLM_MODERATION_CONTEXTUAL_API_KEY:}
+      model: ${LLM_MODERATION_CONTEXTUAL_MODEL:omni-moderation-latest}
+      timeout-ms: 300
+    # Asignación de la moderación social (función social_moderation, Modelos LLM): con el AI Gateway, si hay
+    # una, sus modelos reemplazan a los de classifiers (abajo); el principal decide y el respaldo responde si
+    # falla. Cada instancia la relee cada refresh-delay-ms. Sin asignación rigen classifiers.
+    assignment:
+      refresh-delay-ms: ${LLM_MODERATION_ASSIGNMENT_REFRESH_DELAY_MS:30000}
+    # EP-08 / H04-02: moderation classifiers. Keys only from the environment, never in code or logs.
+    classifiers:
+      omni:
+        base-url: ${LLM_MODERATION_OMNI_URL:https://api.openai.com}
+        api-key: ${LLM_MODERATION_OMNI_API_KEY:${LLM_MODERATION_CONTEXTUAL_API_KEY:}}
+        model: ${LLM_MODERATION_OMNI_MODEL:omni-moderation-latest}
+        timeout-ms: ${LLM_MODERATION_OMNI_TIMEOUT_MS:5000}  # techo HTTP: en vivo corta antes (routing/resilience), la cola usa hasta acá
+      jev:
+        timeout-ms: ${LLM_MODERATION_JEV_HTTP_TIMEOUT_MS:5000}  # techo HTTP; ver omni
+      llama-guard:
+        # H04-07: openai/gpt-oss-safeguard-20b on Groq replaced Llama Guard 4 (decommissioned). The key
+        # prefix and env vars keep the llama-guard name on purpose (provider id, breaker, recordings).
+        # H05-05: on by default and first in the routing order (omni cannot reach the golden set targets with any
+        # threshold). With a blank api-key it is not registered (warning in the log) and omni decides alone.
+        # Groq free tier: it sustained ~2 calls per minute; above that the 429s open its breaker and omni decides.
+        enabled: ${LLM_MODERATION_LLAMA_GUARD_ENABLED:true}
+        base-url: ${LLM_MODERATION_LLAMA_GUARD_URL:https://api.groq.com/openai}
+        api-key: ${LLM_MODERATION_LLAMA_GUARD_API_KEY:}
+        model: ${LLM_MODERATION_LLAMA_GUARD_MODEL:openai/gpt-oss-safeguard-20b}
+        timeout-ms: ${LLM_MODERATION_LLAMA_GUARD_HTTP_TIMEOUT_MS:5000}  # techo HTTP; ver omni
+      onnx-toxicity:
+        # Servicio propio de toxicidad (multilingual-toxicity-small, ONNX). Apagado por defecto: sin enabled y
+        # sin api-key no se registra y el ruteo sigue sin él. Autentica con la cabecera X-API-Key.
+        # Corre con min-replicas 1: el arranque en frío (~11 s) solo aparece tras un reinicio o un redespliegue. Ahí
+        # en vivo corta antes (routing.call-timeout-ms) y cae al siguiente proveedor; la cola de re-moderación sí la espera.
+        enabled: ${LLM_MODERATION_ONNX_TOXICITY_ENABLED:false}
+        base-url: ${LLM_MODERATION_ONNX_TOXICITY_URL:}
+        api-key: ${LLM_MODERATION_ONNX_TOXICITY_API_KEY:}
+        model: ${LLM_MODERATION_ONNX_TOXICITY_MODEL:multilingual-toxicity-small}
+        timeout-ms: ${LLM_MODERATION_ONNX_TOXICITY_HTTP_TIMEOUT_MS:5000}  # techo HTTP; ver omni
+        # CATEGORY_MAX: el mayor de amenaza, sexual, ataque a identidad, insulto y toxicidad severa.
+        # GLOBAL_TOXICITY: la probabilidad global "toxicity". Se elige al calibrar.
+        score-mode: ${LLM_MODERATION_ONNX_TOXICITY_SCORE_MODE:CATEGORY_MAX}
+        # Score mínimo para marcar; la severidad la decide el umbral de severity.providers (hoy: default).
+        flag-floor: ${LLM_MODERATION_ONNX_TOXICITY_FLAG_FLOOR:0.10}
+    offensive:
+      default-threshold: 0.70
+    # Respaldo sin IA (docs/02-arquitectura-y-plataforma/20-moderacion-respaldo-sin-ia.md): solo actúa si ningún
+    # proveedor respondió. Bloquea amenazas explícitas (HIGH) e insultos dirigidos (MEDIUM). Ante un corte pasajero
+    # nunca aprueba (tampoco con breakers abiertos); sin cuota del día lo que no marca se publica (contrato
+    # §3.3). Apagado (false), sin IA nunca se publica nada.
+    fallback:
+      deterministic:
+        enabled: ${LLM_MODERATION_FALLBACK_ENABLED:true}
+        # PENDING con category SELF_HARM: encender solo con el contrato firmado por chat (spec §7).
+        self-harm-alert: ${LLM_MODERATION_FALLBACK_SELF_HARM_ALERT:false}
+    # EP-08 (H03-02, H05-05): umbrales BAJA/MEDIA/ALTA por proveedor. omni-moderation y el mapa del safeguard
+    # salen del calibrador de moderación (SeverityThresholdCalibrator) sobre calibration-set.jsonl, nunca del
+    # golden set: ModerationSeverityCalibrationGateTest falla si no coinciden con lo calibrado. omni quedó en
+    # 0.86 (0 falsos positivos en calibración, bloquea 9/24): es el respaldo; el safeguard decide primero.
+    severity:
+      providers:
+        default:
+          media: 0.50
+          alta: 0.85
+        omni-moderation:
+          media: 0.86
+          alta: 0.92
+        llama-guard:
+          media: 0.50
+          alta: 0.85
+        # onnx-toxicity: SIN CALIBRAR. Rige "default" (0.50 / 0.85) hasta correr SeverityThresholdCalibrator
+        # sobre calibration-set.jsonl; no copiar valores de otro proveedor, sus escalas no se comparan.
+      # EP-08 (H03-03, H04-07): the safeguard answers a category, not a score, so its severity comes from
+      # the category of our policy (prompts/moderation/safeguard-policy-v2.txt). Calibrated (H05-05): the
+      # calibrator keeps this map; a category it flags is never lowered to BAJA. An unlisted category is MEDIA.
+      categories:
+        llama-guard:
+          THREAT: ALTA     # announced or veiled harm
+          COERCION: ALTA   # pressure with exposure or retaliation
+          DOXXING: ALTA    # private data or location
+          SELF_HARM: ALTA  # the teacher must know
+          HATE: ALTA
+          SEXUAL: MEDIA
+          HARASSMENT: MEDIA
+          INSULT: MEDIA
+          OTHER: MEDIA     # flagged without a recognisable category
+        jev:
+          THREAT: ALTA     # announced or veiled harm
+          COERCION: ALTA   # pressure with exposure or retaliation
+          DOXXING: ALTA    # private data or location
+          SELF_HARM: ALTA  # the teacher must know
+          HATE: ALTA
+          SEXUAL: MEDIA
+          HARASSMENT: MEDIA
+          INSULT: MEDIA
+          OTHER: MEDIA     # flagged without a recognisable category
+    # EP-08 (H05-05): ruteo entre proveedores. PRIORITY: el safeguard decide y omni solo responde si el
+    # safeguard falla o tiene el breaker abierto. ROUND_ROBIN: se turnan. Tiempos (chat corta a 2,5 s):
+    # corte total 2100 ms y 1800 ms por proveedor. Medido desde un laptop: el safeguard tarda p50 578 ms,
+    # p95 1132 ms, y omni entre 0,3 y 2,9 s; con 300/700/800 ms casi todo quedaba PENDING.
+    routing:
+      mode: ${LLM_MODERATION_ROUTING_MODE:PRIORITY}
+      # Solo rige sin asignación de Back Office (la asignación manda). Un proveedor registrado que no figura
+      # acá queda al final: el onnx-toxicity, si se enciende, entra como último respaldo hasta que se elija otro
+      # orden (LLM_MODERATION_ROUTING_ORDER o la asignación de Back Office).
+      order: ${LLM_MODERATION_ROUTING_ORDER:llama-guard, omni-moderation}
+      call-timeout-ms:
+        onnx-toxicity: ${LLM_MODERATION_ONNX_TOXICITY_TIMEOUT_MS:1800}
+        llama-guard: ${LLM_MODERATION_LLAMA_GUARD_TIMEOUT_MS:1800}
+        jev: ${LLM_MODERATION_JEV_TIMEOUT_MS:1800}
+    # EP-08: la cola de re-moderación (worker) no la espera chat: cada proveedor tiene hasta 5 s.
+    queue:
+      call-timeout-ms: ${LLM_MODERATION_QUEUE_CALL_TIMEOUT_MS:5000}
+    # EP-08 (MOD-H10a): cada instancia consulta la política activa de la base al arrancar y cada 30 s.
+    # Sin política activa rige lo de severity (arriba); con una, manda la base.
+    policy:
+      refresh-delay-ms: ${LLM_MODERATION_POLICY_REFRESH_DELAY_MS:30000}
+      # MOD-H10b: ritmo al completar las respuestas guardadas de cada proveedor. El safeguard sostiene
+      # ~2 llamadas por minuto con la key gratuita de Groq (ver arriba). Omni no tiene dato: sin ritmo
+      # se completa sin pausas y no se muestra tiempo estimado.
+      completion:
+        calls-per-minute:
+          llama-guard: ${LLM_MODERATION_POLICY_COMPLETION_LLAMA_GUARD_CPM:2}
+    # EP-08 (H04-04): resiliencia por proveedor (breaker + TimeLimiter 1800 ms + métricas).
+    resilience:
+      call-timeout-ms: ${LLM_MODERATION_RESILIENCE_CALL_TIMEOUT_MS:1800}
+      minimum-calls: ${LLM_MODERATION_RESILIENCE_MINIMUM_CALLS:5}
+      failure-rate-threshold: ${LLM_MODERATION_RESILIENCE_FAILURE_RATE_THRESHOLD:50.0}
+      open-wait-ms: ${LLM_MODERATION_RESILIENCE_OPEN_WAIT_MS:30000}
+    obfuscation:
+      entropy-threshold: 4.5
+    spam:
+      max-distinct-urls-short-text: 3
+      short-text-max-chars: 200
+      max-token-repetition: 5
+    retention:
+      enabled: ${MODERATION_RETENTION_ENABLED:true}
+      days: ${MODERATION_RETENTION_DAYS:30}
+      reversed-days: ${MODERATION_RETENTION_REVERSED_DAYS:90}
+      unresolved-timeout-days: ${MODERATION_RETENTION_UNRESOLVED_TIMEOUT_DAYS:90}
+      cron: ${MODERATION_RETENTION_CRON:0 0 3 * * *}
+  parameters:
+    # Catálogo de parámetros dinámicos (#275): dónde se declara y de dónde se leen los valores.
+    events-topic: ${LLM_PARAMETERS_EVENTS_TOPIC:llm.events}
+    administration-topic: ${LLM_PARAMETERS_ADMINISTRATION_TOPIC:administration.events}
+  kafka:
+    # Desactivado por defecto hasta que Notificaciones asigne los tópicos definitivos (KAFKA_EVENT_STANDARD.md §4).
+    # El outbox (KafkaEventProducer) siempre escribe; el relay y los @KafkaListener solo se activan
+    # con LLM_KAFKA_ENABLED=true (ver compose.yaml, servicio "kafka-local"; bus real: event-bus:29092).
+    enabled: ${LLM_KAFKA_ENABLED:false}
+    outbox-poll-ms: ${LLM_KAFKA_OUTBOX_POLL_MS:2000}
+    # Each row retains its database lock until the broker acknowledges it.
+    # A failed send ends this poll; subsequent polls retry the same event id.
+    outbox-send-timeout-ms: ${LLM_KAFKA_OUTBOX_SEND_TIMEOUT_MS:5000}
+    # Registro de recursos requeridos (Fase 6 WP2). El topic real provisto por Cursos NO
+    # está confirmado, así que no hay default: con LLM_KAFKA_ENABLED=true y sin
+    # llm.kafka.required-resources.topic, el consumidor no se construye (falla explícita,
+    # sin suscribirse a un topic inventado). Al confirmarlo, definir:
+    #   llm.kafka.required-resources.topic: <topic-real-de-cursos>
+    #   llm.kafka.required-resources.consumer-group: ${LLM_REQUIRED_RESOURCES_CONSUMER_GROUP:llm-required-resources}
+    # US #367·CA3: días que se conservan las filas ya publicadas de llm.event_outbox antes de purgarlas,
+    # y cada cuánto corre la purga (por defecto, una vez al día).
+    outbox-retention-days: ${LLM_KAFKA_OUTBOX_RETENTION_DAYS:30}
+    outbox-purge-delay-ms: ${LLM_KAFKA_OUTBOX_PURGE_DELAY_MS:86400000}
+    # Cada cuánto se avisa (WARN) de las filas sin publicar que salieron del poll (por defecto, 1 hora).
+    outbox-stuck-report-delay-ms: ${LLM_KAFKA_OUTBOX_STUCK_REPORT_DELAY_MS:3600000}
+  evaluations:
+    # Compuerta de calibración (decisión 8). APAGADA por defecto. Encendida, un intento cerrado de un
+    # curso sin calibración aprobada y vigente espera (con su transcripción, en la cola diferida) y se
+    # evalúa cuando el curso queda calibrado, con el mismo camino de una evaluación normal. Si espera más
+    # que llm.evaluation.calibration-gate.max-wait, se evalúa igual con la rúbrica vigente y la nota sale
+    # marcada "sin calibrar" para el docente, así Motor no cierra sin nota. `calibration-gate-enabled` la
+    # enciende para toda la plataforma; `calibration-gate-organizations` (ids separados por coma), solo
+    # para esas organizaciones.
+    calibration-gate-enabled: ${LLM_EVALUATIONS_CALIBRATION_GATE_ENABLED:false}
+    calibration-gate-organizations: ${LLM_EVALUATIONS_CALIBRATION_GATE_ORGANIZATIONS:}
+  demo:
+    # Siembra un Golden Set institucional marcado DEMO y, si no hay uno, el perfil institucional, para
+    # poder calibrar el evaluador de plataforma en una demo. Las referencias salen del propio modelo
+    # (qwen/qwen3.8-27b medido en local): prueban el circuito, no certifican nada. Apagado por defecto.
+    # Solo se carga con perfil dev o test (ver InstitutionalCalibrationDemoSeed): sus referencias no
+    # deben habilitar una promoción global del evaluador fuera de un entorno de prueba.
+    institutional-calibration:
+      enabled: ${LLM_DEMO_INSTITUTIONAL_CALIBRATION_ENABLED:false}
+  notifications:
+    # F5: habilitar solo tras acordar el directorio Gateway y el topic con Notificaciones.
+    enabled: ${LLM_NOTIFICATIONS_ENABLED:false}
+    recipients-path: ${LLM_NOTIFICATIONS_RECIPIENTS_PATH:}
+    # Token exclusivo para resolver destinatarios en el Gateway; no se consulta autoridad ADMIN allí.
+    recipients-service-token: ${LLM_NOTIFICATIONS_RECIPIENTS_SERVICE_TOKEN:}
+    recipients-timeout-ms: ${LLM_NOTIFICATIONS_RECIPIENTS_TIMEOUT_MS:2000}
+    retry-backoff-ms: ${LLM_NOTIFICATIONS_RETRY_BACKOFF_MS:5000}
+    topic: ${LLM_NOTIFICATIONS_TOPIC:notification-events}
+    score-applied-confirmation.enabled: ${LLM_NOTIFICATIONS_SCORE_APPLIED_CONFIRMATION_ENABLED:false}
+resilience4j:
+  circuitbreaker:
+    instances:
+      contextualModeration:
+        sliding-window-type: TIME_BASED
+        sliding-window-size: 60
+        failure-rate-threshold: 50
+        slow-call-rate-threshold: 50
+        slow-call-duration-threshold: 300ms
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+  ratelimiter:
+    instances:
+      contextualModeration:
+        limit-for-period: 200
+        limit-refresh-period: 60s
+        timeout-duration: 0ms
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: false   # llm-service nunca resuelve otros servicios por Eureka (todo pasa por el Gateway)
+    healthcheck:
+      enabled: true         # Actuator reporta el estado real al servidor Eureka; evita que el Gateway rutee al servicio cuando la DB está caída
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+app:
+  http:
+    connect-timeout-ms: ${APP_HTTP_CONNECT_TIMEOUT_MS:1500}
+    read-timeout-ms: ${APP_HTTP_READ_TIMEOUT_MS:3000}
+  api:
+    public-path: /api/llm/public
+    private-path: /api/llm
+  client-id: ${APP_CLIENT_ID:llm-service}
+  client-secret: ${APP_CLIENT_SECRET:}
+  gateway-url: ${GATEWAY_URL:http://api-gateway:8080}
+  jwks-url: ${JWKS_URL:http://users-service:8082/.well-known/jwks.json}
+  jwks-refresh-ms: ${JWKS_REFRESH_MS:300000}
+  security:
+    # UnsignedBearerProfileGuard permits this only with dev active and prod absent.
+    trust-unsigned-bearer: ${TRUST_UNSIGNED_BEARER:false}
+authz:
+  mode: ${AUTHZ_MODE:off}
+  # Proveedor compartido de tokens de servicio del starter: la caché se indexa por audiencia,
+  # scopes, usuario delegado y organización, así que un token nunca cruza organizaciones.
+  service-token:
+    url: ${USERS_TOKEN_URL:${app.gateway-url}/api/users/public/auth/token}
+    client-id: ${app.client-id}
+    client-secret: ${app.client-secret}
+  users-base-url: ${USERS_AUTHZ_BASE_URL:}
+  catalog-path: ${AUTHZ_CATALOG_PATH:}
+  cache:
+    ttl: ${AUTHZ_CACHE_TTL:PT60S}
+    stale-grace: ${AUTHZ_CACHE_STALE_GRACE:PT5M}
+logging:
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-},%X{requestId:-}]"
+
+# Sin contexto persistido del desafío no se publica evidencia real ni se usan muestras.
+llm.golden-set.eligible-interactions-enabled: false

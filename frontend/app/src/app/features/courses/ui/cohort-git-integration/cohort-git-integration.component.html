@@ -1,0 +1,74 @@
+<fieldset class="subgroup">
+  <legend>{{ 'courses.settingsForm.git' | t }}</legend>
+
+  @if (gitResource.isLoading()) {
+    <generic-spinner [label]="'courses.settingsForm.gitLoading' | t" />
+  } @else if (loadFailed()) {
+    <generic-callout tone="danger" [title]="'courses.settingsForm.gitLoadError' | t">
+      <p>{{ 'courses.settingsForm.gitLoadErrorBody' | t }}</p>
+      <generic-button action variant="secondary" size="sm" type="button" (click)="retry()">
+        {{ 'courses.settingsForm.gitRetry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (organization(); as linkedOrganization) {
+    <div class="linked-organization">
+      <label [attr.for]="organizationInput.inputId">
+        {{ 'courses.settingsForm.gitOrganization' | t }}
+      </label>
+      <div class="linked-row">
+        <generic-input #organizationInput [value]="linkedOrganization" [disabled]="true" />
+        <generic-badge tone="success" size="sm">
+          {{ 'courses.settingsForm.gitLinked' | t }}
+        </generic-badge>
+      </div>
+    </div>
+  } @else {
+    <generic-callout tone="info">
+      <p>{{ 'courses.settingsForm.gitNotLinked' | t }}</p>
+    </generic-callout>
+  }
+
+  @if (isLinked()) {
+    <div class="git-action">
+      <generic-button
+        variant="secondary"
+        type="button"
+        [disabled]="linkDisabled()"
+        (click)="link()"
+      >
+        {{ 'courses.settingsForm.gitChangeOrganization' | t }}
+      </generic-button>
+      <p class="hint">{{ 'courses.settingsForm.gitChangeOrganizationHint' | t }}</p>
+      @if (unsavedChanges()) {
+        <p class="hint warn">{{ 'courses.settingsForm.gitUnsaved' | t }}</p>
+      }
+    </div>
+  } @else {
+    <div class="git-action">
+      <generic-button variant="primary" type="button" [disabled]="linkDisabled()" (click)="link()">
+        {{ (linking() ? 'courses.settingsForm.gitLinking' : 'courses.settingsForm.gitLink') | t }}
+      </generic-button>
+      <p class="hint">{{ 'courses.settingsForm.gitLinkHint' | t }}</p>
+      @if (unsavedChanges()) {
+        <p class="hint warn">{{ 'courses.settingsForm.gitUnsaved' | t }}</p>
+      }
+    </div>
+  }
+
+  <!-- One link error at a time: the attempt just made wins over the result of a previous one. -->
+  @if (linkError(); as errorKey) {
+    <generic-callout tone="danger" [title]="'courses.settingsForm.gitResult.error' | t">
+      <p>{{ errorKey | t }}</p>
+    </generic-callout>
+  } @else if (result(); as linkResult) {
+    @if (linkResult.status === 'error') {
+      <generic-callout tone="danger" [title]="'courses.settingsForm.gitResult.error' | t">
+        <p>{{ resultErrorKey() | t }}</p>
+      </generic-callout>
+    } @else {
+      <generic-callout [tone]="linkResult.status === 'linked' ? 'success' : 'info'">
+        <p>{{ 'courses.settingsForm.gitResult.' + linkResult.status | t }}</p>
+      </generic-callout>
+    }
+  }
+</fieldset>

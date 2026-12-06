@@ -1,0 +1,63 @@
+<div class="tpi-chip-select-root">
+  <button
+    #trigger
+    type="button"
+    class="tpi-chip-select"
+    [class]="toneClass()"
+    [class.tpi-chip-select-md]="size() === 'md'"
+    [disabled]="disabled()"
+    role="combobox"
+    aria-haspopup="listbox"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="open() ? listboxId : null"
+    [attr.aria-activedescendant]="activeDescendant()"
+    (click)="open() ? open.set(false) : show()"
+    (keydown)="onKeydown($event)"
+  >
+    @if (selectedOption()?.icon; as icon) {
+    <generic-icon [name]="icon" [size]="16" class="tpi-chip-select-icon" />
+    }
+    <span class="tpi-chip-select-label" [class.tpi-chip-select-placeholder]="!selectedOption()"
+      >{{ selectedOption()?.label ?? placeholder() }}</span
+    >
+    <generic-icon name="chevron" [size]="16" class="tpi-chip-select-chevron" />
+  </button>
+  @if (open()) {
+  <div
+    #listbox
+    [id]="listboxId"
+    role="listbox"
+    class="tpi-chip-select-listbox"
+    [attr.aria-label]="ariaLabel()"
+    [style.top.px]="position()?.top"
+    [style.left.px]="position()?.left"
+    [style.min-width.px]="position()?.minWidth"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (option of options(); track option.value) {
+    <div
+      class="tpi-chip-select-option"
+      role="option"
+      [id]="optionId(option.value)"
+      [attr.aria-selected]="option.value === value()"
+      [attr.aria-disabled]="option.disabled ? 'true' : null"
+      [class.tpi-chip-select-active]="optionId(option.value) === activeDescendant()"
+      [class.tpi-chip-select-disabled]="option.disabled"
+      (click)="choose(option.value)"
+      (pointerenter)="activate(option.value)"
+    >
+      @if (option.icon) {
+      <generic-icon [name]="option.icon" [size]="16" />
+      }
+      <span class="tpi-chip-select-option-label">{{ option.label }}</span>
+      @if (option.value === value()) {
+      <generic-icon name="check" [size]="16" />
+      }
+    </div>
+    } @empty {
+    <div class="tpi-chip-select-empty">{{ emptyText() }}</div>
+    }
+  </div>
+  }
+</div>

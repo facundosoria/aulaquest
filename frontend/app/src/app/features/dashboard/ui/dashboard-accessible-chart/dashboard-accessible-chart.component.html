@@ -1,0 +1,92 @@
+<div class="dashboard-chart">
+  <header class="chart-header">
+    @if (heading()) {
+      <div class="chart-heading">
+        <generic-title class="chart-title" [level]="headingLevel()">{{ heading() }}</generic-title>
+        <ng-content select="[headingEnd]" />
+      </div>
+    }
+
+    @if (hasData()) {
+      <generic-segmented
+        size="sm"
+        [label]="toggleLabel()"
+        [options]="viewOptions()"
+        [value]="activeView()"
+        (valueChange)="setActiveView($event)"
+      />
+    }
+  </header>
+
+  @if (!hasData()) {
+    <generic-empty-state [title]="emptyTitle()" />
+  } @else if (isTableView()) {
+    <!-- The kit table is only capped by maxHeight: with a few rows it would be shorter than the
+         other views, so this region keeps the whole height of the view and the table scrolls
+         inside it when it holds more. -->
+    <div class="table-view" [style.block-size.px]="viewHeight()">
+      <generic-table
+        [caption]="caption()"
+        [columns]="resolvedColumns()"
+        [rows]="resolvedRows()"
+        [searchable]="false"
+        [emptyMessage]="emptyTitle()"
+        [pageSize]="effectivePageSize()"
+        [maxHeight]="tableMaxHeight()"
+        [stickyHeader]="viewHeight() !== undefined"
+      />
+    </div>
+  } @else if (isHorizontalBarView()) {
+    <figure
+      class="dashboard-horizontal-chart"
+      [class.is-fixed-height]="viewHeight() !== undefined"
+      [style.block-size.px]="viewHeight()"
+      [attr.role]="viewHeight() !== undefined ? 'region' : null"
+      [attr.tabindex]="viewHeight() !== undefined ? 0 : null"
+      [attr.aria-label]="horizontalChartAriaLabel()"
+    >
+      <div class="horizontal-bars-container" role="list">
+        @for (point of chartData(); track point.label) {
+          <div class="horizontal-bar-item" role="listitem">
+            <span class="horizontal-bar-label">{{ point.label }}</span>
+            <div class="horizontal-bar-track-wrap">
+              <generic-progress
+                class="horizontal-bar-progress"
+                size="md"
+                [value]="point.value"
+                [max]="scaleMax()"
+                [ariaLabel]="point.label + ': ' + formattedValue()(point.value)"
+              />
+            </div>
+            <span class="horizontal-bar-value">{{ formattedValue()(point.value) }}</span>
+          </div>
+        }
+      </div>
+      @if (caption()) {
+        <figcaption class="horizontal-bars-caption">{{ caption() }}</figcaption>
+      }
+    </figure>
+    <p class="tpi-sr-only">{{ 'dashboards.a11y.chartDescriptionNotice' | t }}</p>
+  } @else {
+    <!-- With a fixed height the card of the kit chart fills the whole view: the drawing leaves room
+         for a caption of two lines, so one that wraps does not make the chart taller. -->
+    <div
+      class="chart-view"
+      [class.is-fixed-height]="viewHeight() !== undefined"
+      [style.min-block-size.px]="viewHeight()"
+    >
+      <generic-chart
+        [type]="currentKitChartType()"
+        [caption]="caption()"
+        [data]="chartData()"
+        [height]="drawingHeight()"
+        [valueAxis]="valueAxis()"
+        [max]="max()"
+        [labelMode]="labelMode()"
+        [valueFormat]="formattedValue()"
+        [summaryText]="summaryText()"
+      />
+    </div>
+    <p class="tpi-sr-only">{{ 'dashboards.a11y.chartDescriptionNotice' | t }}</p>
+  }
+</div>

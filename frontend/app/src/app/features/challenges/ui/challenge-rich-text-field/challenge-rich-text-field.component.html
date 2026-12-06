@@ -1,0 +1,259 @@
+@if (!titleHidden()) {
+  <div class="rt-title-help-row">
+    <generic-input
+      class="field nochg full rt-title"
+      [label]="'challengeCreate.richText.titleLabel' | t"
+      [placeholder]="'challengeCreate.richText.titlePlaceholder' | t"
+      [hint]="
+        (titleFromNode()
+          ? 'challengeForm.inheritedTitleHint'
+          : 'challengeCreate.richText.challengeTitleHint'
+        ) | t
+      "
+      [disabled]="disabled() || readOnly()"
+      [maxlength]="100"
+      autocomplete="off"
+      name="title"
+      [error]="titleError()"
+      [value]="title()"
+      (valueChange)="onTitleInput($event)"
+    />
+    <app-help-hint [topic]="help.challengeTitle" />
+  </div>
+}
+
+<div class="rt-top" [hidden]="mode() === 'manual'">
+  <span class="lbl" id="tdLbl">
+    {{ descriptionLabel().trim() || ('challengeCreate.richText.descriptionLabel' | t) }}
+    @if (!descriptionLabel().trim()) {
+      <span class="opt">{{ 'challengeCreate.richText.optional' | t }}</span>
+    }
+  </span>
+  <app-field-help placement="right" field="description" />
+  <span class="sp"></span>
+  <span class="rt-count" aria-live="polite" aria-atomic="true" [hidden]="readOnly()"></span>
+  <div
+    class="rt-bar"
+    [hidden]="readOnly()"
+    role="toolbar"
+    tabindex="-1"
+    [attr.aria-label]="'challengeCreate.richText.toolbar' | t"
+    (keydown)="onToolbarKeydown($event)"
+  >
+    <generic-tooltip
+      [text]="'challengeCreate.richText.boldTitle' | t"
+      position="top"
+      appearance="surface"
+    >
+      <!-- TODO(ui-kit#K6): faltan iconos de formato (bold) en el kit -->
+      <generic-button
+        type="button"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        data-cmd="bold"
+        tabindex="-1"
+        [ariaLabel]="'challengeCreate.richText.boldTitle' | t"
+        [disabled]="disabled() || readOnly()"
+        (mousedown)="$event.preventDefault()"
+        (click)="runCommand('bold')"
+      >
+        <b class="rt-glyph" aria-hidden="true">B</b>
+      </generic-button>
+    </generic-tooltip>
+    <generic-tooltip
+      [text]="'challengeCreate.richText.italicTitle' | t"
+      position="top"
+      appearance="surface"
+    >
+      <!-- TODO(ui-kit#K6): faltan iconos de formato (italic) en el kit -->
+      <generic-button
+        type="button"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        data-cmd="italic"
+        tabindex="-1"
+        [ariaLabel]="'challengeCreate.richText.italicTitle' | t"
+        [disabled]="disabled() || readOnly()"
+        (mousedown)="$event.preventDefault()"
+        (click)="runCommand('italic')"
+      >
+        <i class="rt-glyph" aria-hidden="true">I</i>
+      </generic-button>
+    </generic-tooltip>
+    <generic-tooltip
+      [text]="'challengeCreate.richText.codeTitle' | t"
+      position="top"
+      appearance="surface"
+    >
+      <!-- TODO(ui-kit#K6): faltan iconos de formato (code) en el kit -->
+      <generic-button
+        type="button"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        data-cmd="code"
+        tabindex="-1"
+        [ariaLabel]="'challengeCreate.richText.codeTitle' | t"
+        [disabled]="disabled() || readOnly()"
+        (mousedown)="$event.preventDefault()"
+        (click)="runCommand('code')"
+      >
+        <code class="rt-glyph" aria-hidden="true">&lt;/&gt;</code>
+      </generic-button>
+    </generic-tooltip>
+    <generic-tooltip
+      [text]="'challengeCreate.richText.linkTitle' | t"
+      position="top"
+      appearance="surface"
+    >
+      <generic-button
+        type="button"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        data-cmd="link"
+        tabindex="-1"
+        [ariaLabel]="'challengeCreate.richText.linkTitle' | t"
+        [disabled]="disabled() || readOnly()"
+        (mousedown)="$event.preventDefault()"
+        (click)="runCommand('link')"
+      >
+        <generic-icon name="link" [size]="14" rendering="line" />
+      </generic-button>
+    </generic-tooltip>
+    <generic-tooltip
+      [text]="'challengeCreate.richText.listTitle' | t"
+      position="top"
+      appearance="surface"
+    >
+      <!-- TODO(ui-kit#K6): faltan iconos de formato (list) en el kit -->
+      <generic-button
+        type="button"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        data-cmd="list"
+        tabindex="-1"
+        [ariaLabel]="'challengeCreate.richText.listTitle' | t"
+        [disabled]="disabled() || readOnly()"
+        (mousedown)="$event.preventDefault()"
+        (click)="runCommand('list')"
+      >
+        <span class="rt-glyph" aria-hidden="true">•≡</span>
+      </generic-button>
+    </generic-tooltip>
+    <generic-tooltip
+      [text]="
+        (previewOpen()
+          ? 'challengeCreate.richText.hidePreview'
+          : 'challengeCreate.richText.showPreview'
+        ) | t
+      "
+      position="top"
+      appearance="surface"
+    >
+      <generic-popover
+        class="rt-preview-toggle"
+        [triggerLabel]="
+          (previewOpen()
+            ? 'challengeCreate.richText.hidePreview'
+            : 'challengeCreate.richText.showPreview'
+          ) | t
+        "
+        [panelLabel]="'challengeCreate.richText.preview' | t"
+        [placement]="previewPlacement()"
+        [alignment]="previewPlacement() === 'right' ? 'start' : 'end'"
+        [gap]="previewGap()"
+        [width]="previewWidth"
+        [closeOnOutsideClick]="false"
+        [closeOnFocusOut]="false"
+        [(open)]="previewOpen"
+        (pointerdown)="placePreview()"
+        (keydown)="placePreview()"
+      >
+        <generic-icon popoverTrigger name="eye" [size]="16" rendering="line" />
+        <div
+          #previewPanel
+          class="rt-preview-panel"
+          tabindex="-1"
+          (keydown.escape)="closePreview(); $event.stopPropagation()"
+        >
+          <div class="rt-preview-head">
+            <strong>{{ 'challengeCreate.richText.preview' | t }}</strong>
+            <generic-button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              [ariaLabel]="'challengeCreate.richText.hidePreview' | t"
+              (click)="closePreview()"
+            >
+              <generic-icon name="close" [size]="14" rendering="line" />
+            </generic-button>
+          </div>
+          <iframe
+            #previewFrame
+            class="rt-preview-frame"
+            sandbox=""
+            [title]="'challengeCreate.richText.preview' | t"
+          ></iframe>
+        </div>
+      </generic-popover>
+    </generic-tooltip>
+  </div>
+</div>
+<div class="rt-link" hidden>
+  <generic-input
+    type="text"
+    inputmode="url"
+    [placeholder]="'challengeCreate.richText.urlPlaceholder' | t"
+    [ariaLabel]="'challengeCreate.richText.urlLabel' | t"
+    [disabled]="disabled() || readOnly()"
+    (keydown)="onLinkKeydown($event)"
+  />
+  <generic-button
+    variant="secondary"
+    type="button"
+    class="btn"
+    [disabled]="disabled() || readOnly()"
+    (click)="addLink()"
+  >
+    {{ 'challengeCreate.richText.addLink' | t }}
+  </generic-button>
+  <span class="rt-link-err" hidden>{{ 'challengeCreate.richText.invalidUrl' | t }}</span>
+</div>
+<!-- TODO(ui-kit#K10): no existe un editor de Markdown en el kit; se utiliza GenericTextarea -->
+<div class="rt-doc" role="group" aria-labelledby="tdLbl" [hidden]="mode() === 'manual'">
+  <generic-textarea
+    class="rt rt-source"
+    [placeholder]="
+      descriptionPlaceholder().trim() || ('challengeCreate.richText.sourcePlaceholder' | t)
+    "
+    [disabled]="disabled() || readOnly()"
+    [error]="descriptionError()"
+    [value]="description()"
+    (valueChange)="onEditorInput($event)"
+    (input)="onEditorInput()"
+    (keydown)="onKeydown($event)"
+  />
+</div>
+@if (descriptionError() && mode() === 'rich') {
+  <div id="challenge-editor-errors" class="err" role="alert">{{ descriptionError() }}</div>
+}
+<generic-textarea
+  class="field nochg full rt-manual"
+  [hidden]="mode() !== 'manual'"
+  [label]="
+    (descriptionLabel().trim() || ('challengeCreate.richText.descriptionLabel' | t)) +
+    (!descriptionLabel().trim() ? ' ' + ('challengeCreate.richText.optional' | t) : '')
+  "
+  [maxLength]="descriptionMax"
+  [placeholder]="'challengeCreate.richText.manualDescriptionPlaceholder' | t"
+  [disabled]="disabled() || readOnly()"
+  [error]="descriptionError()"
+  [rows]="1"
+  (valueChange)="onManualInput($event)"
+  (input)="onManualInput()"
+  (focus)="onManualInput()"
+/>

@@ -1,0 +1,222 @@
+openapi: 3.0.3
+info:
+  title: Courses parameter contract consumed by Challenge Engine
+  version: "1.0.0"
+  description: |
+    Courses owns global parameter defaults and resolves the effective value of a
+    cohort. Challenge Engine consumes both routes; it never merges defaults or
+    overrides and never falls back to Backoffice.
+
+    The engine sends its service token through the Gateway. Gateway establishes
+    the service identity headers; the engine does not fabricate trusted
+    principal headers.
+
+    Global authoring reads use the cached catalog. Cohort-effective reads are
+    uncached and fail closed: an invalid, incomplete or unavailable response
+    prevents a new attempt from being persisted.
+
+    Courses serves both routes only after its Backoffice snapshot contains the
+    11 COURSE keys: PAR-01, PAR-02, PAR-03, PAR-04, PAR-05, PAR-08, PAR-09,
+    PAR-12, PAR-13, PAR-19 and PAR-20. A missing key makes Courses answer 503
+    even when the six keys consumed by the engine are present.
+servers:
+  - url: /api/course
+paths:
+  /parameters:
+    get:
+      summary: Read the global parameter catalog.
+      description: |
+        Returns the global defaults used while authoring reusable challenges.
+        Unknown keys are ignored. The engine requires PAR-01, PAR-02, PAR-03,
+        PAR-04, PAR-05 and PAR-13, each with a positive version.
+      operationId: readGlobalCourseParameters
+      security:
+        - serviceToken: []
+      responses:
+        "200":
+          description: |
+            Global parameter catalog. The example lists the six keys consumed by
+            the engine; Courses may also return PAR-08, PAR-09, PAR-12, PAR-19
+            and PAR-20, which the engine ignores.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GlobalParameter'
+              example:
+                - key: PAR-01
+                  value: { easy: 100, medium: 250, hard: 500 }
+                  version: 1
+                - key: PAR-02
+                  value: { low: 10, medium: 20, high: 30 }
+                  version: 1
+                - key: PAR-03
+                  value: { mandatory: 100, optional: 50 }
+                  version: 1
+                - key: PAR-04
+                  value: 15
+                  version: 1
+                - key: PAR-05
+                  value: 20
+                  version: 1
+                - key: PAR-13
+                  value: 3
+                  version: 1
+        "401":
+          $ref: '#/components/responses/Unauthenticated'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "503":
+          $ref: '#/components/responses/Unavailable'
+  /course-cohorts/{courseCohortId}/configuration:
+    get:
+      summary: Read the complete effective cohort configuration.
+      description: |
+        Returns every effective value Courses resolved for the cohort, including
+        its overrides over the global defaults, together with one
+        configuration revision for the whole response. This is the only route
+        the engine reads for effective values; it does not combine single-key
+        reads and does not retry on revision mismatches.
+
+        The engine requires PAR-01, PAR-02, PAR-03, PAR-04, PAR-05 and PAR-13 in
+        parameters and ignores unknown keys. It rejects the whole response and
+        fails closed when course_cohort_id does not match the requested cohort,
+        when revision is missing or negative, when a required key is absent,
+        when a value is outside its published shape or range, or when
+        global_version is not positive.
+
+        A revision of zero is valid. global_version is the revision of the
+        global parameter the value was resolved from, not the cohort revision.
+      operationId: readEffectiveCourseConfiguration
+      security:
+        - serviceToken: []
+      parameters:
+        - name: courseCohortId
+          in: path
+          required: true
+          description: Cohort whose effective values are requested.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Effective values, their global versions and the cohort revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseConfiguration'
+              example:
+                course_cohort_id: 11111111-1111-1111-1111-111111111111
+                revision: 0
+                parameters:
+                  PAR-13:
+                    value: 3
+                    global_version: 1
+        "401":
+          $ref: '#/components/responses/Unauthenticated'
+        "403":
+          description: |
+            The service lacks the MS role or course.parameters.read scope, or the
+            cohort is missing or inactive. The engine logs the provider status
+            and cohort and treats the failure as a Courses outage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        "503":
+          $ref: '#/components/responses/Unavailable'
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      description: |
+        Service token issued by Users through the Gateway, with audience
+        course-service, service role MS and scope course.parameters.read.
+  responses:
+    Unauthenticated:
+      description: Missing or invalid service token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The token is valid but lacks the required role or scope.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: Courses or the Gateway cannot answer the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    GlobalParameter:
+      type: object
+      required: [key, value, version]
+      properties:
+        key:
+          type: string
+          description: PAR code.
+        value:
+          description: |
+            JSON value whose shape depends on the key:
+            PAR-01 {easy,medium,hard}, PAR-02 {low,medium,high},
+            PAR-03 {mandatory,optional}, PAR-04/PAR-05 percentage 0..100,
+            PAR-13 positive integer retry ceiling.
+        version:
+          type: integer
+          minimum: 1
+    CourseConfiguration:
+      type: object
+      required: [course_cohort_id, revision, parameters]
+      properties:
+        course_cohort_id:
+          type: string
+          format: uuid
+          description: Cohort that resolved the values; must match the requested cohort.
+        revision:
+          type: integer
+          minimum: 0
+          description: Cohort configuration revision shared by every value of this response.
+        parameters:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ConfigurationParameter'
+          description: |
+            Effective values indexed by PAR code. The engine reads PAR-01,
+            PAR-02, PAR-03, PAR-04, PAR-05 and PAR-13 and ignores other keys.
+    ConfigurationParameter:
+      type: object
+      required: [value, global_version]
+      properties:
+        value:
+          description: Effective JSON value with the same shape as the global parameter.
+        global_version:
+          type: integer
+          minimum: 1
+          description: Revision of the global parameter used to resolve the value.
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+x-auth:
+  audience: course-service
+  role: MS
+  scope: course.parameters.read
+x-engine-behavior:
+  required-keys: [PAR-01, PAR-02, PAR-03, PAR-04, PAR-05, PAR-13]
+  global-cache: Last-known-good catalog for authoring, TTL app.courses.parameters-cache-ttl.
+  effective-cache: None. Every opening and every prospective retry read is resolved on demand.
+  incomplete-response: A missing required key, an invalid value, a cohort mismatch or a negative revision rejects the response and is answered as 503 dependency=courses; there is no partial read and no retry.
+  fallback: None. A failed effective read never falls back to the global catalog or Backoffice.
+  bulk-route: GET /course-cohorts/{courseCohortId}/configuration returns every parameter and one revision in a single response, and it is the only route the engine reads for effective values.
+  failure-response: 503 problem+json with dependency=courses.
+  forbidden-response: A 403 can mean a missing role or scope, or a missing or inactive cohort; it is logged and also answered as 503 dependency=courses.

@@ -1,0 +1,30 @@
+@if (view(); as current) {
+  @if (current.kind === 'empty') {
+    <span class="value-empty">—</span>
+  } @else if (current.kind === 'scalar') {
+    <span class="value-scalar">
+      {{ current.text }}
+      @if (current.unit) {
+        <span class="unit">{{ current.unit }}</span>
+      }
+    </span>
+  } @else if (current.kind === 'entries') {
+    <dl class="value-list">
+      @for (entry of current.entries; track entry.key) {
+        <div class="value-item">
+          <dt [title]="entry.label">{{ entry.label }}</dt>
+          <dd>
+            {{ entry.text }}
+            @if (entry.unit) {
+              <span class="unit">{{ entry.unit }}</span>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  } @else if (current.kind === 'raw') {
+    <generic-disclosure class="value-raw" flush [title]="'Ver JSON'">
+      <pre>{{ current.json }}</pre>
+    </generic-disclosure>
+  }
+}

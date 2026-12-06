@@ -1,0 +1,205 @@
+<generic-modal
+  size="lg"
+  [open]="open()"
+  [title]="titleKey() | t"
+  [dismissable]="!held()"
+  [closeLabel]="'calibrationFlow.common.close' | t"
+  (openChange)="onOpenChange($event)"
+>
+  @switch (phase()) {
+    @case ('loading') {
+      <div class="center" role="status">
+        <generic-spinner [label]="'calibrationFlow.prompt.loading' | t" />
+      </div>
+    }
+    @case ('edit') {
+      <div class="body">
+        <div class="intro">
+          <p>{{ 'calibrationFlow.prompt.editIntro' | t }}</p>
+          <app-help-hint [topic]="help.prompt" placement="left" />
+        </div>
+        <generic-textarea
+          [label]="'calibrationFlow.prompt.label' | t"
+          [maxLength]="limits.userPromptMax"
+          [showCount]="true"
+          [rows]="12"
+          [error]="prompt().trim() ? '' : ('calibrationFlow.prompt.empty' | t)"
+          [value]="prompt()"
+          [disabled]="regenerating()"
+          [hint]="preloaded() ? ('calibrationFlow.prompt.preloaded' | t) : ''"
+          (valueChange)="promptChange.emit($event)"
+        />
+        @if (savedFailed()) {
+          <generic-callout tone="warning" density="compact" data-testid="prompt-saved-failed">
+            {{ 'calibrationFlow.prompt.savedFailed' | t }}
+          </generic-callout>
+        }
+        @if (weightsWarning(); as warning) {
+          <generic-callout
+            tone="warning"
+            data-testid="prompt-weights-warning"
+            [title]="'calibrationFlow.prompt.staleTitle' | t"
+            [live]="true"
+          >
+            <p>
+              {{
+                (warning === 'send'
+                  ? 'calibrationFlow.prompt.staleOnSend'
+                  : 'calibrationFlow.prompt.staleOnLoad'
+                ) | t
+              }}
+            </p>
+            @if (regenerateFailed()) {
+              <p>{{ 'calibrationFlow.prompt.regenerateFailed' | t }}</p>
+            }
+            <div class="warning-actions">
+              @if (warning === 'loaded') {
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="regenerating()"
+                  (click)="keepText.emit()"
+                >
+                  {{ 'calibrationFlow.prompt.keepText' | t }}
+                </generic-button>
+              }
+              <generic-button
+                variant="secondary"
+                size="sm"
+                [disabled]="regenerating()"
+                (click)="regenerate.emit()"
+              >
+                {{
+                  (regenerating()
+                    ? 'calibrationFlow.prompt.regenerating'
+                    : 'calibrationFlow.prompt.regenerate'
+                  ) | t
+                }}
+              </generic-button>
+            </div>
+          </generic-callout>
+        }
+        <p class="hint">
+          {{
+            'calibrationFlow.prompt.attempts'
+              | t: { used: attemptsUsed(), max: limits.lockAttempts }
+          }}
+        </p>
+      </div>
+      <div class="footer">
+        <generic-button variant="ghost" (click)="closed.emit()">
+          {{ 'calibrationFlow.common.cancel' | t }}
+        </generic-button>
+        @if (weightsWarning() === 'send') {
+          <generic-button
+            variant="primary"
+            [disabled]="!prompt().trim() || regenerating()"
+            (click)="sendAnyway.emit()"
+          >
+            {{ 'calibrationFlow.prompt.sendAnyway' | t }}
+          </generic-button>
+        } @else {
+          <generic-button
+            variant="primary"
+            [disabled]="!prompt().trim() || regenerating()"
+            (click)="send.emit()"
+          >
+            {{ 'calibrationFlow.prompt.send' | t }}
+          </generic-button>
+        }
+      </div>
+    }
+    @case ('missing') {
+      <div class="body">
+        <p class="hint">{{ 'calibrationFlow.prompt.missingIntro' | t }}</p>
+        @for (item of missing(); track $index) {
+          <generic-callout tone="warning" density="compact" [title]="item.name">
+            {{ item.reason }}
+          </generic-callout>
+        }
+        <p class="attempts">
+          <span>{{ 'calibrationFlow.prompt.attemptsUsed' | t }}</span>
+          <strong>{{ attemptsUsed() }} / {{ limits.lockAttempts }}</strong>
+        </p>
+        <p class="hint">{{ 'calibrationFlow.prompt.lastAttemptHint' | t }}</p>
+      </div>
+      <div class="footer">
+        <generic-button variant="ghost" (click)="backToEdit.emit()">
+          {{ 'calibrationFlow.prompt.editAgain' | t }}
+        </generic-button>
+        <generic-button variant="primary" (click)="fixCriteria.emit()">
+          {{ 'calibrationFlow.prompt.fixCriteria' | t }}
+        </generic-button>
+      </div>
+    }
+    @case ('blocked') {
+      <div class="body" role="status">
+        @if (canRetry()) {
+          <p>{{ 'calibrationFlow.prompt.blockOver' | t }}</p>
+        } @else {
+          <p>
+            {{ 'calibrationFlow.prompt.blocked' | t }}
+            <strong class="countdown">{{ countdown() }}</strong>
+          </p>
+        }
+        <p class="hint">{{ 'calibrationFlow.prompt.blockedHint' | t }}</p>
+      </div>
+      <div class="footer">
+        @if (canRetry()) {
+          <generic-button variant="ghost" (click)="backToEdit.emit()">
+            {{ 'calibrationFlow.prompt.tryAgain' | t }}
+          </generic-button>
+        }
+        <generic-button variant="primary" (click)="fixCriteria.emit()">
+          {{ 'calibrationFlow.prompt.backToCriteria' | t }}
+        </generic-button>
+      </div>
+    }
+    @case ('ready') {
+      <div class="center" role="status">
+        <generic-badge tone="success">{{ 'calibrationFlow.prompt.received' | t }}</generic-badge>
+        <p>{{ 'calibrationFlow.prompt.readyBody' | t: { n: caseCount() } }}</p>
+      </div>
+      <div class="footer">
+        <generic-button variant="primary" (click)="review.emit()">
+          {{ 'calibrationFlow.prompt.review' | t }}
+        </generic-button>
+      </div>
+    }
+    @case ('failed') {
+      <div class="body">
+        <generic-callout tone="danger" [title]="'calibrationFlow.prompt.failedTitle' | t">
+          <p>{{ 'calibrationFlow.prompt.failure.' + (failure() ?? 'UNKNOWN') | t }}</p>
+        </generic-callout>
+      </div>
+      <div class="footer">
+        <generic-button variant="ghost" (click)="closed.emit()">
+          {{ 'calibrationFlow.common.close' | t }}
+        </generic-button>
+        @if (failure() === 'CONNECTION') {
+          <generic-button variant="primary" (click)="keepWaiting.emit()">
+            {{ 'calibrationFlow.prompt.keepWaiting' | t }}
+          </generic-button>
+        } @else {
+          <generic-button variant="primary" (click)="backToEdit.emit()">
+            {{ 'calibrationFlow.prompt.tryAgain' | t }}
+          </generic-button>
+        }
+      </div>
+    }
+    @default {
+      <!-- checking and proposing: the AI is working, the dialog cannot be closed. -->
+      <div class="center" role="status">
+        <generic-spinner [label]="'calibrationFlow.prompt.phase.' + phase() | t" />
+        <p class="phase-title">{{ 'calibrationFlow.prompt.phase.' + phase() | t }}</p>
+        <p class="hint">{{ 'calibrationFlow.prompt.mayTake' | t }}</p>
+        <generic-badge tone="primary" size="sm">
+          {{ 'calibrationFlow.prompt.elapsed' | t: { time: elapsed() } }}
+        </generic-badge>
+        <generic-callout tone="info" density="compact">
+          {{ 'calibrationFlow.prompt.cannotClose' | t }}
+        </generic-callout>
+      </div>
+    }
+  }
+</generic-modal>

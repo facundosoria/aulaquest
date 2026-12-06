@@ -1,0 +1,135 @@
+<section
+  class="block"
+  aria-labelledby="rubric-versions-title"
+  [attr.aria-busy]="rubrics.isLoading()"
+>
+  <span class="tpi-sr-only" role="status">
+    @if (
+      (rubrics.isLoading() && !rubrics.value()) || (templates.isLoading() && !templates.value())
+    ) {
+      {{ 'courses.calibration.loading' | t }}
+    }
+  </span>
+  <h3 id="rubric-versions-title">{{ 'courses.calibration.rubric.title' | t }}</h3>
+  <p class="muted">{{ 'courses.calibration.rubric.intro' | t }}</p>
+  @if (error(); as message) {
+    <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+  }
+
+  @if (rubrics.isLoading() && !rubrics.value()) {
+    <div class="skeletons">
+      <generic-skeleton variant="text" [lines]="4" />
+    </div>
+  } @else if (rubrics.error()) {
+    <generic-empty-state
+      role="status"
+      [title]="'courses.calibration.errors.loadTitle' | t"
+      [description]="'courses.calibration.errors.load' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="rubrics.reload()">
+        {{ 'courses.calibration.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (rows().length === 0) {
+    <generic-empty-state
+      [title]="'courses.calibration.rubric.empty' | t"
+      [description]="'courses.calibration.rubric.emptyBody' | t"
+    />
+  } @else {
+    <generic-table
+      [caption]="'courses.calibration.rubric.caption' | t"
+      [columns]="columns()"
+      [rows]="rows()"
+      [(pageSize)]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [paginationLabels]="paginationLabels()"
+      rowKey="id"
+    >
+      <ng-template genericTableCell="state" let-row>
+        <generic-badge size="sm" [tone]="tone(row)">{{ row['stateText'] }}</generic-badge>
+      </ng-template>
+      <!-- ui-review: actions depend on each row's state; GenericTable.actions is the same for every row -->
+      <ng-template genericTableCell="actions" let-row>
+        <span class="row-actions">
+          @if (canWrite() && row['state'] === 'PUBLISHED') {
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [disabled]="busy()"
+              [ariaLabel]="
+                'courses.calibration.rubric.nextAria'
+                  | t: { name: row['name'], version: row['version'] }
+              "
+              (click)="nextVersion($any(row['id']))"
+            >
+              {{
+                (busy() && nextFrom() === row['id']
+                  ? 'courses.calibration.creating'
+                  : 'courses.calibration.nextVersion'
+                ) | t
+              }}
+            </generic-button>
+          }
+        </span>
+      </ng-template>
+    </generic-table>
+  }
+</section>
+
+@if (canWrite()) {
+  <section class="block" aria-labelledby="rubric-create-title">
+    <h3 id="rubric-create-title">{{ 'courses.calibration.rubric.createTitle' | t }}</h3>
+    <p class="muted">{{ 'courses.calibration.rubric.createIntro' | t }}</p>
+    @if (templates.isLoading() && !templates.value()) {
+      <generic-skeleton variant="text" [lines]="2" />
+    } @else if (templateOptions().length === 0) {
+      <p class="muted">{{ 'courses.calibration.rubric.noTemplates' | t }}</p>
+    } @else {
+      <div class="form">
+        <div class="template-pick">
+          <generic-select
+            [label]="'courses.calibration.rubric.template' | t"
+            [options]="templateOptions()"
+            [(value)]="templateId"
+          />
+          <generic-button
+            variant="ghost"
+            size="sm"
+            [disabled]="!selectedTemplate()"
+            (click)="previewOpen.set(true)"
+          >
+            {{ 'courses.calibration.rubric.preview.open' | t }}
+          </generic-button>
+        </div>
+        <generic-input
+          [label]="'courses.calibration.rubric.name' | t"
+          [required]="true"
+          [maxlength]="nameMax"
+          [(value)]="name"
+        />
+        <span class="count" [class.full]="name().length >= nameMax" aria-live="polite">
+          <span class="visually-hidden">{{ 'calibrationFlow.name.countLabel' | t }}</span>
+          {{ name().length }}/{{ nameMax }}
+        </span>
+      </div>
+      <div class="actions">
+        <generic-button variant="primary" [disabled]="busy()" (click)="create()">
+          {{ (busy() ? 'courses.calibration.creating' : 'courses.calibration.rubric.create') | t }}
+        </generic-button>
+      </div>
+    }
+  </section>
+
+  @if (selectedTemplate(); as template) {
+    <generic-drawer
+      [(open)]="previewOpen"
+      size="lg"
+      [title]="template.name"
+      [subtitle]="'courses.calibration.rubric.preview.subtitle' | t: { version: template.version }"
+      [closeLabel]="'courses.calibration.rubric.preview.close' | t"
+    >
+      <app-rubric-template-preview [template]="template" />
+    </generic-drawer>
+  }
+}

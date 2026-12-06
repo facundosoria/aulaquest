@@ -1,0 +1,206 @@
+<!-- The page projects its search here, above the sort and the posts. -->
+<ng-content select="[feedSearch]" />
+
+<div class="panel">
+  <div class="toolbar">
+    @for (tag of query().tags; track tag) {
+      <p class="active-tag">
+        <span>{{ 'community.feed.activeTag' | t }}</span>
+        <generic-badge class="active-tag-name" appearance="soft" size="sm" [tone]="tone(tag)">
+          {{ tag }}
+        </generic-badge>
+        <button
+          genericButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          [attr.aria-label]="'community.feed.clearTagLabel' | t: { tag }"
+          (click)="tagRemoved.emit(tag)"
+        >
+          {{ 'community.feed.clearTag' | t }}
+        </button>
+      </p>
+    }
+
+    <!-- Only «Todas» has a sort: the other views keep the order of the backend. -->
+    @if (isAllView()) {
+      <generic-segmented
+        size="sm"
+        [options]="sortOptions()"
+        [value]="query().tab"
+        (valueChange)="onSort($event)"
+        [label]="'community.feed.tabs.sort' | t"
+      />
+    }
+
+    <!-- Same spot as «Ver todo» in the news section: the end of the row. -->
+    @if (canReturnToNews()) {
+      <button
+        genericButton
+        class="back-to-news"
+        variant="link"
+        size="sm"
+        type="button"
+        (click)="backToNews.emit()"
+      >
+        {{ 'community.feed.backToNews' | t }}
+      </button>
+    }
+  </div>
+  @if (hasLockedResolutions()) {
+    <div class="locked-banner" role="status">
+      <generic-callout tone="info" [title]="'community.feed.lockedResolutions.title' | t">
+        <p class="locked-message">
+          @if (lockedCount() === 1) {
+            {{ 'community.feed.lockedResolutions.single' | t }}
+          } @else {
+            {{ 'community.feed.lockedResolutions.multiple' | t: { count: lockedCount() } }}
+          }
+        </p>
+        @if (formattedUnlocksAt(); as unlockDate) {
+          <p class="locked-date">
+            {{ 'community.feed.lockedResolutions.unlocksAt' | t: { date: unlockDate } }}
+          </p>
+        }
+      </generic-callout>
+    </div>
+  }
+
+  <p class="results-summary visually-hidden" aria-live="polite">
+    @if (!isLoading() && !hasError()) {
+      {{ 'community.feed.summary' | t: range() }}
+    }
+  </p>
+
+  <div class="results" #results tabindex="-1" [attr.aria-busy]="isLoading()">
+    @if (isLoading() && !hasPosts()) {
+      <p class="visually-hidden" role="status">{{ 'community.feed.loading' | t }}</p>
+      <ul class="list" aria-hidden="true">
+        @for (skeleton of skeletons; track skeleton) {
+          <li><generic-skeleton variant="card" /></li>
+        }
+      </ul>
+    } @else if (hasError()) {
+      <app-error-state
+        [title]="'community.feed.error.title' | t"
+        [description]="'community.feed.error.description' | t"
+        [retryLabel]="'community.feed.error.retry' | t"
+        (retry)="retry.emit()"
+      />
+    } @else if (!hasPosts() && total() > 0) {
+      <generic-empty-state
+        [title]="'community.feed.pageUnavailable.title' | t"
+        [description]="'community.feed.pageUnavailable.description' | t"
+      >
+        <div class="state-action" action>
+          <button genericButton variant="ghost" size="sm" type="button" (click)="retry.emit()">
+            {{ 'common.actions.retry' | t }}
+          </button>
+        </div>
+      </generic-empty-state>
+    } @else if (!hasPosts() && isFiltered()) {
+      <generic-empty-state
+        [title]="'community.feed.filteredOut.title' | t"
+        [description]="'community.feed.filteredOut.description' | t"
+      >
+        <div class="state-action" action>
+          <button
+            genericButton
+            variant="ghost"
+            size="sm"
+            type="button"
+            (click)="clearFilters.emit()"
+          >
+            {{ 'community.feed.filteredOut.clear' | t }}
+          </button>
+        </div>
+      </generic-empty-state>
+    } @else if (!hasPosts()) {
+      <generic-empty-state
+        [title]="
+          (isResolutionsTab()
+            ? 'community.feed.emptyResolutions.title'
+            : 'community.feed.empty.title'
+          ) | t
+        "
+        [description]="
+          (isResolutionsTab()
+            ? 'community.feed.emptyResolutions.description'
+            : 'community.feed.empty.description'
+          ) | t
+        "
+      >
+        @if (canAskQuestion()) {
+          <div class="state-action" action>
+            @if (isResolutionsTab()) {
+              <button
+                genericButton
+                variant="primary"
+                size="sm"
+                type="button"
+                (click)="publishResolution.emit()"
+              >
+                {{ 'community.feed.publishResolution' | t }}
+              </button>
+            } @else {
+              <button
+                genericButton
+                variant="primary"
+                size="sm"
+                type="button"
+                (click)="askQuestion.emit()"
+              >
+                {{ 'community.askQuestion' | t }}
+              </button>
+            }
+          </div>
+        }
+      </generic-empty-state>
+    } @else {
+      <ul class="list" role="list">
+        @for (card of cards(); track card.id) {
+          <li>
+            <app-community-post-card
+              [card]="card"
+              [cohortId]="cohortId()"
+              [accentColor]="accentColor()"
+              [showForumName]="showForumName()"
+              [canVote]="canVote()"
+              [currentUserId]="currentUserId()"
+              [voting]="votingIds().has(card.id)"
+              [canFeature]="canFeature()"
+              (tagSelected)="tagSelected.emit($event)"
+              (vote)="vote.emit({ postId: card.id, value: $event })"
+              (featureRequested)="featureRequested.emit(card)"
+              [viewer]="viewer()"
+              (editRequested)="editRequested.emit($event)"
+              (deleteRequested)="deleteRequested.emit($event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (hasPosts() || total() > 0) {
+    <generic-pagination
+      class="pagination"
+      [page]="query().page"
+      (pageChange)="onPageChange($event)"
+      [pageSize]="query().size"
+      (pageSizeChange)="pageSizeChange.emit($event)"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [total]="total()"
+      [summaryText]="'community.feed.summary' | t: range()"
+      [noun]="'community.feed.noun' | t"
+      [showingLabel]="'common.pagination.showing' | t"
+      [ofLabel]="'common.pagination.of' | t"
+      [pageSizeLabel]="'common.pagination.pageSize' | t"
+      [navLabel]="'common.pagination.nav' | t"
+      [previousLabel]="'common.pagination.previous' | t"
+      [nextLabel]="'common.pagination.next' | t"
+      [pageLabel]="'common.pagination.page' | t"
+    />
+  }
+</div>

@@ -1,0 +1,51 @@
+<generic-section-card
+  [title]="'admin.teacherPanel.attention.title' | t"
+  [description]="'admin.teacherPanel.attention.note' | t: { days: inactivityDays }"
+  [headingLevel]="3"
+>
+  <div class="attention-body" [attr.aria-busy]="loading()">
+    <!-- Mounted all along, so the change of its text is announced. -->
+    <p class="tpi-sr-only" role="status">
+      {{ loading() ? ('admin.teacherPanel.page.loadingNames' | t) : '' }}
+    </p>
+    @if (loading()) {
+      <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+    } @else if (rows().length === 0) {
+      <generic-empty-state [description]="'admin.teacherPanel.attention.empty' | t" />
+    } @else {
+      <div
+        class="attention-list"
+        role="list"
+        [attr.aria-label]="'admin.teacherPanel.attention.listLabel' | t"
+      >
+        <!-- On the panel of the platform a student has a row per course: the title says which. -->
+        @for (row of rows(); track row.id) {
+          <generic-list-item
+            [title]="
+              row.course
+                ? ('admin.teacherPanel.attention.nameInCourse'
+                  | t: { name: row.name, course: row.course })
+                : row.name
+            "
+            [meta]="row.sentence"
+            clickable
+            (itemClick)="opened.emit(row.id)"
+          >
+            @if (row.riskWords) {
+              <generic-badge trailing [tone]="row.riskTone" size="sm">
+                {{ row.riskWords }}
+              </generic-badge>
+            }
+          </generic-list-item>
+        }
+      </div>
+      @if (truncated()) {
+        <p class="attention-note">
+          {{
+            'admin.teacherPanel.attention.moreNote' | t: { shown: rows().length, total: total() }
+          }}
+        </p>
+      }
+    }
+  </div>
+</generic-section-card>

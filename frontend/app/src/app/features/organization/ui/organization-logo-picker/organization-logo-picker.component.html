@@ -1,0 +1,38 @@
+<div class="picker">
+  <div class="title-row">
+    <p class="title" id="logo-picker-title">{{ 'organization.platform.brand.logo' | t }}</p>
+    <app-help-hint
+      [title]="'organization.platform.brand.logo' | t"
+      [steps]="
+        savedNote()
+          ? ['organization.platform.brand.logoHint' | t, savedNote() | t]
+          : ['organization.platform.brand.logoHint' | t]
+      "
+    />
+  </div>
+  <app-organization-brand-preview [name]="name()" [logoUrl]="logoUrl()" />
+  <div class="actions" role="group" aria-labelledby="logo-picker-title">
+    @if (logoUrl() && !uploading()) {
+      <generic-button
+        type="button"
+        variant="ghost"
+        [destructive]="true"
+        [disabled]="busy()"
+        (click)="removed.emit()"
+      >
+        {{ 'organization.platform.brand.logoRemove' | t }}
+      </generic-button>
+    }
+    <generic-import-button
+      variant="secondary"
+      [accept]="accept"
+      [disabled]="busy()"
+      [label]="labelKey() | t"
+      (filesSelected)="pick($event)"
+    />
+  </div>
+  <p class="tpi-sr-only" role="status">{{ announcement() ? (announcement() | t) : '' }}</p>
+  @if (error()) {
+    <generic-callout tone="danger">{{ error() | t }}</generic-callout>
+  }
+</div>

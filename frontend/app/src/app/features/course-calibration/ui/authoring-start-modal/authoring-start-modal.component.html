@@ -1,0 +1,45 @@
+<generic-modal
+  size="md"
+  [(open)]="open"
+  [title]="'calibrationFlow.modes.' + mode() + '.title' | t"
+  [closeLabel]="'calibrationFlow.common.close' | t"
+>
+  <div class="body">
+    <div class="intro">
+      <p>{{ 'calibrationFlow.modes.' + mode() + '.intro' | t }}</p>
+      <app-help-hint [topic]="help.start" />
+    </div>
+    <generic-radio-group
+      name="authoring-start"
+      orientation="horizontal"
+      [label]="'calibrationFlow.start.question' | t"
+      [options]="sourceOptions()"
+      [value]="source()"
+      (valueChange)="pickSource($event)"
+    />
+    @if (source() === 'existing' && base(); as rubric) {
+      <div class="existing">
+        <generic-select
+          [label]="'calibrationFlow.start.whichRubric' | t"
+          [options]="rubricOptions()"
+          [value]="baseId()"
+          (valueChange)="baseId.set($event)"
+        />
+        <p class="note">
+          {{
+            'calibrationFlow.start.versionNote'
+              | t: { version: rubric.version, next: rubric.version + 1 }
+          }}
+        </p>
+      </div>
+    }
+  </div>
+  <div class="footer">
+    <generic-button variant="ghost" (click)="open.set(false)">
+      {{ 'calibrationFlow.common.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" (click)="confirm()">
+      {{ 'calibrationFlow.start.begin' | t }}
+    </generic-button>
+  </div>
+</generic-modal>

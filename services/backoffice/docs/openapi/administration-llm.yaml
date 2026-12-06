@@ -1,0 +1,1057 @@
+openapi: 3.0.3
+info:
+  title: Backoffice - Proveedores y Modelos LLM (HU04 / HU05)
+  version: 1.0.0
+  description: |
+    Contrato REST de la fachada administrativa de proveedores, credenciales y modelos evaluadores de IA
+    en el Backoffice (Tema 12), correspondiente a HU04 (Registro de proveedores y modelos de IA) y HU05
+    (Sustitución y conmutación de modelos de IA).
+
+    **ESTADO: EN CURSO (sujeto a la C1 con T07).**
+    La fachada no persiste modelos ni credenciales en bases de datos locales: delega íntegramente en el
+    microservicio de modelos de IA upstream (Tema 07 / `llm-service`).
+
+    Reglas generales:
+    - **Seguridad y roles:** Todos los endpoints exigen rol `ADMIN` propagado por el API Gateway
+      en el header `X-User-Roles`, procesado por `GatewayAuthenticationFilter` según el contrato
+      `api-gateway-contract-for-services-behind-it` v3 (el Backoffice no valida JWT directamente).
+    - **Protección de credenciales:** Las claves secretas (API Keys, auth tokens) son *write-only*:
+      se reciben únicamente en la creación (`POST /provider-credentials`) para transmitirse al upstream sin
+      persistencia local, nunca se devuelven en respuestas de lectura ni se registran en logs.
+    - **Traslado de errores:** Los errores de cliente de T07 (400, 404, 409 y 422, mapeado a 400) se trasladan
+      al llamador (`The LLM service (T07) rejected the request: <detalle>`), mientras que fallas de credenciales de
+      servicio o respuestas inesperadas de T07 se traducen a `502 Bad Gateway` y caídas o demoras a `503 Service Unavailable`.
+    - **Modelo activo:** `GET /models/active` responde `200 OK` con el modelo activo o `204 No Content` si
+      ningún modelo está activo en el momento de la consulta (estado válido sin error).
+    - **Formato de errores:** Todos los errores respetan el DTO `ErrorApi` de cátedra:
+      `{timestamp, status, error, message}`.
+  contact:
+    name: tpi-backoffice
+    email: tpi-backoffice@tup.com
+  x-contract-status: en curso, sujeto a la C1 con T07
+servers:
+  - url: http://localhost:8080
+    description: Local
+tags:
+  - name: LLM Providers
+    description: Gestión administrativa de proveedores de LLM y credenciales (HU04).
+  - name: LLM Models
+    description: Gestión administrativa del catálogo y conmutación de modelos evaluadores (HU05).
+paths:
+  /api/backoffice/llm/providers:
+    get:
+      tags: [LLM Providers]
+      operationId: listProviders
+      summary: Listar proveedores soportados
+      description: |
+        Devuelve una página del catálogo de proveedores de LLM compatibles soportados por el servicio upstream
+        (ej. Anthropic, OpenAI), ordenados por `provider_key` ascendente. Requiere rol `ADMIN`.
+
+        **Cambio incompatible:** la respuesta ya no es un arreglo, sino `{content, page, size, total_elements,
+        total_pages}`. `size` por defecto 10.
+      parameters:
+        - $ref: '#/components/parameters/PageIndex'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de proveedores soportados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderSummaryPage'
+              example:
+                content:
+                  - provider_key: anthropic
+                    display_name: Anthropic Claude
+                    status: ACTIVE
+                  - provider_key: openai
+                    display_name: OpenAI GPT
+                    status: ACTIVE
+                page: 0
+                size: 10
+                total_elements: 2
+                total_pages: 1
+        '400':
+          $ref: '#/components/responses/InvalidPaging'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/provider-credentials:
+    get:
+      tags: [LLM Providers]
+      operationId: listCredentials
+      summary: Listar credenciales de proveedores
+      description: |
+        Devuelve una página de las credenciales registradas para los distintos proveedores de LLM, ordenadas por
+        `credential_id` ascendente. Por razones de seguridad, nunca se exponen las claves secretas ni API keys en las
+        respuestas. Requiere rol `ADMIN`.
+
+        **Cambio incompatible:** la respuesta ya no es un arreglo, sino `{content, page, size, total_elements,
+        total_pages}`. `size` por defecto 10.
+      parameters:
+        - $ref: '#/components/parameters/PageIndex'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de credenciales registradas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderCredentialSummaryPage'
+              example:
+                content:
+                  - credential_id: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                    provider_key: anthropic
+                    display_name: Claude Production Key
+                    status: ACTIVE
+                    created_at: '2026-10-01T12:00:00Z'
+                page: 0
+                size: 10
+                total_elements: 1
+                total_pages: 1
+        '400':
+          $ref: '#/components/responses/InvalidPaging'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [LLM Providers]
+      operationId: createCredential
+      summary: Registrar credencial de proveedor
+      description: |
+        Registra una nueva credencial para un proveedor ante el servicio upstream de LLM.
+        Las claves secretas viajan solo en la creación, no se guardan en el Backoffice, no vuelven en ninguna respuesta y no se loguean.
+        Requiere rol `ADMIN`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProviderCredentialRequest'
+      responses:
+        '201':
+          description: Credencial registrada exitosamente.
+          headers:
+            Location:
+              description: URI del recurso creado.
+              schema:
+                type: string
+                example: /api/backoffice/llm/provider-credentials/3fa85f64-5717-4562-b3fc-2c963f66afa6
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderCredentialSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/provider-credentials/{credentialId}:
+    delete:
+      tags: [LLM Providers]
+      operationId: disableCredential
+      summary: Deshabilitar credencial de proveedor
+      description: |
+        Deshabilita y revoca una credencial de proveedor previamente registrada.
+        Requiere rol `ADMIN`.
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      responses:
+        '204':
+          description: Credencial deshabilitada exitosamente.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/provider-credentials/{credentialId}/discover-models:
+    post:
+      tags: [LLM Providers]
+      operationId: discoverModels
+      summary: Descubrir modelos disponibles para una credencial
+      description: |
+        Consulta dinámicamente al proveedor a través del upstream los modelos de IA soportados y disponibles
+        utilizando la credencial especificada.
+        Requiere rol `ADMIN`.
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      responses:
+        '200':
+          description: Lista de modelos descubiertos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DiscoveredModel'
+              example:
+                - model_id: claude-3-7-sonnet
+                  name: Claude 3.7 Sonnet
+                  description: Modelo evaluador avanzado de razonamiento
+                  context_window: 200000
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/provider-credentials/{credentialId}/test-model:
+    post:
+      tags: [LLM Providers]
+      operationId: testModel
+      summary: Probar conectividad con un modelo
+      description: |
+        Ejecuta un test de conectividad y latencia contra el proveedor utilizando la credencial indicada
+        para verificar que las credenciales y el modelo respondan adecuadamente.
+        Requiere rol `ADMIN`.
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestModelRequest'
+      responses:
+        '200':
+          description: Resultado de la prueba de conectividad.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestModelResponse'
+              example:
+                model_id: claude-3-7-sonnet
+                success: true
+                message: Connection established successfully
+                latency_ms: 245
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/models:
+    get:
+      tags: [LLM Models]
+      operationId: listModels
+      summary: Listar modelos evaluadores desplegados
+      description: |
+        Devuelve una página de los modelos configurados y desplegados para la función de evaluador en el servicio
+        upstream, en el orden de slot que publica T07 Evaluación LLM. Requiere rol `ADMIN`.
+
+        **Cambio incompatible:** la respuesta ya no es un arreglo, sino `{content, page, size, total_elements,
+        total_pages}`. `size` por defecto 10.
+      parameters:
+        - $ref: '#/components/parameters/PageIndex'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de modelos evaluadores.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LlmModelPage'
+        '400':
+          $ref: '#/components/responses/InvalidPaging'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [LLM Models]
+      operationId: deployModel
+      summary: Desplegar un nuevo modelo evaluador
+      description: |
+        Despliega y registra un nuevo modelo evaluador en el servicio upstream asociado a una credencial existente.
+        Inicia en estado `PENDING_REVIEW` hasta su verificación y calibración.
+        Requiere rol `ADMIN`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeployModelRequest'
+      responses:
+        '201':
+          description: Modelo desplegado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LlmModel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/models/active:
+    get:
+      tags: [LLM Models]
+      operationId: getActiveModel
+      summary: Obtener el modelo evaluador activo
+      description: |
+        Retorna la información del modelo evaluador actualmente activo para calificar entregas.
+        Si ningún modelo se encuentra activo en el momento de la consulta, devuelve `204 No Content` (estado válido).
+        Requiere rol `ADMIN`.
+      responses:
+        '200':
+          description: Modelo actualmente activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LlmModel'
+        '204':
+          description: No hay ningún modelo activo actualmente configurado.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/models/active/calibration:
+    get:
+      tags: [LLM Models]
+      operationId: getActiveModelCalibration
+      summary: Obtener el estado de calibración del modelo evaluador activo
+      description: |
+        Retorna la corrida de calibración más reciente del modelo evaluador activo (HU07), tal como la informa
+        T07, junto con la tolerancia PAR-14 vigente que administra el Backoffice.
+        El veredicto es el `state` de T07: el Backoffice no lo recalcula contra PAR-14.
+        `run` es `null` si el modelo activo nunca se calibró.
+        Si T07 no tiene un modelo activo devuelve `204 No Content` (estado válido). Con el cliente de T07 apagado
+        (`app.integration.t07.enabled=false`) responde `503 Service Unavailable`.
+        Requiere rol `ADMIN`.
+      responses:
+        '200':
+          description: Estado de calibración del modelo activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveModelCalibration'
+        '204':
+          description: No hay ningún modelo activo actualmente configurado.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/models/{id}/activate:
+    post:
+      tags: [LLM Models]
+      operationId: activateModel
+      summary: Activar un modelo evaluador
+      description: |
+        Activa un modelo evaluador desplegado delegando en T07. T07 rechaza la activación si el modelo
+        no se encuentra aprobado (`APPROVED`) retornando un 409 que el Backoffice traslada directamente al cliente.
+        Requiere rol `ADMIN`.
+      parameters:
+        - $ref: '#/components/parameters/ModelId'
+      responses:
+        '200':
+          description: Modelo activado exitosamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LlmModel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/backoffice/llm/models/{id}:
+    delete:
+      tags: [LLM Models]
+      operationId: deleteModel
+      summary: Eliminar un modelo evaluador
+      description: |
+        Elimina un modelo evaluador desplegado.
+        Requiere rol `ADMIN`.
+      parameters:
+        - $ref: '#/components/parameters/ModelId'
+      responses:
+        '204':
+          description: Modelo eliminado exitosamente.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  parameters:
+    CredentialId:
+      name: credentialId
+      in: path
+      required: true
+      description: Identificador único UUID de la credencial de proveedor.
+      schema:
+        type: string
+        format: uuid
+        example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+    ModelId:
+      name: id
+      in: path
+      required: true
+      description: Identificador único UUID del modelo evaluador.
+      schema:
+        type: string
+        format: uuid
+        example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+    PageIndex:
+      name: page
+      in: query
+      required: false
+      description: Índice de página, base cero (0 a 1000000). Por defecto 0.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        maximum: 1000000
+        default: 0
+    PageSize:
+      name: size
+      in: query
+      required: false
+      description: Elementos por página (1 a 100). Por defecto 10.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 10
+
+  schemas:
+    PageEnvelope:
+      type: object
+      description: |
+        Campos comunes de toda página (PageDto). Las tres listas de este contrato responden este sobre en lugar
+        de un arreglo: **cambio incompatible**. Una página más allá de la última devuelve `content` vacío con los
+        totales reales.
+      required: [content, page, size, total_elements, total_pages]
+      properties:
+        page:
+          type: integer
+          format: int32
+          description: Índice de página efectivo (base cero).
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Tamaño de página efectivo (10 si no se envía `size`).
+          example: 10
+        total_elements:
+          type: integer
+          format: int64
+          description: Elementos en todas las páginas.
+          example: 3
+        total_pages:
+          type: integer
+          format: int32
+          description: Páginas necesarias para todos los elementos; 0 si no hay ninguno.
+          example: 1
+    ProviderSummaryPage:
+      description: Página de proveedores, ordenados por `provider_key` ascendente.
+      allOf:
+        - $ref: '#/components/schemas/PageEnvelope'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProviderSummary'
+    ProviderCredentialSummaryPage:
+      description: Página de credenciales, ordenadas por `credential_id` ascendente.
+      allOf:
+        - $ref: '#/components/schemas/PageEnvelope'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProviderCredentialSummary'
+    LlmModelPage:
+      description: Página de modelos, en el orden de slot que publica T07 Evaluación LLM.
+      allOf:
+        - $ref: '#/components/schemas/PageEnvelope'
+        - type: object
+          required: [content]
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/LlmModel'
+    ProviderSummary:
+      type: object
+      description: Resumen de un proveedor de LLM soportado.
+      required: [provider_key, display_name, status]
+      properties:
+        provider_key:
+          type: string
+          description: Clave identificatoria del proveedor (ej. anthropic, openai).
+          example: anthropic
+        display_name:
+          type: string
+          description: Nombre legible del proveedor.
+          example: Anthropic Claude
+        status:
+          type: string
+          description: Estado operativo del proveedor.
+          example: ACTIVE
+
+    ProviderCredentialSummary:
+      type: object
+      description: Resumen de una credencial de proveedor registrada, sin datos sensibles.
+      required: [credential_id, provider_key, display_name, status, created_at]
+      properties:
+        credential_id:
+          type: string
+          format: uuid
+          description: Identificador único de la credencial.
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        provider_key:
+          type: string
+          description: Clave del proveedor al que pertenece la credencial.
+          example: anthropic
+        display_name:
+          type: string
+          description: Etiqueta descriptiva asignada por el administrador.
+          example: Anthropic Production Key
+        status:
+          type: string
+          description: Estado de la credencial (ACTIVE, DISABLED).
+          example: ACTIVE
+        created_at:
+          type: string
+          format: date-time
+          description: Fecha y hora de registro de la credencial.
+          example: '2026-10-01T12:00:00Z'
+
+    CreateProviderCredentialRequest:
+      type: object
+      description: Payload para registrar una credencial de proveedor.
+      required: [provider_key, display_name]
+      properties:
+        provider_key:
+          type: string
+          description: Clave identificatoria del proveedor.
+          example: anthropic
+        display_name:
+          type: string
+          description: Etiqueta descriptiva para la credencial.
+          example: Anthropic Claude Sandbox
+        configuration:
+          type: object
+          additionalProperties:
+            type: string
+          description: Parámetros de configuración no sensibles (ej. baseUrl, organizationId).
+          example:
+            baseUrl: https://api.anthropic.com
+        secrets:
+          type: object
+          additionalProperties:
+            type: string
+          description: Valores sensibles (API keys, tokens). Solo escritura, nunca devueltos.
+          example:
+            apiKey: sk-ant-api03-secret-token
+
+    DiscoveredModel:
+      type: object
+      description: Modelo disponible para su despliegue descubierto a través de una credencial.
+      required: [model_id, name]
+      properties:
+        model_id:
+          type: string
+          description: Identificador del modelo según el proveedor.
+          example: claude-3-7-sonnet
+        name:
+          type: string
+          description: Nombre visible del modelo.
+          example: Claude 3.7 Sonnet
+        description:
+          type: string
+          description: Descripción opcional de las capacidades del modelo.
+          example: Modelo optimizado para razonamiento de código y evaluación.
+        context_window:
+          type: integer
+          description: Límite máximo de tokens de contexto admitidos.
+          example: 200000
+
+    TestModelRequest:
+      type: object
+      description: Solicitud de prueba de conectividad de un modelo.
+      required: [model_id]
+      properties:
+        model_id:
+          type: string
+          description: Identificador del modelo a probar.
+          example: claude-3-7-sonnet
+        slot:
+          type: integer
+          description: Slot numérico opcional de configuración.
+          example: 1
+
+    TestModelResponse:
+      type: object
+      description: Resultado del test de conectividad del modelo.
+      required: [model_id, success]
+      properties:
+        model_id:
+          type: string
+          description: Identificador del modelo probado.
+          example: claude-3-7-sonnet
+        success:
+          type: boolean
+          description: Indica si la conexión con el proveedor fue exitosa.
+          example: true
+        message:
+          type: string
+          description: Mensaje explicativo o diagnóstico del resultado.
+          example: Connection verified
+        latency_ms:
+          type: integer
+          format: int64
+          description: Latencia observada de la invocación en milisegundos.
+          example: 180
+
+    LlmFunction:
+      type: string
+      description: Rol funcional asignado al modelo dentro de la plataforma.
+      enum:
+        - TUTOR
+        - EVALUATOR
+        - GENERATOR
+        - MODERATOR
+      example: EVALUATOR
+
+    LlmModelStatus:
+      type: string
+      description: Estado del ciclo de vida del modelo en el servicio upstream.
+      enum:
+        - PENDING_REVIEW
+        - APPROVED
+        - REJECTED
+        - ACTIVE
+        - RESERVE
+        - RETIRED
+      example: ACTIVE
+
+    DeployModelRequest:
+      type: object
+      description: Solicitud para desplegar un nuevo modelo evaluador.
+      required: [credential_id, model_name, model_version, function, temperature, max_tokens]
+      properties:
+        credential_id:
+          type: string
+          format: uuid
+          description: Identificador de la credencial a utilizar para invocar al modelo.
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        model_name:
+          type: string
+          description: Nombre técnico del modelo (ej. claude-sonnet).
+          example: claude-sonnet
+        model_version:
+          type: string
+          description: Versión específica del modelo (ej. 2026-06).
+          example: '2026-06'
+        function:
+          $ref: '#/components/schemas/LlmFunction'
+        temperature:
+          type: number
+          format: double
+          minimum: 0.0
+          maximum: 2.0
+          description: Temperatura de muestreo (entre 0.0 y 2.0).
+          example: 0.2
+        max_tokens:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          description: Cantidad máxima de tokens de salida permitidos por llamada.
+          example: 4096
+
+    LlmModel:
+      type: object
+      description: Modelo evaluador desplegado en el servicio upstream.
+      required: [id, model_name, model_version, function, status, temperature, max_tokens]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único del modelo.
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        provider:
+          type: string
+          description: Nombre descriptivo del proveedor asociado.
+          example: Anthropic Claude
+        model_name:
+          type: string
+          description: Nombre técnico del modelo.
+          example: claude-sonnet
+        model_version:
+          type: string
+          description: Versión del modelo.
+          example: '2026-06'
+        function:
+          $ref: '#/components/schemas/LlmFunction'
+        status:
+          $ref: '#/components/schemas/LlmModelStatus'
+        temperature:
+          type: number
+          format: double
+          description: Temperatura configurada.
+          example: 0.2
+        max_tokens:
+          type: integer
+          description: Tokens máximos configurados por llamada.
+          example: 4096
+
+    ActiveModelCalibration:
+      type: object
+      description: Estado de calibración del modelo evaluador activo (HU07).
+      required: [run, tolerance]
+      properties:
+        model_id:
+          type: string
+          nullable: true
+          description: Nombre del modelo en el proveedor (`model_id` de T07), no el UUID del despliegue.
+          example: claude-sonnet
+        run:
+          allOf:
+            - $ref: '#/components/schemas/CalibrationRunSummary'
+          nullable: true
+          description: Corrida más reciente del modelo activo; `null` si nunca se calibró.
+        tolerance:
+          $ref: '#/components/schemas/CalibrationTolerance'
+
+    CalibrationRunSummary:
+      type: object
+      description: |
+        Resumen de una corrida de calibración institucional de T07. T07 omite los campos que no tiene, por lo
+        que cualquiera puede llegar en `null`.
+      properties:
+        run_id:
+          type: string
+          nullable: true
+          description: Identificador de la corrida en T07.
+          example: 9b1e2c3a-0000-4000-8000-000000000030
+        state:
+          type: string
+          nullable: true
+          description: |
+            Estado tal como lo informa T07: `QUEUED`, `RUNNING`, `PASSED`, `FAILED`, `CANCELLED` o `EXPIRED`
+            (pasó y luego venció). Se traslada sin validar, por lo que T07 puede sumar estados.
+          example: PASSED
+        mae_final:
+          type: number
+          nullable: true
+          description: Error absoluto medio; `null` mientras corre o si falló por un error técnico.
+          example: 3.25
+        max_individual_error:
+          type: number
+          nullable: true
+          description: Mayor error de un caso individual; `null` mientras corre o si falló por un error técnico.
+          example: 8
+        finished_at:
+          type: string
+          nullable: true
+          description: Instante de finalización tal como lo envía T07; `null` mientras corre.
+          example: '2026-10-05T12:00:00Z'
+
+    CalibrationTolerance:
+      type: object
+      description: Tolerancia PAR-14 vigente, en puntos de 0 a 100.
+      required: [average, dimension]
+      properties:
+        average:
+          type: number
+          description: Mayor error promedio aceptado.
+          example: 5
+        dimension:
+          type: number
+          description: Mayor error aceptado para un caso individual.
+          example: 10
+
+    ErrorApi:
+      type: object
+      description: Formato estándar de error de cátedra.
+      required: [timestamp, status, error, message]
+      properties:
+        timestamp:
+          type: string
+          description: Instante del error en formato ISO-8601.
+          example: '2026-10-05T01:15:30.123'
+        status:
+          type: integer
+          format: int32
+          description: Código de estado HTTP.
+          example: 400
+        error:
+          type: string
+          description: Descripción del estado HTTP.
+          example: Bad Request
+        message:
+          type: string
+          description: Detalle del motivo del error.
+          example: provider_key is required
+
+    ProblemDetail:
+      type: object
+      description: |
+        Error RFC 9457 (`application/problem+json`) que emite `GlobalExceptionHandler`. Incluye `error` y
+        `message` por compatibilidad con `ErrorApi`.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          example: size must be between 1 and 100
+        instance:
+          type: string
+          example: /api/backoffice/llm/providers
+        code:
+          type: string
+          description: Código estable de `BackofficeErrorCode`.
+          example: VALIDATION_ERROR
+        params:
+          type: object
+          additionalProperties: true
+        errors:
+          type: array
+          description: Un elemento por campo inválido.
+          items:
+            type: object
+            additionalProperties: true
+        timestamp:
+          type: string
+          example: '2026-10-05T01:15:30.123'
+        error:
+          type: string
+          example: Bad Request
+        message:
+          type: string
+          example: size must be between 1 and 100
+
+  responses:
+    InvalidPaging:
+      description: |
+        `page` o `size` fuera de rango o no numéricos (`page` 0..1000000, `size` 1..100). Responde
+        `application/problem+json` (RFC 9457); no se devuelve ninguna página.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: size must be between 1 and 100
+            timestamp: '2026-10-05T01:15:30.123'
+
+    BadRequest:
+      description: Solicitud inválida o datos de entrada malformados.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 400
+            error: Bad Request
+            message: provider_key is required
+
+    Unauthorized:
+      description: Sin identidad del API Gateway o credenciales no suministradas. Requiere rol ADMIN.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 401
+            error: Unauthorized
+            message: Missing or invalid credentials
+
+    Forbidden:
+      description: Rol insuficiente o acceso restringido. Requiere rol ADMIN.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 403
+            error: Forbidden
+            message: 'Access denied: insufficient permissions'
+
+    NotFound:
+      description: El recurso solicitado (credencial o modelo) no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 404
+            error: Not Found
+            message: 'The LLM service (T07) rejected the request: Credential not found with id 3fa85f64-5717-4562-b3fc-2c963f66afa6'
+
+    Conflict:
+      description: Conflicto de negocio (ej. T07 rechaza la activación de un modelo en estado no aprobado).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 409
+            error: Conflict
+            message: 'The LLM service (T07) rejected the request: Model cannot be activated in status PENDING_REVIEW'
+
+    BadGateway:
+      description: The LLM service (T07) answered an error or rejected the Backoffice credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 502
+            error: Bad Gateway
+            message: The LLM service (T07) rejected the Backoffice service credentials
+
+    ServiceUnavailable:
+      description: El servicio upstream de LLM (Tema 07) no se encuentra disponible.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 503
+            error: Service Unavailable
+            message: The LLM service (T07) is unavailable; try again later
+
+    InternalServerError:
+      description: Error interno del servidor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+          example:
+            timestamp: '2026-10-05T01:15:30.123'
+            status: 500
+            error: Internal Server Error
+            message: An internal server error occurred

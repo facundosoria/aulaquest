@@ -1,0 +1,42 @@
+@if (readonly() || state() === 'filled') {
+<div
+  class="tpi-slot"
+  [class.tpi-size-lg]="size() === 'lg'"
+  [class.tpi-filled]="state() === 'filled'"
+  [attr.role]="readonly() ? 'img' : 'group'"
+  [attr.aria-label]="label()"
+>
+  @if (state() !== 'filled') {
+  <svg class="outline" aria-hidden="true" focusable="false">
+    <rect x="0" y="0" width="100%" height="100%" rx="8" pathLength="264" />
+  </svg>
+  } @if (state() === 'filled') {
+  <ng-content />
+  } @if (state() === 'filled' && removable() && !readonly()) {
+  <button
+    type="button"
+    class="tpi-slot-x"
+    [attr.aria-label]="removeLabel() + ' ' + label()"
+    (click)="removed.emit()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+  </button>
+  }
+</div>
+} @else {
+<button
+  type="button"
+  class="tpi-slot"
+  [class.tpi-size-lg]="size() === 'lg'"
+  [class.tpi-ready]="state() === 'ready'"
+  [class.tpi-off]="state() === 'off'"
+  [disabled]="state() === 'off'"
+  [attr.aria-label]="label()"
+  (click)="state() === 'ready' && placed.emit()"
+>
+  <svg class="outline" aria-hidden="true" focusable="false">
+    <rect x="0" y="0" width="100%" height="100%" rx="8" pathLength="264" />
+  </svg>
+  <svg class="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+</button>
+}

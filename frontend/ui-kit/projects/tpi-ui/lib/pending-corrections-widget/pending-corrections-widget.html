@@ -1,0 +1,99 @@
+<generic-widget-card
+  [title]="title()"
+  [count]="size() === '2x1' ? headerCount() : null"
+  [size]="size()"
+  [actionLabel]="showAction() ? actionLabel() : ''"
+  [showMenu]="showMenu()"
+  [loading]="loading()"
+  loadingLabel="Cargando entregas para corregir"
+  [empty]="isEmpty()"
+  (actionClicked)="viewAll.emit()"
+  (menuClicked)="menu.emit()"
+>
+  @if (size() === '1x1' && topItem(); as top) {
+  <div class="tg-1x1">
+    <div class="tg-1x1-summary">
+      <span class="tg-1x1-total t-num-lg">{{ totalCount() }}</span>
+      <span class="t-meta tg-muted">{{ summaryText() }}</span>
+    </div>
+
+    <div class="tg-1x1-item">
+      <div class="tg-1x1-copy">
+        <span class="tg-title" [attr.title]="top.title">{{ top.title }}</span>
+        @if (top.urgent) {
+        <generic-status-label tone="warn" [label]="top.dueLabel" />
+        } @else if (top.dueLabel) {
+        <span class="t-label tg-muted">{{ top.dueLabel }}</span>
+        }
+      </div>
+      <button
+        type="button"
+        genericButton
+        variant="primary"
+        class="tg-btn"
+        [attr.aria-label]="'Corregir ' + top.title"
+        (click)="grade.emit(top.challengeId)"
+      >
+        Corregir
+      </button>
+    </div>
+  </div>
+  } @else {
+  <div class="tg-rows">
+    @for (row of visibleRows(); track row.challengeId) {
+    <div class="tg-row">
+      <div class="tg-count" role="img" [attr.aria-label]="row.count + ' ' + row.unit">
+        <span class="t-num-md tg-count-num">{{ row.count }}</span>
+        <span class="tg-count-unit">{{ row.unit }}</span>
+      </div>
+
+      <div class="tg-main">
+        <span class="tg-title" [attr.title]="row.title">{{ row.title }}</span>
+        <div class="tg-sub">
+          @if (row.courseColor) {
+          <generic-course-dot [name]="row.course" [color]="row.courseColor" />
+          } @else {
+          <span class="t-meta tg-muted tg-course">{{ row.course }}</span>
+          } @if (row.dueLabel) {
+          <span class="tg-sep" aria-hidden="true">·</span>
+          @if (row.urgent) {
+          <generic-status-label tone="warn" [label]="row.dueLabel" />
+          } @else {
+          <span class="t-meta tg-muted tg-due">{{ row.dueLabel }}</span>
+          } }
+        </div>
+      </div>
+
+      <button
+        type="button"
+        genericButton
+        variant="secondary"
+        class="tg-btn"
+        [attr.aria-label]="'Corregir ' + row.title"
+        (click)="grade.emit(row.challengeId)"
+      >
+        Corregir
+      </button>
+    </div>
+    }
+  </div>
+  }
+
+  <div widgetEmpty class="tg-empty" [attr.data-size]="size()">
+    <div class="tg-empty-left">
+      <span class="tg-empty-num">0</span>
+      <div class="tg-empty-copy">
+        <span class="t-label tg-ok">Al día</span>
+        <span class="t-item-title">Todo corregido</span>
+      </div>
+    </div>
+
+    @if (nextClose(); as next) {
+    <div class="tg-next">
+      <span class="t-label tg-muted">Próximo cierre</span>
+      <span class="tg-title" [attr.title]="next.title">{{ next.title }}</span>
+      <span class="t-meta tg-muted">{{ next.course }} · {{ nextCloseDate() }}</span>
+    </div>
+    }
+  </div>
+</generic-widget-card>

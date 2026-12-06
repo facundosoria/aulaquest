@@ -1,0 +1,266 @@
+<section class="page">
+  <header class="page-title">
+    <generic-title [level]="1">{{ 'admin.llm.baseGuide.title' | t }}</generic-title>
+    <generic-subtitle>{{ 'admin.llm.baseGuide.subtitle' | t }}</generic-subtitle>
+  </header>
+
+  @if (loading()) {
+    <div role="status" aria-busy="true">
+      <span class="tpi-sr-only">{{ 'admin.llm.baseGuide.loading' | t }}</span>
+      <generic-skeleton variant="text" [lines]="8" aria-hidden="true" />
+    </div>
+  } @else if (loadError(); as kind) {
+    <app-error-state
+      [title]="'admin.llm.baseGuide.loadErrorTitle' | t"
+      [description]="loadErrorText()"
+      [retryLabel]="kind === 'forbidden' ? null : ('admin.llm.baseGuide.retry' | t)"
+      (retry)="reload()"
+    />
+  } @else if (current(); as loaded) {
+    <section class="card" aria-labelledby="base-guide-editor-title">
+      <header class="card-head">
+        <generic-title [level]="2" id="base-guide-editor-title">
+          {{ 'admin.llm.baseGuide.editor.title' | t }}
+        </generic-title>
+        <p class="in-force">
+          <generic-badge tone="primary" size="sm">
+            {{ 'admin.llm.baseGuide.history.versionNumber' | t: { number: loaded.version } }}
+          </generic-badge>
+          {{ 'admin.llm.baseGuide.editor.savedBy' | t: { author: currentAuthor() } }}
+          <time [attr.datetime]="loaded.createdAt">{{ loaded.createdAt | appDateTime }}</time>
+        </p>
+      </header>
+
+      @if (conflict()) {
+        <generic-callout
+          tone="warning"
+          [title]="'admin.llm.baseGuide.conflict.title' | t"
+          [live]="true"
+        >
+          {{ 'admin.llm.baseGuide.errors.versionConflict' | t }}
+          <generic-button action variant="secondary" size="sm" (click)="reload()">
+            {{ 'admin.llm.baseGuide.conflict.reload' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+
+      <generic-textarea
+        [label]="'admin.llm.baseGuide.editor.textLabel' | t"
+        [hint]="'admin.llm.baseGuide.editor.textHint' | t"
+        [error]="textError()"
+        [required]="true"
+        [showCount]="true"
+        [maxLength]="maxText"
+        [rows]="18"
+        [disabled]="saving()"
+        [value]="draft()"
+        (valueChange)="setDraft($event)"
+      />
+      @if (dirty()) {
+        <div class="discard">
+          <generic-button variant="quiet" size="sm" [disabled]="saving()" (click)="discardDraft()">
+            {{ 'admin.llm.baseGuide.editor.discard' | t }}
+          </generic-button>
+        </div>
+      }
+
+      <generic-textarea
+        [label]="'admin.llm.baseGuide.editor.reasonLabel' | t"
+        [hint]="'admin.llm.baseGuide.editor.reasonHint' | t"
+        [error]="reasonError()"
+        [required]="true"
+        [showCount]="true"
+        [maxLength]="maxReason"
+        [rows]="2"
+        [disabled]="saving()"
+        [value]="reason()"
+        (valueChange)="setReason($event)"
+      />
+
+      <generic-callout tone="warning" density="compact">
+        {{ 'admin.llm.baseGuide.recalibrationNotice' | t }}
+      </generic-callout>
+
+      @if (failureMessage(); as message) {
+        @if (!conflict() && !dialogOpen()) {
+          <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+        }
+      }
+
+      <div class="actions">
+        <generic-button variant="primary" [disabled]="!canSave()" (click)="save()">
+          @if (saving()) {
+            {{ 'admin.llm.baseGuide.editor.saving' | t }}
+          } @else {
+            {{ 'admin.llm.baseGuide.editor.save' | t }}
+          }
+        </generic-button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="base-guide-history-title">
+      <header class="card-head">
+        <generic-title [level]="2" id="base-guide-history-title">
+          {{ 'admin.llm.baseGuide.history.title' | t }}
+        </generic-title>
+      </header>
+      @if (historyFailed()) {
+        <generic-callout tone="danger" [title]="'admin.llm.baseGuide.history.errorTitle' | t">
+          {{ 'admin.llm.baseGuide.history.errorBody' | t }}
+          <generic-button action variant="ghost" size="sm" (click)="reload()">
+            {{ 'admin.llm.baseGuide.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else if (historyResource.isLoading() && !historyResource.hasValue()) {
+        <div role="status" aria-busy="true">
+          <span class="tpi-sr-only">{{ 'admin.llm.baseGuide.history.loading' | t }}</span>
+          <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+        </div>
+      } @else if (rows().length === 0) {
+        <p class="empty">{{ 'admin.llm.baseGuide.history.empty' | t }}</p>
+      } @else {
+        <div class="history-scroll">
+          <app-base-guide-history
+            [rows]="rows()"
+            [busy]="saving()"
+            (compare)="compare($event)"
+            (restore)="openRevert($event)"
+          />
+        </div>
+      }
+    </section>
+
+    @if (rows().length > 0) {
+      <section class="card" aria-labelledby="base-guide-diff-title">
+        <header class="card-head">
+          <generic-title [level]="2" id="base-guide-diff-title">
+            {{ 'admin.llm.baseGuide.diff.title' | t }}
+          </generic-title>
+        </header>
+        <div class="pickers">
+          <generic-select
+            [label]="'admin.llm.baseGuide.diff.from' | t"
+            [options]="versionOptions()"
+            [value]="diffFrom() === null ? '' : '' + diffFrom()"
+            [placeholder]="'admin.llm.baseGuide.diff.pick' | t"
+            (valueChange)="setFrom($event)"
+          />
+          <generic-select
+            [label]="'admin.llm.baseGuide.diff.to' | t"
+            [options]="versionOptions()"
+            [value]="diffTo() === null ? '' : '' + diffTo()"
+            (valueChange)="setTo($event)"
+          />
+        </div>
+        <app-base-guide-diff
+          [diff]="diffResource.hasValue() ? diffResource.value() : undefined"
+          [loading]="diffResource.isLoading()"
+          [errorMessage]="diffError()"
+          [noPrevious]="noPrevious()"
+        />
+      </section>
+    }
+  }
+
+  @if (revertTarget() !== null) {
+    <generic-modal
+      [open]="true"
+      size="md"
+      [title]="'admin.llm.baseGuide.revert.title' | t: { number: revertTargetNumber() }"
+      [closeLabel]="'admin.llm.baseGuide.revert.cancel' | t"
+      [dismissable]="!saving()"
+      (closed)="closeRevert()"
+    >
+      <div class="dialog-body">
+        <p>{{ 'admin.llm.baseGuide.revert.body' | t: { number: revertTargetNumber() } }}</p>
+        @if (dirty()) {
+          <generic-callout tone="warning" density="compact">
+            {{ 'admin.llm.baseGuide.revert.draftLost' | t }}
+          </generic-callout>
+        }
+        <generic-callout tone="warning" density="compact">
+          {{ 'admin.llm.baseGuide.recalibrationNotice' | t }}
+        </generic-callout>
+        <generic-textarea
+          [label]="'admin.llm.baseGuide.editor.reasonLabel' | t"
+          [required]="true"
+          [showCount]="true"
+          [maxLength]="maxReason"
+          [rows]="3"
+          [disabled]="saving()"
+          [value]="revertReason()"
+          (valueChange)="revertReason.set($event)"
+        />
+        @if (dialogFailure(); as message) {
+          <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+        }
+      </div>
+      <div footer class="dialog-actions">
+        <generic-button variant="ghost" [disabled]="saving()" (click)="closeRevert()">
+          {{ 'admin.llm.baseGuide.revert.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" [disabled]="!canRevert()" (click)="confirmRevert()">
+          @if (saving()) {
+            {{ 'admin.llm.baseGuide.revert.sending' | t }}
+          } @else {
+            {{ 'admin.llm.baseGuide.revert.confirm' | t }}
+          }
+        </generic-button>
+      </div>
+    </generic-modal>
+  }
+
+  @if (pendingFloor() !== null) {
+    <generic-modal
+      [open]="true"
+      size="md"
+      tone="danger"
+      [title]="'admin.llm.baseGuide.floor.title' | t"
+      [closeLabel]="'admin.llm.baseGuide.floor.cancel' | t"
+      [dismissable]="!saving()"
+      (closed)="cancelFloor()"
+    >
+      <div class="dialog-body">
+        <generic-callout tone="danger" [title]="'admin.llm.baseGuide.floor.warningTitle' | t">
+          {{ 'admin.llm.baseGuide.floor.warning' | t }}
+        </generic-callout>
+        <p>{{ 'admin.llm.baseGuide.floor.consequence' | t }}</p>
+        <generic-checkbox
+          [label]="'admin.llm.baseGuide.floor.understood' | t"
+          [disabled]="saving()"
+          [checked]="floorUnderstood()"
+          (checkedChange)="floorUnderstood.set($event)"
+        />
+        @if (dialogFailure(); as message) {
+          <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+        }
+      </div>
+      <div footer class="dialog-actions">
+        <generic-button variant="ghost" [disabled]="saving()" (click)="cancelFloor()">
+          {{ 'admin.llm.baseGuide.floor.cancel' | t }}
+        </generic-button>
+        <generic-button
+          variant="danger"
+          [disabled]="!floorUnderstood() || saving()"
+          (click)="confirmFloor()"
+        >
+          @if (saving()) {
+            {{ 'admin.llm.baseGuide.floor.sending' | t }}
+          } @else {
+            {{ 'admin.llm.baseGuide.floor.confirm' | t }}
+          }
+        </generic-button>
+      </div>
+    </generic-modal>
+  }
+  <generic-confirm-modal
+    [(open)]="confirmLeave"
+    [title]="'admin.llm.baseGuide.leave.title' | t"
+    [message]="'admin.llm.baseGuide.leave.message' | t"
+    [confirmLabel]="'admin.llm.baseGuide.leave.confirm' | t"
+    [cancelLabel]="'admin.llm.baseGuide.leave.cancel' | t"
+    [destructive]="true"
+    (confirmed)="resolveLeave(true)"
+    (cancelled)="resolveLeave(false)"
+  />
+</section>

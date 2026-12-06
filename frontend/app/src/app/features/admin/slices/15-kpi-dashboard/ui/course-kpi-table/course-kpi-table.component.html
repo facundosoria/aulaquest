@@ -1,0 +1,48 @@
+<generic-table
+  rowKey="courseId"
+  [caption]="'admin.kpiDashboard.courses.table.caption' | t"
+  [columns]="columns()"
+  [rows]="rows()"
+  [searchable]="false"
+  [manualSort]="true"
+  [sortKey]="sort().key"
+  [sortDir]="sort().direction"
+  (sortChange)="sortChange.emit($event)"
+  [pageSize]="rows().length || 1"
+  [actions]="downloadActions()"
+  actionsMode="menu"
+  actionsLabelKey="courseName"
+  [actionsHeader]="'admin.kpiDashboard.export.button' | t"
+  [striped]="true"
+  (actionClick)="onActionClick($event)"
+>
+  <ng-template genericTableCell="courseName" let-row>
+    <div class="course-cell">
+      <span class="course-name">{{ row['courseName'] }}</span>
+      @if (downloadingCourseId() && downloadingCourseId() === row['courseId']) {
+        <span class="course-downloading">
+          {{ 'admin.kpiDashboard.export.buttonDownloading' | t }}
+        </span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template genericTableCell="satisfiedPct" let-row>{{ row['satisfiedText'] }}</ng-template>
+  <ng-template genericTableCell="detractorPct" let-row>{{ row['detractorsText'] }}</ng-template>
+  <ng-template genericTableCell="responses" let-row>{{ row['responsesText'] }}</ng-template>
+  <ng-template genericTableCell="abstentions" let-row>{{ row['abstentionsText'] }}</ng-template>
+  <ng-template genericTableCell="npsScore" let-row>{{ row['npsText'] }}</ng-template>
+  <ng-template genericTableCell="participationPct" let-row>
+    {{ row['participationText'] }}
+  </ng-template>
+
+  <ng-template genericTableCell="status" let-row>
+    @if (row['statusCode'] === 'INSUFFICIENT_SAMPLE') {
+      <generic-badge tone="gold">{{ row['status'] }}</generic-badge>
+    } @else if (row['statusCode'] === 'AVAILABLE_AFTER_COURSE_CLOSE') {
+      <generic-badge tone="neutral">{{ row['status'] }}</generic-badge>
+    } @else {
+      <span class="status-available">{{ row['status'] }}</span>
+    }
+  </ng-template>
+</generic-table>

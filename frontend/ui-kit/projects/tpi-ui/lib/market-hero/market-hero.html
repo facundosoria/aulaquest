@@ -1,0 +1,30 @@
+<section class="hero tone-{{ tone() }}" [attr.aria-labelledby]="titleId">
+  <span class="circle circle-a" aria-hidden="true"></span>
+  <span class="circle circle-b" aria-hidden="true"></span>
+  <div class="art"><ng-content select="[heroArt]" /></div>
+  <div class="main">
+    @if (tag()) {
+    <span class="tag">{{ tag() }}</span>
+    }
+    <h2 class="title" [id]="titleId">{{ title() }}</h2>
+    <div class="value"><ng-content select="[heroValue]" /></div>
+    <div class="action"><ng-content select="[heroAction]" /></div>
+  </div>
+  <div class="aside">
+    <ng-content select="[heroAside]" />
+    @if (dots().length > 1) {
+    <div class="dots" role="group" [attr.aria-label]="dotsLabel()">
+      @for (dot of dots(); track dot) {
+      <button
+        type="button"
+        class="dot"
+        [class.is-active]="dot === index()"
+        [attr.aria-label]="dotAriaLabel(dot, dots().length)"
+        [attr.aria-current]="dot === index() ? 'true' : null"
+        (click)="select(dot)"
+      ></button>
+      }
+    </div>
+    }
+  </div>
+</section>

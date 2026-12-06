@@ -1,0 +1,179 @@
+<generic-section-card
+  [title]="'challengeNodeCreate.basics.heading' | t"
+  [headingLevel]="headingLevel()"
+>
+  @if (showActions()) {
+    <div headerEnd class="header-actions">
+      @if (canRestoreLinked()) {
+        <generic-button
+          variant="quiet"
+          size="sm"
+          [disabled]="disabled()"
+          (click)="restoreLinked.emit()"
+        >
+          {{ 'challengeNodeCreate.basics.restoreLinked' | t }}
+        </generic-button>
+      }
+      @if (readOnly()) {
+        <generic-button
+          variant="secondary"
+          size="sm"
+          [disabled]="disabled()"
+          (click)="changeExisting.emit()"
+        >
+          {{ 'challengeNodeCreate.basics.change' | t }}
+        </generic-button>
+        @if (canCreateNew()) {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="disabled()"
+            (click)="createNew.emit()"
+          >
+            {{ 'challengeNodeCreate.basics.createNew' | t }}
+          </generic-button>
+        }
+      } @else {
+        <generic-button
+          variant="secondary"
+          size="sm"
+          [disabled]="disabled()"
+          (click)="useExisting.emit()"
+        >
+          {{ 'challengeNodeCreate.basics.useExisting' | t }}
+        </generic-button>
+      }
+    </div>
+  }
+
+  @if (readOnly() && showActions()) {
+    <generic-callout class="chosen-callout" tone="info" density="compact" [live]="false">
+      {{ 'challengeNodeCreate.basics.chosenRules' | t }}
+    </generic-callout>
+  } @else if (!readOnly() && !loading()) {
+    <p class="required-legend">{{ 'challengeNodeCreate.basics.requiredLegend' | t }}</p>
+  }
+
+  @if (loading()) {
+    <div class="loading-state" aria-busy="true">
+      <generic-spinner [label]="'challengeNodeCreate.loading' | t" />
+    </div>
+  } @else {
+    <div class="fields">
+      <div class="top-row">
+        @if (readOnly()) {
+          <div class="field" role="group" [attr.aria-labelledby]="titleLabelId">
+            <div class="field-label" [id]="titleLabelId">
+              <span>{{ 'challengeNodeCreate.basics.titleLabel' | t }}</span>
+            </div>
+            <p class="title-read">{{ title() }}</p>
+          </div>
+        } @else {
+          <div class="field">
+            <label class="field-label" [attr.for]="titleInput.inputId">
+              <span>{{ 'challengeNodeCreate.basics.titleLabel' | t }}</span>
+              <span class="field-required" aria-hidden="true">*</span>
+              <span class="tpi-sr-only">{{ 'challengeNodeCreate.basics.required' | t }}</span>
+            </label>
+            <!-- ui-review: named by the <label for> above the control, which points at its inputId. -->
+            <generic-input
+              #titleInput
+              [placeholder]="'challengeNodeCreate.basics.titlePlaceholder' | t"
+              [required]="true"
+              [disabled]="disabled()"
+              [error]="titleError()"
+              [(value)]="title"
+            />
+          </div>
+        }
+
+        @if (showIcon()) {
+          <div class="field" role="group" [attr.aria-labelledby]="iconLabelId">
+            <div class="field-label" [id]="iconLabelId">
+              <span>{{ 'challengeNodeCreate.basics.iconLabel' | t }}</span>
+            </div>
+            <div class="icon-row">
+              <span class="icon-tile" aria-hidden="true">
+                <app-icon-3d [iconKey]="iconKey()" [size]="56" />
+              </span>
+              <div class="icon-meta">
+                <span class="icon-name">
+                  @if (isDefaultIcon()) {
+                    {{ 'challengeNodeCreate.basics.iconDefault' | t: { name: iconLabel() } }}
+                  } @else {
+                    {{ iconLabel() }}
+                  }
+                </span>
+                @if (showActions()) {
+                  <generic-button
+                    variant="secondary"
+                    size="sm"
+                    [disabled]="disabled()"
+                    (click)="changeIcon.emit()"
+                  >
+                    {{ 'challengeNodeCreate.basics.changeIcon' | t }}
+                  </generic-button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="field">
+        <div class="field-label" [id]="typeLabelId">
+          <span>{{ 'challengeNodeCreate.basics.typeLabel' | t }}</span>
+          @if (!readOnly()) {
+            <span class="field-required" aria-hidden="true">*</span>
+            <span class="tpi-sr-only">{{ 'challengeNodeCreate.basics.required' | t }}</span>
+          }
+        </div>
+        <div
+          genericRadioList
+          class="type-grid"
+          [class.is-readonly]="readOnly()"
+          [class.is-invalid]="!readOnly() && !!typeError()"
+          [attr.aria-labelledby]="typeLabelId"
+          [attr.aria-describedby]="!readOnly() && typeError() ? typeErrorId : null"
+          [attr.inert]="typeLocked() || disabled() || readOnly() ? '' : null"
+          [attr.aria-disabled]="typeLocked() || disabled() || readOnly() ? 'true' : null"
+        >
+          <generic-list-item
+            clickable
+            [class.is-selected]="type() === 'THEORETICAL'"
+            [selected]="type() === 'THEORETICAL'"
+            [title]="'challengeNodeCreate.basics.theoreticalTitle' | t"
+            [meta]="'challengeNodeCreate.basics.theoreticalDescription' | t"
+            icon="quiz"
+            (itemClick)="setType('THEORETICAL')"
+          />
+          <generic-list-item
+            clickable
+            [class.is-selected]="type() === 'PRACTICAL'"
+            [selected]="type() === 'PRACTICAL'"
+            [title]="'challengeNodeCreate.basics.practicalTitle' | t"
+            [meta]="'challengeNodeCreate.basics.practicalDescription' | t"
+            icon="edit"
+            (itemClick)="setType('PRACTICAL')"
+          />
+        </div>
+        @if (!readOnly() && typeError()) {
+          <p class="field-error" [id]="typeErrorId" role="alert">{{ typeError() }}</p>
+        }
+      </div>
+
+      <div class="create-page cn-cards rt-field-wrapper">
+        <app-challenge-rich-text-field
+          titleHidden
+          [descriptionLabel]="'challengeNodeCreate.basics.descriptionLabel' | t"
+          [descriptionPlaceholder]="'challengeNodeCreate.basics.descriptionPlaceholder' | t"
+          [title]="title()"
+          [(description)]="description"
+          [disabled]="disabled()"
+          [readOnly]="readOnly()"
+          [descriptionError]="readOnly() ? '' : descriptionError()"
+        />
+      </div>
+    </div>
+  }
+</generic-section-card>

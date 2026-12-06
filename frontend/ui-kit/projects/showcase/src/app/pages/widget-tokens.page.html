@@ -1,0 +1,865 @@
+<section class="aq-tokens-page" id="widget-tokens">
+  <header class="aq-head">
+    <generic-title>Tokens · Aula Quest</generic-title>
+    <generic-subtitle>
+      Paleta por roles (acento elegible, estados fijos, materias y neutros), tipografía y geometría
+      Sobrio / Arcade. Cambiá acento, tema y estilo para validar en vivo.
+    </generic-subtitle>
+  </header>
+
+  <div class="aq-controls" role="region" aria-label="Selectores de tokens">
+    <div class="aq-control-group">
+      <span class="t-label aq-muted">Acento</span>
+      <generic-segmented
+        label="Acento de widgets"
+        [value]="widgetAccent.accent()"
+        (valueChange)="widgetAccent.set($any($event))"
+        [options]="accentOptions"
+      />
+    </div>
+    <div class="aq-control-group">
+      <span class="t-label aq-muted">Tema</span>
+      <generic-segmented
+        label="Tema de color"
+        [value]="theme.theme()"
+        (valueChange)="theme.set($any($event))"
+        [options]="[
+          { value: 'light', label: 'Claro' },
+          { value: 'dark', label: 'Oscuro' }
+        ]"
+      />
+    </div>
+    <div class="aq-control-group">
+      <span class="t-label aq-muted">Estilo</span>
+      <generic-segmented
+        label="Estilo visual"
+        [value]="appearance.appearance()"
+        (valueChange)="appearance.set($any($event))"
+        [options]="[
+          { value: 'sober', label: 'Sobrio' },
+          { value: 'arcade', label: 'Arcade' }
+        ]"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="my-courses">
+    <generic-course-strip title="Mis cursos" [itemCount]="visibleMyCourses().length">
+      <generic-segmented
+        stripActions
+        label="Cantidad de cursos"
+        [value]="myCoursesCount()"
+        (valueChange)="myCoursesCount.set($any($event))"
+        [options]="[
+          { value: '3', label: '3 cursos' },
+          { value: '5', label: '5 cursos' },
+          { value: '8', label: '8 cursos' }
+        ]"
+      />
+
+      @for (course of visibleMyCourses(); track course.id) {
+      <generic-course-card
+        [title]="course.title"
+        [dates]="course.dates"
+        [level]="course.level"
+        [progress]="course.progress"
+        [progressLabel]="course.progressLabel"
+        [lives]="course.lives"
+        [maxLives]="course.maxLives"
+        [style.--course-card-bg]="'var(--course-' + course.color + '-bg)'"
+        [style.--course-card-accent]="'var(--course-' + course.color + ')'"
+        href="#my-courses"
+        (opened)="$event.preventDefault(); lastAction.set('Abrir curso: ' + course.title)"
+      />
+      }
+    </generic-course-strip>
+  </div>
+
+  <div class="aq-section" id="home-summary">
+    <div class="aq-home-header">
+      <div class="aq-home-title-group">
+        <h2 class="t-section-title">Fase 5 · Mi resumen (GridStack)</h2>
+        <generic-segmented
+          label="Rol de la home"
+          [value]="homeRole()"
+          (valueChange)="onHomeRoleChange($any($event))"
+          [options]="[
+            { value: 'student', label: 'Alumno' },
+            { value: 'professor', label: 'Profesor' }
+          ]"
+        />
+      </div>
+
+      <div class="aq-home-actions">
+        <button
+          type="button"
+          genericButton
+          variant="primary"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="homePickerOpen()"
+          (click)="homePickerOpen.set(true)"
+        >
+          <generic-icon name="plus" [size]="16" />
+          Agregar widgets
+        </button>
+        <button
+          type="button"
+          genericButton
+          [variant]="homeCustomizing() ? 'primary' : 'secondary'"
+          [attr.aria-pressed]="homeCustomizing()"
+          (click)="homeCustomizing.set(!homeCustomizing())"
+        >
+          {{ homeCustomizing() ? 'Listo' : 'Redimensionar' }}
+        </button>
+        <button type="button" genericButton variant="secondary" (click)="resetDashboard()">
+          Restablecer
+        </button>
+      </div>
+    </div>
+
+    <div class="aq-preview-canvas">
+      @for (ver of [boardVersion()]; track ver) {
+      <generic-dashboard-grid
+        [layout]="activeDashboard()"
+        [loading]="loadingDemo()"
+        [draggable]="true"
+        [resizable]="homeCustomizing()"
+        (layoutChange)="onDashboardLayoutChange($event)"
+        (externalDrop)="addDashboardWidget($event)"
+      >
+        @for (w of activeDashboard(); track w.id) {
+        <div [genericDashboardItem]="w">
+          <div class="grid-stack-item-content">
+            @switch (w.id) { @case ('challenges') {
+            <generic-pending-challenges-widget
+              [size]="$any(sizeFromCoords(w))"
+              [challenges]="activeChallenges()"
+              (start)="lastAction.set('Empezar ' + $event)"
+              (viewAll)="lastAction.set('Ver desafíos')"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('surveys') {
+            <generic-surveys-widget
+              [surveys]="sampleSurveys"
+              (respond)="lastAction.set('Responder encuesta ' + $event)"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('backpack') {
+            <generic-backpack-shortcut-widget
+              [courses]="sampleBackpackCourses"
+              [selectedCourseId]="backpackCourseId()"
+              (courseChange)="backpackCourseId.set($event)"
+              (open)="lastAction.set('Abrir mochila ' + $event)"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('calendar') {
+            <generic-calendar-widget
+              [size]="$any(sizeFromCoords(w))"
+              [month]="calendarMonth()"
+              [today]="calendarToday"
+              [locale]="calendarLocale()"
+              [events]="sampleCalendarEvents"
+              (monthChange)="onCalendarMonthChange($event)"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('grades') {
+            <generic-grades-widget
+              [size]="$any(sizeFromCoords(w))"
+              [courses]="sampleGradesCourses"
+              [selectedCourseId]="gradesCourseId()"
+              [grades]="activeCourseGrades()"
+              (courseChange)="gradesCourseId.set($event)"
+              (viewAll)="lastAction.set('Ver calificaciones')"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('attendance') {
+            <generic-attendance-widget
+              [size]="$any(sizeFromCoords(w))"
+              [minimum]="70"
+              [courses]="sampleAttendance"
+              (openCourse)="lastAction.set('Asistencia curso ' + $event)"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('today-class') {
+            <generic-today-class-widget
+              [courses]="sampleTodayCourses"
+              [(courseId)]="todayCourseId"
+              [classes]="sampleTodayClasses()"
+              (courseChange)="lastAction.set('Cargar asistencia materia: ' + $event)"
+              (takeAttendance)="lastAction.set('Tomar asistencia: ' + $event)"
+              (showQr)="lastAction.set('Mostrar QR: ' + $event)"
+              (closeClass)="lastAction.set('Cerrar clase: ' + $event)"
+              (viewList)="lastAction.set('Ver lista completa: ' + $event)"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('to-grade') {
+            <generic-to-grade-widget
+              [size]="$any(sizeFromCoords(w))"
+              [items]="sampleToGrade"
+              (grade)="lastAction.set('Corregir ' + $event)"
+              (viewAll)="lastAction.set('Ir a corregir')"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('at-risk') {
+            <generic-students-at-risk-widget
+              [size]="$any(sizeFromCoords(w))"
+              [students]="sampleAtRisk"
+              [attendanceMinimum]="70"
+              (notify)="lastAction.set('Avisar alumno ' + $event)"
+              (viewPanel)="lastAction.set('Ver panel docente')"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } @case ('to-resolve') {
+            <generic-to-resolve-widget
+              [size]="$any(sizeFromCoords(w))"
+              [appeals]="sampleAppeals"
+              [enrollments]="sampleEnrollments"
+              (resolveAppeals)="lastAction.set('Resolver apelaciones')"
+              (reviewEnrollments)="lastAction.set('Revisar inscripciones: ' + ($event ?? 'todas'))"
+              (viewAppeals)="lastAction.set('Ver apelaciones')"
+              (menu)="removeDashboardWidget(w.id)"
+            />
+            } }
+          </div>
+        </div>
+        }
+      </generic-dashboard-grid>
+      }
+    </div>
+
+    <generic-drawer
+      [(open)]="homePickerOpen"
+      title="Agregar widgets"
+      subtitle="Arrastrá la vista previa al tablero o tocá Agregar."
+    >
+      <generic-widget-picker
+        draggable
+        [options]="availableHomePickerOptions()"
+        [preview]="homePickerPreview"
+        (widgetDragStart)="onHomePickerDragStart()"
+        (add)="addDashboardWidget($event)"
+      />
+    </generic-drawer>
+
+    <ng-template #homePickerPreview let-option let-size="size">
+      @switch (option.id) { @case ('challenges') {
+      <generic-pending-challenges-widget [size]="$any(size)" [challenges]="activeChallenges()" />
+      } @case ('surveys') {
+      <generic-surveys-widget [surveys]="sampleSurveys" />
+      } @case ('backpack') {
+      <generic-backpack-shortcut-widget [courses]="sampleBackpackCourses" selectedCourseId="c1" />
+      } @case ('calendar') {
+      <generic-calendar-widget
+        [size]="$any(size)"
+        [month]="calendarMonth()"
+        [today]="calendarToday"
+        [locale]="calendarLocale()"
+        [events]="sampleCalendarEvents"
+      />
+      } @case ('grades') {
+      <generic-grades-widget
+        [size]="$any(size)"
+        [courses]="sampleGradesCourses"
+        selectedCourseId="c1"
+        [grades]="activeCourseGrades()"
+      />
+      } @case ('attendance') {
+      <generic-attendance-widget [size]="$any(size)" [minimum]="70" [courses]="sampleAttendance" />
+      } @case ('today-class') {
+      <generic-today-class-widget [courses]="sampleTodayCourses" [classes]="sampleTodayClasses()" />
+      } @case ('to-grade') {
+      <generic-to-grade-widget [size]="$any(size)" [items]="sampleToGrade" />
+      } @case ('at-risk') {
+      <generic-students-at-risk-widget
+        [size]="$any(size)"
+        [students]="sampleAtRisk"
+        [attendanceMinimum]="70"
+      />
+      } @case ('to-resolve') {
+      <generic-to-resolve-widget
+        [size]="$any(size)"
+        [appeals]="sampleAppeals"
+        [enrollments]="sampleEnrollments"
+      />
+      } }
+    </ng-template>
+  </div>
+
+  <div class="aq-section" id="widget-calendar">
+    <h2 class="t-section-title">Fase 4.9 · Calendario (<code>generic-calendar-widget</code>)</h2>
+    <div class="aq-primitives-toolbar">
+      <generic-segmented
+        label="Idioma del calendario"
+        [value]="calendarLocale()"
+        (valueChange)="calendarLocale.set($any($event))"
+        [options]="[
+          { value: 'es', label: 'ES' },
+          { value: 'en', label: 'EN' },
+          { value: 'pt', label: 'PT' }
+        ]"
+      />
+    </div>
+    <div class="aq-preview-canvas aq-bento-4">
+      <generic-calendar-widget
+        size="2x2"
+        [month]="calendarMonth()"
+        [today]="calendarToday"
+        [locale]="calendarLocale()"
+        [events]="sampleCalendarEvents"
+        [loading]="loadingDemo()"
+        (monthChange)="onCalendarMonthChange($event)"
+        (menu)="lastAction.set('Menú ⋮ Calendario 2×2')"
+      />
+      <generic-calendar-widget
+        size="1x1"
+        [month]="calendarMonth()"
+        [today]="calendarToday"
+        [locale]="calendarLocale()"
+        [events]="sampleCalendarEvents"
+        [loading]="loadingDemo()"
+        (monthChange)="onCalendarMonthChange($event)"
+        (menu)="lastAction.set('Menú ⋮ Calendario 1×1')"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-today-class">
+    <h2 class="t-section-title">
+      Fase 4.8 · Clase de hoy + QR pantalla completa (<code>generic-today-class-widget</code>)
+    </h2>
+    <div class="aq-preview-canvas">
+      <generic-today-class-widget
+        [courses]="sampleTodayCourses"
+        [(courseId)]="todayCourseId"
+        [classes]="sampleTodayClasses()"
+        [loading]="loadingDemo()"
+        (courseChange)="lastAction.set('Cargar asistencia materia: ' + $event)"
+        (takeAttendance)="lastAction.set('Tomar asistencia: ' + $event)"
+        (showQr)="lastAction.set('Mostrar QR: ' + $event)"
+        (closeClass)="lastAction.set('Cerrar clase: ' + $event)"
+        (viewList)="lastAction.set('Ver lista completa: ' + $event)"
+        (menu)="lastAction.set('Menú ⋮ Clase de hoy')"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-to-grade">
+    <h2 class="t-section-title">Fase 4.6 · Para corregir (<code>generic-to-grade-widget</code>)</h2>
+    <div class="aq-preview-canvas aq-primitives-grid">
+      <generic-to-grade-widget
+        size="2x1"
+        [items]="sampleToGrade"
+        [loading]="loadingDemo()"
+        (grade)="lastAction.set('Corregir ' + $event)"
+        (viewAll)="lastAction.set('Ir a corregir')"
+        (menu)="lastAction.set('Menú ⋮ Para corregir')"
+      />
+      <generic-to-grade-widget
+        size="1x1"
+        [items]="sampleToGrade"
+        [loading]="loadingDemo()"
+        (grade)="lastAction.set('Corregir 1×1: ' + $event)"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-at-risk">
+    <h2 class="t-section-title">
+      Fase 4.7 · Alumnos en riesgo (<code>generic-students-at-risk-widget</code>)
+    </h2>
+    <div class="aq-preview-canvas aq-primitives-grid">
+      <generic-students-at-risk-widget
+        size="2x1"
+        [students]="sampleAtRisk"
+        [attendanceMinimum]="70"
+        [loading]="loadingDemo()"
+        (notify)="lastAction.set('Avisar alumno ' + $event)"
+        (viewPanel)="lastAction.set('Ver panel docente')"
+        (menu)="lastAction.set('Menú ⋮ Alumnos en riesgo')"
+      />
+      <generic-students-at-risk-widget
+        size="1x1"
+        [students]="sampleAtRisk"
+        [attendanceMinimum]="70"
+        [loading]="loadingDemo()"
+        (notify)="lastAction.set('Avisar alumno 1×1: ' + $event)"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-to-resolve">
+    <h2 class="t-section-title">
+      Fase 4.5 · Por resolver (<code>generic-to-resolve-widget</code>)
+    </h2>
+    <div class="aq-preview-canvas aq-primitives-grid">
+      <generic-to-resolve-widget
+        size="2x1"
+        [appeals]="sampleAppeals"
+        [enrollments]="sampleEnrollments"
+        [loading]="loadingDemo()"
+        (resolveAppeals)="lastAction.set('Resolver apelaciones')"
+        (reviewEnrollments)="lastAction.set('Revisar inscripciones: ' + ($event ?? 'todas'))"
+        (viewAppeals)="lastAction.set('Ver apelaciones')"
+        (menu)="lastAction.set('Menú ⋮ Por resolver')"
+      />
+      <generic-to-resolve-widget
+        size="1x1"
+        [appeals]="sampleAppeals"
+        [enrollments]="sampleEnrollments"
+        [loading]="loadingDemo()"
+        (resolveAppeals)="lastAction.set('Resolver apelaciones 1×1')"
+        (reviewEnrollments)="lastAction.set('Revisar inscripciones 1×1')"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-attendance">
+    <h2 class="t-section-title">Fase 4.4 · Asistencia (<code>generic-attendance-widget</code>)</h2>
+    <div class="aq-preview-canvas aq-attendance-demo">
+      <div class="aq-primitives-grid">
+        <generic-attendance-widget
+          size="2x1"
+          [minimum]="70"
+          [courses]="sampleAttendance"
+          [loading]="loadingDemo()"
+          (openCourse)="lastAction.set('Abrir asistencia: ' + $event)"
+          (menu)="lastAction.set('Menú ⋮ Asistencia 2×1')"
+        />
+        <generic-attendance-widget
+          size="1x1"
+          [minimum]="70"
+          [courses]="sampleAttendance"
+          [loading]="loadingDemo()"
+          (openCourse)="lastAction.set('Abrir asistencia 1×1: ' + $event)"
+        />
+      </div>
+      <generic-attendance-widget
+        size="4x1"
+        [minimum]="70"
+        [courses]="sampleAttendance"
+        [loading]="loadingDemo()"
+        (openCourse)="lastAction.set('Abrir asistencia 4×1: ' + $event)"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-grades">
+    <h2 class="t-section-title">Fase 4.3 · Calificaciones (<code>generic-grades-widget</code>)</h2>
+    <div class="aq-preview-canvas aq-primitives-grid">
+      <generic-grades-widget
+        size="2x1"
+        [courses]="sampleGradesCourses"
+        [selectedCourseId]="gradesCourseId()"
+        [grades]="activeCourseGrades()"
+        [loading]="loadingDemo()"
+        (courseChange)="gradesCourseId.set($event)"
+        (viewAll)="lastAction.set('Ver calificaciones')"
+        (menu)="lastAction.set('Menú ⋮ Calificaciones')"
+      />
+      <generic-grades-widget
+        size="1x1"
+        [courses]="sampleGradesCourses"
+        [selectedCourseId]="gradesCourseId()"
+        [grades]="activeCourseGrades()"
+        [loading]="loadingDemo()"
+        (courseChange)="gradesCourseId.set($event)"
+        (menu)="lastAction.set('Menú ⋮ Calificaciones 1×1')"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-backpack">
+    <h2 class="t-section-title">
+      Fase 4.2 · Mochila (<code>generic-backpack-shortcut-widget</code>)
+    </h2>
+    <div class="aq-preview-canvas aq-grid aq-grid--3">
+      <generic-backpack-shortcut-widget
+        [courses]="sampleBackpackCourses"
+        [selectedCourseId]="backpackCourseId()"
+        [loading]="loadingDemo()"
+        (courseChange)="backpackCourseId.set($event)"
+        (open)="lastAction.set('Abrir mochila de ' + $event)"
+        (menu)="lastAction.set('Menú ⋮ Mochila')"
+      />
+      <generic-backpack-shortcut-widget
+        [courses]="sampleBackpackCourses"
+        selectedCourseId="c1"
+        [hasNewItem]="true"
+        [loading]="loadingDemo()"
+        (open)="lastAction.set('Abrir mochila (1 nuevo): ' + $event)"
+      />
+      <generic-backpack-shortcut-widget
+        [courses]="sampleBackpackCourses"
+        selectedCourseId="c3"
+        [loading]="loadingDemo()"
+        (open)="lastAction.set('Abrir mochila vacía')"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-surveys">
+    <h2 class="t-section-title">Fase 4.1 · Encuestas (<code>generic-surveys-widget</code>)</h2>
+    <div class="aq-preview-canvas aq-challenges-subrow">
+      <generic-surveys-widget
+        [surveys]="sampleSurveys"
+        [loading]="loadingDemo()"
+        (respond)="lastAction.set('Responder encuesta ' + $event)"
+        (menu)="lastAction.set('Menú ⋮ Encuestas')"
+      />
+      <generic-surveys-widget
+        [surveys]="[]"
+        [loading]="loadingDemo()"
+        (menu)="lastAction.set('Menú ⋮ Encuestas (vacío)')"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-challenges">
+    <h2 class="t-section-title">
+      Fase 3 · Desafíos pendientes (<code>generic-pending-challenges-widget</code>)
+    </h2>
+    <div class="aq-primitives-toolbar">
+      <generic-segmented
+        label="Cantidad de desafíos"
+        [value]="challengeMode()"
+        (valueChange)="challengeMode.set($any($event))"
+        [options]="challengeModeOptions"
+      />
+      @if (lastAction()) {
+      <span class="t-meta aq-muted">Última acción: {{ lastAction() }}</span>
+      }
+    </div>
+
+    <div class="aq-preview-canvas aq-challenges-showcase">
+      <div class="aq-challenges-col-main">
+        <generic-pending-challenges-widget
+          size="2x1"
+          [challenges]="activeChallenges()"
+          [loading]="loadingDemo()"
+          (start)="lastAction.set('Empezar ' + $event)"
+          (viewAll)="lastAction.set('Ver desafíos')"
+          (menu)="lastAction.set('Menú ⋮ Desafíos 2×1')"
+        />
+
+        <div class="aq-challenges-subrow">
+          <generic-pending-challenges-widget
+            size="1x1"
+            [challenges]="activeChallenges()"
+            [loading]="loadingDemo()"
+            (start)="lastAction.set('Empezar ' + $event + ' (1×1)')"
+            (menu)="lastAction.set('Menú ⋮ Desafíos 1×1')"
+          />
+
+          <div data-accent="violet" class="aq-accent-scope">
+            <generic-pending-challenges-widget
+              size="1x1"
+              [challenges]="activeChallenges()"
+              [loading]="loadingDemo()"
+              (start)="lastAction.set('Empezar ' + $event + ' (Violeta)')"
+              (menu)="lastAction.set('Menú ⋮ Desafíos Violeta')"
+            />
+          </div>
+        </div>
+      </div>
+
+      <generic-pending-challenges-widget
+        size="1x2"
+        [challenges]="activeChallenges()"
+        [loading]="loadingDemo()"
+        (start)="lastAction.set('Empezar ' + $event + ' (1×2)')"
+        (menu)="lastAction.set('Menú ⋮ Desafíos 1×2')"
+      />
+    </div>
+  </div>
+
+  <div class="aq-section" id="widget-primitives">
+    <h2 class="t-section-title">Piezas base (Fase 2)</h2>
+    <div class="aq-primitives-toolbar">
+      <button
+        type="button"
+        genericButton
+        [variant]="loadingDemo() ? 'primary' : 'secondary'"
+        [attr.aria-pressed]="loadingDemo()"
+        (click)="loadingDemo.set(!loadingDemo())"
+      >
+        {{ loadingDemo() ? 'Quitar skeleton' : 'Probar loading' }}
+      </button>
+      <button
+        type="button"
+        genericButton
+        [variant]="emptyDemo() ? 'primary' : 'secondary'"
+        [attr.aria-pressed]="emptyDemo()"
+        (click)="emptyDemo.set(!emptyDemo())"
+      >
+        {{ emptyDemo() ? 'Quitar vacío' : 'Probar estado vacío' }}
+      </button>
+      @if (lastAction()) {
+      <span class="t-meta aq-muted">Última acción: {{ lastAction() }}</span>
+      }
+    </div>
+
+    <div class="aq-preview-canvas aq-primitives-grid">
+      <generic-widget-card
+        title="Para corregir"
+        count="10 entregas"
+        size="2x1"
+        actionLabel="Ir a corregir"
+        [loading]="loadingDemo()"
+        [empty]="emptyDemo()"
+        (actionClicked)="lastAction.set('Ir a corregir')"
+        (menuClicked)="lastAction.set('Menú ⋮ de Para corregir')"
+      >
+        <generic-widget-action-row
+          title="TP 3 · Normalización"
+          actionLabel="Corregir"
+          (actionClicked)="lastAction.set('Corregir TP 3')"
+        >
+          <generic-stat-number rowLead [value]="4" unit="entregas" size="md" unitPosition="below" />
+          <generic-course-dot rowSub name="Base de Datos I · K2051" color="lila" />
+          <generic-status-label rowSub tone="warn" label="La IA corrige hoy 18:00" />
+        </generic-widget-action-row>
+
+        <generic-widget-action-row
+          title="Parcial 1 · Consultas SQL"
+          actionLabel="Corregir"
+          (actionClicked)="lastAction.set('Corregir Parcial 1')"
+        >
+          <generic-stat-number rowLead [value]="3" unit="entregas" size="md" unitPosition="below" />
+          <generic-course-dot rowSub name="Programación IV · K2052" color="petroleo" />
+          <generic-status-label rowSub tone="warn" label="La IA corrige mañana" />
+        </generic-widget-action-row>
+
+        <div widgetEmpty class="aq-empty-demo">
+          <generic-stat-number [value]="0" unit="Todo corregido" size="lg" tone="success" />
+        </div>
+      </generic-widget-card>
+
+      <generic-widget-card
+        title="Piezas sueltas (1×1)"
+        size="1x1"
+        actionLabel="Oculto en 1 col"
+        (menuClicked)="lastAction.set('Menú ⋮ de Piezas sueltas')"
+      >
+        <div class="aq-mini-stack">
+          <generic-stat-number [value]="2" unit="días" size="lg" tone="accent" unitTone="accent" />
+          <div class="aq-mini-meta">
+            <generic-status-label tone="warn" label="En alerta" />
+            <generic-more-link [count]="4" (clicked)="lastAction.set('+ 4 más')" />
+          </div>
+          <generic-story-bars
+            [count]="3"
+            [(activeIndex)]="autoSlide"
+            mode="auto"
+            groupLabel="Historias automáticas"
+          />
+        </div>
+      </generic-widget-card>
+    </div>
+
+    <div class="aq-swatch-card aq-story-demo">
+      <div class="aq-story-demo-row">
+        <span class="t-label aq-muted"
+          >StoryBars auto (6s, pausa en hover/foco): slide {{ autoSlide() + 1 }}/3</span
+        >
+        <generic-story-bars
+          [count]="3"
+          [(activeIndex)]="autoSlide"
+          mode="auto"
+          groupLabel="Demo auto"
+        />
+      </div>
+      <div class="aq-story-demo-row">
+        <span class="t-label aq-muted"
+          >StoryBars manual (flechas ← →): slide {{ manualSlide() + 1 }}/4</span
+        >
+        <generic-story-bars
+          [count]="4"
+          [(activeIndex)]="manualSlide"
+          mode="manual"
+          groupLabel="Demo manual"
+        />
+      </div>
+      <div class="aq-story-demo-row">
+        <span class="t-label aq-muted">Botones Aula Quest (36px, radius-sm)</span>
+        <div class="aq-sample-actions">
+          <button
+            type="button"
+            genericButton
+            variant="secondary"
+            (click)="lastAction.set('Secundario')"
+          >
+            Agregar widgets
+          </button>
+          <button
+            type="button"
+            genericButton
+            variant="primary"
+            (click)="lastAction.set('Primario')"
+          >
+            Empezar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="aq-section">
+    <h2 class="t-section-title">Vista previa de widget (Sobrio vs Arcade)</h2>
+    <div class="aq-preview-canvas">
+      <article class="aq-sample-widget" aria-label="Ejemplo de widget">
+        <header class="aq-sample-header">
+          <div class="aq-sample-title-wrap">
+            <h3 class="t-widget-title">Desafíos pendientes</h3>
+            <span class="aq-pill aq-pill--warn t-label">⚠ Urgente</span>
+          </div>
+          <a href="#widget-tokens" class="t-meta aq-link">Ver desafíos</a>
+        </header>
+
+        <div class="aq-sample-body">
+          <div class="aq-stat">
+            <span class="t-num-lg aq-accent-ink">2</span>
+            <span class="t-meta aq-muted">días</span>
+          </div>
+          <div class="aq-sample-info">
+            <div class="aq-course-line">
+              <span
+                class="aq-course-dot"
+                style="background: var(--course-petroleo)"
+                aria-hidden="true"
+              ></span>
+              <span class="t-meta aq-muted">Base de Datos I</span>
+            </div>
+            <p class="t-item-title aq-no-margin">Consultas con JOIN y agregaciones</p>
+            <p class="t-meta aq-muted aq-no-margin">Cierra lun 23 nov</p>
+          </div>
+          <div class="aq-sample-actions">
+            <button type="button" genericButton variant="secondary">Agregar widgets</button>
+            <button type="button" genericButton variant="primary">Empezar</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="aq-section">
+    <h2 class="t-section-title">Acento activo (<code>--accent</code>)</h2>
+    <div class="aq-grid aq-grid--4">
+      <div class="aq-swatch-card">
+        <div class="aq-swatch aq-swatch--accent-base">
+          <span class="t-button">Botón primario</span>
+        </div>
+        <code>--accent</code>
+        <span class="t-label aq-muted">Base + <code>--on-accent</code></span>
+      </div>
+      <div class="aq-swatch-card">
+        <div class="aq-swatch aq-swatch--card">
+          <span class="t-num-md aq-accent-ink">88%</span>
+        </div>
+        <code>--accent-ink</code>
+        <span class="t-label aq-muted">Números, links y texto sobre card (≥4.5:1)</span>
+      </div>
+      <div class="aq-swatch-card">
+        <div class="aq-swatch aq-swatch--accent-soft">
+          <span class="t-label aq-accent-ink">Chip activo</span>
+        </div>
+        <code>--accent-soft</code>
+        <span class="t-label aq-muted">Fondos suaves, nunca texto</span>
+      </div>
+      <div class="aq-swatch-card">
+        <div class="aq-accent-dots">
+          @for (name of accentNames; track name) {
+          <button
+            type="button"
+            class="aq-accent-chip"
+            [class.is-active]="widgetAccent.accent() === name"
+            [style.background]="'var(--accent-' + name + ')'"
+            [attr.aria-label]="'Seleccionar acento ' + name"
+            [attr.aria-pressed]="widgetAccent.accent() === name"
+            (click)="widgetAccent.set(name)"
+          ></button>
+          }
+        </div>
+        <code>[data-accent]</code>
+        <span class="t-label aq-muted">5 acentos cerrados (sin colores de estado)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="aq-section">
+    <h2 class="t-section-title">Estados fijos</h2>
+    <div class="aq-grid aq-grid--4">
+      @for (token of statusTokens; track token.name) {
+      <div class="aq-swatch-card">
+        <div class="aq-swatch" [style.background]="'var(' + token.name + ')'"></div>
+        <code>{{ token.name }}</code>
+        <span class="t-label aq-muted">{{ token.role }}</span>
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="aq-section">
+    <h2 class="t-section-title">Materias (6 colores categóricos)</h2>
+    <div class="aq-grid aq-grid--3">
+      @for (course of courses; track course.id) {
+      <div class="aq-course-card" [style.background]="'var(--course-' + course.id + '-bg)'">
+        <div class="aq-course-head">
+          <span
+            class="aq-course-dot"
+            [style.background]="'var(--course-' + course.id + ')'"
+            aria-hidden="true"
+          ></span>
+          <span class="t-item-title">{{ course.sample }}</span>
+        </div>
+        <span class="t-label aq-muted">
+          <code>--course-{{ course.id }}</code> · {{ course.label }}
+        </span>
+        <div class="aq-course-bar-track">
+          <div
+            class="aq-course-bar-fill"
+            [style.width.%]="course.progress"
+            [style.background]="'var(--course-' + course.id + ')'"
+          ></div>
+        </div>
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="aq-section">
+    <h2 class="t-section-title">Neutros</h2>
+    <div class="aq-grid aq-grid--4">
+      @for (token of neutralTokens; track token.name) {
+      <div class="aq-swatch-card">
+        <div
+          class="aq-swatch aq-swatch--bordered"
+          [style.background]="'var(' + token.name + ')'"
+        ></div>
+        <code>{{ token.name }}</code>
+        <span class="t-label aq-muted">{{ token.role }}</span>
+      </div>
+      }
+    </div>
+  </div>
+
+  <div class="aq-section">
+    <h2 class="t-section-title">Escala tipográfica y números tabulares</h2>
+    <div class="aq-type-list">
+      @for (item of typeSamples; track item.cls) {
+      <div class="aq-type-row">
+        <code class="t-label aq-muted">{{ item.label }}</code>
+        <span [class]="item.cls">{{ item.sample }}</span>
+      </div>
+      }
+      <div class="aq-type-row aq-nums-row">
+        <code class="t-label aq-muted">Números (tabular-nums)</code>
+        <div class="aq-nums">
+          <span class="t-num-xl aq-accent-ink">2</span>
+          <span class="t-num-lg">85</span>
+          <span class="t-num-md aq-muted">67%</span>
+          <span class="t-num-sm">09:12</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

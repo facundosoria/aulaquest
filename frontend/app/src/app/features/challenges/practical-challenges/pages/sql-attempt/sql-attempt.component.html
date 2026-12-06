@@ -1,0 +1,408 @@
+<generic-page-loading
+  [title]="'sqlAttempt.loading' | t"
+  [loading]="viewResource.isLoading() && !view()"
+/>
+@if (unsupported()) {
+  <generic-callout tone="info" [title]="'sqlAttempt.unsupportedTitle' | t">
+    <p>{{ 'sqlAttempt.unsupportedBody' | t }}</p>
+  </generic-callout>
+} @else if (viewResource.error()) {
+  <generic-callout tone="danger" [title]="'sqlAttempt.loadFailedTitle' | t">
+    <p>{{ 'sqlAttempt.loadFailedBody' | t }}</p>
+    <generic-button variant="ghost" size="sm" (click)="reload()">
+      {{ 'sqlAttempt.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (view(); as attempt) {
+  <section class="sql" aria-labelledby="sql-title">
+    <header class="heading">
+      <div class="titles">
+        <p class="eyebrow">
+          {{ 'sqlAttempt.eyebrow' | t: { kind: ('sqlAttempt.kindShort.' + attempt.kind | t) } }}
+        </p>
+        <generic-title id="sql-title" [level]="1">{{ attempt.title }}</generic-title>
+      </div>
+      @if (showCountdown()) {
+        <div class="deadline">
+          <span class="deadline-label">{{ 'sqlAttempt.timeLeft' | t }}</span>
+          <generic-countdown-timer
+            [expiredLabel]="'kit.countdown.expired' | t"
+            [pauseLabel]="'kit.countdown.pause' | t"
+            [resumeLabel]="'kit.countdown.resume' | t"
+            [endsAt]="attempt.deadline"
+            [format]="timerFormat()"
+            [label]="'sqlAttempt.timer.label' | t"
+            [dayUnit]="'sqlAttempt.timer.day' | t"
+            [hourUnit]="'sqlAttempt.timer.hour' | t"
+            [minuteUnit]="'sqlAttempt.timer.minute' | t"
+            (tick)="remainingSeconds.set($event)"
+            (expired)="onTimeUp()"
+          />
+        </div>
+      }
+    </header>
+
+    <!-- The only live region: runs, saves and the grade are announced here once, in a sentence. -->
+    <p class="tpi-sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+
+    <div class="workspace">
+      <div class="left">
+        <generic-card padding="none">
+          <section class="panel" aria-labelledby="sql-statement-title">
+            <header class="card-head">
+              <generic-title id="sql-statement-title" [level]="2">
+                {{ 'sqlAttempt.objective.title' | t }}
+              </generic-title>
+              <generic-badge tone="success" size="sm">
+                {{ 'sqlAttempt.objective.badge' | t }}
+              </generic-badge>
+            </header>
+            <div class="brief">
+              <app-markdown-viewer [source]="attempt.statement" />
+            </div>
+          </section>
+        </generic-card>
+
+        <app-sql-reference
+          [tables]="attempt.visibleTables"
+          [schema]="attempt.schema"
+          [seed]="attempt.visibleSeed"
+        />
+      </div>
+
+      <div class="right">
+        <generic-card padding="none">
+          <section class="panel" aria-labelledby="sql-editor-title">
+            <header class="card-head">
+              <generic-title id="sql-editor-title" [level]="2">
+                {{ 'sqlAttempt.editor.title' | t }}
+              </generic-title>
+              <div class="head-tools">
+                <generic-badge tone="neutral" appearance="outline" size="sm">
+                  {{ 'sqlAttempt.editor.dialect' | t }}
+                </generic-badge>
+                <!-- TODO(ui-kit#262): the undo and redo glyphs of the mock once GenericIcon has them. -->
+                <div
+                  class="history"
+                  role="group"
+                  [attr.aria-label]="'sqlAttempt.editor.historyLabel' | t"
+                >
+                  <generic-button
+                    variant="secondary"
+                    size="sm"
+                    iconOnly
+                    [ariaLabel]="'sqlAttempt.editor.undo' | t"
+                    [disabled]="locked() || !history().canUndo"
+                    (click)="undo()"
+                  >
+                    <generic-icon name="arrow-left" [size]="14" />
+                  </generic-button>
+                  <generic-button
+                    variant="secondary"
+                    size="sm"
+                    iconOnly
+                    [ariaLabel]="'sqlAttempt.editor.redo' | t"
+                    [disabled]="locked() || !history().canRedo"
+                    (click)="redo()"
+                  >
+                    <generic-icon name="arrow-right" [size]="14" />
+                  </generic-button>
+                </div>
+              </div>
+            </header>
+
+            <div class="editor-shell">
+              <div class="editor-bar">
+                <span class="file">{{ 'sqlAttempt.editor.file' | t }}</span>
+                @if (canResetStarter()) {
+                  <generic-button variant="link" size="sm" (click)="resetOpen.set(true)">
+                    {{ 'sqlAttempt.editor.resetStarter' | t }}
+                  </generic-button>
+                }
+              </div>
+              <div class="editor">
+                <app-monaco-editor
+                  #editor
+                  language="sql"
+                  [value]="script()"
+                  [readOnly]="locked()"
+                  [autoHeight]="editorHeight"
+                  [errorMarker]="errorMarker()"
+                  [ariaLabel]="'sqlAttempt.editor.label' | t"
+                  [escapeLeaves]="true"
+                  [runOnCtrlEnter]="true"
+                  (valueChange)="onScriptChange($event)"
+                  (historyChange)="history.set($event)"
+                  (escapePressed)="leaveEditor()"
+                  (runShortcut)="run()"
+                />
+              </div>
+            </div>
+
+            <div class="editor-meta">
+              <span role="status" aria-live="polite">{{ saveStatus() }}</span>
+              <span [class.over]="overLimit()">
+                {{ 'sqlAttempt.chars' | t: { count: script().length, max: maxChars() } }}
+                @if (overLimit()) {
+                  · {{ 'sqlAttempt.charsOver' | t }}
+                }
+              </span>
+            </div>
+            <!-- The mock shows no keyboard help; screen reader and keyboard users still get it. -->
+            <p class="tpi-sr-only">{{ 'sqlAttempt.editor.keyboardHint' | t }}</p>
+
+            <div
+              class="editor-actions"
+              role="group"
+              data-sql-toolbar
+              [attr.aria-label]="'sqlAttempt.toolbar.label' | t"
+            >
+              <div class="run-group">
+                <!-- TODO(ui-kit#262): play icon before the label once GenericIcon has it. -->
+                <generic-button
+                  variant="primary"
+                  size="md"
+                  [disabled]="!canRun()"
+                  [ariaDescribedBy]="runHelpId"
+                  (click)="run()"
+                >
+                  {{ (running() ? 'sqlAttempt.toolbar.running' : 'sqlAttempt.toolbar.run') | t }}
+                </generic-button>
+                <small class="run-help" [id]="runHelpId">
+                  <kbd>{{ 'sqlAttempt.toolbar.shortcut' | t }}</kbd>
+                  <span>{{ 'sqlAttempt.toolbar.notSubmission' | t }}</span>
+                </small>
+              </div>
+              <generic-button
+                variant="secondary"
+                size="md"
+                [disabled]="!canSubmit()"
+                (click)="askSubmit()"
+              >
+                {{ 'sqlAttempt.toolbar.submit' | t }}
+                <generic-icon name="arrow-right" [size]="16" />
+              </generic-button>
+            </div>
+            @if (runHint(); as hint) {
+              <p class="hint padded">{{ hint }}</p>
+            }
+
+            @if (saveState() === 'conflict') {
+              <div class="padded">
+                <generic-callout
+                  tone="warning"
+                  [live]="false"
+                  [title]="'sqlAttempt.conflictTitle' | t"
+                >
+                  <p>{{ 'sqlAttempt.conflictBody' | t }}</p>
+                  <generic-button variant="ghost" size="sm" (click)="reload()">
+                    {{ 'sqlAttempt.reload' | t }}
+                  </generic-button>
+                </generic-callout>
+              </div>
+            }
+            @if (timeUp() && !result()) {
+              <div class="padded">
+                <generic-callout
+                  tone="warning"
+                  [live]="false"
+                  [title]="'sqlAttempt.timeUpTitle' | t"
+                >
+                  <p>{{ 'sqlAttempt.timeUpBody' | t }}</p>
+                </generic-callout>
+              </div>
+            }
+            @if (submitFailure(); as failure) {
+              <div class="padded">
+                <generic-callout
+                  tone="danger"
+                  [live]="false"
+                  [title]="'sqlAttempt.submit.failedTitle' | t"
+                >
+                  <p>{{ 'sqlAttempt.submit.failure.' + failure.kind | t }}</p>
+                  @if (failure.kind === 'busy' || failure.kind === 'other') {
+                    <generic-button variant="secondary" size="sm" (click)="askSubmit()">
+                      {{ 'sqlAttempt.retry' | t }}
+                    </generic-button>
+                  }
+                </generic-callout>
+              </div>
+            }
+          </section>
+        </generic-card>
+
+        @if (!frozen()) {
+          <generic-card padding="none">
+            <section class="panel" aria-labelledby="sql-run-title" [attr.aria-busy]="running()">
+              <header class="card-head">
+                <generic-title id="sql-run-title" [level]="2" tabindex="-1">
+                  {{ resultTitleKey() | t }}
+                </generic-title>
+                @if (resultStatus(); as status) {
+                  <span class="result-status">{{ status }}</span>
+                }
+              </header>
+              <div class="result">
+                @if (attempt.kind !== 'QUERY') {
+                  <p class="hint">{{ 'sqlAttempt.run.stateHint' | t }}</p>
+                }
+                @if (running()) {
+                  <generic-spinner size="sm" [label]="'sqlAttempt.run.running' | t" />
+                }
+                @if (runFailure(); as failure) {
+                  @switch (failure.kind) {
+                    @case ('rate-limited') {
+                      <generic-callout
+                        tone="warning"
+                        [live]="false"
+                        [title]="'sqlAttempt.run.rateLimitedTitle' | t"
+                      >
+                        <p>
+                          {{
+                            'sqlAttempt.run.rateLimitedBody'
+                              | t: { seconds: cooldown(), max: attempt.limits.runsPerMinute }
+                          }}
+                        </p>
+                      </generic-callout>
+                    }
+                    @case ('busy') {
+                      <generic-callout
+                        tone="warning"
+                        [live]="false"
+                        [title]="'sqlAttempt.run.busyTitle' | t"
+                      >
+                        <p>{{ 'sqlAttempt.run.busyBody' | t }}</p>
+                        <generic-button
+                          variant="secondary"
+                          size="sm"
+                          [disabled]="!canRun()"
+                          (click)="run()"
+                        >
+                          {{ 'sqlAttempt.retry' | t }}
+                        </generic-button>
+                      </generic-callout>
+                    }
+                    @default {
+                      <generic-callout
+                        tone="danger"
+                        [live]="false"
+                        [title]="'sqlAttempt.run.failedTitle' | t"
+                      >
+                        <p>{{ 'sqlAttempt.run.failure.' + failure.kind | t }}</p>
+                      </generic-callout>
+                    }
+                  }
+                }
+                @if (runResult(); as outcome) {
+                  @if (outcome.status === 'ERROR') {
+                    @if (errorText(); as text) {
+                      <generic-callout tone="danger" [live]="false" [title]="text.title">
+                        <p>{{ text.body }}</p>
+                        @if (outcome.errorMessage) {
+                          <generic-disclosure
+                            [title]="'sqlAttempt.run.technicalDetail' | t"
+                            [(open)]="errorDetailOpen"
+                          >
+                            <p class="server-message">
+                              <code>{{ outcome.errorMessage }}</code>
+                            </p>
+                          </generic-disclosure>
+                        }
+                      </generic-callout>
+                    }
+                  } @else {
+                    @if (outcome.truncated) {
+                      <generic-callout
+                        tone="info"
+                        [live]="false"
+                        [title]="'sqlAttempt.run.truncatedTitle' | t"
+                      >
+                        <p>
+                          {{
+                            'sqlAttempt.run.truncatedBody' | t: { max: attempt.limits.maxRunRows }
+                          }}
+                        </p>
+                      </generic-callout>
+                    }
+                    @if (outcome.rows.length) {
+                      <app-sql-result-table
+                        [columns]="outcome.columns"
+                        [rows]="outcome.rows"
+                        [scales]="resultScales()"
+                        [initialRows]="resultPreviewRows"
+                        [step]="resultStep"
+                        [caption]="resultTitleKey() | t"
+                        [emptyText]="'sqlAttempt.table.noRows' | t"
+                      />
+                    } @else {
+                      <generic-empty-state
+                        appearance="plain"
+                        [title]="'sqlAttempt.run.noRowsTitle' | t"
+                        [description]="'sqlAttempt.run.noRowsBody' | t"
+                      />
+                    }
+                    <p class="hint result-hint">{{ 'sqlAttempt.run.okHint' | t }}</p>
+                  }
+                } @else if (!running() && !runFailure()) {
+                  <generic-empty-state
+                    appearance="plain"
+                    [title]="'sqlAttempt.run.idleTitle' | t"
+                    [description]="'sqlAttempt.run.idleBody' | t"
+                  >
+                    <!-- TODO(ui-kit#262): the terminal icon once GenericIcon has it. -->
+                    <span icon class="prompt" aria-hidden="true">&gt;_</span>
+                  </generic-empty-state>
+                }
+              </div>
+            </section>
+          </generic-card>
+        }
+
+        <generic-page-loading
+          [title]="'sqlAttempt.result.loading' | t"
+          [level]="2"
+          [loading]="(frozen() || timeUp()) && !result() && !resultUnavailable()"
+        />
+        @if (resultUnavailable()) {
+          <generic-callout tone="warning" [title]="'sqlAttempt.result.failed' | t" role="alert">
+            <generic-button variant="secondary" size="sm" (click)="retryResult()">
+              {{ 'sqlAttempt.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @if (result(); as graded) {
+          <app-sql-verdict-panel [items]="graded.items" [quality]="graded.quality" />
+          <!-- Once graded, the way on is the summary (its item recap first), as a theoretical attempt. -->
+          @if (summaryLink(); as link) {
+            <div class="summary-action">
+              <a genericButton variant="primary" [routerLink]="link">
+                {{ 'theoretical.attempt.result.viewSummary' | t }}
+              </a>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </section>
+
+  <generic-confirm-modal
+    [(open)]="confirmOpen"
+    [title]="'sqlAttempt.submit.confirmTitle' | t"
+    [message]="
+      (tested() ? 'sqlAttempt.submit.confirmTested' : 'sqlAttempt.submit.confirmUntested') | t
+    "
+    [confirmLabel]="'sqlAttempt.submit.confirmAction' | t"
+    [cancelLabel]="'sqlAttempt.submit.cancel' | t"
+    (confirmed)="submit()"
+  />
+
+  <generic-confirm-modal
+    [(open)]="resetOpen"
+    [title]="'sqlAttempt.reset.title' | t"
+    [message]="'sqlAttempt.reset.body' | t"
+    [confirmLabel]="'sqlAttempt.reset.confirm' | t"
+    [cancelLabel]="'sqlAttempt.reset.cancel' | t"
+    [destructive]="true"
+    (confirmed)="resetToStarter()"
+  />
+}

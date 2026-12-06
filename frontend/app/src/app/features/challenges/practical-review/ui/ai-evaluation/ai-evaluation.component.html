@@ -1,0 +1,26 @@
+@if (state() === 'notEvaluated') {
+  <p class="scope" role="status">{{ notEvaluatedText() }}</p>
+} @else if (state() === 'underReview') {
+  <p class="scope" role="status">
+    {{
+      (staffView()
+        ? 'practicalReview.aiEvaluation.underReviewStaff'
+        : 'practicalReview.aiEvaluation.underReview'
+      ) | t
+    }}
+  </p>
+} @else if (state() === 'pending') {
+  <p class="scope" role="status">{{ 'practicalReview.aiEvaluation.pending' | t }}</p>
+} @else {
+  @if (evaluation().currentScore !== null && evaluation().currentScore !== undefined) {
+    <p class="current">
+      {{ 'practicalReview.aiEvaluation.currentScore' | t }}:
+      <strong>{{ evaluation().currentScore }} / 100</strong>
+    </p>
+  }
+  @if (evaluation().dimensions.length === 0) {
+    <p class="scope">{{ 'practicalReview.aiEvaluation.noCriteria' | t }}</p>
+  } @else {
+    <app-result-breakdown [breakdown]="breakdown()" variant="aiUse" />
+  }
+}

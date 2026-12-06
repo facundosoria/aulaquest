@@ -1,0 +1,43 @@
+<app-auth-shell [title]="'auth.secondaryEmailLink.title' | t">
+  <div class="body">
+    @switch (status()) {
+      @case ('success') {
+        <p class="notice" role="status">{{ message() }}</p>
+        <generic-button variant="primary" size="lg" (click)="goPlatform()">
+          {{ 'auth.secondaryEmailLink.backToPlatform' | t }}
+        </generic-button>
+      }
+      @case ('error') {
+        <p class="notice notice-error" role="alert">{{ message() }}</p>
+        @if (canRetry()) {
+          <generic-button variant="primary" size="lg" (click)="confirm()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        }
+        <generic-button
+          [variant]="canRetry() ? 'ghost' : 'primary'"
+          size="lg"
+          (click)="goPlatform()"
+        >
+          {{ 'auth.secondaryEmailLink.backToPlatform' | t }}
+        </generic-button>
+      }
+      @default {
+        <p class="notice">{{ 'auth.secondaryEmailLink.intro' | t }}</p>
+        <generic-button
+          variant="primary"
+          size="lg"
+          [disabled]="status() === 'loading'"
+          (click)="confirm()"
+        >
+          {{
+            (status() === 'loading'
+              ? 'auth.secondaryEmailLink.confirming'
+              : 'auth.secondaryEmailLink.confirm'
+            ) | t
+          }}
+        </generic-button>
+      }
+    }
+  </div>
+</app-auth-shell>

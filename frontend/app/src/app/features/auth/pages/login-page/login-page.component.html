@@ -1,0 +1,68 @@
+<app-auth-card-head titleId="login-title" [title]="'auth.login.title' | t" />
+
+@if (banner(); as reasonKey) {
+  <generic-callout tone="warning">{{ reasonKey | t }}</generic-callout>
+}
+
+<form
+  class="step"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  aria-labelledby="login-title"
+  novalidate
+>
+  <generic-input
+    type="email"
+    autocomplete="username"
+    [label]="'auth.login.email' | t"
+    [placeholder]="'auth.login.emailPlaceholder' | t"
+    [required]="true"
+    [value]="form.controls.email.value"
+    (valueChange)="form.controls.email.setValue($event)"
+    (focusout)="form.controls.email.markAsTouched()"
+    [error]="
+      form.controls.email.invalid && form.controls.email.touched
+        ? ('auth.login.errors.emailInvalid' | t)
+        : ''
+    "
+  />
+
+  <generic-input
+    type="password"
+    autocomplete="current-password"
+    [revealable]="true"
+    [revealLabel]="'auth.login.showPassword' | t"
+    [hideLabel]="'auth.login.hidePassword' | t"
+    [label]="'auth.login.password' | t"
+    [required]="true"
+    [value]="form.controls.password.value"
+    (valueChange)="form.controls.password.setValue($event)"
+    (focusout)="form.controls.password.markAsTouched()"
+    [error]="
+      form.controls.password.invalid && form.controls.password.touched
+        ? ('auth.login.errors.passwordRequired' | t)
+        : ''
+    "
+  />
+
+  @if (errorKey(); as key) {
+    <generic-callout tone="danger">
+      {{ key | t }}
+      @if (retryAfter(); as seconds) {
+        <strong>{{ 'auth.login.errors.retryIn' | t: { seconds: seconds } }}</strong>
+      }
+    </generic-callout>
+  }
+
+  <div class="links">
+    <a class="link" [routerLink]="forgotPasswordUrl" (click)="goToForgot($event)">
+      {{ 'auth.login.forgot' | t }}
+    </a>
+  </div>
+
+  <generic-button type="submit" variant="primary" [block]="true" [disabled]="loading()">
+    {{ (loading() ? 'auth.login.submitting' : 'auth.login.submit') | t }}
+  </generic-button>
+</form>
+
+<app-google-login />

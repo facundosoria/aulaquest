@@ -1,0 +1,309 @@
+:host {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+/* generic-card draws the only frame; as a grid it stretches to the cell, so a row ends level.
+   It is also the containing block of the stretched lot link. */
+generic-card {
+  position: relative;
+  display: grid;
+  height: 100%;
+  border-radius: var(--radius-card);
+  transition:
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-radius 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow var(--duration-fast) ease,
+    filter var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+}
+
+/* Over, cancelled or switched off: in grey, as the other closed things of the market. */
+generic-card:is(
+  [data-status='CLOSED'],
+  [data-status='CANCELLED'],
+  [data-status='MARKED_DESERTED'],
+  [data-status='FAILED_SETTLEMENT']
+) {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.9;
+}
+
+/* Keyboard focus: the kit's listing-card ring (GenericContentCard). The kit's inner card already
+   draws the depth shadow in arcade, so the host adds only the ring there (repeating the shadow
+   would darken it); sober keeps its shadow in the host box too. */
+:host(:focus-within) generic-card {
+  box-shadow: 0 0 0 3px var(--focus-glow);
+}
+
+:host-context([data-appearance='sober']):focus-within generic-card {
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--focus-glow);
+}
+
+/* With a real pointer the card rises and lights its edge with a ring (the depth shadow is the inner
+   kit card's). Corners stay square in arcade (the studs sit on them) and nothing clips the shadow;
+   only sober rounds them and repeats its shadow. */
+@media (hover: hover) and (pointer: fine) {
+  :host(:hover) generic-card {
+    z-index: 1;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--tpi-primary) 70%, transparent);
+    transform: translateY(-3px);
+  }
+
+  :host-context([data-appearance='sober']):hover generic-card {
+    overflow: hidden;
+    border-radius: var(--tpi-radius-lg);
+    box-shadow:
+      var(--shadow-card),
+      0 0 0 2px color-mix(in srgb, var(--tpi-primary) 70%, transparent);
+  }
+}
+
+:host(:hover)
+  generic-card:is(
+    [data-status='CLOSED'],
+    [data-status='CANCELLED'],
+    [data-status='MARKED_DESERTED'],
+    [data-status='FAILED_SETTLEMENT']
+  ) {
+  filter: grayscale(1) brightness(0.75);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  generic-card {
+    transition: none;
+  }
+
+  :host(:hover) generic-card {
+    transform: none;
+  }
+}
+
+.auction-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-width: 0;
+}
+
+/* Lot first: a small tinted tile for the object, then its name and kind. */
+.lot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.lot-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: color-mix(in srgb, var(--accent-primary-fill) 14%, var(--bg-surface-alt));
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+/* Ended or cancelled: the lot loses its colour, like a paused offer (ui/catalog-offer). */
+.is-inactive .lot generic-item-icon,
+.is-inactive .lot app-item-icon-3d {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.lot-text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The "more" menu in the top right corner, over the stretched link so it keeps its own click. */
+.card-menu {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: calc(var(--space-1) * -1);
+  margin-inline-end: calc(var(--space-2) * -1);
+}
+
+.lot-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Always two lines tall: a short name keeps the room and a long one is cut, so every card puts
+   its figures at the same height. */
+.lot-name {
+  display: -webkit-box;
+  min-block-size: 2.6em;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The preview is a single card with nothing to line up with: a short name takes one line. */
+.lot-name.is-preview {
+  min-block-size: 0;
+}
+
+/* Stretched link: one tab stop and one click target for the whole card, no `(click)` on a div. */
+.lot-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.lot-link:focus-visible {
+  outline: none;
+}
+
+.lot-link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.lot-link:hover .lot-name {
+  color: var(--tpi-primary);
+}
+
+/* One line: the kind and the lot summary end in an ellipsis; the detail page shows them whole. */
+.lot-desc {
+  margin: 0;
+  overflow: hidden;
+  color: var(--tpi-text-muted);
+  font-size: var(--fs-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lot-meta {
+  margin: 0;
+  overflow: hidden;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One row of badges in every card (status, mode and, in the final phase, its flag). */
+.badges {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* Same box in every card: a one-line label, the figure and room for the increment chip. */
+.figure {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-block-size: 6rem;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-control);
+}
+
+.figure dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.figure dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+}
+
+.bid-value,
+.rules-value {
+  min-width: 0;
+  font-size: var(--fs-lead);
+  overflow-wrap: anywhere;
+}
+
+.rules-increment {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+
+.rules-rebid {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* Kept in every card, empty or not, so the actions always start at the same height. */
+.when-row {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.when {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.card-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--tpi-border);
+}

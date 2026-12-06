@@ -1,0 +1,122 @@
+<div class="title-row">
+  <h3>{{ 'courses.calibration.packs.editor.dimensions' | t }}</h3>
+  <span class="muted" role="status">
+    {{ 'courses.calibration.packs.editor.totalWeight' | t: { total: totalWeight() } }}
+  </span>
+</div>
+@if (errorOf('dimensions'); as error) {
+  <generic-callout tone="warning" [live]="true">{{ error }}</generic-callout>
+}
+@if (dimensions().length === 0) {
+  <p class="muted">{{ 'courses.calibration.overlays.editor.noDimensions' | t }}</p>
+}
+@for (dimension of dimensions(); track idAt($index); let i = $index) {
+  <generic-disclosure
+    [title]="titleOf(dimension, i)"
+    [summary]="summaryOf(dimension)"
+    [open]="i === dimensions().length - 1"
+  >
+    <div class="dimension">
+      <div class="row">
+        <generic-input
+          [label]="'courses.calibration.packs.editor.label' | t"
+          [required]="true"
+          [maxlength]="labelMax"
+          [disabled]="!editable()"
+          [value]="dimension.label"
+          (valueChange)="setField(i, 'label', $event)"
+          [error]="errorOf(i + '.label')"
+        />
+        <generic-input
+          [label]="'courses.calibration.packs.editor.key' | t"
+          [hint]="'courses.calibration.overlays.editor.keyHint' | t"
+          [required]="true"
+          [maxlength]="keyMax"
+          [disabled]="!editable()"
+          [value]="dimension.key"
+          (valueChange)="setField(i, 'key', $event)"
+          [error]="errorOf(i + '.key')"
+        />
+        <generic-input
+          type="number"
+          [stepper]="false"
+          inputmode="numeric"
+          [min]="1"
+          [max]="100"
+          [step]="1"
+          [label]="'courses.calibration.rubricEditor.weight' | t"
+          [required]="true"
+          [disabled]="!editable()"
+          [value]="numberText(dimension.weight)"
+          (valueChange)="setWeight(i, $event)"
+          [error]="errorOf(i + '.weight')"
+        />
+      </div>
+      <generic-textarea
+        [label]="'courses.calibration.rubricEditor.criterion' | t"
+        [rows]="2"
+        [required]="true"
+        [disabled]="!editable()"
+        [value]="dimension.criterion"
+        (valueChange)="setField(i, 'criterion', $event)"
+        [error]="errorOf(i + '.criterion')"
+      />
+      <fieldset class="anchors">
+        <legend>{{ 'courses.calibration.rubricEditor.anchors' | t }}</legend>
+        @for (level of levels; track level) {
+          <!-- ui-review: a template @let, not visible text -->
+          @let anchor = anchorAt(dimension, level);
+          <div class="anchor">
+            <h4>{{ levelKey(level) | t }}</h4>
+            <generic-textarea
+              [label]="'courses.calibration.rubricEditor.behavior' | t"
+              [rows]="2"
+              [required]="true"
+              [disabled]="!editable()"
+              [value]="anchor.behavior ?? ''"
+              (valueChange)="setAnchor(i, level, 'behavior', $event)"
+              [error]="errorOf(i + '.' + level + '.behavior')"
+            />
+            <generic-textarea
+              [label]="'courses.calibration.packs.editor.example' | t"
+              [rows]="2"
+              [required]="true"
+              [disabled]="!editable()"
+              [value]="anchor.example ?? ''"
+              (valueChange)="setAnchor(i, level, 'example', $event)"
+              [error]="errorOf(i + '.' + level + '.example')"
+            />
+            <generic-input
+              type="number"
+              [stepper]="false"
+              inputmode="numeric"
+              [min]="0"
+              [max]="100"
+              [step]="1"
+              [label]="'courses.calibration.rubricEditor.referenceScore' | t"
+              [required]="true"
+              [disabled]="!editable()"
+              [value]="numberText(anchor.reference_score)"
+              (valueChange)="setAnchor(i, level, 'reference_score', $event)"
+              [error]="errorOf(i + '.' + level + '.reference_score')"
+            />
+          </div>
+        }
+      </fieldset>
+      @if (editable()) {
+        <div class="actions">
+          <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="remove(i)">
+            {{ 'courses.calibration.packs.editor.removeDimension' | t }}
+          </generic-button>
+        </div>
+      }
+    </div>
+  </generic-disclosure>
+}
+@if (editable()) {
+  <div class="actions">
+    <generic-button variant="secondary" size="sm" [disabled]="busy()" (click)="add()">
+      {{ 'courses.calibration.packs.editor.addDimension' | t }}
+    </generic-button>
+  </div>
+}

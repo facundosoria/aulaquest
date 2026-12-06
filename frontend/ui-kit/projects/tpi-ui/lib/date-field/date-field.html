@@ -1,0 +1,139 @@
+<div class="tpi-field">
+  @if (label()) {
+  <label [attr.for]="inputId" [class.tpi-req]="required()">{{ label() }}</label>
+  }
+  <div class="control-slot">
+    <input
+      #field
+      class="tpi-control"
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      [id]="inputId"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [required]="required()"
+      [attr.aria-label]="label() ? null : dateLabel()"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [value]="text()"
+      (input)="onInput($event)"
+      (blur)="onBlur()"
+    />
+    @if (name()) {
+    <input type="hidden" [attr.name]="name()" [value]="value()" [disabled]="disabled()" />
+    }
+    <generic-popover
+      class="picker"
+      alignment="end"
+      [width]="312"
+      [triggerLabel]="pickerLabel()"
+      [disabled]="disabled()"
+      [open]="pickerOpen()"
+      (openChange)="onOpenChange($event)"
+      (opened)="onOpened()"
+    >
+      <span popoverTrigger class="picker-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M3 10h18M8 3v4M16 3v4" />
+        </svg>
+      </span>
+      @if (pickerOpen()) {
+      <div class="calendar">
+        <div class="calendar-head">
+          <button
+            type="button"
+            class="nav"
+            [attr.aria-label]="previousMonthLabel()"
+            [disabled]="!canGoPrevious()"
+            (click)="shiftMonth(-1)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+          </button>
+          <span class="calendar-title" [id]="titleId" aria-live="polite">{{ title() }}</span>
+          <button
+            type="button"
+            class="nav"
+            [attr.aria-label]="nextMonthLabel()"
+            [disabled]="!canGoNext()"
+            (click)="shiftMonth(1)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+        <table
+          class="grid"
+          role="grid"
+          [attr.aria-labelledby]="titleId"
+          (keydown)="onGridKeydown($event)"
+        >
+          <thead>
+            <tr>
+              @for (weekday of weekdays(); track weekday.long) {
+              <th scope="col" [attr.abbr]="weekday.long">{{ weekday.short }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (week of weeks(); track $index) {
+            <tr>
+              @for (cell of week; track $index) {
+              <td role="gridcell" [attr.aria-selected]="cell?.selected ? 'true' : null">
+                @if (cell) {
+                <button
+                  type="button"
+                  class="day"
+                  [class.is-today]="cell.today"
+                  [class.is-selected]="cell.selected"
+                  [attr.tabindex]="cell.iso === focusedIso() ? 0 : -1"
+                  [attr.aria-label]="cell.label"
+                  [attr.aria-current]="cell.today ? 'date' : null"
+                  [disabled]="cell.disabled"
+                  (click)="pick(cell.iso)"
+                >
+                  {{ cell.day }}
+                </button>
+                }
+              </td>
+              }
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      }
+    </generic-popover>
+  </div>
+  <div class="tpi-messages" aria-live="polite">
+    @if (shownError()) {
+    <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+    } @if (hint()) {
+    <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+    }
+  </div>
+</div>

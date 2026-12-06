@@ -1,0 +1,269 @@
+# X-Tpi-Variant grammar: 1 to 5 lower-case hints, 1 to 24 chars each. A bad header is dropped and flagged.
+map $http_x_tpi_variant $tpi_variant_state {
+    default "invalid";
+    ""      "";
+    "~^[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?(,[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?){0,4}$" "";
+}
+
+map $tpi_variant_state $tpi_variant_from_header {
+    ""      $http_x_tpi_variant;
+}
+
+map $cookie_tpi_variant $tpi_variant_from_cookie {
+    default "";
+    "~^[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?(,[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?){0,4}$" $cookie_tpi_variant;
+}
+
+# An explicit valid header wins; otherwise the valid cookie; otherwise nothing is sent.
+map $tpi_variant_from_header $tpi_variant_out {
+    ""      $tpi_variant_from_cookie;
+    default $tpi_variant_from_header;
+}
+
+# The cookie endpoint is for a script of the same origin. A cross-site fetch needs a CORS preflight this nginx
+# never answers, and a link or a form cannot add a custom header: that is the guard, and it works over plain HTTP.
+map $http_x_tpi_variant_set $tpi_variant_set_header {
+    default 0;
+    "1"     1;
+}
+
+# Browsers send Sec-Fetch-Site only to trustworthy origins (https, localhost): when present it must say same-origin.
+map $http_sec_fetch_site $tpi_variant_site_ok {
+    default     0;
+    ""          1;
+    same-origin 1;
+}
+
+map "$tpi_variant_set_header$tpi_variant_site_ok" $tpi_variant_set_allowed {
+    default 0;
+    "11"    1;
+}
+
+# WebSocket upgrade: the chat's STOMP endpoint lives under /api/notifications/chat/ws. A normal
+# request keeps the empty value, so the upstream connection stays keep-alive as before.
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ""      "";
+}
+
+# A TLS-terminating proxy can make the local scheme differ from the browser-facing scheme.
+map $http_x_forwarded_proto $public_scheme {
+    default   $scheme;
+    https     https;
+}
+
+upstream api_gateway {
+    server api-gateway:8080;
+    keepalive 32;
+}
+
+upstream platform_s3 {
+    server garage:3900;
+    keepalive 16;
+}
+
+server {
+    listen 3000;
+    server_name _;
+    client_max_body_size 2m;
+
+    # The visitor's address arrives in the header Cloudflare sets. Honour it only from the edge network's gateway,
+    # where cloudflared connects from: another container, even on the same network, cannot choose the address.
+    set_real_ip_from 172.25.0.1;
+    real_ip_header CF-Connecting-IP;
+
+    # nginx resolves ".." before location matching, so raw traversal of the variant endpoint is rejected here.
+    if ($request_uri ~ "^/api/__variant/.*\.\.") {
+        return 400;
+    }
+
+    # Sets the routing cookie, answered here and never proxied: POST with the custom header only.
+    location ~ "^/api/__variant/(?<variant_hints>[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?(,[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?){0,4})$" {
+        # add_header at location level also decorates the refusals: blank it inside each refusing if.
+        if ($request_method != POST) {
+            add_header Set-Cookie "";
+            return 405;
+        }
+        if ($tpi_variant_set_allowed = 0) {
+            add_header Set-Cookie "";
+            return 403;
+        }
+        add_header Set-Cookie "tpi_variant=$variant_hints; Path=/; Max-Age=3600; HttpOnly; SameSite=Lax" always;
+        return 204;
+    }
+
+    location = /api/__variant/clear {
+        if ($tpi_variant_set_allowed = 0) {
+            add_header Set-Cookie "";
+            return 403;
+        }
+        add_header Set-Cookie "tpi_variant=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" always;
+        return 204;
+    }
+
+    location = /api/__variant/status {
+        default_type text/plain;
+        return 200 "$tpi_variant_out\n";
+    }
+
+    location /api/__variant/ {
+        return 404;
+    }
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Public launcher scripts carry the one-use bootstrap in the query: exact routes only, no logs.
+    # Spring maps matrix params on any segment to the same handler, so tolerate them here.
+    location ~ "^/api(;[^/]*)?/practical-challenge(;[^/]*)?/public(;[^/]*)?/teacher-git(;[^/]*)?/clone\.(ps1|sh)(;[^/]*)?$" {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        access_log off;
+        error_log /dev/null;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
+    location /api/ {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        # Presigned storage URLs are signed for the tailnet name, which a browser outside the mesh
+        # cannot resolve: rewrite that origin to this same edge, so uploads and downloads go
+        # same-origin through /_s3/ below (the signature covers the path and the query, untouched).
+        # Use the browser-facing scheme when rewriting the Garage origin; sub_filter only sees
+        # uncompressed bodies, so ask the upstream for plain JSON.
+        proxy_set_header Accept-Encoding "";
+        sub_filter_types application/json application/problem+json;
+        sub_filter_once off;
+        sub_filter "http://${MESH_ADDRESS}:3900" "$public_scheme://$http_host/_s3";
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
+    # Assessment Git transport: a Smart HTTP push is a long binary upload that the gateway admits for
+    # up to 300 s. The edge body ceiling sits above the service's own 20 MiB pack limit on purpose:
+    # the service answers an oversized pack with a legible problem+json, and the edge only guards
+    # against an absurd body.
+    location /api/practical-challenge/assessment/git/ {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        client_max_body_size 25m;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_read_timeout 360s;
+        proxy_send_timeout 360s;
+    }
+
+    # Teacher Git transport needs streaming uploads and deadlines above the gateway's 300 s idle limit.
+    location ~ "^/api/practical-challenge/challenges/[0-9a-f-]{36}/git-local/repository\.git/" {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        client_max_body_size 50m;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_read_timeout 360s;
+        proxy_send_timeout 360s;
+    }
+
+    # IDE assistant (docs/practical-llm-assistant-rollout.md): one path for the JSON answers and the agent
+    # SSE stream, which the gateway admits for up to 300 s until headers; unbuffered and above that limit.
+    location ~ "^/api/practical-challenge/assessment/sessions/[^/]+/ai/" {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_buffering off;
+        proxy_read_timeout 360s;
+        proxy_send_timeout 360s;
+    }
+
+    # Practical calls the LLM service through the public origin (GATEWAY_URL). One agent step can be silent
+    # for more than 30 s while the model writes a large tool call, and the 30 s read timeout of /api/ cut
+    # it ("AI service unavailable"): unbuffered and above the step timeout of the LLM service.
+    location ~ "^/api/llm/assistant/steps" {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_buffering off;
+        proxy_read_timeout 360s;
+        proxy_send_timeout 360s;
+    }
+
+    # Server-sent events (the notification stream, the order status stream) are long-lived and idle
+    # between events: the 30 s read timeout of /api/ cuts them, so give them an hour. Regex
+    # locations win over the prefix above.
+    location ~ ^/api/.+/stream {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    # WebSocket (the chat's STOMP endpoint): the upgrade headers come from the shared include; an
+    # idle socket outlives the 30 s read timeout of /api/, so give it an hour like the streams.
+    location ~ ^/api/notifications/chat/ws {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    location = /api {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
+    # Storage bytes for the browser: /_s3/<bucket>/<key>?<signature> is forwarded to Garage as
+    # /<bucket>/<key>?<signature>. Garage checks the SigV4 signature against the Host header, the
+    # encoded path and the query: send the exact host:port the URL was signed with, and forward the
+    # request target as the browser sent it (rewrite from $request_uri keeps it byte for byte).
+    # Cookies and Authorization never go to storage; the query carries the signature and is not logged.
+    location /_s3/ {
+        if ($request_method !~ ^(GET|HEAD|PUT)$) {
+            return 405;
+        }
+        rewrite ^ $request_uri;
+        rewrite ^/_s3/(.*) /$1 break;
+        return 400;
+        proxy_pass http://platform_s3$uri;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host nodo-2.red-privada.invalid:3900;
+        proxy_set_header Origin "";
+        proxy_set_header Referer "";
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        client_max_body_size 128m;
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+        access_log off;
+    }
+
+    location /.well-known/ {
+        proxy_pass http://api_gateway;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
+    location /grafana/ {
+        proxy_pass http://grafana:3000;
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
+    location / {
+        proxy_pass http://webapp:${WEBAPP_PORT};
+        include /etc/nginx/conf.d/proxy-common.inc;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+}

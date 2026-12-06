@@ -1,0 +1,56 @@
+<ol
+  class="tpi-wizard-steps tpi-offer-steps orient-{{ orientation() }}"
+  [class.is-readonly]="readonly()"
+>
+  @for (step of steps(); track step.id; let i = $index; let last = $last) {
+  <li
+    class="tpi-wizard-step"
+    [class.tpi-active]="stateOf(i) === 'active'"
+    [class.tpi-completed]="stateOf(i) === 'done'"
+    [attr.aria-current]="stateOf(i) === 'active' ? 'step' : null"
+  >
+    @if (readonly()) {
+    <span class="tpi-step-btn tpi-step-static">
+      <ng-container
+        [ngTemplateOutlet]="stepContent"
+        [ngTemplateOutletContext]="{ $implicit: step, index: i }"
+      />
+    </span>
+    } @else {
+    <button
+      type="button"
+      class="tpi-step-btn"
+      [disabled]="step.locked"
+      [attr.aria-label]="step.label"
+      [attr.aria-describedby]="
+        orientation() === 'vertical' && step.description ? descriptionId(step.id) : null
+      "
+      (click)="onClick(step, i)"
+    >
+      <ng-container
+        [ngTemplateOutlet]="stepContent"
+        [ngTemplateOutletContext]="{ $implicit: step, index: i }"
+      />
+    </button>
+    }
+  </li>
+  @if (!last) {
+  <li class="tpi-wizard-step-line" aria-hidden="true"></li>
+  } }
+</ol>
+
+<ng-template #stepContent let-step let-i="index">
+  <span class="tpi-wizard-step-num"
+    >@if (stateOf(i) === 'done') {
+    <svg class="tpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+    } @else { {{ i + 1 }} }</span
+  >
+  <span class="tpi-step-text">
+    <span class="tpi-step-label">{{ step.label }}</span>
+    @if (step.description) {
+    <span [id]="descriptionId(step.id)" class="tpi-step-desc">{{ step.description }}</span>
+    }
+  </span>
+</ng-template>

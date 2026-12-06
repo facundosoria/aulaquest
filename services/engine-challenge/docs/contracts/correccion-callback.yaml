@@ -1,0 +1,134 @@
+openapi: 3.0.3
+info:
+  title: Contrato Challenge <-> Práctico/Teórico — Corrección (PROPUESTA)
+  version: "0.1.0"
+  description: |
+    Borrador para G09-HU03. Challenge envía el intento a corregir según
+    su tipo (THEORETICAL/PRACTICAL); el corrector responde de forma
+    asíncrona vía callback con la nota, el score de uso de IA cuando
+    corresponde, y una clave de idempotencia. Challenge aplica el umbral
+    de la versión del desafío para declarar el veredicto — el corrector
+    NUNCA declara APROBADO/REPROBADO, solo informa la nota.
+    El DTO actual conserva coins, experience y used_items por compatibilidad,
+    pero el motor los ignora y calcula recompensas e ítems según su política.
+    El campo complejidad sí se utiliza como dato para el cálculo de XP.
+
+paths:
+  /correccion/enviar:
+    post:
+      summary: Challenge envía un intento a corregir.
+      operationId: enviarACorregir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudCorreccion"
+      responses:
+        "202":
+          description: Aceptado para corrección asíncrona.
+        "409":
+          description: Ya existe una corrección en curso para este intento.
+
+  /api/intentos/{intentoId}/resultado:
+    post:
+      summary: >
+        Callback del corrector hacia Challenge con el resultado. Expuesto
+        por Challenge, consumido por Práctico/Teórico.
+      operationId: recibirResultadoCorreccion
+      # OpenAPI cannot express exact-body HMAC, hexadecimal validation, or
+      # constant-time comparison; see docs/reference/security-and-roles.md.
+      security:
+        - correccionSignature: []
+      parameters:
+        - name: intentoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultadoCorreccion"
+      responses:
+        "200":
+          description: Resultado procesado (o descartado por idempotencia).
+        "401":
+          description: Callback sin autenticar o firma inválida.
+        "404":
+          description: Intento inexistente — se registra como incidente.
+        "409":
+          description: Intento ya cerrado — se registra como incidente.
+
+components:
+  securitySchemes:
+    correccionSignature:
+      type: apiKey
+      in: header
+      name: X-Correction-Signature
+      description: >
+        HMAC-SHA256 del body con clave compartida (propuesta no aprobada, ver
+        docs/contracts/README.md — a confirmar con el equipo corrector).
+
+  schemas:
+    SolicitudCorreccion:
+      type: object
+      required: [intento_id, tipo, contenido_referencia, clave_idempotencia]
+      properties:
+        intento_id:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [THEORETICAL, PRACTICAL]
+        contenido_referencia:
+          type: string
+          description: Referencia a la resolución del alumno en el módulo de contenido.
+        clave_idempotencia:
+          type: string
+          description: Generada por Challenge; el corrector la devuelve tal cual en el callback.
+
+    ResultadoCorreccion:
+      type: object
+      description: >
+        Resultado del corrector. Las recompensas informadas por compatibilidad
+        no prevalecen: el motor calcula monedas/XP e ítems usados. El campo
+        complejidad puede informar la complejidad IA empleada en el cálculo de XP.
+      required: [nota, clave_idempotencia]
+      properties:
+        nota:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Nota cruda del corrector. Challenge la compara contra el umbral, no el corrector.
+        score_uso_ia:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          description: Solo cuando el tipo de desafío lo contempla.
+        clave_idempotencia:
+          type: string
+          description: >
+            Debe coincidir con la de la solicitud original. Un callback
+            repetido con la misma clave se descarta sin volver a cerrar
+            el intento ni emitir un segundo evento.
+        evaluado_en:
+          type: string
+          format: date-time
+        coins:
+          type: number
+          description: Campo legacy aceptado pero ignorado; el motor calcula las monedas.
+        experience:
+          type: integer
+          description: Campo legacy aceptado pero ignorado; el motor calcula la experiencia.
+        used_items:
+          type: string
+          description: Campo legacy aceptado pero ignorado; los ítems provienen de la reserva del motor.
+        complejidad:
+          type: string
+          description: Complejidad IA opcional usada por el motor para calcular XP.

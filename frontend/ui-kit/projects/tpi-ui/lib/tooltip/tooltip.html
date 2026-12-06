@@ -1,0 +1,28 @@
+<ng-content />
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="visible()"
+  [cdkConnectedOverlayPositions]="positions()"
+  [cdkConnectedOverlayViewportMargin]="8"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayFlexibleDimensions]="false"
+  [cdkConnectedOverlayScrollStrategy]="scrollStrategy"
+  (positionChange)="onPositionChange($event)"
+  (attach)="onAttach()"
+  (detach)="onDetach()"
+>
+  <span
+    #bubble
+    class="bubble pos-{{ resolvedPosition() }}"
+    [class.surface]="appearance() === 'surface'"
+    [class.hoverable]="hoverable()"
+    role="tooltip"
+    [id]="tooltipId"
+    (mouseenter)="onMouseEnter()"
+    (mouseleave)="onMouseLeave($event)"
+    >@if (richContent(); as rich) {
+    <ng-container [ngTemplateOutlet]="rich.template" />
+    } @else {{{ text() }}}</span
+  >
+</ng-template>

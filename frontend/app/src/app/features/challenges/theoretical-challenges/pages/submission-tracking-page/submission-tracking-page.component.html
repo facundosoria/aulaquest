@@ -1,0 +1,628 @@
+<app-page
+  focusTitle
+  [title]="'submissionTracking.title' | t"
+  [backLink]="courseTree()"
+  [backLabel]="backLinkLabel()"
+>
+  <section class="tracking" [attr.aria-busy]="loadingInFront()">
+    <p class="tpi-sr-only" role="status" aria-live="polite">{{ progressAnnouncement() }}</p>
+    <header>
+      @if (header(); as data) {
+        <div class="context">
+          <span>{{ data.challenge.title || ('submissionTracking.unknownTitle' | t) }}</span>
+          <generic-badge tone="neutral" appearance="outline">
+            {{
+              'teacherCatalog.version'
+                | t: { version: quizVersion() ?? data.challenge.currentVersion ?? '—' }
+            }}
+          </generic-badge>
+          <generic-badge [tone]="data.challenge.type === 'THEORETICAL' ? 'secondary' : 'primary'">
+            {{ 'submissionTracking.types.' + data.challenge.type | t }}
+          </generic-badge>
+        </div>
+        <p class="cohort">
+          {{ 'submissionTracking.cohort' | t }}:
+          <generic-tooltip [text]="data.context.cohortId">
+            <span>{{ data.cohort.courseBaseName }}</span>
+          </generic-tooltip>
+        </p>
+      }
+    </header>
+    @if (!context()) {
+      <generic-callout tone="warning" [title]="'submissionTracking.missingContextTitle' | t">
+        {{ 'submissionTracking.missingContext' | t }}
+      </generic-callout>
+    } @else if (loadingInFront()) {
+      <generic-skeleton variant="card" />
+    } @else if (hasFatalError()) {
+      <!-- ui-review: [title] is an input of app-error-state, not a native title attribute -->
+      <app-error-state
+        [title]="'submissionTracking.loadErrorTitle' | t"
+        [description]="errorMessage()"
+        [retryLabel]="'submissionTracking.retry' | t"
+        (retry)="reloadAll()"
+      />
+    } @else if (header()) {
+      <div class="data">
+        <div class="stats" role="group" [attr.aria-label]="'submissionTracking.summary' | t">
+          <generic-stat
+            [label]="'submissionTracking.total' | t"
+            [value]="summary().total"
+            tone="neutral"
+          />
+          <generic-stat
+            [label]="'submissionTracking.solving' | t"
+            [value]="summary().solving"
+            tone="primary"
+          />
+          <generic-stat
+            [label]="'submissionTracking.pending' | t"
+            [value]="summary().pending"
+            tone="gold"
+          />
+          <generic-stat
+            [label]="'submissionTracking.finished' | t"
+            [value]="summary().finished"
+            [hint]="'submissionTracking.finishedHint' | t"
+            tone="success"
+          />
+          <generic-stat
+            [label]="'submissionTracking.notStarted' | t"
+            [value]="summary().notStarted"
+            tone="neutral"
+          />
+          <generic-tooltip class="stat-tooltip" [text]="appealsTooltipText()">
+            <generic-stat
+              [label]="'submissionTracking.appealedQuestions' | t"
+              [value]="appealsValue()"
+              [tone]="appealsTone()"
+              [attr.aria-label]="appealsAriaLabel()"
+            />
+          </generic-tooltip>
+        </div>
+        <div class="summary-row">
+          <p class="summary-note">
+            {{ 'submissionTracking.summaryNote' | t }}
+            @if (summary().other) {
+              {{ 'submissionTracking.otherCount' | t: { count: summary().other } }}
+            }
+          </p>
+          <div class="summary-actions">
+            <generic-button variant="secondary" (click)="openIntegrity()">
+              {{ 'theoryNav.integrity' | t }}
+            </generic-button>
+            <generic-button variant="primary" (click)="rectify()">
+              {{ 'rectifyAnswers.title' | t }}
+            </generic-button>
+            @if (correctionsTarget(); as target) {
+              <a
+                genericButton
+                variant="secondary"
+                class="corrections-link"
+                [routerLink]="target.commands"
+                [queryParams]="target.queryParams"
+              >
+                <generic-icon name="edit" [size]="14" label="" />
+                {{ 'courses.grades.toolbar.corrections' | t }}
+              </a>
+            }
+          </div>
+        </div>
+        @if (
+          hideNotStarted() || (summary().notStarted > 0 && summary().total > summary().notStarted)
+        ) {
+          <generic-switch
+            class="not-started-switch"
+            [label]="'submissionTracking.hideNotStarted' | t"
+            [checked]="hideNotStarted()"
+            (checkedChange)="hideNotStarted.set($event)"
+          />
+        }
+        @if (canEditReopenings()) {
+          <section class="reopenings" [attr.aria-labelledby]="'reopenings-title'">
+            <h3 id="reopenings-title" class="reopenings-title">
+              {{ 'studentException.listTitle' | t }}
+            </h3>
+            @if (challengeNodes.error()) {
+              <generic-callout tone="danger" [title]="'studentException.nodeLoadFailed' | t" />
+            } @else if (multipleNodes()) {
+              <generic-callout tone="warning" [title]="'studentException.multipleNodes' | t" />
+            } @else if (challengeNodes.hasValue() && !reopenNodeId()) {
+              <p class="reopenings-note">{{ 'studentException.nodeMissing' | t }}</p>
+            } @else if (reopenNodeId()) {
+              @if (reopenings.error()) {
+                <generic-callout tone="danger" [title]="'studentException.listLoadFailed' | t" />
+              } @else if (reopeningRows().length) {
+                <ul class="reopenings-list">
+                  @for (entry of reopeningRows(); track entry.item.studentId) {
+                    <li class="reopening">
+                      <div class="reopening-info">
+                        <strong>{{ entry.name }}</strong>
+                        <span class="student-detail">
+                          @if (entry.item.availableUntil; as until) {
+                            {{ 'studentException.listUntil' | t: { date: dateOf(until) } }}
+                          } @else {
+                            {{ 'studentException.noUntil' | t }}
+                          }
+                          ·
+                          @if (entry.item.allowedRetries !== null) {
+                            {{
+                              'studentException.listRetries'
+                                | t: { count: entry.item.allowedRetries }
+                            }}
+                          } @else {
+                            {{ 'studentException.noRetries' | t }}
+                          }
+                        </span>
+                        @if (entry.item.note; as note) {
+                          <span class="student-detail">
+                            {{ 'studentException.listNote' | t: { note } }}
+                          </span>
+                        }
+                        @if (entry.item.updatedAt; as updated) {
+                          <span class="student-detail">
+                            {{ 'studentException.listUpdated' | t: { date: dateOf(updated) } }}
+                          </span>
+                        }
+                      </div>
+                      <div class="reopening-actions">
+                        <generic-button
+                          variant="ghost"
+                          size="sm"
+                          [ariaLabel]="'studentException.actionFor' | t: { name: entry.name }"
+                          (click)="openReopenFromList(entry.item.studentId)"
+                        >
+                          {{ 'studentException.edit' | t }}
+                        </generic-button>
+                        <generic-button
+                          variant="ghost"
+                          size="sm"
+                          [destructive]="true"
+                          [ariaLabel]="'studentException.removeFor' | t: { name: entry.name }"
+                          (click)="askRemovalFromList(entry.item.studentId)"
+                        >
+                          {{ 'studentException.remove' | t }}
+                        </generic-button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else if (!reopenings.isLoading()) {
+                <p class="reopenings-note">{{ 'studentException.listEmpty' | t }}</p>
+              }
+            }
+            @if (removalFailed()) {
+              <generic-callout tone="danger" [title]="'studentException.removeFailed' | t" />
+            }
+          </section>
+        }
+        <app-list-filter-bar
+          [label]="'submissionTracking.filters.bar' | t"
+          [activeCount]="activeFilterCount()"
+          [total]="barTotal()"
+          (cleared)="clearFilters()"
+        >
+          <generic-search-field
+            search
+            size="sm"
+            [(value)]="search"
+            [placeholder]="'submissionTracking.filters.searchPlaceholder' | t"
+            [label]="'submissionTracking.filters.searchLabel' | t"
+            [clearLabel]="'submissionTracking.filters.clearSearch' | t"
+            (keydown.enter)="applySearchNow()"
+          />
+          <generic-select
+            end
+            class="sort"
+            variant="listbox"
+            [ariaLabel]="'submissionTracking.sort.label' | t"
+            [options]="sortOptions()"
+            [value]="effectiveSort()"
+            (valueChange)="setSort($event)"
+          />
+        </app-list-filter-bar>
+        @if (canReopenBatch() && (groupOptions().length || batchCount())) {
+          <div class="batch-bar" role="group" [attr.aria-label]="'studentException.batch.bar' | t">
+            @if (groupOptions().length) {
+              <generic-select
+                class="batch-group"
+                [label]="'studentException.batch.group' | t"
+                [placeholder]="'studentException.batch.groupPlaceholder' | t"
+                [options]="groupOptions()"
+                [disabled]="!rosterReady()"
+                [value]="groupPick()"
+                (valueChange)="pickGroup($event)"
+              />
+            }
+            @if (batchCount()) {
+              <div class="batch-action">
+                <span class="batch-count" aria-live="polite">
+                  {{ 'studentException.batch.selected' | t: { count: batchCount() } }}
+                </span>
+                <generic-button
+                  variant="primary"
+                  size="sm"
+                  [disabled]="!batchReady()"
+                  (click)="openBatch()"
+                >
+                  {{ 'studentException.batch.reopen' | t }}
+                </generic-button>
+                @if (reopenings.isLoading()) {
+                  <p class="reopenings-note">{{ 'studentException.batch.waitingList' | t }}</p>
+                }
+              </div>
+            }
+          </div>
+        }
+        @if (batchSummary(); as batchResult) {
+          <generic-callout
+            [tone]="batchResult.failed.length ? 'warning' : 'success'"
+            [title]="batchSummaryTitle(batchResult)"
+          >
+            @if (batchResult.failed.length) {
+              <ul class="batch-failures">
+                @for (item of batchResult.failed; track item.studentId) {
+                  <li>{{ batchFailureText(item) }}</li>
+                }
+              </ul>
+            }
+          </generic-callout>
+        }
+        @if (isPageError()) {
+          <generic-callout tone="danger" [title]="'submissionTracking.loadErrorTitle' | t">
+            <p>{{ errorMessage() }}</p>
+            <generic-button variant="ghost" size="sm" (click)="pageResource.reload()">
+              {{ 'submissionTracking.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        <div class="results" #results tabindex="-1" [attr.aria-busy]="isRefreshing()">
+          @if (isTooBroadSearch()) {
+            <generic-callout tone="info">
+              <p>{{ 'submissionTracking.filters.refine' | t }}</p>
+            </generic-callout>
+          } @else if (rows().length) {
+            <div
+              class="table-scroll"
+              role="region"
+              tabindex="0"
+              [attr.aria-label]="'submissionTracking.title' | t"
+            >
+              <generic-table
+                [caption]="'submissionTracking.title' | t"
+                [columns]="columns()"
+                [rows]="tableRows()"
+                [searchable]="false"
+                [pageSize]="tableRows().length || 1"
+                [emptyMessage]="'submissionTracking.empty' | t"
+                rowKey="id"
+                [expandToggle]="true"
+                [rowExpandable]="canExpandRow"
+                [expandLabel]="'submissionTracking.history.expand' | t"
+                [collapseLabel]="'submissionTracking.history.collapse' | t"
+                [expandHeader]="'submissionTracking.history.column' | t"
+                [(expandedRowKeys)]="expandedRowKeys"
+                [selectable]="canReopenBatch()"
+                [selectedRowKeys]="selectedRowKeys()"
+                [selectAllLabel]="'studentException.batch.pickPage' | t"
+                [selectRowLabel]="selectRowLabel"
+                [selectionAnnouncementLabel]="selectionAnnouncement"
+                (selectionChange)="selectTableRows($event)"
+              >
+                <ng-template genericTableCell="student" let-value>
+                  <!-- ui-review: @let declara una variable del template; no es texto visible -->
+                  @let row = rowFor(value);
+                  <!-- ui-review: se conserva [attr.title] como alternativa accesible al tooltip del identificador -->
+                  <generic-tooltip [text]="row.studentId">
+                    <app-user-mini-profile [userId]="row.studentId" [name]="studentLabel(row)">
+                      <span class="student-name" [attr.title]="row.studentId">
+                        {{ studentLabel(row) }}
+                      </span>
+                    </app-user-mini-profile>
+                  </generic-tooltip>
+                  @if (row.studentNumber) {
+                    <span class="student-detail">
+                      {{ 'submissionTracking.studentNumber' | t }}: {{ row.studentNumber }}
+                    </span>
+                  }
+                  @if (!row.enrolled) {
+                    <span class="student-detail">{{ 'submissionTracking.notEnrolled' | t }}</span>
+                  }
+                </ng-template>
+                <ng-template genericTableCell="state" let-value>
+                  <div class="attempt-state">
+                    <!-- ui-review: @let declara una variable del template; no es texto visible -->
+                    @let row = rowFor(value);
+                    <generic-badge
+                      size="sm"
+                      [tone]="stateTone(row)"
+                      [appearance]="stateAppearance(row)"
+                    >
+                      @if (progressOf(row) === 'inProgress') {
+                        <generic-spinner size="sm" label="" />
+                      }
+                      {{ stateLabel(row) }}
+                    </generic-badge>
+                  </div>
+                </ng-template>
+                <ng-template genericTableCell="started" let-value>
+                  <span class="numeric">{{ startedLabel(rowFor(value)) }}</span>
+                </ng-template>
+                <ng-template genericTableCell="score" let-value>
+                  <!-- ui-review: @let declara una variable del template; no es texto visible -->
+                  @let row = rowFor(value);
+                  <span class="numeric">{{ scoreLabel(row) }}</span>
+                  @if (rawScoreLabel(row); as raw) {
+                    <span class="student-detail">{{ raw }}</span>
+                  }
+                  @if (row.attempt?.late) {
+                    <span class="student-detail">{{ 'submissionTracking.late' | t }}</span>
+                  }
+                </ng-template>
+                <ng-template genericTableCell="attempts" let-value>
+                  <span class="numeric">{{ attemptCountLabel(rowFor(value)) }}</span>
+                </ng-template>
+                <ng-template genericTableCell="action" let-value>
+                  <!-- ui-review: @let declara una variable del template; no es texto visible -->
+                  @let row = rowFor(value);
+                  @if (showsEvidence()) {
+                    <!-- Sin desafío no se puede consultar el intento, por eso no se ofrece el botón. -->
+                    @if (context(); as tracked) {
+                      @if (row.attempt; as attempt) {
+                        <app-evidence-entry-link
+                          [intentoId]="attempt.attemptId"
+                          [challengeId]="tracked.challengeId"
+                          [cohortId]="tracked.cohortId"
+                          [label]="studentLabel(row)"
+                        />
+                      }
+                    }
+                  }
+                  @if (showsTeacherReview()) {
+                    @if (row.attempt; as attempt) {
+                      @if (isDelivered(attempt)) {
+                        <generic-button
+                          variant="ghost"
+                          size="sm"
+                          [ariaLabel]="
+                            'submissionTracking.viewDeliveryFor' | t: { label: studentLabel(row) }
+                          "
+                          (click)="openTeacherReview(attempt.attemptId, row)"
+                        >
+                          {{ 'submissionTracking.viewDelivery' | t }}
+                        </generic-button>
+                      }
+                    }
+                  }
+                  @if (canEditReopenings() && reopenNodeId()) {
+                    <generic-button
+                      variant="ghost"
+                      size="sm"
+                      [ariaLabel]="'studentException.actionFor' | t: { name: studentLabel(row) }"
+                      (click)="openReopen(row)"
+                    >
+                      {{
+                        (reopeningByStudent().has(row.studentId)
+                          ? 'studentException.actionEdit'
+                          : 'studentException.action'
+                        ) | t
+                      }}
+                    </generic-button>
+                  }
+                  @if (annullable(row)) {
+                    <generic-button
+                      variant="ghost"
+                      size="sm"
+                      [destructive]="true"
+                      [ariaLabel]="annulLabel(row)"
+                      [disabled]="submitting()"
+                      (click)="openAnnulment(row)"
+                    >
+                      {{ 'submissionTracking.annul' | t }}
+                    </generic-button>
+                  }
+                </ng-template>
+                <ng-template genericTableRowDetail let-value>
+                  <!-- ui-review: @let declara una variable del template; no es texto visible -->
+                  @let row = rowFor(value);
+                  <!-- ui-review: @let declara una variable del template; no es texto visible -->
+                  @let history = historyOf(row.studentId);
+                  <div class="history-detail">
+                    <p class="history-title">{{ 'submissionTracking.history.title' | t }}</p>
+                    @if (!history || history.state === 'loading') {
+                      <generic-skeleton variant="text" [lines]="2" />
+                    } @else if (history.state === 'error') {
+                      <generic-callout tone="danger" density="compact">
+                        <p>{{ 'submissionTracking.history.error' | t }}</p>
+                        <generic-button
+                          variant="ghost"
+                          size="sm"
+                          (click)="retryStudentHistory(row.studentId)"
+                        >
+                          {{ 'submissionTracking.retry' | t }}
+                        </generic-button>
+                      </generic-callout>
+                    } @else if (!history.attempts.length) {
+                      <p class="history-empty">{{ 'submissionTracking.history.empty' | t }}</p>
+                    } @else {
+                      <ul class="history-list">
+                        @for (attempt of history.attempts; track attempt.attemptId) {
+                          <li class="history-item">
+                            <span class="history-number">
+                              {{ 'submissionTracking.attempt' | t }}
+                              {{ attempt.attemptNumber ?? '—' }}
+                            </span>
+                            <generic-badge
+                              size="sm"
+                              [tone]="attemptStateTone(attempt)"
+                              [appearance]="attemptStateAppearance(attempt)"
+                            >
+                              {{ attemptStateLabel(attempt) }}
+                            </generic-badge>
+                            <span class="numeric">{{ attemptStartedLabel(attempt) }}</span>
+                            <span class="numeric">
+                              {{ attemptScoreLabel(attempt) }}
+                              @if (attemptRawScoreLabel(attempt); as raw) {
+                                <span class="history-note">({{ raw }})</span>
+                              }
+                              @if (attempt.late) {
+                                <span class="history-note">
+                                  {{ 'submissionTracking.late' | t }}
+                                </span>
+                              }
+                            </span>
+                            <div class="history-actions">
+                              @if (showsTeacherReview() && isDelivered(attempt)) {
+                                <generic-button
+                                  variant="ghost"
+                                  size="sm"
+                                  [ariaLabel]="
+                                    'submissionTracking.viewDeliveryFor'
+                                      | t: { label: studentLabel(row) }
+                                  "
+                                  (click)="openTeacherReview(attempt.attemptId, row)"
+                                >
+                                  {{ 'submissionTracking.viewDelivery' | t }}
+                                </generic-button>
+                              }
+                              @if (canAnnulSpecificAttempt(attempt)) {
+                                <generic-button
+                                  variant="ghost"
+                                  size="sm"
+                                  [destructive]="true"
+                                  [ariaLabel]="annulAttemptLabel(row, attempt)"
+                                  [disabled]="submitting()"
+                                  (click)="openAnnulment(row, attempt)"
+                                >
+                                  {{ 'submissionTracking.annul' | t }}
+                                </generic-button>
+                              }
+                            </div>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                </ng-template>
+              </generic-table>
+            </div>
+          } @else if (activeFilterCount() > 0) {
+            <generic-empty-state
+              [title]="'common.states.filtered.title' | t"
+              [description]="'common.states.filtered.description' | t"
+            >
+              <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+                {{ 'common.actions.clearFilters' | t }}
+              </generic-button>
+            </generic-empty-state>
+          } @else {
+            <generic-empty-state
+              [title]="'submissionTracking.empty' | t"
+              [description]="'submissionTracking.emptyDetail' | t"
+            />
+          }
+        </div>
+        @if (!isTooBroadSearch() && totalRows() > pageSizeOptions[0]) {
+          <div class="pagination">
+            <generic-pagination
+              appAnnouncePagination
+              [page]="page()"
+              [pageSize]="pageSize()"
+              [pageSizeOptions]="pageSizeOptions"
+              [maxPageSize]="maxPageSize"
+              allowCustomPageSize
+              [total]="totalRows()"
+              [noun]="'submissionTracking.pagination.noun' | t"
+              [showingLabel]="'common.pagination.showing' | t"
+              [ofLabel]="'common.pagination.of' | t"
+              [pageSizeLabel]="'common.pagination.pageSize' | t"
+              [navLabel]="'common.pagination.nav' | t"
+              [previousLabel]="'common.pagination.previous' | t"
+              [nextLabel]="'common.pagination.next' | t"
+              [pageLabel]="'common.pagination.page' | t"
+              (pageChange)="onPageChange($event)"
+              (pageSizeChange)="onPageSizeChange($event)"
+            />
+          </div>
+        }
+      </div>
+    }
+  </section>
+  @if (selected(); as target) {
+    <!-- Se conserva GenericModal porque la anulación requiere un motivo obligatorio. -->
+    <generic-modal
+      [open]="true"
+      size="md"
+      [title]="'submissionTracking.annulConfirmTitle' | t: { name: studentLabel(target.row) }"
+      [dismissable]="!submitting()"
+      [closeLabel]="'submissionTracking.close' | t"
+      (closed)="closeAnnulment()"
+    >
+      <form class="annul-form" (submit)="submitAnnulment($event)">
+        <p>{{ 'submissionTracking.annulExplanation' | t }}</p>
+        @if (mutationError()) {
+          <generic-callout tone="danger" [title]="'submissionTracking.errorTitle' | t">
+            {{ mutationError() }}
+          </generic-callout>
+        }
+        <generic-textarea
+          [label]="'submissionTracking.reason' | t"
+          [required]="true"
+          [rows]="4"
+          [(value)]="reason"
+          [error]="reasonError()"
+          [disabled]="submitting()"
+        />
+        <div class="actions">
+          <generic-button
+            variant="ghost"
+            cdkFocusInitial
+            [disabled]="submitting()"
+            (click)="closeAnnulment()"
+          >
+            {{ 'submissionTracking.cancel' | t }}
+          </generic-button>
+          <!-- ui-review: anular un intento es una acción destructiva de moderación -->
+          <generic-button type="submit" variant="danger" [disabled]="submitting()">
+            {{
+              (submitting() ? 'submissionTracking.saving' : 'submissionTracking.confirmAnnul') | t
+            }}
+          </generic-button>
+        </div>
+      </form>
+    </generic-modal>
+  }
+
+  @if (canEditReopenings() && reopenTarget(); as target) {
+    <app-student-exception-drawer
+      [studentName]="target.name"
+      [current]="reopeningByStudent().get(target.studentId) ?? null"
+      [saving]="reopenSaving()"
+      [failure]="reopenFailure()"
+      (saved)="saveReopen($event)"
+      (removed)="askRemoval()"
+      (closed)="closeReopen()"
+    />
+  }
+  @if (canReopenBatch() && batchTargets()) {
+    <app-student-exception-drawer
+      [batchNames]="batchTargetNames()"
+      [overwriteCount]="batchOverwriteCount()"
+      [saving]="batchSaving()"
+      (saved)="saveBatch($event)"
+      (closed)="closeBatch()"
+    />
+  }
+  @if (canEditReopenings() && removalTarget(); as target) {
+    <generic-confirm-modal
+      destructive
+      [open]="true"
+      [title]="'studentException.removeConfirm.title' | t: { name: target.name }"
+      [message]="'studentException.removeConfirm.message' | t"
+      [confirmLabel]="'studentException.removeConfirm.confirm' | t"
+      [cancelLabel]="'studentException.removeConfirm.cancel' | t"
+      (confirmed)="confirmRemoval()"
+      (cancelled)="cancelRemoval()"
+    />
+  }
+</app-page>

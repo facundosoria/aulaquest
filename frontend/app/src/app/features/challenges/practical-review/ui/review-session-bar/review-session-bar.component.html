@@ -1,0 +1,28 @@
+@if (active()) {
+  <div
+    class="session-bar"
+    [class.session-bar-warning]="warning()"
+    role="timer"
+    [attr.aria-label]="'practicalReview.reviewSession.label' | t"
+  >
+    <generic-icon class="session-bar-icon" name="clock" [size]="16" label="" />
+    <span class="session-bar-time">
+      {{ 'practicalReview.reviewSession.expires' | t: { time: remainingLabel() } }}
+    </span>
+    @if (warning()) {
+      @if (status()?.canExtend) {
+        <generic-button
+          class="session-bar-action"
+          variant="secondary"
+          size="sm"
+          [disabled]="extending()"
+          (click)="extend.emit()"
+        >
+          {{ 'practicalReview.reviewSession.extend' | t }}
+        </generic-button>
+      } @else if (maxReached()) {
+        <span class="session-bar-cap">{{ 'practicalReview.reviewSession.max' | t }}</span>
+      }
+    }
+  </div>
+}

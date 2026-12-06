@@ -1,0 +1,101 @@
+<section class="places" aria-labelledby="places-title">
+  <h3 id="places-title" class="title">
+    {{ 'admin.llm.functions.places.title' | t: { n: taken() } }}
+  </h3>
+  <p class="text">{{ 'admin.llm.functions.places.intro' | t }}</p>
+
+  <ul class="list">
+    @for (slot of slots(); track slot.id) {
+      <li class="row" [class.is-main]="slot.role === 'inUse'">
+        <div class="who">
+          <span class="model">{{ slot.label }}</span>
+          <span class="states">
+            @switch (slot.role) {
+              @case ('inUse') {
+                <generic-badge tone="success" size="sm">
+                  {{ 'admin.llm.functions.places.inUse' | t }}
+                </generic-badge>
+              }
+              @case ('course') {
+                <generic-badge tone="neutral" size="sm">
+                  {{ 'admin.llm.functions.places.course' | t }}
+                </generic-badge>
+              }
+              @default {
+                @if (slot.chosen) {
+                  <generic-badge tone="primary" size="sm">
+                    {{ 'admin.llm.functions.places.chosen' | t }}
+                  </generic-badge>
+                } @else {
+                  <generic-badge tone="neutral" size="sm" appearance="outline">
+                    {{ 'admin.llm.functions.places.pending' | t }}
+                  </generic-badge>
+                }
+                @if (!readOnly()) {
+                  @if (slot.chatVerified) {
+                    <generic-badge tone="success" size="sm">
+                      {{ 'admin.llm.functions.places.chatVerified' | t }}
+                    </generic-badge>
+                  } @else {
+                    <generic-badge tone="neutral" size="sm" appearance="outline">
+                      {{ 'admin.llm.functions.places.chatPending' | t }}
+                    </generic-badge>
+                  }
+                }
+              }
+            }
+          </span>
+          @if (slot.role === 'candidate') {
+            <span class="scope">
+              @let inUse = courses()[slot.id] ?? 0;
+              @if (inUse === 0) {
+                {{ 'admin.llm.functions.places.candidateScope' | t }}
+              } @else if (inUse === 1) {
+                {{ 'admin.llm.functions.places.candidateInUseOne' | t: { n: inUse } }}
+              } @else {
+                {{ 'admin.llm.functions.places.candidateInUseMany' | t: { n: inUse } }}
+              }
+            </span>
+          }
+        </div>
+        @if (!readOnly() && slot.role === 'candidate') {
+          <generic-button
+            variant="ghost"
+            size="sm"
+            [disabled]="busy()"
+            [ariaLabel]="'admin.llm.functions.places.discardLabel' | t: { name: slot.label }"
+            (click)="ask(slot)"
+          >
+            {{ 'admin.llm.functions.places.discard' | t }}
+          </generic-button>
+        }
+      </li>
+    }
+    @for (place of free(); track $index) {
+      <li class="row is-free">
+        <span class="model">{{ 'admin.llm.functions.places.free' | t }}</span>
+      </li>
+    }
+  </ul>
+
+  @if (readOnly()) {
+    <p class="text">{{ 'admin.llm.functions.places.readOnly' | t }}</p>
+  } @else {
+    <p class="text">{{ 'admin.llm.functions.places.activation' | t }}</p>
+  }
+
+  <generic-disclosure density="compact" [title]="'admin.llm.functions.places.howTitle' | t">
+    <app-evaluator-slots-diagram />
+  </generic-disclosure>
+
+  <generic-confirm-modal
+    destructive
+    [(open)]="confirming"
+    [title]="'admin.llm.functions.places.discardConfirm.title' | t"
+    [message]="'admin.llm.functions.places.discardConfirm.message' | t"
+    [confirmLabel]="'admin.llm.functions.places.discard' | t"
+    [cancelLabel]="'admin.llm.functions.places.discardConfirm.cancel' | t"
+    (confirmed)="confirmed()"
+    (cancelled)="cancelled()"
+  />
+</section>

@@ -1,0 +1,294 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Chest picker */
+.picker-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+/* Lifts on hover only for people who accept motion. */
+.grid app-chest-card {
+  transition: box-shadow 0.15s;
+}
+
+/* Sober glows gold under the hovered chest; arcade keeps the chest card's own depth shadow. */
+:host-context([data-appearance='sober']) .grid app-chest-card:hover {
+  box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--accent-gold) 80%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid app-chest-card {
+    transition:
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+
+  .grid app-chest-card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* Open chest */
+.open-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.open-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.open-panel,
+.prizes-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+/* Border, radius, fill, studs and the resting depth shadow come from the kit's `tpi-card
+   tpi-studs` classes; the sober appearance keeps the panels flat, as they were. */
+:host-context([data-appearance='sober']) :is(.open-panel, .prizes-panel) {
+  box-shadow: none;
+}
+
+.open-panel {
+  align-items: stretch;
+  text-align: center;
+}
+
+.open-rarity {
+  align-self: center;
+}
+
+/* The rarity colours of `CHEST_RARITY_TOKENS`: grey, blue, violet and amber in every theme. */
+.rarity-common {
+  --rarity: var(--text-muted);
+}
+
+.rarity-rare {
+  --rarity: var(--category-1);
+}
+
+.rarity-epic {
+  --rarity: var(--category-5);
+}
+
+.rarity-legendary {
+  --rarity: var(--category-6);
+}
+
+.chest-stage {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  border-radius: var(--radius-control);
+  background:
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--rarity) 30%, transparent),
+      transparent 70%
+    ),
+    var(--bg-surface-alt);
+}
+
+.chest-stage generic-item-icon {
+  filter: drop-shadow(0 0 8px var(--rarity));
+}
+
+.open-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.open-desc {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.open-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 5.5rem;
+}
+
+.action-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+}
+
+.status-box {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.won-banner-pending {
+  --rarity: var(--accent-primary-fill);
+
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.won-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--rarity);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--rarity) 10%, transparent);
+}
+
+.won-text {
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.won-texts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Coins prize: they reach the balance a few seconds after the win (DEC-034). */
+.won-note {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* Only for people who asked for less motion: the roulette stands still, so the text says it is busy. */
+.busy-text {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy-text {
+    display: inline;
+  }
+}
+
+.error-text {
+  color: var(--accent-danger);
+}
+
+.buttons-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Prizes */
+.prizes-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.prize-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Desktop: the view fits the viewport without scrolling the page; the panels scroll instead. */
+@media (width > 900px) and (height > 600px) {
+  /* Both levels clip, so each keeps room for what the next one overhangs: the lift and shadow of
+     the chest cards. The padding sits inside the clip, the negative margin leaves the layout as
+     it was (both appearances, visually neutral). */
+  :host {
+    padding: var(--space-1) var(--space-2) var(--space-2);
+    margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1);
+    overflow: hidden;
+  }
+
+  /* Both views clip, so each keeps room for the depth shadow of what it holds (chest cards, open
+     and prizes panels): padding inside the clip, matching negative margin for the layout. */
+  .picker-view,
+  .open-view {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: var(--space-1) var(--space-2) var(--space-2);
+    margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1);
+  }
+
+  .grid {
+    flex: 1;
+  }
+
+  .open-layout {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  .open-panel,
+  .prizes-panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (width <= 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+
+  .open-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

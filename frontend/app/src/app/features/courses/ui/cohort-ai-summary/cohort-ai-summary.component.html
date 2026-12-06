@@ -1,0 +1,72 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="block" aria-busy="true">
+      <generic-skeleton variant="text" [lines]="1" />
+      <div class="stats">
+        @for (stat of [0, 1, 2]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    </div>
+    <span class="tpi-sr-only" role="status">{{ 'dashboards.course.summary.ai.loading' | t }}</span>
+  }
+  @case ('error') {
+    @if (forbidden()) {
+      <app-error-state
+        [title]="'dashboards.course.summary.ai.forbidden.title' | t"
+        [description]="'dashboards.course.summary.ai.forbidden.description' | t"
+      />
+    } @else {
+      <app-error-state
+        [title]="'dashboards.course.summary.ai.error.title' | t"
+        [description]="'dashboards.course.summary.ai.error.description' | t"
+        [retryLabel]="'common.actions.retry' | t"
+        (retry)="retry.emit()"
+      />
+    }
+  }
+  @default {
+    <section class="block" aria-labelledby="cohort-ai-title">
+      <h3 id="cohort-ai-title">
+        {{ 'dashboards.course.summary.ai.title' | t }}
+      </h3>
+      <generic-card>
+        <div class="stats">
+          <generic-stat
+            [label]="'dashboards.course.summary.ai.calls' | t"
+            [value]="calls() | appNumber"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.ai.tokens' | t"
+            [value]="totalTokens() | appNumber"
+            [hint]="'dashboards.course.summary.ai.tokensHint' | t"
+          />
+          <generic-stat
+            [label]="'dashboards.course.summary.ai.cost' | t"
+            [value]="costFormatted()"
+            [hint]="'dashboards.course.summary.ai.costHint' | t"
+          />
+        </div>
+
+        @if (hasUsage() && chartPoints().length > 0) {
+          <div class="chart-container">
+            <app-dashboard-accessible-chart
+              chartType="bar"
+              [heading]="'dashboards.course.summary.ai.providersChartTitle' | t"
+              [caption]="'dashboards.course.summary.ai.caption' | t"
+              [chartData]="chartPoints()"
+              [height]="240"
+            />
+          </div>
+        } @else if (!hasUsage()) {
+          <div class="empty-container">
+            <generic-empty-state
+              [title]="'dashboards.course.summary.ai.noData.title' | t"
+              [description]="'dashboards.course.summary.ai.noData.description' | t"
+            />
+          </div>
+        }
+      </generic-card>
+    </section>
+  }
+}

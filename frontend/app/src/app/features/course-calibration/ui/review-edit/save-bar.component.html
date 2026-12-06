@@ -1,0 +1,21 @@
+<div class="bar">
+  <p [class]="'status ' + status()" role="status" aria-live="polite">
+    {{ 'calibrationFlow.edit.status.' + status() | t }}
+    @if (status() === 'dirty' && reason(); as why) {
+      <span class="reason">· {{ why | t }}</span>
+    }
+  </p>
+  <div class="actions">
+    <generic-button variant="ghost" size="sm" [disabled]="!canUndo()" (click)="undo.emit()">
+      {{ 'calibrationFlow.edit.undo' | t }}
+    </generic-button>
+    <generic-button variant="ghost" size="sm" [disabled]="!dirty()" (click)="discard.emit()">
+      {{ 'calibrationFlow.edit.discard' | t }}
+    </generic-button>
+    <generic-button variant="primary" size="sm" [disabled]="!canSave()" (click)="save.emit()">
+      {{
+        (status() === 'saving' ? 'calibrationFlow.edit.saving' : 'calibrationFlow.edit.save') | t
+      }}
+    </generic-button>
+  </div>
+</div>

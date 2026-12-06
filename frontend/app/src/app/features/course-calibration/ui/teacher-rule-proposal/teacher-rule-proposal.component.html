@@ -1,0 +1,124 @@
+<section
+  class="proposal"
+  [attr.aria-label]="'practicalReview.aiGradeReview.rule.title' | t"
+  data-testid="teacher-rule-proposal"
+>
+  <h4 class="title">{{ 'practicalReview.aiGradeReview.rule.title' | t }}</h4>
+
+  @if (loading()) {
+    <div aria-busy="true">
+      <span class="tpi-sr-only" role="status">
+        {{ 'practicalReview.aiGradeReview.rule.loading' | t }}
+      </span>
+      <generic-skeleton variant="text" />
+      <generic-skeleton variant="text" />
+    </div>
+  } @else if (failure(); as problem) {
+    <div role="alert">
+      <generic-callout tone="danger" density="compact">
+        {{
+          (problem.codeKey
+            ? 'calibrationFlow.teacherRuleCodes.' + problem.codeKey
+            : 'practicalReview.aiGradeReview.rule.errors.load.' + problem.kind
+          ) | t
+        }}
+      </generic-callout>
+    </div>
+    <div class="actions">
+      <generic-button variant="secondary" (click)="retry()">
+        {{ 'practicalReview.aiGradeReview.rule.retry' | t }}
+      </generic-button>
+    </div>
+  } @else if (done(); as result) {
+    <generic-callout
+      [tone]="result === 'approved' ? 'success' : 'info'"
+      density="compact"
+      role="status"
+    >
+      {{ 'practicalReview.aiGradeReview.rule.done.' + result | t }}
+      @if (result === 'approved' && recalibrate()) {
+        {{ 'practicalReview.aiGradeReview.rule.done.recalibrate' | t }}
+      }
+    </generic-callout>
+  } @else if (rule(); as proposed) {
+    <p class="lead">{{ 'practicalReview.aiGradeReview.rule.lead' | t }}</p>
+
+    @if (editing()) {
+      <generic-textarea
+        [label]="'practicalReview.aiGradeReview.rule.editLabel' | t"
+        [hint]="
+          'practicalReview.aiGradeReview.rule.editHint' | t: { max: maxLength, left: remaining() }
+        "
+        [rows]="3"
+        [value]="text()"
+        [error]="textError()"
+        [disabled]="sending()"
+        (valueChange)="text.set($event)"
+      />
+    } @else {
+      <blockquote class="criterion">{{ proposed.criterion }}</blockquote>
+    }
+
+    @if (conflicts().length > 0) {
+      <generic-callout
+        tone="warning"
+        density="compact"
+        [title]="'practicalReview.aiGradeReview.rule.conflictTitle' | t"
+      >
+        <p>{{ 'practicalReview.aiGradeReview.rule.conflictBody' | t }}</p>
+        <ul class="conflicts">
+          @for (conflict of conflicts(); track conflict.id) {
+            <li>{{ conflict.criterion }}</li>
+          }
+        </ul>
+      </generic-callout>
+    }
+
+    @if (decisionFailure(); as problem) {
+      <div role="alert">
+        <generic-callout tone="danger" density="compact">
+          {{
+            (problem.codeKey
+              ? 'calibrationFlow.teacherRuleCodes.' + problem.codeKey
+              : 'practicalReview.aiGradeReview.rule.errors.decide.' + problem.kind
+            ) | t
+          }}
+        </generic-callout>
+      </div>
+    }
+
+    <div class="actions">
+      @if (editing()) {
+        <generic-button variant="ghost" [disabled]="sending()" (click)="cancelEditing()">
+          {{ 'practicalReview.aiGradeReview.rule.back' | t }}
+        </generic-button>
+      } @else {
+        <generic-button variant="ghost" [disabled]="sending()" (click)="reject()">
+          {{
+            (conflicts().length > 0
+              ? 'practicalReview.aiGradeReview.rule.keepCurrent'
+              : 'practicalReview.aiGradeReview.rule.reject'
+            ) | t
+          }}
+        </generic-button>
+        <generic-button variant="secondary" [disabled]="sending()" (click)="startEditing()">
+          {{ 'practicalReview.aiGradeReview.rule.edit' | t }}
+        </generic-button>
+      }
+      <generic-button
+        variant="primary"
+        [disabled]="!canApprove()"
+        (click)="approve(conflicts().length > 0)"
+      >
+        {{
+          (sending()
+            ? 'practicalReview.aiGradeReview.sending'
+            : conflicts().length > 0
+              ? 'practicalReview.aiGradeReview.rule.approveReplace'
+              : 'practicalReview.aiGradeReview.rule.approve'
+          ) | t
+        }}
+      </generic-button>
+    </div>
+  }
+</section>

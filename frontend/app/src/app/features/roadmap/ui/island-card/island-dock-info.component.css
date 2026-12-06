@@ -1,0 +1,283 @@
+:host {
+  display: block;
+  flex: 1;
+  min-width: 9.5rem;
+}
+
+.island-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Up to two lines: the names of the units are long, and one line cut them with dots. */
+.island-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--ink);
+  text-shadow:
+    0 1px 0 var(--ink-shadow),
+    0 2px 1px color-mix(in srgb, var(--ink) 25%, transparent);
+  font-family: var(--font-display);
+  font-size: var(--fs-ui);
+  font-weight: 900;
+  line-height: 1.08;
+}
+
+/* The description of the unit: a bubble in the material of the biome, over the card, with the
+   whole text, while the title is hovered or focused. */
+.island-tip {
+  position: absolute;
+  bottom: calc(100% + 1.5rem);
+  left: 50%;
+  z-index: 30;
+  display: none;
+  width: max-content;
+  max-width: 19rem;
+  padding: 0.5rem 0.75rem;
+  border: 3px solid var(--stone-edge);
+  border-radius: 0.8rem;
+  background: var(--face);
+  box-shadow: 0 8px 18px color-mix(in srgb, black 45%, transparent);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  line-height: 1.35;
+
+  /* A long word or a long text stays inside the bubble: it breaks, and it is cut with an ellipsis. */
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.island-tip::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  z-index: -1;
+  width: 14px;
+  height: 14px;
+  background: var(--stone-edge);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.island-tip-title {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+/* The bubble opens upwards over the card, so a long text is cut: it must not grow off the screen. */
+.island-tip-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+}
+
+:host:has(.island-head:is(:hover, :focus-visible)) .island-tip {
+  display: block;
+}
+
+/* The stars of the student: a bar with one segment for each, and a star that glows at the end. */
+.island-progress {
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-1);
+}
+
+/* The bar and its star: the star is placed over the end of what is filled. */
+.island-track {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+
+.island-bar {
+  position: relative;
+  flex: 1;
+  height: 0.75rem;
+  overflow: hidden;
+  border: 3px solid color-mix(in srgb, var(--ink) 60%, transparent);
+  border-radius: var(--radius-pill, 9999px);
+  background: color-mix(in srgb, black 45%, transparent);
+  box-shadow:
+    inset 0 2px 4px color-mix(in srgb, black 55%, transparent),
+    0 2px 0 color-mix(in srgb, white 22%, transparent);
+}
+
+/* Glowing green energy: the colour of progress in every biome. */
+.island-bar-fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--energy) 55%, white),
+    var(--energy) 55%,
+    color-mix(in srgb, var(--energy) 78%, black)
+  );
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, white 50%, transparent),
+    0 0 12px color-mix(in srgb, var(--energy) 75%, transparent);
+  transition: width 0.4s ease;
+}
+
+.island-bar-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 40%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, white 60%, transparent),
+    transparent
+  );
+  transform: skewX(-20deg);
+}
+
+/* One notch for each star of the island. */
+.island-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(100% / var(--n) - 2px),
+    color-mix(in srgb, black 40%, transparent) calc(100% / var(--n) - 2px),
+    color-mix(in srgb, black 40%, transparent) calc(100% / var(--n))
+  );
+  pointer-events: none;
+}
+
+.island-star-badge {
+  position: absolute;
+  top: 50%;
+
+  /* on the end of what is filled: at 0 and at 100 it hangs out a little over the end of the bar */
+  left: clamp(0.4rem, calc(var(--p, 0) * 1%), calc(100% - 0.4rem));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  transform: translate(-50%, -50%);
+  transition: left 0.4s ease;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--energy) 70%, transparent),
+    color-mix(in srgb, var(--energy) 22%, transparent) 60%,
+    transparent 72%
+  );
+}
+
+.island-star-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  object-fit: contain;
+  filter: var(--star-filter) drop-shadow(0 2px 2px color-mix(in srgb, black 45%, transparent));
+}
+
+.island-stars {
+  flex-shrink: 0;
+  margin-left: calc(var(--space-1) / 2);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Tower, book and zone: little images with their text. */
+.island-stats {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+}
+
+/* Each count is a little column: the icon on top and its words under it. */
+.island-stat {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  font-size: var(--fs-micro);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.island-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, black 40%, transparent));
+}
+
+/* The name of the unit a zone belongs to can be long: it is cut with an ellipsis (the full text
+   is in its title) instead of spilling out of the card. */
+.island-zone {
+  display: block;
+  max-width: 7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.island-lock {
+  min-width: 0;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) calc(var(--space-2) + (var(--space-1) / 2));
+  border: 1px solid color-mix(in srgb, var(--danger-ink) 50%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--danger-ink) 14%, transparent);
+  color: var(--danger-ink);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* At most two lines: a long list of units must not make the card grow over what is above it. */
+.island-lock-reason {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+:host(.complete) .island-star-badge {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+:host(.complete) .island-star-icon {
+  width: 1.8rem;
+  height: 1.8rem;
+  filter: drop-shadow(0 0 6px var(--medal-hi));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .island-bar-fill::after {
+    animation: island-sweep 2.8s ease-in-out infinite;
+  }
+
+  .island-star-icon {
+    animation: island-twinkle 2.4s ease-in-out infinite;
+  }
+}

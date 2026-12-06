@@ -1,0 +1,388 @@
+openapi: 3.0.3
+info:
+  title: Contrato de apertura de intento
+  version: "2.7.0"
+  description: |
+    Contrato vigente de Challenge Engine para abrir o reanudar un intento.
+    La identidad del alumno proviene exclusivamente del Gateway y el desafío
+    se identifica exclusivamente en el path.
+
+    2.7.0 (2026-11-02): el presupuesto de reintentos es el tope duro de la
+    serie. N reintentos habilitan N+1 intentos y el siguiente responde
+    `attempts-exhausted`, también para un intento `NORMAL`: solo el último
+    admitido arriesga una vida, y un examen, que nunca la arriesga, se detiene
+    en el mismo límite. Cuando el Gate de Roadmap informa un presupuesto de
+    nodo, cada apertura lo recalcula contra el techo PAR-13 de la cohorte, así
+    que un valor de nodo nunca supera el techo y bajarlo aplica a la apertura
+    siguiente. Sin override de nodo se conserva el presupuesto congelado por el
+    primer intento de la serie. Las vistas de avance (`attempts_left`, la
+    proyección de progreso y los vencimientos) responden con el presupuesto que
+    persistió la última apertura, así que un cambio del docente a mitad de serie
+    no deja al alumno viendo un presupuesto viejo. Sin cambios en la forma del
+    contrato.
+    2.6.0 (2026-10-31): con el presupuesto de reintentos agotado, un intento
+    `NORMAL` que no es examen se sigue abriendo y arriesga una vida (issue
+    #449); `attempts-exhausted` queda solo para intentos de examen, que nunca
+    arriesgan vida. Sin cambios en la forma del contrato.
+    2.4.0 (2026-10-30): ítems del intento (engine#407). El pedido acepta
+    `use_items` opcional: con `false` el alumno empieza sin ítems y la
+    elección queda guardada en el intento en el mismo alta, antes de cualquier
+    reserva, también cuando la reserva corre después en la apertura asíncrona.
+    Omitirlo o mandar `true` conserva el comportamiento anterior. Reanudar un
+    intento nunca cambia su elección. La respuesta agrega `reserved_items`,
+    los ítems que Accounting reservó para el intento. Cambio compatible: un
+    cliente que no conoce los campos nuevos no se ve afectado.
+    2.5.0 (2026-10-30): `attempt_type` acepta `EXAM`. Un intento de examen
+    cuenta como un intento normal (conserva `attempt_number`, el presupuesto
+    de reintentos y las recompensas) y nunca pone una vida en juego. El tipo
+    efectivo lo decide el Gate de Roadmap (`attempt_type`/`is_exam`): el
+    request no puede declarar examen un nodo que el gate informa normal, y un
+    gate que no informa ninguno de los dos campos se trata como normal.
+
+    2.3.0 (2026-10-21): `/intentos` declares the structured Tema 05 rejections
+    the engine already forwards: definitive 422 `student-git-not-configured`
+    and `challenge-template-not-ready`, and 429 `provider-rate-limited` with
+    the retry hint reported by the provider.
+
+    2.2.0 (2026-10-18): apertura asíncrona de intentos prácticos (engine#293,
+    detrás de `app.attempts.async-provisioning.enabled`, apagada por defecto).
+    Un intento práctico sin temporizador relativo positivo puede responder 201
+    con `status = PROVISIONING` y `started_at = null`; el workspace se termina
+    de aprovisionar en segundo plano. Los intentos con `time_limit_minutes`
+    positivo siguen respondiendo 201 con `status = STARTED`.
+
+    2.0.0 (2026-10-04): los cuerpos viajan en snake_case, según la convención
+    de la plataforma (snake-case-wire-java, MIGRACION.md etapa 2). El
+    parámetro de ruta challengeId no cambia.
+
+    2.1.0 (2026-10-12): cuando Accounting rechaza la reserva del intento, la
+    respuesta es 409 con el motivo en `reason` en lugar de un error genérico
+    (issue #223). Las fallas técnicas de Accounting responden 503 o 502.
+
+paths:
+  /api/engine-challenge/challenges/{challengeId}/intentos:
+    post:
+      summary: Abre o reanuda un intento
+      operationId: startAttempt
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-User-Id
+          in: header
+          required: true
+          description: Identidad del alumno validada por el Gateway.
+          schema:
+            type: string
+            format: uuid
+        - name: X-User-Roles
+          in: header
+          required: true
+          description: Debe contener el rol STUDENT.
+          schema:
+            type: string
+            example: STUDENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttemptStartRequest"
+            example:
+              course_id: f4e14015-0daf-4d6a-9897-eec22b24415e
+              node_id: 58c86db0-25b9-4a1d-891e-8ae7b5e2f101
+              attempt_type: NORMAL
+      responses:
+        "201":
+          description: |
+            Intento creado o reanudado. En la apertura asíncrona práctica el
+            cuerpo puede traer `status = PROVISIONING` y `started_at = null`;
+            repetir la misma solicitud reanuda ese intento sin duplicarlo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttemptResponse"
+        "400":
+          description: Body inválido o incompleto.
+        "401":
+          description: Identidad ausente o inválida.
+        "403":
+          description: Alumno no elegible o sin rol STUDENT.
+        "404":
+          description: Desafío inexistente.
+        "409":
+          description: |
+            Desafío no disponible, sin versión, presupuesto de reintentos
+            agotado, o Accounting rechazó la reserva. El presupuesto es el tope
+            duro de la serie: N reintentos habilitan N+1 intentos y el siguiente
+            responde 409, sea examen o no. El último admitido es el que arriesga
+            una vida; un examen nunca la arriesga y se detiene en el mismo
+            límite. En el rechazo de Accounting el problema
+            es de tipo `accounting-reservation-rejected` y lleva el código de
+            Accounting en `reason`, sin restringir su vocabulario:
+            `INSUFFICIENT_LIVES`,
+            `ACCOUNT_INACTIVE`, `ACCOUNT_NOT_FOUND`, `ITEM_NOT_AVAILABLE` o
+            `CHALLENGE_ALREADY_RESOLVED`. En la apertura asíncrona, el intento
+            queda cancelado sin haber creado el workspace; una nueva apertura
+            puede crear otra identidad. En la apertura síncrona se conserva el
+            comportamiento anterior de reintento del intento pendiente.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/AccountingReservationRejected"
+        "422":
+          description: |
+            Tema 05 rejected the practical opening for a definitive student or
+            challenge problem, which the engine forwards validated and without
+            recoding: `student-git-not-configured` (code
+            `PRACTICAL_STUDENT_GIT_NOT_CONFIGURED`) when the student has no Git
+            account configured for the course provider, or
+            `challenge-template-not-ready` (code `PRACTICAL_TEMPLATE_NOT_READY`)
+            while the challenge template is not available yet. Retrying the
+            same opening does not fix the cause. In the asynchronous opening
+            the pending attempt is cancelled.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/PracticalAttemptProblem"
+        "429":
+          description: |
+            The Git provider asked to slow down: `provider-rate-limited` (code
+            `PRACTICAL_GIT_PROVIDER_RATE_LIMITED`). The engine forwards the
+            validated problem. A nonblank upstream `Retry-After` header is
+            preserved as-is, including an HTTP-date; when that header is absent,
+            the engine falls back to `params.retryAfterSeconds` when present.
+            Body members are forwarded independently, so do not assume
+            `params.retryAfterSeconds` or `retry_after_seconds` duplicate or
+            agree with the header.
+          headers:
+            Retry-After:
+              description: Nonblank upstream value preserved as-is (seconds or HTTP-date); otherwise derived from `params.retryAfterSeconds` when present.
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/PracticalAttemptProblem"
+        "502":
+          description: |
+            Accounting o Tema 05 rechazaron el pedido o respondieron datos
+            inválidos, incluido un estado de aprovisionamiento desconocido.
+            En el flujo asíncrono, una respuesta inválida o un rechazo permanente
+            de Tema 05 cancela el intento pendiente sin consumir presupuesto.
+        "503":
+          description: |
+            Una dependencia no está disponible o Accounting tiene otra reserva
+            en curso para el intento. Se puede reintentar la misma apertura.
+            Si el workspace asíncrono falló o venció su espera, el código es
+            ENGINE_PRACTICAL_WORKSPACE_FAILED: el intento quedó cancelado sin
+            consumir presupuesto y una nueva apertura crea otra identidad.
+
+            Exceptions: `PRACTICAL_WORKSPACE_NOT_CONFIGURED` and
+            `PRACTICAL_GIT_CREDENTIAL_REJECTED` are definitive 503 answers, so
+            an asynchronous attempt is cancelled immediately instead of waiting
+            for the provisioning timeout. `PRACTICAL_WORKSPACE_PROVISIONING` and
+            temporary dependency failures keep the retry behavior above.
+
+components:
+  schemas:
+    AttemptStartRequest:
+      type: object
+      required: [course_id, node_id, attempt_type]
+      properties:
+        course_id:
+          type: string
+          format: uuid
+          description: Curso en el que se realiza el intento.
+        node_id:
+          type: string
+          format: uuid
+          description: Nodo que Roadmap usa para resolver elegibilidad.
+        attempt_type:
+          type: string
+          enum: [NORMAL, LIVES, LLM, EXAM]
+          description: |
+            Categoría del intento. No representa el tipo de contenido del
+            desafío (THEORETICAL o PRACTICAL). `EXAM` cuenta como un intento
+            normal (conserva `attempt_number`, el presupuesto de reintentos y
+            las recompensas) pero nunca pone una vida en juego: el examen se
+            corrige, no se pierde. La puerta de elegibilidad de Roadmap decide
+            el tipo efectivo (issue #323): sólo el gate marca el intento como
+            examen (`attempt_type: EXAM` o `is_exam: true`), el request no
+            puede declararlo, y un gate que no informa ninguno de los dos
+            campos se trata como un intento normal.
+        is_mandatory:
+          type: boolean
+          deprecated: true
+          description: Aceptado por compatibilidad, pero ignorado; Roadmap determina la obligatoriedad.
+        use_items:
+          type: boolean
+          nullable: true
+          description: |
+            `false` abre el intento sin ítems: se le pide a Accounting que no
+            reserve ninguno. Omitido, null o `true` conservan el comportamiento
+            anterior. Solo decide al crear un intento nuevo; al reanudar uno
+            abierto se ignora y el intento conserva su elección.
+      description: |
+        El alumno no forma parte del body: se toma de X-User-Id. El desafío no
+        forma parte del body: se toma del path. Desde la 2.0.0 ya no se acepta
+        challengeType como alias de attempt_type.
+    AttemptResponse:
+      type: object
+      required:
+        - attempt_id
+        - challenge_id
+        - challenge_version_id
+        - course_id
+        - status
+        - started_at
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+        challenge_id:
+          type: string
+          format: uuid
+        challenge_version_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: Null para intentos LIVES y LLM.
+        status:
+          type: string
+          enum: [PROVISIONING, STARTED]
+          description: |
+            `STARTED` cuando el intento ya está abierto y su temporizador corre.
+            `PROVISIONING` solo en la apertura asíncrona práctica (engine#293):
+            el workspace se prepara o espera escritorio; la reserva ocurre al activar.
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Momento de inicio; null mientras `status = PROVISIONING`.
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Fecha de expiración efectiva: el temporizador relativo o el
+            `due_date` absoluto. Es null cuando el intento no tiene límite,
+            incluida la apertura asíncrona sin fecha. Nunca expone el deadline
+            técnico del workspace de Tema 05.
+        provisioning_phase:
+          type: string
+          nullable: true
+          enum: [PREPARING_WORKSPACE, WAITING_FOR_DESKTOP, ACTIVATING, ACTIVE,
+                 COMPENSATION_NOT_REQUIRED, COMPENSATION_PENDING, COMPENSATION_CONFIRMED,
+                 COMPENSATION_REJECTED]
+          description: Fase de la apertura asíncrona; null para aperturas síncronas y filas anteriores.
+        reserved_items:
+          type: array
+          description: |
+            Ítems que Accounting reservó para el intento, en el orden de la
+            reserva. Siempre es un arreglo: vacío cuando el alumno empezó sin
+            ítems, cuando no se reservó ninguno, o en la apertura asíncrona
+            mientras la reserva todavía no pudo completarse.
+          items:
+            $ref: "#/components/schemas/ReservedItem"
+    ReservedItem:
+      type: object
+      required: [item_instance_id]
+      properties:
+        item_instance_id:
+          type: string
+          format: uuid
+          description: Instancia del ítem en el inventario de Accounting.
+        item_effect:
+          type: string
+          nullable: true
+          description: |
+            Efecto informado por Accounting (por ejemplo `ABSORB_FAILURE`).
+            Null cuando no puede asociarse con certeza a la instancia; Accounting
+            no informa el nombre del ítem, el cliente usa sus propios textos.
+    AccountingReservationRejected:
+      type: object
+      required: [type, title, status, detail, reason]
+      description: |
+        Problema RFC 9457 (application/problem+json) que devuelve el motor
+        cuando Accounting rechaza la reserva del intento.
+      properties:
+        type:
+          type: string
+          example: https://tpi.utn.frc/errors/accounting-reservation-rejected
+        title:
+          type: string
+          example: Conflict
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+          example: Accounting rejected the reservation for this attempt.
+        instance:
+          type: string
+        request_id:
+          type: string
+        reason:
+          type: string
+          description: Código de rechazo de Accounting, tal como llega.
+          example: INSUFFICIENT_LIVES
+    PracticalAttemptProblem:
+      type: object
+      required: [type, title, status, detail, instance, code, errors, timestamp]
+      description: |
+        Validated RFC 9457 (`application/problem+json`) problem returned by
+        Tema 05 when it rejects a practical opening and forwarded by the engine
+        with its original cause. `instance` and `timestamp` are Tema 05's;
+        `request_id` is the engine's. It only travels with confirmed codes and
+        statuses. `params` and the retry members are forwarded independently:
+        do not assume they duplicate or agree with the `Retry-After` header.
+      properties:
+        type:
+          type: string
+          example: https://tpi.utn.frc/errors/student-git-not-configured
+        title:
+          type: string
+          example: Unprocessable Entity
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+        instance:
+          type: string
+          description: Request that failed in Tema 05.
+        request_id:
+          type: string
+          description: Engine request identifier, when the identity is validated.
+        code:
+          type: string
+          description: Stable Tema 05 code.
+          example: PRACTICAL_STUDENT_GIT_NOT_CONFIGURED
+        params:
+          type: object
+          additionalProperties: true
+        errors:
+          type: array
+          items: {}
+        timestamp:
+          type: string
+          format: date-time
+        error:
+          type: string
+        message:
+          type: string
+        retry_after_seconds:
+          type: integer
+          minimum: 0
+          description: Retry hint reported by Tema 05, when present.

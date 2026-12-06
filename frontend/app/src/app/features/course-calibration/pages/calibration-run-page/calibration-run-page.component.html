@@ -1,0 +1,256 @@
+<section class="page" aria-labelledby="calibration-run-title">
+  <span class="tpi-sr-only" role="status">
+    @if (run.isLoading() && !current()) {
+      {{ 'calibrationFlow.common.loading' | t }}
+    }
+  </span>
+  <header class="header">
+    <app-back-link [to]="backTree()" [label]="'calibrationFlow.run.back' | t" />
+    <div class="title-row">
+      <h2 id="calibration-run-title">{{ 'calibrationFlow.run.title' | t }}</h2>
+      @if (current()) {
+        <generic-badge [tone]="stateTone()">{{ stateText() }}</generic-badge>
+      }
+    </div>
+    <p class="intro">{{ 'calibrationFlow.run.intro' | t }}</p>
+  </header>
+
+  @if (run.isLoading() && !current()) {
+    <div class="loading" aria-busy="true">
+      <generic-skeleton variant="text" [lines]="2" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (run.error() && !current()) {
+    <generic-empty-state
+      role="status"
+      [title]="'calibrationFlow.run.loadError' | t"
+      [description]="'calibrationFlow.run.loadErrorBody' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="run.reload()">
+        {{ 'calibrationFlow.run.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (current(); as item) {
+    @if (derived(); as origin) {
+      <generic-callout tone="info" [title]="'calibrationFlow.run.derived.title' | t">
+        <p>
+          {{ 'calibrationFlow.run.derived.body' | t }}
+          @if (parentLink(); as parentTree) {
+            <a [routerLink]="parentTree">{{ 'calibrationFlow.run.derived.original' | t }}</a>
+          }
+        </p>
+        <p>
+          {{
+            (origin.reevaluating > 0
+              ? 'calibrationFlow.run.derived.evaluating'
+              : 'calibrationFlow.run.derived.instant'
+            ) | t: { count: origin.reevaluating }
+          }}
+        </p>
+        @if (origin.withoutHumanReference) {
+          <p class="warning">{{ 'calibrationFlow.run.derived.noHumanReference' | t }}</p>
+        }
+      </generic-callout>
+    }
+
+    <section class="block" aria-labelledby="run-progress-title">
+      <h3 id="run-progress-title">{{ 'calibrationFlow.run.progress' | t }}</h3>
+      <generic-progress
+        [value]="progressValue()"
+        [max]="100"
+        [label]="'calibrationFlow.run.progress' | t"
+        [valueText]="stateText()"
+      />
+      @if (!finished()) {
+        <p class="hint" aria-live="polite">{{ 'calibrationFlow.run.following' | t }}</p>
+      }
+      <dl class="facts">
+        <div>
+          <dt>{{ 'calibrationFlow.run.created' | t }}</dt>
+          <dd>{{ date(item.created_at) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'calibrationFlow.run.finished' | t }}</dt>
+          <dd>{{ date(item.finished_at) }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (passed()) {
+      <generic-callout tone="success" [title]="'calibrationFlow.run.passedTitle' | t">
+        @switch (passedStatus()) {
+          @case ('active') {
+            <p>{{ 'calibrationFlow.run.passed.active' | t }}</p>
+          }
+          @case ('challenge') {
+            <p>
+              {{
+                (governedChallengeName()
+                  ? 'calibrationFlow.run.passed.challengeNamed'
+                  : 'calibrationFlow.run.passed.challenge'
+                ) | t: { name: governedChallengeName() }
+              }}
+            </p>
+          }
+          @case ('pending') {
+            <p>{{ 'calibrationFlow.run.passed.pending' | t }}</p>
+          }
+          @case ('unknown') {
+            <p>{{ 'calibrationFlow.run.passed.unknown' | t }}</p>
+          }
+          @case ('platform') {
+            <p>{{ 'calibrationFlow.run.passed.platform' | t }}</p>
+          }
+        }
+      </generic-callout>
+    }
+
+    @if (notPassed()) {
+      <generic-callout
+        tone="danger"
+        [live]="true"
+        [title]="'calibrationFlow.run.notPassedTitle' | t"
+      >
+        @if (item.state === 'EXPIRED') {
+          <p>{{ 'calibrationFlow.run.expired' | t }}</p>
+        }
+        @if (item.state === 'CANCELLED') {
+          <p>{{ 'calibrationFlow.run.cancelled' | t }}</p>
+        }
+        @if (reason()) {
+          <p>{{ reason() }}</p>
+        } @else if (item.state === 'FAILED') {
+          <p>{{ 'calibrationFlow.run.noReason' | t }}</p>
+        }
+      </generic-callout>
+      <div class="actions">
+        <a genericButton variant="primary" size="sm" [routerLink]="backTree()">
+          {{ (draft() ? 'calibrationFlow.run.backToReview' : 'calibrationFlow.run.backToHub') | t }}
+        </a>
+      </div>
+    }
+
+    @if (canCorrect()) {
+      <section class="block" aria-labelledby="run-cases-title">
+        <h3 id="run-cases-title">{{ 'calibrationFlow.run.cases.title' | t }}</h3>
+        <p class="muted">{{ 'calibrationFlow.run.cases.intro' | t }}</p>
+
+        @if (casesLoading()) {
+          <generic-skeleton variant="card" />
+        } @else if (casesFailed()) {
+          <generic-empty-state
+            role="status"
+            [title]="'calibrationFlow.run.cases.loadError' | t"
+            [description]="'calibrationFlow.run.cases.loadErrorBody' | t"
+          >
+            <generic-button action variant="ghost" size="sm" (click)="reloadCases()">
+              {{ 'calibrationFlow.run.retry' | t }}
+            </generic-button>
+          </generic-empty-state>
+        } @else {
+          @if (unstableCount() > 0) {
+            <generic-callout tone="warning" density="compact">
+              {{ 'calibrationFlow.run.cases.unstableSummary' | t: { count: unstableCount() } }}
+            </generic-callout>
+          }
+
+          @if (canWrite()) {
+            @if (edits().changed > 0 || edits().invalid > 0) {
+              <div class="pending" role="status" aria-live="polite">
+                <generic-badge tone="gold">
+                  {{ 'calibrationFlow.run.cases.pendingCount' | t: { count: edits().changed } }}
+                </generic-badge>
+                @if (edits().invalid > 0) {
+                  <p class="warning">{{ 'calibrationFlow.run.cases.pendingInvalid' | t }}</p>
+                }
+              </div>
+              <div class="actions">
+                <generic-button
+                  variant="primary"
+                  size="sm"
+                  [disabled]="!canApplyEdits()"
+                  (click)="applyEdits()"
+                >
+                  {{ 'calibrationFlow.run.cases.applyEdits' | t }}
+                </generic-button>
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="busy()"
+                  (click)="discardEdits()"
+                >
+                  {{ 'calibrationFlow.run.cases.discardEdits' | t }}
+                </generic-button>
+              </div>
+            }
+            <div class="actions">
+              <generic-button
+                variant="secondary"
+                size="sm"
+                [disabled]="busy() || !anyEvaluated()"
+                (click)="acceptAll()"
+              >
+                {{ 'calibrationFlow.run.cases.acceptAll' | t }}
+              </generic-button>
+              <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="reVerdict()">
+                {{ 'calibrationFlow.run.cases.reVerdict' | t }}
+              </generic-button>
+            </div>
+          } @else {
+            <p class="muted">{{ 'calibrationFlow.hub.needsWrite' | t }}</p>
+          }
+
+          @if (busy()) {
+            <p class="muted" role="status" aria-live="polite">
+              {{ 'calibrationFlow.run.cases.sending' | t }}
+            </p>
+          }
+
+          @if (problem(); as failure) {
+            <generic-callout tone="danger" [live]="true">
+              {{ 'calibrationFlow.run.cases.problem.' + failure | t }}
+            </generic-callout>
+          }
+
+          @for (row of cases(); track row.item.id) {
+            <app-run-case-card
+              [number]="row.number"
+              [dimensions]="dimensions()"
+              [transcript]="row.item.transcript"
+              [reference]="row.item.reference_scores"
+              [model]="row.model"
+              [unstable]="row.unstable"
+              [canWrite]="canWrite()"
+              [busy]="busy()"
+              [editing]="isEditing(row.item.id)"
+              [typed]="typedOf(row.item.id)"
+              (startEdit)="openEditor(row.item.id)"
+              (cancelEdit)="cancelEditor(row.item.id)"
+              (typeScore)="typeScore(row.item.id, $event.key, $event.value)"
+              (acceptModel)="acceptCase(row.item.id)"
+              (retry)="retryCase(row.item.id)"
+            />
+          }
+        }
+      </section>
+    }
+  }
+  <app-score-confirm-dialog
+    [open]="pending() !== null"
+    [differences]="pendingDifferences()"
+    [busy]="busy()"
+    (confirm)="confirmPending()"
+    (cancelled)="cancelPending()"
+  />
+</section>
+
+<generic-confirm-modal
+  [(open)]="confirmLeave"
+  [title]="'calibrationFlow.edit.leave.title' | t"
+  [message]="'calibrationFlow.edit.leave.message' | t"
+  [confirmLabel]="'calibrationFlow.edit.leave.confirm' | t"
+  [cancelLabel]="'calibrationFlow.edit.leave.cancel' | t"
+  [destructive]="true"
+  (confirmed)="resolveLeave(true)"
+  (cancelled)="resolveLeave(false)"
+/>

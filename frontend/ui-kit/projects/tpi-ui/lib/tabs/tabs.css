@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+
+.tpi-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 0;
+  /* The kit draws the rule as a border and pulls each tab over it with a negative margin. Inside
+     a scroll container that bleed counts as overflow and adds a 1-2px vertical scroll, so the rule
+     is painted inside the padding box instead; the active underline still covers it. */
+  border-bottom: 0;
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--border-subtle);
+}
+
+.tpi-tabs .tpi-tab {
+  margin-bottom: 0;
+}
+
+/* Sub-tabs have no rule under them: the active tab is marked by its fill and outline. */
+.tpi-tabs.tpi-tabs-sub {
+  box-shadow: none;
+}
+
+/* Forced colors drop box-shadow, so the rule goes back to a real border and the bleed is clipped. */
+@media (forced-colors: active) {
+  .tpi-tabs {
+    box-shadow: none;
+    border-bottom: var(--border-width) solid CanvasText;
+    overflow-y: hidden;
+  }
+  .tpi-tabs.tpi-tabs-sub {
+    border-bottom: 0;
+  }
+}
+
+.tpi-tabs-center {
+  justify-content: center;
+}
+
+.tpi-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Buttons variant: equal-width bordered buttons across the row; the selected one is filled with
+   the primary color. No rule under the strip and no underline on the tabs. */
+.tpi-tabs.tpi-tabs-buttons {
+  box-shadow: none;
+  overflow: visible;
+  gap: 8px;
+}
+
+.tpi-tabs-buttons .tpi-tab {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  padding: 9px 14px;
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+}
+
+.tpi-tabs-buttons .tpi-tab:hover:not(:disabled):not([aria-selected='true']) {
+  background: var(--bg-surface-alt);
+}
+
+.tpi-tabs-buttons .tpi-tab[aria-selected='true'] {
+  background: var(--accent-primary-fill);
+  border-color: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+.tpi-tabs-buttons .tpi-tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (forced-colors: active) {
+  .tpi-tabs.tpi-tabs-buttons {
+    border-bottom: 0;
+  }
+  .tpi-tabs-buttons .tpi-tab {
+    border-color: ButtonText;
+  }
+  .tpi-tabs-buttons .tpi-tab[aria-selected='true'] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

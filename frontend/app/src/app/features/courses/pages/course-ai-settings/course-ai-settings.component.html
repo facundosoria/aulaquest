@@ -1,0 +1,43 @@
+@if (facade.cohort() && layout() === 'bar') {
+  <app-course-ai-settings-bar
+    [(aiEnabled)]="aiSwitch"
+    [(authoringEnabled)]="authoringSwitch"
+    [aiChanged]="aiChanged()"
+    [authoringChanged]="authoringChanged()"
+    [locked]="locked()"
+    [saving]="saving()"
+    [saved]="success()"
+    [error]="error()"
+    [readOnlyReason]="readOnlyReason()"
+    [pending]="pendingCalibration()"
+    (discard)="discard()"
+    (save)="save()"
+  />
+} @else if (facade.cohort()) {
+  <app-course-ai-settings-form
+    [(aiEnabled)]="aiSwitch"
+    [(authoringEnabled)]="authoringSwitch"
+    [dirty]="dirty()"
+    [locked]="locked()"
+    [saving]="saving()"
+    [saved]="success()"
+    [error]="error()"
+    [readOnlyReason]="readOnlyReason()"
+    [calibrationHint]="calibrationHint()"
+    [authoringHint]="authoringHint()"
+    (discard)="discard()"
+    (save)="save()"
+  />
+}
+
+<generic-confirm-modal
+  class="leave-confirmation"
+  [(open)]="isLeaveConfirmationOpen"
+  [title]="'courses.settings.leave.title' | t"
+  [message]="'courses.settings.leave.message' | t"
+  [confirmLabel]="'courses.settings.leave.confirm' | t"
+  [cancelLabel]="'courses.settings.leave.cancel' | t"
+  destructive
+  (confirmed)="confirmLeave()"
+  (cancelled)="cancelLeave()"
+/>

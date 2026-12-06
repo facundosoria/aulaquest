@@ -1,0 +1,36 @@
+<section class="tpi-page-header" [attr.aria-labelledby]="titleId">
+  <div class="crumbs"><ng-content select="[breadcrumb]" /></div>
+  @if (showBack()) {
+  <a
+    class="back"
+    [class.is-waiting]="backWaiting()"
+    [routerLink]="backTarget()"
+    [queryParams]="backQuery()"
+    [attr.aria-label]="backPrefix() + ' ' + backLabel()"
+    [attr.aria-disabled]="backWaiting() ? 'true' : null"
+    [attr.aria-busy]="backWaiting() ? 'true' : null"
+  >
+    <generic-icon class="chev" name="chevron" [size]="16" />{{ backLabel() }}
+  </a>
+  }
+  <div class="row">
+    <div class="text">
+      <div class="title-wrap">
+        <generic-title
+          #heading
+          [class.tpi-sr-only]="titleHidden()"
+          [attr.id]="titleId"
+          [level]="level()"
+          [style.view-transition-name]="titleTransitionName()"
+          >{{ title() }}</generic-title
+        >
+        <div class="aside"><ng-content select="[titleAside]" /></div>
+      </div>
+      @if (subtitle()) {
+      <generic-subtitle>{{ subtitle() }}</generic-subtitle>
+      }
+      <div class="meta"><ng-content select="[meta]" /></div>
+    </div>
+    <div class="actions"><ng-content select="[actions]" /></div>
+  </div>
+</section>

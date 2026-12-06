@@ -1,0 +1,106 @@
+# La organización de test (TestOrganization.ID) es dueña de las filas previas a
+# V218 y de lo que siembran los seeds de dev y test.
+EXISTING_DATA_ORGANIZATION_ID: a0000000-0000-4000-8000-000000000001
+DEV_ORGANIZATION_ID: a0000000-0000-4000-8000-000000000001
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+# Los ITs comparten un único PostgreSQL Testcontainers, pero Spring crea contextos
+# distintos según sus mocks y propiedades. El pool por defecto (10 conexiones y
+# 10 idle) podía superar max_connections=100 al acumularse esos contextos. Con
+# más de 25 contextos en caché, 4 por pool tampoco alcanza: idle-timeout (10 s,
+# el mínimo de Hikari) hace que un contexto sin uso suelte sus conexiones en vez
+# de retenerlas los 10 min del default.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 0
+      # Hikari lo lee en milisegundos, sin unidad.
+      idle-timeout: 10000
+  # Al terminar la JVM de tests los contenedores bajan antes que los contextos cacheados: los
+  # workers @Scheduled quedan esperando una conexión a un Postgres que ya no existe y el cierre
+  # agotaba los 30 s por fase del default, hasta que surefire mataba el fork. 5 s alcanza para
+  # los cierres normales.
+  lifecycle:
+    timeout-per-shutdown-phase: 5s
+
+# `main` agregó llm.courses.* sin default en application.yml a propósito: el despliegue debe
+# definirlos (compose.yaml los inyecta). No tenía ITs que levantaran el contexto, así que nadie
+# notó que los 99 ITs de `dev` no pueden arrancar sin estos valores. Se fijan acá y no en
+# application.yml para que producción siga fallando rápido si faltan.
+llm:
+  agent:
+    # Las ITs del agente atienden todos los cursos, como antes del switch (2026-10-22);
+    # las que prueban el switch fijan per-course.
+    enablement-mode: all
+    # Las ITs de menciones siguen probando el @agente del canal y los foros,
+    # que en producción queda apagado por el chat 1 a 1 (llm.agent.mentions.enabled).
+    mentions:
+      enabled: true
+    section-backfill:
+      enabled: false
+  calibrations:
+    # Los contextos en caché de ITs con propiedades propias no deben despachar corridas de fondo:
+    # los ITs de calibración las despachan a mano y compiten con ese worker.
+    dispatch-delay-ms: 3600000
+    # Los ITs que simulan un 429 del proveedor no esperan de verdad entre reintentos.
+    rate-limit:
+      first-wait-ms: 10
+      timeout-first-wait-ms: 10
+  moderation:
+    queue:
+      # Igual que arriba: el worker de re-moderación de contextos ajenos reclamaría TODA la cola.
+      poll-delay-ms: 3600000
+  provider:
+    fake:
+      enabled: true
+  providers:
+    # Los ITs hablan con proveedores de mentira en localhost. Producción no lo admite (HU 10087);
+    # ProviderEndpointGuardIT apaga esto para probar el rechazo.
+    allow-private-endpoints: true
+    # Los ITs comparten usuario y contexto: el tope por minuto los haría depender del orden.
+    # ConnectionTestRateLimitIT lo prende para probarlo.
+    connection-test:
+      max-per-minute: 0
+    # fixedDelay no evita la primera pasada al arrancar: el worker de certificación de capabilities
+    # llamaría al proveedor de fondo y competiría con el E2E que lo invoca a mano.
+    capability-refresh:
+      initial-delay-ms: 3600000
+  # El worker de reindexado (#3948) cambiaría vectores en segundo plano mientras otros ITs los leen;
+  # sus tests lo invocan directo.
+  rag:
+    reindex:
+      enabled: false
+  # El conteo de pendientes (US #4996) no trae servicio confiable por defecto: en producción queda
+  # cerrado hasta acordarlo con el servicio de cursos. Los ITs usan este nombre.
+  evaluation:
+    pending:
+      trusted-service: courses-service
+    # El worker del asistente del docente (prompt detallado y golden set asistido) existe en todos
+    # los contextos; sus ITs lo invocan a mano y uno de fondo competiría por los mismos trabajos.
+    detailed-prompt:
+      poll-delay-ms: 3600000
+  # La vista por usuario sale apagada en produccion hasta firmar la decision de privacidad; los ITs
+  # la prueban encendida.
+  consumption:
+    user-view-enabled: true
+  courses:
+    base-url: http://localhost:4300
+  credentials:
+    # Sin Vault en este perfil: las keys se cifran localmente (ADR-027 solo lo admite acá).
+    store: local
+    # Base64 de una clave AES de 32 bytes — la consume CalibrationFlowE2EIT, que no pasa por
+    # AbstractIntegrationIT (que la inyecta vía @SpringBootTest(properties=...)).
+    master-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  chatgpt-codex:
+    # Clave de test para sellar el estado del login; en producción la define el despliegue.
+    login-state-key: test-only-codex-login-state
+
+app:
+  # The shared service token provider of the starter refuses to start without a secret.
+  client-secret: test-only-secret

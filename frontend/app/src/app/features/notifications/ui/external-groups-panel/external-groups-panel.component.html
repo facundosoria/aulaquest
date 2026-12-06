@@ -1,0 +1,140 @@
+@if (courseId()) {
+  <section class="panel" [attr.aria-label]="heading()">
+    <div class="panel-header">
+      <div class="panel-header-title">
+        <h3 class="panel-title">{{ heading() }}</h3>
+        @if (isCampaignClosed()) {
+          <generic-badge tone="neutral" size="sm">
+            {{ 'notifications.externalGroups.statusClosed' | t }}
+          </generic-badge>
+        } @else {
+          <generic-badge tone="success" size="sm">
+            {{ 'notifications.externalGroups.statusActive' | t }}
+          </generic-badge>
+        }
+      </div>
+
+      <div class="panel-header-actions">
+        <generic-button variant="ghost" size="sm" type="button" (click)="openGuide()">
+          <generic-icon name="book" [size]="16" />
+          {{ 'notifications.guide.openButton' | t }}
+        </generic-button>
+
+        @if (canConfigure() && isCampaignClosed()) {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            type="button"
+            [disabled]="reopeningCampaign()"
+            (click)="reopenCampaign()"
+          >
+            {{ 'notifications.externalGroups.reopen' | t }}
+          </generic-button>
+          <generic-button variant="danger" size="sm" type="button" (click)="openPurgeModal()">
+            {{ 'notifications.externalGroups.purge' | t }}
+          </generic-button>
+        }
+
+        @if (canConfigure() && !isCampaignClosed() && hasActiveChannels()) {
+          <generic-button
+            variant="danger"
+            size="sm"
+            type="button"
+            (click)="openCloseCampaignModal()"
+          >
+            {{ 'notifications.externalGroups.closeCampaign' | t }}
+          </generic-button>
+        }
+      </div>
+    </div>
+
+    @if (isCampaignClosed()) {
+      <generic-callout tone="info" [title]="'notifications.externalGroups.statusClosed' | t">
+        <p>{{ 'notifications.externalGroups.campaignClosedNotice' | t }}</p>
+      </generic-callout>
+    }
+
+    <!-- A reload keeps what is on screen (and what the person is typing); only the first load
+         shows the skeleton. -->
+    <p class="tpi-sr-only" role="status">
+      @if (groupsResource.isLoading() && !groupsResource.hasValue()) {
+        {{ 'notifications.loading' | t }}
+      }
+    </p>
+    @if (groupsResource.isLoading() && !groupsResource.hasValue()) {
+      <generic-skeleton variant="text" [lines]="4" />
+    } @else if (groupsResource.error()) {
+      <generic-callout tone="danger" [title]="'notifications.externalGroups.title' | t">
+        <p>{{ 'notifications.externalGroups.loadError' | t }}</p>
+        <generic-button
+          action
+          variant="ghost"
+          size="sm"
+          type="button"
+          (click)="groupsResource.reload()"
+        >
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else {
+      <app-external-group-links [telegramUrl]="telegramJoinUrl()" [discordUrl]="discordJoinUrl()" />
+
+      @if (canConfigure()) {
+        <app-external-groups-form
+          [attr.aria-busy]="groupsResource.isLoading()"
+          [saving]="saving()"
+          [disabled]="isCampaignClosed()"
+          [bind]="bindResult()"
+          [initialTelegramUrl]="groupsResource.value()?.telegram_join_url ?? ''"
+          [initialTelegramThreadId]="groupsResource.value()?.telegram_thread_id ?? null"
+          (saved)="save($event)"
+          (requestBindCode)="requestBindCode()"
+          (requestRefresh)="refreshStatus()"
+        />
+      }
+    }
+
+    @if (saveError(); as message) {
+      <generic-callout tone="danger" density="compact">{{ message }}</generic-callout>
+    }
+
+    <generic-confirm-modal
+      [(open)]="confirmCloseOpen"
+      [title]="'notifications.externalGroups.closeTitle' | t"
+      [message]="'notifications.externalGroups.closeWarning' | t"
+      [confirmLabel]="'notifications.externalGroups.confirmClose' | t"
+      [cancelLabel]="'notifications.externalGroups.cancel' | t"
+      destructive
+      (confirmed)="onConfirmCloseCampaign()"
+      (cancelled)="onCancelCloseCampaign()"
+    />
+
+    <generic-confirm-modal
+      [(open)]="confirmPurgeOpen"
+      [title]="'notifications.externalGroups.purgeTitle' | t"
+      [message]="'notifications.externalGroups.purgeWarning' | t"
+      [confirmLabel]="'notifications.externalGroups.purgeConfirm' | t"
+      [cancelLabel]="'notifications.externalGroups.cancel' | t"
+      destructive
+      (confirmed)="onConfirmPurge()"
+      (cancelled)="onCancelPurge()"
+    />
+
+    <app-discord-return-drawer
+      [open]="discordReturnOpen()"
+      [busy]="confirmingDiscord()"
+      [expiresAt]="discordInvite()?.expires_at ?? null"
+      [errorKey]="discordReturnError()"
+      (confirmed)="confirmDiscordReturn($event)"
+      (reopen)="reopenDiscordAuthorize()"
+      (closed)="onDiscordReturnClosed()"
+    />
+
+    <app-notification-guide-drawer
+      [(open)]="guideOpen"
+      topic="invitations"
+      [forProfessor]="canConfigure()"
+      (closed)="onGuideClosed()"
+    />
+  </section>
+}

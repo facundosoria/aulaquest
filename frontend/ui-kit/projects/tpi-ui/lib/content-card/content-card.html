@@ -1,0 +1,32 @@
+<generic-card padding="none">
+  <div class="inner">
+    <div class="band" [style.background]="color() ?? 'var(--border-subtle)'"></div>
+    @if (hasCover()) {
+    <div class="cover" aria-hidden="true" [style.--cover-color]="color()"></div>
+    }
+    <div class="body">
+      <div class="main">
+        <div class="title" role="heading" [attr.aria-level]="headingLevel()">
+          @if (href(); as url) {
+          <a class="link" [href]="url" (click)="opened.emit($event)">{{ title() }}</a>
+          } @else { {{ title() }} }
+        </div>
+        @if (subtitle()) {
+        <p class="subtitle">{{ subtitle() }}</p>
+        }
+      </div>
+      <div class="detail"><ng-content select="[detail]" /></div>
+      @if (actions().length) {
+      <generic-dropdown
+        class="menu"
+        iconOnly
+        align="right"
+        [label]="actionsLabel() || 'Acciones de ' + title()"
+        [items]="actions()"
+        (itemSelect)="actionSelect.emit($event)"
+      />
+      }
+    </div>
+    <div class="footer"><ng-content select="[footer]" /></div>
+  </div>
+</generic-card>

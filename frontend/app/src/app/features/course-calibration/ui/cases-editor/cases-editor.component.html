@@ -1,0 +1,233 @@
+<div class="layout">
+  <aside class="panel side">
+    <section class="summary" aria-labelledby="cases-summary-title">
+      <div class="summary-head">
+        <h3 id="cases-summary-title">{{ 'calibrationFlow.cases.summary' | t }}</h3>
+        <span class="hint">{{ 'calibrationFlow.cases.summaryHint' | t }}</span>
+      </div>
+      <div class="grid" role="table" [attr.aria-labelledby]="'cases-summary-title'">
+        <div class="grid-row" role="row" [style.grid-template-columns]="gridColumns()">
+          <span role="columnheader" class="head">
+            <span class="tpi-sr-only">{{ 'calibrationFlow.cases.caseColumn' | t }}</span>
+          </span>
+          @for (criterion of criteria(); track $index) {
+            <!-- The whole name, cut with an ellipsis when the column is narrow. -->
+            <span role="columnheader" class="head">{{ criterion.name }}</span>
+          }
+        </div>
+        @for (item of cases(); track $index; let row = $index) {
+          <div class="grid-row" role="row" [style.grid-template-columns]="gridColumns()">
+            <span role="rowheader" class="head">
+              {{ 'calibrationFlow.cases.caseNumber' | t: { n: row + 1 } }}
+            </span>
+            @for (score of item.scores; track $index) {
+              <span role="cell">
+                <button
+                  genericButton
+                  variant="quiet"
+                  size="sm"
+                  type="button"
+                  class="cell"
+                  [attr.data-zone]="cellZone(score)"
+                  [class.cell-current]="row === position()"
+                  [attr.aria-label]="
+                    (score === null
+                      ? 'calibrationFlow.cases.cellMissingLabel'
+                      : 'calibrationFlow.cases.cellLabel'
+                    ) | t: { n: row + 1, criterion: criteria()[$index].name, score: score ?? '' }
+                  "
+                  (click)="selectCase.emit(row)"
+                >
+                  {{ score === null ? ('calibrationFlow.cases.missing' | t) : score }}
+                </button>
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <ul class="list" [attr.aria-label]="'calibrationFlow.cases.listLabel' | t">
+      @for (item of cases(); track $index) {
+        <li>
+          <button
+            genericButton
+            variant="quiet"
+            type="button"
+            class="row"
+            [attr.aria-current]="$index === position() ? 'true' : null"
+            (click)="selectCase.emit($index)"
+          >
+            <span class="dot" [class.dot-bad]="problemCount(item) > 0" aria-hidden="true"></span>
+            <span class="name">
+              {{ 'calibrationFlow.cases.caseNumber' | t: { n: $index + 1 } }} ·
+              {{
+                item.hint
+                  ? ('calibrationFlow.levels.levelName.' + hintZone[item.hint] | t)
+                  : ('calibrationFlow.cases.levelNone' | t)
+              }}
+            </span>
+            @if (problemCount(item) > 0) {
+              <span class="missing">
+                {{ 'calibrationFlow.cases.missingCount' | t: { n: problemCount(item) } }}
+              </span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </aside>
+
+  <section class="panel" aria-labelledby="case-conversation-title">
+    <div class="panel-head">
+      <h3 id="case-conversation-title">
+        {{ 'calibrationFlow.cases.conversationTitle' | t: { n: position() + 1 } }}
+      </h3>
+      <span class="hint">
+        {{
+          'calibrationFlow.cases.messageCount'
+            | t
+              : {
+                  n: current().messages.length,
+                  max: limits.maxMessages,
+                  min: limits.minMessages,
+                }
+        }}
+      </span>
+    </div>
+    @if (scoresOnly()) {
+      <div class="readonly case-level" data-testid="case-level-locked">
+        <span class="readonly-label">{{ 'calibrationFlow.cases.levelLabel' | t }}</span>
+        <p class="readonly-text">
+          {{
+            current().hint
+              ? ('calibrationFlow.levels.levelName.' + hintZone[current().hint!] | t)
+              : ('calibrationFlow.cases.levelNone' | t)
+          }}
+        </p>
+      </div>
+    } @else {
+      <generic-select
+        class="case-level"
+        [label]="'calibrationFlow.cases.levelLabel' | t"
+        [placeholder]="current().hint ? '' : ('calibrationFlow.cases.levelPlaceholder' | t)"
+        [options]="levelOptions()"
+        [value]="current().hint ?? ''"
+        [error]="current().hint ? '' : ('calibrationFlow.cases.levelMissing' | t)"
+        (valueChange)="setLevel($event)"
+      />
+    }
+    <ol class="messages">
+      @for (message of current().messages; track $index) {
+        <li class="message" [attr.data-role]="message.role">
+          @if (scoresOnly()) {
+            <div class="readonly">
+              <span class="readonly-label">
+                {{
+                  'calibrationFlow.cases.messageLabel'
+                    | t: { n: $index + 1, role: ('calibrationFlow.cases.role.' + message.role | t) }
+                }}
+              </span>
+              <p class="readonly-text">{{ message.text }}</p>
+            </div>
+          } @else {
+            <div class="message-head">
+              <generic-button
+                variant="ghost"
+                size="sm"
+                [ariaLabel]="
+                  'calibrationFlow.cases.flipRole'
+                    | t: { role: ('calibrationFlow.cases.role.' + message.role | t) }
+                "
+                (click)="flipRole($index)"
+              >
+                {{ 'calibrationFlow.cases.role.' + message.role | t }} ⇄
+              </generic-button>
+              <generic-button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                [ariaLabel]="'calibrationFlow.cases.removeMessage' | t: { n: $index + 1 }"
+                (click)="removeMessage($index)"
+              >
+                <generic-icon name="close" [size]="14" />
+              </generic-button>
+            </div>
+            <generic-textarea
+              [label]="
+                'calibrationFlow.cases.messageLabel'
+                  | t: { n: $index + 1, role: ('calibrationFlow.cases.role.' + message.role | t) }
+              "
+              [placeholder]="'calibrationFlow.cases.messagePlaceholder' | t"
+              [maxLength]="limits.messageMax"
+              [showCount]="true"
+              class="message-field"
+              [rows]="2"
+              resize="none"
+              [error]="message.text.trim() ? '' : ('calibrationFlow.cases.messageEmpty' | t)"
+              [value]="message.text"
+              (valueChange)="setMessage($index, $event)"
+            />
+          }
+        </li>
+      }
+    </ol>
+    @for (problem of messageProblems(); track problem.key) {
+      <p class="error" role="alert">{{ problem.key | t: problem.params ?? {} }}</p>
+    }
+    @if (!scoresOnly()) {
+      <div class="add">
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [disabled]="current().messages.length >= limits.maxMessages"
+          (click)="add('STUDENT')"
+        >
+          {{ 'calibrationFlow.cases.addStudent' | t }}
+        </generic-button>
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [disabled]="current().messages.length >= limits.maxMessages"
+          (click)="add('TUTOR')"
+        >
+          {{ 'calibrationFlow.cases.addTutor' | t }}
+        </generic-button>
+      </div>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="case-scores-title">
+    <h3 id="case-scores-title">
+      {{ 'calibrationFlow.cases.scoresTitle' | t: { n: position() + 1 } }}
+    </h3>
+    @for (criterion of criteria(); track $index) {
+      <div class="criterion">
+        <span class="criterion-name">{{ criterion.name }}</span>
+        <app-score-bar
+          [label]="'calibrationFlow.cases.scoreBar' | t: { criterion: criterion.name }"
+          [exactLabel]="'calibrationFlow.cases.scoreExact' | t: { criterion: criterion.name }"
+          [value]="current().scores[$index]"
+          [error]="
+            current().scores[$index] === null ? ('calibrationFlow.cases.scoreMissing' | t) : ''
+          "
+          (valueChange)="setScore($index, $event)"
+        />
+        @if (scoresOnly()) {
+          @if (current().justifications[$index]) {
+            <p class="readonly-text">{{ current().justifications[$index] }}</p>
+          }
+        } @else {
+          <generic-input
+            [label]="'calibrationFlow.cases.justification' | t: { criterion: criterion.name }"
+            labelHidden
+            [placeholder]="'calibrationFlow.cases.justificationPlaceholder' | t"
+            [maxlength]="limits.justificationMax"
+            [value]="current().justifications[$index] ?? ''"
+            (valueChange)="setJustification($index, $event)"
+          />
+        }
+      </div>
+    }
+  </section>
+</div>

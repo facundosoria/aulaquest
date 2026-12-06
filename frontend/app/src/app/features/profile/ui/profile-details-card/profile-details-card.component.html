@@ -1,0 +1,195 @@
+<generic-card padding="md" class="profile-card">
+  <header class="card-header">
+    <div class="card-heading">
+      <h2 class="section-title">{{ 'profile.details.title' | t }}</h2>
+      <p class="card-subtitle">{{ 'profile.details.subtitle' | t }}</p>
+    </div>
+    <generic-button [block]="true" variant="ghost" size="md" (click)="editRequested.emit()">
+      <generic-icon name="edit" [size]="16" />
+      {{ 'profile.details.edit' | t }}
+    </generic-button>
+  </header>
+
+  <app-profile-details-view [details]="details()" />
+</generic-card>
+
+<generic-drawer
+  [open]="editing()"
+  (openChange)="onDrawerOpenChange($event)"
+  side="right"
+  size="lg"
+  [dismissable]="!saving()"
+  [title]="'profile.details.drawerTitle' | t"
+  [subtitle]="'profile.details.drawerSubtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <form id="profile-details-form" class="form" novalidate [formGroup]="form" (ngSubmit)="submit()">
+    <!--
+      Country (249) and time zone are long lists: the kit's searchable combobox, which filters
+      while typing. Its own label is a prefix inside the field, so the visible label sits above
+      it, like the other fields, and names the field through `ariaLabel`. The province list is
+      short and stays the kit's select. The text fields stay native because the kit's inputs
+      don't link label, field and error (task #4196). Do not add a native dropdown here.
+    -->
+    <fieldset class="fields" [disabled]="saving()">
+      <div class="pair-grid">
+        <div class="field">
+          <span class="label" aria-hidden="true">{{ 'profile.details.country' | t }}</span>
+          <generic-combobox
+            #countrySelect
+            class="kit-combobox"
+            searchable
+            fullWidth
+            label=""
+            [ariaLabel]="'profile.details.country' | t"
+            [searchPlaceholder]="'profile.details.countryPlaceholder' | t"
+            [emptyLabel]="'profile.details.countryNoMatch' | t"
+            [options]="countries()"
+            [value]="selectValue('country')"
+            [disabled]="saving()"
+            (valueChange)="setSelect('country', $event)"
+            (focusout)="touchSelectOnLeave('country', $event)"
+          />
+        </div>
+
+        @if (regions(); as regionList) {
+          <generic-select
+            class="kit-select"
+            variant="listbox"
+            [label]="'profile.details.province' | t"
+            [placeholder]="'profile.details.provincePlaceholder' | t"
+            [options]="regionList"
+            [value]="selectValue('city')"
+            [disabled]="saving()"
+            (valueChange)="setSelect('city', $event)"
+            (focusout)="touchSelectOnLeave('city', $event)"
+          />
+        } @else {
+          <div class="field">
+            <label class="label" for="profile-city">{{ 'profile.details.city' | t }}</label>
+            <input
+              #cityInput
+              id="profile-city"
+              class="control"
+              type="text"
+              formControlName="city"
+              [class.has-error]="cityError()"
+              [attr.aria-invalid]="cityError() ? true : null"
+              [attr.aria-describedby]="cityError() ? 'profile-city-error' : null"
+            />
+            <!-- Always rendered: screen readers announce text added to an existing alert region. -->
+            <span id="profile-city-error" class="error" role="alert">{{ cityError() }}</span>
+          </div>
+        }
+
+        <div class="field wide">
+          <span class="label" aria-hidden="true">{{ 'profile.details.timeZone' | t }}</span>
+          <generic-combobox
+            class="kit-combobox"
+            searchable
+            fullWidth
+            label=""
+            [ariaLabel]="'profile.details.timeZone' | t"
+            [searchPlaceholder]="'profile.details.timeZonePlaceholder' | t"
+            [emptyLabel]="'profile.details.timeZoneNoMatch' | t"
+            [options]="timeZones()"
+            [value]="selectValue('timeZone')"
+            [disabled]="saving()"
+            (valueChange)="setSelect('timeZone', $event)"
+            (focusout)="touchSelectOnLeave('timeZone', $event)"
+          />
+        </div>
+
+        <div class="field wide">
+          <label class="label" for="profile-workplace">
+            {{ 'profile.details.workplace' | t }}
+          </label>
+          <input
+            #workplaceInput
+            id="profile-workplace"
+            class="control"
+            type="text"
+            formControlName="workplace"
+            [class.has-error]="workplaceError()"
+            [attr.aria-invalid]="workplaceError() ? true : null"
+            [attr.aria-describedby]="workplaceError() ? 'profile-workplace-error' : null"
+          />
+          <span id="profile-workplace-error" class="error" role="alert">
+            {{ workplaceError() }}
+          </span>
+        </div>
+
+        <div class="email-line">
+          <generic-switch
+            [label]="'profile.details.emailVisible' | t"
+            [checked]="form.controls.emailVisibleToCourse.value"
+            (checkedChange)="form.controls.emailVisibleToCourse.setValue($event)"
+            [disabled]="saving()"
+          />
+        </div>
+      </div>
+
+      <div class="socials">
+        <p class="socials-label">{{ 'profile.details.socials' | t }}</p>
+        <div class="pair-grid">
+          @for (slot of linkSlots; track slot.id) {
+            <div class="field">
+              <label class="label" [attr.for]="slot.id">{{ slot.labelKey | t }}</label>
+              <input
+                #linkInput
+                [id]="slot.id"
+                class="control"
+                type="url"
+                inputmode="url"
+                autocomplete="url"
+                [placeholder]="slot.placeholderKey | t"
+                [formControlName]="slot.control"
+                [class.has-error]="linkErrors()[slot.control]"
+                [attr.aria-invalid]="linkErrors()[slot.control] ? true : null"
+                [attr.aria-describedby]="linkErrors()[slot.control] ? slot.id + '-error' : null"
+              />
+              <span [id]="slot.id + '-error'" class="error" role="alert">
+                {{ linkErrors()[slot.control] }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Always rendered so screen readers announce the message when it appears. -->
+    <div id="profile-save-error" role="alert">
+      @if (errorMessage()) {
+        <!-- The wrapper is the always-mounted alert region, so the callout adds no role. -->
+        <generic-callout
+          tone="danger"
+          [live]="false"
+          [title]="'profile.details.saveErrorTitle' | t"
+        >
+          <p>{{ errorMessage() }}</p>
+        </generic-callout>
+      }
+    </div>
+  </form>
+
+  <div footer class="actions">
+    <button
+      genericButton
+      type="button"
+      variant="ghost"
+      [disabled]="saving()"
+      (click)="cancelled.emit()"
+    >
+      {{ 'profile.details.cancel' | t }}
+    </button>
+    <button
+      genericButton
+      type="submit"
+      form="profile-details-form"
+      variant="primary"
+      [disabled]="saving()"
+    >
+      {{ (saving() ? 'profile.details.saving' : 'profile.details.save') | t }}
+    </button>
+  </div>
+</generic-drawer>

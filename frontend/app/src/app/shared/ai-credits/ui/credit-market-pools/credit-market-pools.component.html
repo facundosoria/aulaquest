@@ -1,0 +1,187 @@
+<generic-section-card [title]="t('title')" [headingLevel]="2" [description]="t('description')">
+  <div class="block">
+    @if (canWrite() && createLink() && cards().length > 0) {
+      <div class="head-actions">
+        <a
+          genericButton
+          variant="secondary"
+          size="sm"
+          [routerLink]="createLink()"
+          [queryParams]="createParams"
+          data-create-pool
+        >
+          {{ t('create') }}
+        </a>
+      </div>
+    }
+    <div
+      class="pools"
+      tabindex="-1"
+      [attr.aria-busy]="detail().kind === 'loading'"
+      [attr.aria-label]="t('title')"
+    >
+      <span class="tpi-sr-only" role="status">
+        @if (detail().kind === 'loading') {
+          {{ t('loading') }}
+        }
+      </span>
+      @switch (detail().kind) {
+        @case ('loading') {
+          <ul class="cards" aria-hidden="true">
+            @for (item of skeletons; track item) {
+              <li><generic-skeleton variant="card" /></li>
+            }
+          </ul>
+        }
+        @case ('failed') {
+          <app-error-state
+            [title]="t('loadError.title')"
+            [description]="t('loadError.description')"
+            [retryLabel]="'aiCredits.retry' | t"
+            (retry)="retry.emit()"
+          />
+        }
+        @case ('forbidden') {
+          <app-error-state [title]="t('loadError.title')" [description]="t('forbidden')" />
+        }
+        @case ('unauthenticated') {
+          <app-error-state
+            [title]="t('loadError.title')"
+            [description]="'aiCredits.errors.authentication' | t"
+          />
+        }
+        @default {
+          @if (cards().length === 0) {
+            <generic-empty-state [title]="t('empty.title')" [description]="t('empty.description')">
+              @if (canWrite() && createLink()) {
+                <a
+                  action
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  [routerLink]="createLink()"
+                  [queryParams]="createParams"
+                  data-create-pool
+                >
+                  {{ t('create') }}
+                </a>
+              }
+            </generic-empty-state>
+          } @else {
+            <ul class="cards" role="list">
+              @for (card of cards(); track card.id) {
+                <li>
+                  <generic-card padding="md">
+                    <div class="card" [attr.data-pool]="card.id">
+                      <div class="card-head">
+                        <h3>{{ card.title }}</h3>
+                        @if (card.badge; as badge) {
+                          <generic-badge
+                            size="sm"
+                            [tone]="badge.tone"
+                            [appearance]="badge.appearance"
+                          >
+                            {{ badge.key | t }}
+                          </generic-badge>
+                        }
+                      </div>
+                      <div class="figures">
+                        <generic-stat
+                          appearance="plain"
+                          [label]="t('available')"
+                          [value]="card.available"
+                          [of]="card.of"
+                          [bar]="card.percent"
+                          barTone="accent"
+                        />
+                        <generic-stat appearance="plain" [label]="t('sold')" [value]="card.sold" />
+                      </div>
+                      <p class="meta">{{ t('capacity', { total: card.capacity }) }}</p>
+                      @if (canWrite() && card.replenishable) {
+                        @if (openPool() === card.id) {
+                          <form
+                            novalidate
+                            class="replenish"
+                            [attr.aria-busy]="replenishing() === card.id"
+                            (submit)="$event.preventDefault(); submit(card)"
+                          >
+                            <generic-input
+                              [attr.data-pool-packages]="card.id"
+                              inputmode="numeric"
+                              [label]="t('packages')"
+                              [unit]="t('packagesUnit')"
+                              [required]="true"
+                              [disabled]="replenishing() === card.id"
+                              [(value)]="packages"
+                              [hint]="packagesHint()"
+                              [error]="packagesError()"
+                            />
+                            @if (formError(); as message) {
+                              <generic-callout tone="danger" density="compact">
+                                {{ message }}
+                              </generic-callout>
+                            }
+                            <div class="actions">
+                              <generic-button
+                                variant="ghost"
+                                size="sm"
+                                [disabled]="replenishing() === card.id"
+                                (click)="close(card.id)"
+                              >
+                                {{ 'common.actions.cancel' | t }}
+                              </generic-button>
+                              <generic-button
+                                type="submit"
+                                variant="primary"
+                                size="sm"
+                                [disabled]="replenishing() === card.id"
+                              >
+                                {{ replenishing() === card.id ? t('submitting') : t('submit') }}
+                              </generic-button>
+                            </div>
+                          </form>
+                        } @else {
+                          <div class="actions" [attr.data-pool-action]="card.id">
+                            <generic-button
+                              variant="secondary"
+                              size="sm"
+                              [ariaLabel]="t('replenishFor', { title: card.title })"
+                              [disabled]="!!replenishing()"
+                              (click)="openReplenish(card.id)"
+                            >
+                              {{ t('replenish') }}
+                            </generic-button>
+                          </div>
+                        }
+                      }
+                    </div>
+                  </generic-card>
+                </li>
+              }
+            </ul>
+            @if (showPager() && page(); as current) {
+              <div class="pagination">
+                <generic-pagination
+                  appAnnouncePagination
+                  [page]="pageIndex()"
+                  (pageChange)="goTo($event)"
+                  [total]="current.total"
+                  [pageSize]="current.limit"
+                  [pageSizeOptions]="[]"
+                  [noun]="t('noun')"
+                  [showingLabel]="'common.pagination.showing' | t"
+                  [ofLabel]="'common.pagination.of' | t"
+                  [navLabel]="'common.pagination.nav' | t"
+                  [previousLabel]="'common.pagination.previous' | t"
+                  [nextLabel]="'common.pagination.next' | t"
+                  [pageLabel]="'common.pagination.page' | t"
+                  [pageSizeLabel]="'common.pagination.pageSize' | t"
+                />
+              </div>
+            }
+          }
+        }
+      }
+    </div>
+  </div>
+</generic-section-card>

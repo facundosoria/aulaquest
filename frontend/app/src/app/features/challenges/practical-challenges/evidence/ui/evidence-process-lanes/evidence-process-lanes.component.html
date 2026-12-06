@@ -1,0 +1,349 @@
+<generic-card padding="md">
+  <section class="lanes" [attr.aria-labelledby]="uid + '-title'">
+    <header class="lanes-top">
+      <h3 class="lanes-title" [id]="uid + '-title'">
+        {{ 'evidencePanel.explorer.lanes.title' | t }}
+      </h3>
+      <span class="lanes-range">{{ rangeText() }}</span>
+      <span class="lanes-spacer"></span>
+      <generic-segmented
+        size="sm"
+        [label]="'evidencePanel.explorer.lanes.presetsLabel' | t"
+        [options]="presetOptions()"
+        [value]="viewWindow().preset"
+        (valueChange)="setPreset($event)"
+      />
+      <generic-button
+        variant="ghost"
+        size="sm"
+        icon="minus"
+        [iconOnly]="true"
+        [ariaLabel]="'evidencePanel.explorer.lanes.zoomOut' | t"
+        (click)="zoomOut()"
+      />
+      <generic-button
+        variant="ghost"
+        size="sm"
+        icon="plus"
+        [iconOnly]="true"
+        [ariaLabel]="'evidencePanel.explorer.lanes.zoomIn' | t"
+        (click)="zoomIn()"
+      />
+      <generic-popover
+        [triggerLabel]="'evidencePanel.explorer.lanes.shortcuts.label' | t"
+        [panelLabel]="'evidencePanel.explorer.lanes.shortcuts.title' | t"
+        triggerAppearance="ghost-icon"
+        placement="bottom"
+        alignment="end"
+        [width]="340"
+      >
+        <generic-icon popoverTrigger name="info" [size]="16" />
+        <div class="shortcuts">
+          <strong>{{ 'evidencePanel.explorer.lanes.shortcuts.title' | t }}</strong>
+          <dl class="shortcuts-list">
+            <div class="shortcuts-row">
+              <dt>{{ 'evidencePanel.explorer.lanes.shortcuts.step' | t }}</dt>
+              <dd>
+                <kbd>←</kbd>
+                <kbd>→</kbd>
+              </dd>
+            </div>
+            <div class="shortcuts-row">
+              <dt>{{ 'evidencePanel.explorer.lanes.shortcuts.zoom' | t }}</dt>
+              <dd>
+                <kbd>+</kbd>
+                <kbd>−</kbd>
+              </dd>
+            </div>
+            <div class="shortcuts-row">
+              <dt>{{ 'evidencePanel.explorer.lanes.shortcuts.all' | t }}</dt>
+              <dd><kbd>0</kbd></dd>
+            </div>
+          </dl>
+          <p class="shortcuts-hint">{{ 'evidencePanel.explorer.lanes.shortcuts.pointer' | t }}</p>
+        </div>
+      </generic-popover>
+    </header>
+
+    <div
+      #frame
+      class="lanes-frame"
+      role="group"
+      tabindex="0"
+      [attr.aria-label]="'evidencePanel.explorer.lanes.ariaLabel' | t"
+      (click)="onClick($event)"
+      (keydown)="onKeydown($event)"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerEnd()"
+      (pointercancel)="onPointerEnd()"
+      (pointerleave)="onPointerLeave()"
+      (wheel)="onWheel($event)"
+    >
+      <svg
+        #svg
+        class="lanes-svg"
+        aria-hidden="true"
+        [attr.viewBox]="'0 0 ' + geometry().width + ' ' + geometry().height"
+        [attr.height]="geometry().height"
+      >
+        <defs>
+          <pattern
+            [attr.id]="uid + '-hatch'"
+            width="7"
+            height="7"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect class="hatch-bg" width="7" height="7" />
+            <line class="hatch-line" x1="0" y1="0" x2="0" y2="7" />
+          </pattern>
+          <clipPath [attr.id]="uid + '-plot'">
+            <rect
+              [attr.x]="labelPad"
+              y="0"
+              [attr.width]="geometry().plot"
+              [attr.height]="geometry().height"
+            />
+          </clipPath>
+        </defs>
+
+        @for (row of rows(); track row.key) {
+          @if (row.striped) {
+            <rect
+              class="lane-bg"
+              x="0"
+              [attr.y]="row.y"
+              [attr.width]="geometry().width"
+              [attr.height]="laneHeight"
+              rx="4"
+            />
+          }
+          <rect
+            [attr.class]="'lane-swatch lane-swatch-' + (row.category ?? 'team')"
+            x="8"
+            [attr.y]="row.mid - 5"
+            width="10"
+            height="10"
+            rx="2"
+          />
+          <text class="lane-label" x="26" [attr.y]="row.mid + 4">{{ row.label }}</text>
+        }
+
+        @for (tick of ticks(); track tick.x) {
+          <line
+            class="grid"
+            [attr.x1]="tick.x"
+            [attr.y1]="top"
+            [attr.x2]="tick.x"
+            [attr.y2]="geometry().axisY"
+          />
+          <text
+            class="tick"
+            text-anchor="middle"
+            [attr.x]="tick.x"
+            [attr.y]="geometry().height - 6"
+          >
+            {{ tick.label }}
+          </text>
+        }
+
+        <g [attr.clip-path]="'url(#' + uid + '-plot)'">
+          @for (band of sessionBands(); track $index) {
+            <rect
+              class="in-app"
+              [attr.x]="band.x"
+              [attr.y]="rows()[0].mid - 3"
+              [attr.width]="band.width"
+              height="6"
+              rx="3"
+            />
+          }
+
+          @for (hb of heartbeats(); track $index) {
+            <line
+              class="hb"
+              [attr.x1]="hb"
+              [attr.y1]="rows()[5].mid - 5"
+              [attr.x2]="hb"
+              [attr.y2]="rows()[5].mid + 5"
+            />
+          }
+
+          @for (mark of marks(); track mark.id) {
+            <g
+              class="mark"
+              [class.dim]="mark.dim"
+              [class.is-sel]="mark.selected"
+              [attr.data-id]="mark.id"
+            >
+              @switch (mark.shape) {
+                @case ('away') {
+                  <rect
+                    class="shape away"
+                    [attr.fill]="'url(#' + uid + '-hatch)'"
+                    [attr.x]="mark.x"
+                    [attr.y]="mark.mid - 10"
+                    [attr.width]="mark.width"
+                    height="20"
+                    rx="3"
+                  />
+                  @if (mark.label) {
+                    <text class="in-band" [attr.x]="mark.x + 8" [attr.y]="mark.mid + 4">
+                      {{ mark.label }}
+                    </text>
+                  }
+                }
+                @case ('turn') {
+                  <rect
+                    [attr.class]="'shape cat-' + mark.category"
+                    [attr.x]="mark.x"
+                    [attr.y]="mark.mid - 10"
+                    [attr.width]="mark.width"
+                    height="20"
+                    rx="3"
+                  />
+                  @if (mark.error) {
+                    <rect
+                      class="error-cap"
+                      [attr.x]="mark.x + mark.width - 5"
+                      [attr.y]="mark.mid - 10"
+                      width="5"
+                      height="20"
+                    />
+                  }
+                  @if (mark.label) {
+                    <text class="in-bar" [attr.x]="mark.x + 7" [attr.y]="mark.mid + 4">
+                      {{ mark.label }}
+                    </text>
+                  }
+                }
+                @case ('bar') {
+                  <rect
+                    [attr.class]="'shape cat-' + mark.category"
+                    [attr.x]="mark.x"
+                    [attr.y]="mark.mid - 8"
+                    [attr.width]="mark.width"
+                    height="16"
+                    rx="3"
+                  />
+                }
+                @case ('square') {
+                  <rect
+                    [attr.class]="'shape cat-' + mark.category"
+                    [attr.x]="mark.x - 6"
+                    [attr.y]="mark.mid - 6"
+                    width="12"
+                    height="12"
+                    rx="2"
+                  />
+                }
+                @case ('hollowSquare') {
+                  <rect
+                    [attr.class]="'shape hollow cat-' + mark.category"
+                    [attr.x]="mark.x - 6"
+                    [attr.y]="mark.mid - 6"
+                    width="12"
+                    height="12"
+                    rx="2"
+                  />
+                }
+                @case ('dot') {
+                  <circle
+                    [attr.class]="'shape cat-' + mark.category"
+                    [attr.cx]="mark.x"
+                    [attr.cy]="mark.mid"
+                    r="5"
+                  />
+                }
+                @case ('hollowDot') {
+                  <circle
+                    [attr.class]="'shape hollow cat-' + mark.category"
+                    [attr.cx]="mark.x"
+                    [attr.cy]="mark.mid"
+                    r="3.5"
+                  />
+                }
+                @case ('triangle') {
+                  <path
+                    [attr.class]="'shape cat-' + mark.category"
+                    [attr.d]="
+                      'M' +
+                      (mark.x - 6) +
+                      ' ' +
+                      (mark.mid + 6) +
+                      'L' +
+                      mark.x +
+                      ' ' +
+                      (mark.mid - 6) +
+                      'L' +
+                      (mark.x + 6) +
+                      ' ' +
+                      (mark.mid + 6) +
+                      'Z'
+                    "
+                  />
+                }
+                @case ('diamond') {
+                  @if (mark.ring) {
+                    <circle class="signal-ring" [attr.cx]="mark.x" [attr.cy]="mark.mid" r="12" />
+                  }
+                  <rect
+                    [attr.class]="'shape cat-' + mark.category"
+                    [attr.x]="mark.x - 6"
+                    [attr.y]="mark.mid - 6"
+                    width="12"
+                    height="12"
+                    [attr.transform]="'rotate(45 ' + mark.x + ' ' + mark.mid + ')'"
+                  />
+                }
+                @case ('gap') {
+                  <rect
+                    class="shape gap-band"
+                    [attr.x]="mark.x"
+                    [attr.y]="mark.mid - 11"
+                    [attr.width]="mark.width"
+                    height="22"
+                    rx="3"
+                  />
+                  @if (mark.label) {
+                    <text class="in-band" [attr.x]="mark.x + 6" [attr.y]="mark.mid + 4">
+                      {{ mark.label }}
+                    </text>
+                  }
+                }
+              }
+            </g>
+          }
+
+          @if (selection(); as sel) {
+            <rect
+              class="sel-band"
+              [attr.x]="sel.x"
+              [attr.y]="top"
+              [attr.width]="sel.width"
+              [attr.height]="geometry().axisY - top"
+            />
+            <line
+              class="cursor"
+              [attr.x1]="sel.x"
+              [attr.y1]="top"
+              [attr.x2]="sel.x"
+              [attr.y2]="geometry().axisY"
+            />
+          }
+        </g>
+      </svg>
+
+      @if (tooltip(); as tip) {
+        <div class="lanes-tip" [style.left.px]="tip.left" [style.top.px]="tip.top">
+          <b>{{ tip.kind }}</b>
+          @if (tip.text) {
+            <span class="lanes-tip-text">{{ tip.text }}</span>
+          }
+          <span class="lanes-tip-time">{{ tip.time }}</span>
+        </div>
+      }
+    </div>
+  </section>
+</generic-card>

@@ -1,0 +1,152 @@
+:host {
+  display: block;
+}
+
+.field-container {
+  position: relative;
+}
+
+/* Height, padding, border and font come from the kit's .tpi-control: 38px like every field. */
+.dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.dropdown-trigger:hover {
+  border-color: color-mix(in srgb, var(--tpi-text) 30%, transparent);
+}
+
+.dropdown-trigger:focus-visible {
+  outline: 2px solid var(--tpi-primary, #38bdf8);
+  outline-offset: 1px;
+}
+
+.trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron-icon {
+  flex-shrink: 0;
+  color: var(--tpi-text-secondary, #94a3b8);
+  transition: transform 0.2s ease;
+}
+
+.chevron-icon.open {
+  transform: rotate(180deg);
+}
+
+/* Grows with the content, but never narrower than the trigger and never wider than the viewport. */
+.dropdown-popover {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 50;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(18rem, calc(100vw - 1rem));
+  background: var(--tpi-surface, #1e293b);
+  border: 1px solid var(--tpi-border, rgb(255 255 255 / 18%));
+  border-radius: 0.625rem;
+  box-shadow:
+    0 10px 25px -5px rgb(0 0 0 / 50%),
+    0 8px 10px -6px rgb(0 0 0 / 40%);
+  padding: 0.5rem;
+  transform-origin: top center;
+  animation: multi-select-open 0.18s ease-out;
+}
+
+@keyframes multi-select-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-popover {
+    animation: none;
+  }
+
+  .chevron-icon {
+    transition: none;
+  }
+}
+
+.popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--tpi-border, rgb(255 255 255 / 10%));
+}
+
+.clear-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.75rem;
+  color: var(--tpi-text-secondary, #94a3b8);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.clear-link-btn:hover {
+  color: var(--tpi-text, #f8fafc);
+}
+
+.popover-body {
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 0.25rem 0;
+}
+
+.category-header {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tpi-text-secondary, #94a3b8);
+  padding: 0.5rem 0.5rem 0.25rem;
+}
+
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--tpi-text, #f8fafc);
+  border-radius: 0.375rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-option:hover {
+  background: color-mix(in srgb, var(--tpi-text) 8%, transparent);
+}
+
+.select-all-label {
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+
+.tpi-checkbox {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--tpi-primary, #38bdf8);
+  cursor: pointer;
+}

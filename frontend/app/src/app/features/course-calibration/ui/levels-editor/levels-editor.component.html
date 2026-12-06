@@ -1,0 +1,111 @@
+<div class="picker" role="group" [attr.aria-label]="'calibrationFlow.levels.pickLabel' | t">
+  <generic-button
+    variant="ghost"
+    size="sm"
+    iconOnly
+    [ariaLabel]="'calibrationFlow.levels.previous' | t"
+    [disabled]="criteria().length < 2"
+    (click)="move.emit(-1)"
+  >
+    <generic-icon name="arrow-left" [size]="16" />
+  </generic-button>
+  <span class="current" aria-live="polite">
+    <span class="position">
+      {{ 'calibrationFlow.levels.position' | t: { n: index() + 1, total: criteria().length } }}
+    </span>
+    <strong>{{ criterion().name }} · {{ criterion().weight }} %</strong>
+  </span>
+  <generic-button
+    variant="ghost"
+    size="sm"
+    iconOnly
+    [ariaLabel]="'calibrationFlow.levels.next' | t"
+    [disabled]="criteria().length < 2"
+    (click)="move.emit(1)"
+  >
+    <generic-icon name="arrow-right" [size]="16" />
+  </generic-button>
+</div>
+
+<p class="description">{{ criterion().description }}</p>
+
+<div class="levels">
+  @for (level of dimension().levels; track $index) {
+    <section class="level" [attr.aria-labelledby]="'level-' + $index">
+      <h3 class="tag" [id]="'level-' + $index">
+        <span class="swatch" [attr.data-zone]="levels[$index]" aria-hidden="true"></span>
+        {{ 'calibrationFlow.levels.levelName.' + levels[$index] | t }}
+      </h3>
+      @if (scoresOnly()) {
+        <div class="readonly" [attr.data-field]="levels[$index] + '.behavior'">
+          <span class="readonly-label">{{ 'calibrationFlow.levels.behavior' | t }}</span>
+          <p class="readonly-text">{{ level.behavior }}</p>
+        </div>
+        <div class="readonly">
+          <span class="readonly-label">{{ 'calibrationFlow.levels.example' | t }}</span>
+          <p class="readonly-text">{{ level.example || '—' }}</p>
+        </div>
+      } @else {
+        <generic-textarea
+          [attr.data-field]="levels[$index] + '.behavior'"
+          [label]="'calibrationFlow.levels.behavior' | t"
+          [placeholder]="'calibrationFlow.levels.required' | t"
+          [maxLength]="maxText"
+          [rows]="3"
+          [disabled]="disabled()"
+          [error]="
+            level.behavior.trim()
+              ? errorOf($index, 'behavior')
+              : ('calibrationFlow.levels.behaviorMissing' | t)
+          "
+          [value]="level.behavior"
+          (valueChange)="change($index, { behavior: $event })"
+        />
+        <generic-textarea
+          [label]="'calibrationFlow.levels.example' | t"
+          [placeholder]="
+            (exampleOptional()
+              ? 'calibrationFlow.levels.optional'
+              : 'calibrationFlow.levels.required'
+            ) | t
+          "
+          [maxLength]="maxText"
+          [rows]="3"
+          [disabled]="disabled()"
+          [error]="
+            level.example.trim() || exampleOptional()
+              ? ''
+              : ('calibrationFlow.levels.exampleMissing' | t)
+          "
+          [value]="level.example"
+          (valueChange)="change($index, { example: $event })"
+        />
+      }
+      <div class="score" [attr.data-field]="levels[$index] + '.reference_score'">
+        <div class="score-label">
+          <span>{{ 'calibrationFlow.levels.score' | t }}</span>
+          <app-help-hint [topic]="help.score" placement="left" />
+        </div>
+        <app-score-bar
+          large
+          [label]="
+            'calibrationFlow.levels.scoreBar'
+              | t: { level: ('calibrationFlow.levels.levelName.' + levels[$index] | t) }
+          "
+          [exactLabel]="
+            'calibrationFlow.levels.scoreExact'
+              | t: { level: ('calibrationFlow.levels.levelName.' + levels[$index] | t) }
+          "
+          [value]="level.score"
+          [disabled]="disabled()"
+          [error]="
+            outOfOrder($index)
+              ? ('calibrationFlow.levels.notOrdered' | t)
+              : errorOf($index, 'reference_score')
+          "
+          (valueChange)="change($index, { score: $event })"
+        />
+      </div>
+    </section>
+  }
+</div>

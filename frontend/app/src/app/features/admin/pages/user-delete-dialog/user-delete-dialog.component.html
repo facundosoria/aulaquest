@@ -1,0 +1,74 @@
+<generic-modal
+  size="sm"
+  tone="danger"
+  [open]="true"
+  [title]="(step() === 'code' ? 'admin.userDelete.codeTitle' : 'admin.userDelete.title') | t"
+  [subtitle]="user().name + ' · ' + user().email"
+  [dismissable]="!loading()"
+  (closed)="closed.emit()"
+>
+  @if (step() === 'code') {
+    <p class="lead">
+      {{ 'admin.userDelete.codeLead' | t }}
+      <strong>{{ user().name }}</strong>
+      .
+    </p>
+    <app-otp-input [(value)]="code" />
+  } @else {
+    <p class="lead">
+      {{ 'admin.userDelete.confirmLead' | t }}
+    </p>
+    <form [formGroup]="confirmForm" (ngSubmit)="requestCode()" class="form" novalidate>
+      <!--
+        Chrome reads email + password as a login form and autofills the saved session, hiding the
+        placeholders. "new-password" stops that fill, so the admin types both on purpose.
+      -->
+      <generic-input
+        [label]="'admin.userDelete.emailLabel' | t"
+        type="email"
+        name="account-to-delete"
+        autocomplete="off"
+        [placeholder]="'admin.userDelete.emailPlaceholder' | t"
+        [value]="confirmForm.controls.usernameConfirmation.value"
+        (valueChange)="confirmForm.controls.usernameConfirmation.setValue($event)"
+      />
+      <generic-input
+        [label]="'admin.userDelete.passwordLabel' | t"
+        type="password"
+        autocomplete="new-password"
+        [placeholder]="'admin.userDelete.passwordPlaceholder' | t"
+        [value]="confirmForm.controls.password.value"
+        (valueChange)="confirmForm.controls.password.setValue($event)"
+      />
+      <!-- Lets Enter submit the form; the visible action lives in the modal footer. -->
+      <button type="submit" hidden></button>
+    </form>
+  }
+
+  @if (errorMessage()) {
+    <p class="alert" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <div footer class="actions">
+    <generic-button variant="ghost" [disabled]="loading()" (click)="closed.emit()">
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    @if (step() === 'code') {
+      <generic-button
+        variant="danger"
+        [disabled]="code().length !== 6 || loading()"
+        (click)="confirmDelete()"
+      >
+        {{ (loading() ? 'common.actions.deleting' : 'admin.userDelete.confirmDelete') | t }}
+      </generic-button>
+    } @else {
+      <generic-button
+        variant="primary"
+        [disabled]="loading() || !confirmationMatches()"
+        (click)="requestCode()"
+      >
+        {{ (loading() ? 'admin.userDelete.sending' : 'admin.userDelete.sendCode') | t }}
+      </generic-button>
+    }
+  </div>
+</generic-modal>

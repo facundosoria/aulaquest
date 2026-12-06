@@ -1,0 +1,48 @@
+<div class="wizard" role="group" [attr.aria-label]="ariaLabel()">
+  <generic-stepper
+    [steps]="stepperSteps()"
+    [currentIndex]="activeIndex()"
+    [orientation]="orientation()"
+    (stepClick)="onStepClick($event)"
+  />
+  <div
+    #panel
+    class="wizard-panel"
+    tabindex="-1"
+    role="region"
+    [attr.aria-label]="active()?.label()"
+  >
+    @if (active(); as step) {
+    <ng-container [ngTemplateOutlet]="step.content()" />
+    }
+  </div>
+  <div class="wizard-actions">
+    <button
+      type="button"
+      class="tpi-btn tpi-btn-secondary"
+      [disabled]="isFirst()"
+      (click)="goBack()"
+    >
+      {{ backLabel() }}
+    </button>
+    @if (isLast()) {
+    <button
+      type="button"
+      class="tpi-btn tpi-btn-primary"
+      [disabled]="!canFinish()"
+      (click)="goFinish()"
+    >
+      {{ finishLabel() }}
+    </button>
+    } @else {
+    <button
+      type="button"
+      class="tpi-btn tpi-btn-primary"
+      [disabled]="!canAdvance()"
+      (click)="goNext()"
+    >
+      {{ nextLabel() }}
+    </button>
+    }
+  </div>
+</div>

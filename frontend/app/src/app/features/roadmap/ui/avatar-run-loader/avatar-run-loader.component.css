@@ -1,0 +1,122 @@
+:host {
+  /* The accent of the section's biome tints the stage once the backend answers. */
+  --loader-accent: var(--tpi-text-secondary);
+
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-card);
+  background-color: color-mix(in srgb, var(--loader-accent) 10%, var(--tpi-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--loader-accent) 22%, transparent);
+  color: var(--tpi-text);
+  transition: background-color 700ms ease;
+}
+
+/* No card: the loader sits straight on the overlay of the page that hosts it. */
+:host(.is-bare) {
+  padding: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+:host([data-accent='primary']) {
+  --loader-accent: var(--tpi-primary);
+}
+
+:host([data-accent='secondary']) {
+  --loader-accent: var(--tpi-secondary);
+}
+
+:host([data-accent='success']) {
+  --loader-accent: var(--tpi-success);
+}
+
+:host([data-accent='gold']) {
+  --loader-accent: var(--accent-gold);
+}
+
+:host([data-accent='warning']) {
+  --loader-accent: var(--tpi-warning);
+}
+
+.stage-row {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.step {
+  /* A thumb-sized target: the sprint is playable without a keyboard. */
+  min-width: 3rem;
+  min-height: 3rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+}
+
+.stage {
+  width: min(40vw, 12rem);
+  aspect-ratio: 1;
+
+  /* Kept in the layout while it has nothing to draw, so the size is measurable from the start. */
+  visibility: hidden;
+}
+
+.stage.is-ready {
+  visibility: visible;
+}
+
+/* Pace meter: filled and empty differ in height too, never by colour alone. */
+.meter {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: var(--space-4);
+}
+
+.chevron {
+  width: var(--space-2);
+  height: 40%;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--loader-accent) 28%, transparent);
+  transition:
+    height 120ms ease,
+    background-color 120ms ease;
+}
+
+.chevron.is-on {
+  height: 100%;
+  background: var(--loader-accent);
+}
+
+.badge {
+  margin: 0;
+  min-height: var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--loader-accent);
+  text-align: center;
+}
+
+.message {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  color: var(--tpi-text-secondary);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The component already draws a still frame; the tint must not animate either. */
+  :host {
+    transition: none;
+  }
+
+  .chevron {
+    transition: none;
+  }
+}

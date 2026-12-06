@@ -1,0 +1,83 @@
+:host {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Separate rows, not glued to each other. */
+.rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Avatar | title + author | meta. The title link is stretched over the whole row, so the row is one
+ * target; the author name stays a plain label at the top right.
+ */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'avatar title author'
+    'avatar meta  meta';
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.row:hover {
+  border-color: var(--tpi-primary);
+}
+
+.row-avatar {
+  grid-area: avatar;
+}
+
+.row-title {
+  grid-area: title;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--tpi-text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-title::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: var(--radius-card);
+}
+
+.row-title:focus-visible {
+  outline: none;
+}
+
+.row-title:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.row-author {
+  grid-area: author;
+  justify-self: end;
+  max-inline-size: 7rem;
+  color: var(--tpi-text-secondary);
+}
+
+.row-meta {
+  grid-area: meta;
+  overflow: hidden;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

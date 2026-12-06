@@ -1,0 +1,184 @@
+<generic-section-card [title]="'courseAiCredits.administration.title' | t" [headingLevel]="2">
+  @if (!canWrite()) {
+    <generic-callout tone="info">{{ t('readOnly') }}</generic-callout>
+  } @else if (poolUnconfigured() && !pending()) {
+    <generic-callout tone="info" density="compact" [title]="t('unconfiguredTitle')">
+      {{ t('unconfigured') }}
+    </generic-callout>
+  } @else {
+    @if (pending()) {
+      <generic-callout tone="warning">
+        <p>{{ t('uncertain') }}</p>
+        <p>{{ confirmation() }}</p>
+        <generic-button variant="secondary" [disabled]="!ready()" (click)="retry()">
+          {{ t('retryOperation') }}
+        </generic-button>
+      </generic-callout>
+    }
+    <form novalidate [attr.aria-busy]="saving()" (submit)="$event.preventDefault(); review()">
+      <div class="split">
+        @if (canSplit()) {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="!editable()"
+            (click)="splitEqually()"
+          >
+            {{ t('splitAll') }}
+          </generic-button>
+        } @else if (splitTooMany()) {
+          <generic-callout tone="warning" density="compact">
+            {{ t('splitTooMany', { max: maxRecipients }) }}
+          </generic-callout>
+        }
+        @if (splitText(); as summary) {
+          <generic-callout
+            [tone]="split()?.perStudent === '0' ? 'warning' : 'info'"
+            density="compact"
+          >
+            {{ summary }}
+          </generic-callout>
+        }
+      </div>
+      <fieldset class="recipients" [disabled]="!editable()">
+        <legend class="recipients-label">{{ t('recipients') }}</legend>
+        <generic-checkbox
+          [label]="t('allStudents', { count: students().length })"
+          [checked]="allSelected()"
+          [disabled]="!editable() || !students().length || students().length > maxRecipients"
+          (checkedChange)="toggleAll($event)"
+        />
+        <div class="search">
+          <generic-search-field
+            [label]="t('search')"
+            [placeholder]="t('searchPlaceholder')"
+            [clearLabel]="t('clearSearch')"
+            [(value)]="query"
+            [disabled]="!editable() || allSelected()"
+          />
+          @if (allSelected()) {
+            <p class="note">{{ t('searchAllSelected') }}</p>
+          }
+        </div>
+        @if (!allSelected()) {
+          <div class="matches" role="group" [attr.aria-label]="t('search')">
+            @for (student of shownMatches(); track student.id) {
+              <generic-checkbox
+                [label]="student.name"
+                [checked]="isSelected(student.id)"
+                [disabled]="
+                  !editable() || (!isSelected(student.id) && recipients().length >= maxRecipients)
+                "
+                (checkedChange)="toggle(student.id, $event)"
+              />
+            } @empty {
+              <p class="note">{{ t(students().length ? 'noMatches' : 'noStudents') }}</p>
+            }
+            @if (matchCount() > matchPageSize) {
+              <generic-pagination
+                appAnnouncePagination
+                [page]="matchPage()"
+                (pageChange)="matchPage.set($event)"
+                [total]="matchCount()"
+                [pageSize]="matchPageSize"
+                [pageSizeOptions]="[]"
+                [noun]="t('recipients')"
+                [showingLabel]="'common.pagination.showing' | t"
+                [ofLabel]="'common.pagination.of' | t"
+                [navLabel]="'common.pagination.nav' | t"
+                [previousLabel]="'common.pagination.previous' | t"
+                [nextLabel]="'common.pagination.next' | t"
+                [pageLabel]="'common.pagination.page' | t"
+                [pageSizeLabel]="'common.pagination.pageSize' | t"
+              />
+            }
+          </div>
+        }
+        <div class="chosen" role="status">
+          @if (allSelected()) {
+            <span>{{ t('allChosen', { count: recipients().length }) }}</span>
+          } @else if (recipients().length) {
+            <span>{{ t('selectedCount', { count: recipients().length }) }}</span>
+          } @else {
+            <span class="note">{{ t('noneSelected') }}</span>
+          }
+          @if (replacedNote()) {
+            <span class="note">{{ replacedNote() }}</span>
+          }
+          @if (recipients().length) {
+            <generic-button variant="ghost" size="sm" (click)="clearSelection()">
+              {{ t('clearSelection') }}
+            </generic-button>
+          }
+        </div>
+        @if (chips().length) {
+          <ul class="chips">
+            @for (chip of chips(); track chip.id) {
+              <li>
+                <generic-button
+                  variant="secondary"
+                  size="sm"
+                  [ariaLabel]="t('remove', { name: chip.name })"
+                  (click)="toggle(chip.id, false)"
+                >
+                  {{ chip.name }}
+                  <generic-icon name="close" [size]="14" />
+                </generic-button>
+              </li>
+            }
+            @if (hiddenChips()) {
+              <li class="note">{{ t('moreSelected', { count: hiddenChips() }) }}</li>
+            }
+          </ul>
+        }
+        @if (recipientError()) {
+          <generic-callout tone="danger" density="compact">{{ recipientError() }}</generic-callout>
+        }
+      </fieldset>
+      <div class="fields">
+        <generic-input
+          data-credit-amount
+          inputmode="numeric"
+          [label]="t('amount')"
+          [unit]="t('unit')"
+          [(value)]="credits"
+          [hint]="amountError() ? '' : t('amountHint')"
+          [disabled]="!editable()"
+          [required]="true"
+          [error]="amountError()"
+        />
+        <generic-input
+          data-credit-reason
+          [label]="t('reason')"
+          [error]="reasonError()"
+          [(value)]="reason"
+          [disabled]="!editable()"
+          [required]="true"
+        />
+      </div>
+      <p class="note">{{ t('incrementHint') }}</p>
+      @if (!rosterComplete()) {
+        <p role="status">{{ t('incomplete') }}</p>
+      }
+      @if (error()) {
+        <generic-callout tone="danger">{{ error() }}</generic-callout>
+      }
+      <div class="actions">
+        <generic-button type="submit" variant="primary" [disabled]="!editable()">
+          {{ t(saving() ? 'saving' : 'review') }}
+        </generic-button>
+      </div>
+    </form>
+  }
+</generic-section-card>
+<generic-confirm-modal
+  [(open)]="confirming"
+  [title]="t('topUp')"
+  [message]="confirmation()"
+  [confirmLabel]="t(saving() ? 'saving' : 'confirm')"
+  [cancelLabel]="'courses.aiConsumption.cancel' | t"
+  [closeOnConfirm]="false"
+  [confirmDisabled]="saving()"
+  [cancelDisabled]="saving()"
+  (confirmed)="save()"
+/>

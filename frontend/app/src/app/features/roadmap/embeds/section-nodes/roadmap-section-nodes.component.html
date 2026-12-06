@@ -1,0 +1,427 @@
+<section class="nodes" [attr.aria-label]="'roadmapNodes.aria' | t: { title: sectionTitle() }">
+  @let un = unit();
+  <!-- The biome and unit rule live in the section header: app-roadmap-unit-settings. -->
+
+  <generic-title [level]="3" class="nodes-heading">
+    {{ 'roadmapNodes.heading' | t }}
+  </generic-title>
+  @if (canWrite() && un && rows().length > 1) {
+    <p class="drag-hint">{{ 'roadmapNodes.dragHint' | t }}</p>
+  }
+  <p class="sr-only move-status" aria-live="polite">{{ moveAnnouncement() }}</p>
+
+  @if (!un) {
+    <p class="nodes-hint">{{ 'roadmapNodes.notInRoadmap' | t }}</p>
+  }
+
+  @if (showRecoveryPending()) {
+    <div class="recovery-pending-row">
+      <span class="recovery-pending-title">{{ 'recovery.pendingNode' | t }}</span>
+      <generic-badge tone="danger" size="sm">{{ 'recovery.pendingReview' | t }}</generic-badge>
+      <generic-button variant="primary" size="sm" (click)="reviewRecovery(recoveryJob())">
+        {{ 'recovery.review' | t }}
+      </generic-button>
+      @if (!aiEnabled()) {
+        <generic-button variant="secondary" size="sm" (click)="createRecoveryChallenge()">
+          {{ 'recovery.newChallenge' | t }}
+        </generic-button>
+      }
+    </div>
+  }
+
+  @if (un && boundaries().start; as start) {
+    <app-boundary-node-card
+      #startCard
+      class="boundary-node"
+      boundary="start"
+      [node]="start"
+      [canWrite]="canWrite()"
+      [saving]="boundarySaving() === 'start'"
+      [error]="boundaryError().start ?? ''"
+      [removing]="boundaryRemoving() === 'start'"
+      (save)="saveBoundary('start', start, $event, startCard)"
+      (remove)="removeBoundary('start', start)"
+    />
+  }
+  @if (un && canWrite() && missingBoundaries() && missingBoundaries() !== 'end') {
+    <div class="boundary-restore">
+      <generic-button
+        variant="secondary"
+        size="sm"
+        icon="undo"
+        [disabled]="boundariesRestoring()"
+        (click)="restoreBoundaries()"
+      >
+        {{ 'roadmapNodes.boundary.restore.' + missingBoundaries() | t }}
+      </generic-button>
+    </div>
+  }
+
+  <div class="node-list">
+    <ul>
+      @for (row of rows(); track rowKey(row)) {
+        @let node = row.kind === 'node' ? row.node : null;
+        @let resource = row.resource;
+        @let role = dependencyRoleOf(row);
+        <li
+          #rowItem
+          [class.pending]="!node"
+          [class.dep-focus]="role === 'focus'"
+          [class.dep-focus-recovery]="
+            role === 'focus' && row.kind === 'node' && row.node.livesPolicy === 'RECOVERY'
+          "
+          [class.dep-prerequisite]="role === 'prerequisite'"
+          [class.dep-dimmed]="role === 'dimmed'"
+          [class.recovery-node]="row.kind === 'node' && row.node.livesPolicy === 'RECOVERY'"
+          [class.dragging]="canWrite() && !!dragRow() && rowKey(dragRow()!) === rowKey(row)"
+          [class.drop-before]="canWrite() && dropKey() === rowKey(row) && dropBefore()"
+          [class.drop-after]="canWrite() && dropKey() === rowKey(row) && !dropBefore()"
+          [draggable]="canWrite() && !isCreatingNode()"
+          [attr.tabindex]="canWrite() && node ? 0 : null"
+          [attr.aria-keyshortcuts]="canWrite() && node ? 'Alt+ArrowUp Alt+ArrowDown' : null"
+          (mousedown)="canWrite() && onRowMouseDown($event)"
+          (dragstart)="canWrite() && onRowDragStart($event, row)"
+          (dragover)="canWrite() && onRowDragOver($event, row)"
+          (drop)="canWrite() && un && onRowDrop(un.id, row, $event)"
+          (dragend)="canWrite() && onRowDragEnd()"
+          [attr.data-row-key]="rowKey(row)"
+          [attr.id]="node ? 'roadmap-node-' + node.id : null"
+          tabindex="-1"
+        >
+          <span class="node-icon" aria-hidden="true">
+            <generic-icon [name]="iconOf(row)" [size]="20" />
+          </span>
+          <div class="node-copy">
+            @if (resource && (resource.kind === 'FILE' || resource.richContentFormat)) {
+              <button
+                genericButton
+                type="button"
+                class="node-title-link"
+                variant="link"
+                size="sm"
+                [attr.aria-label]="
+                  expands(resource)
+                    ? null
+                    : ('roadmapNodes.openFileAria' | t: { title: resource.title })
+                "
+                [attr.aria-expanded]="
+                  expands(resource) ? expandedResources().has(resource.id) : null
+                "
+                (click)="pickResource(resource)"
+              >
+                {{ node?.name ?? resource.title }}
+              </button>
+            } @else if (resource?.url; as url) {
+              <a class="node-title-link" [href]="url" target="_blank" rel="noopener noreferrer">
+                {{ node?.name ?? resource?.title }}
+                <span class="sr-only">{{ 'roadmapNodes.newTab' | t }}</span>
+              </a>
+            } @else if (node && node.livesPolicy === 'RECOVERY') {
+              <button
+                genericButton
+                type="button"
+                class="node-title-link"
+                variant="link"
+                size="sm"
+                (click)="openRecovery()"
+              >
+                {{ displayName(node) }}
+              </button>
+            } @else if (node?.challengeId && !node?.challengeUnavailable) {
+              <button
+                genericButton
+                type="button"
+                class="node-title-link"
+                variant="link"
+                size="sm"
+                (click)="openChallengeNode(row, node!)"
+              >
+                {{ node!.name }}
+              </button>
+            } @else {
+              <span class="node-title">{{ node?.name }}</span>
+            }
+            @let typeText = node ? nodeTypeText(node) : '';
+            @if (typeText && node?.livesPolicy !== 'RECOVERY') {
+              <span class="node-type">
+                {{ typeText }}
+                @if (resource?.kindLabel; as kind) {
+                  · {{ kind }}
+                }
+              </span>
+            } @else if (resource?.kindLabel; as kind) {
+              <span class="node-type node-kind">{{ kind }}</span>
+            }
+            @if (resource && indexingNotices().get(resource.id); as indexing) {
+              <app-content-indexing-notice
+                [notice]="indexing.notice"
+                [repositoryLink]="indexing.link"
+              />
+            }
+            <!-- When the row can be seen and when it is unlocked, in the words of the unit list. -->
+            <span class="node-when">
+              <span class="node-avail" [class.node-avail-limited]="isLimited(row)">
+                <generic-icon name="clock" [size]="12" aria-hidden="true" />
+                {{ availabilityText(row) }}
+              </span>
+              @if (requirementText(row); as requirement) {
+                <span class="node-req">
+                  <generic-icon name="lock" [size]="12" aria-hidden="true" />
+                  {{ requirement }}
+                </span>
+              }
+            </span>
+            <!-- A file or link of the section that no node reads yet: not a node, so it says so. -->
+            @if (!node) {
+              <generic-badge class="node-flag" tone="gold" size="sm">
+                {{ 'roadmapNodes.resourceOnlyBadge' | t }}
+              </generic-badge>
+            }
+            @if (node && savedConnections().get(node.id); as connections) {
+              @if (!node.rule && prerequisiteChips().get(node.id); as dependencies) {
+                <app-prerequisite-chips
+                  [prerequisites]="dependencies.chips"
+                  [modeKey]="dependencies.modeKey"
+                  (chosen)="goToPrerequisite($event)"
+                />
+              } @else if (connections.ruleText) {
+                <generic-badge tone="neutral" size="sm">{{ connections.ruleText }}</generic-badge>
+              } @else if (connections.requirements.length) {
+                <generic-badge tone="neutral" size="sm">
+                  {{ requirementWords(connections.requirements) }}
+                </generic-badge>
+              }
+            }
+            @if (node?.challengeUnavailable) {
+              <generic-badge class="node-flag" tone="danger" size="sm">
+                {{ 'roadmapNodes.challengeUnavailable' | t }}
+              </generic-badge>
+            }
+            @if (
+              node?.livesPolicy === 'RECOVERY' &&
+              recoveryJob() &&
+              recoveryJob()!.sectionId === unit()?.id
+            ) {
+              <generic-badge class="node-flag recovery-pending-badge" tone="danger" size="sm">
+                {{ 'recovery.pendingReview' | t }}
+              </generic-badge>
+            }
+            @if (node?.available === false && !node?.challengeUnavailable) {
+              <generic-badge class="node-flag" tone="gold" size="sm">
+                {{ 'roadmapNodes.notAvailable' | t }}
+              </generic-badge>
+            }
+            @if (
+              node?.available !== false &&
+              !node?.challengeUnavailable &&
+              node?.challengePublished === false
+            ) {
+              <generic-badge class="node-flag" tone="gold" size="sm">
+                {{ 'roadmapNodes.challengeNotPublished' | t }}
+              </generic-badge>
+            }
+          </div>
+          @if (canWrite()) {
+            <!-- The same row for every material and node: «Editar», the two order arrows, then ✕. -->
+            <span class="node-actions">
+              <generic-button
+                variant="secondary"
+                size="sm"
+                [disabled]="!un"
+                [ariaLabel]="'roadmapNodes.editAria' | t: { name: titleOf(row) }"
+                (click)="edit(row)"
+              >
+                {{ 'roadmapNodes.edit' | t }}
+              </generic-button>
+              <!-- Single-pointer alternative to dragging (WCAG 2.5.7): two small arrows. A material without
+                   node cannot be ordered: its arrows stay disabled and say why. -->
+              <span class="move-arrows">
+                <generic-button
+                  class="move-up"
+                  variant="ghost"
+                  size="sm"
+                  [iconOnly]="true"
+                  [disabled]="!canMoveUp(row) || isDropping()"
+                  [attr.title]="node ? null : ('roadmapNodes.moveNeedsNode' | t)"
+                  [ariaLabel]="'roadmapNodes.moveUpAria' | t: { name: titleOf(row) }"
+                  (click)="onMoveClick(row, 'up')"
+                >
+                  <generic-icon name="arrow-up" [size]="14" />
+                </generic-button>
+                <generic-button
+                  class="move-down"
+                  variant="ghost"
+                  size="sm"
+                  [iconOnly]="true"
+                  [disabled]="!canMoveDown(row) || isDropping()"
+                  [attr.title]="node ? null : ('roadmapNodes.moveNeedsNode' | t)"
+                  [ariaLabel]="'roadmapNodes.moveDownAria' | t: { name: titleOf(row) }"
+                  (click)="onMoveClick(row, 'down')"
+                >
+                  <generic-icon name="arrow-down" [size]="14" />
+                </generic-button>
+              </span>
+              <generic-button
+                class="row-remove"
+                variant="ghost"
+                size="sm"
+                [iconOnly]="true"
+                [destructive]="true"
+                [disabled]="!!node && !un"
+                [attr.title]="removeLabelKeysOf(row).title | t"
+                [ariaLabel]="removeLabelKeysOf(row).aria | t: { name: titleOf(row) }"
+                (click)="removeRow(row)"
+              >
+                <generic-icon name="close" [size]="14" />
+              </generic-button>
+            </span>
+          }
+          @if (resource && expands(resource) && expandedResources().has(resource.id)) {
+            <div class="node-detail">
+              <ng-container
+                *ngTemplateOutlet="resourceDetail(); context: { $implicit: resource }"
+              />
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="empty">{{ 'courseBuilder.noNodes' | t }}</li>
+      }
+    </ul>
+  </div>
+
+  @if (un && boundaries().end; as end) {
+    <app-boundary-node-card
+      #endCard
+      class="boundary-node"
+      boundary="end"
+      [node]="end"
+      [canWrite]="canWrite()"
+      [saving]="boundarySaving() === 'end'"
+      [error]="boundaryError().end ?? ''"
+      [removing]="boundaryRemoving() === 'end'"
+      (save)="saveBoundary('end', end, $event, endCard)"
+      (remove)="removeBoundary('end', end)"
+    />
+  }
+  @if (un && canWrite() && missingBoundaries() === 'end') {
+    <div class="boundary-restore">
+      <generic-button
+        variant="secondary"
+        size="sm"
+        icon="undo"
+        [disabled]="boundariesRestoring()"
+        (click)="restoreBoundaries()"
+      >
+        {{ 'roadmapNodes.boundary.restore.' + missingBoundaries() | t }}
+      </generic-button>
+    </div>
+  }
+</section>
+
+<!--
+  Dialogs are rendered at the end of the body while one is open (see attachDialogs): inside the
+  section card, its stacking context would leave them under the app header.
+-->
+<ng-template #dialogs>
+  @if (rulesNodeId(); as nodeId) {
+    <app-rules-wizard
+      kind="node"
+      [subject]="nodeNameOf(nodeId)"
+      [candidates]="nodeCandidates(nodeId)"
+      [selected]="savedPrerequisitesOf(nodeId)"
+      [mode]="savedModeOf(nodeId)"
+      [rule]="savedRuleOf(nodeId)"
+      (cancelled)="closeRules()"
+      (completed)="onRulesSave(nodeId, $event)"
+    />
+  }
+
+  @if (unitRulesOpen() && unit(); as un) {
+    <app-rules-wizard
+      kind="unit"
+      [subject]="un.name"
+      [candidates]="unitCandidates(un.id)"
+      [selected]="un.prerequisiteSectionIds ?? []"
+      [mode]="un.prerequisiteMode ?? 'AND'"
+      [rule]="un.rule"
+      (cancelled)="unitRulesOpen.set(false)"
+      (completed)="onUnitRulesSave(un.id, $event)"
+    />
+  }
+
+  @if (pendingRemoval(); as row) {
+    @let dependents = row.kind === 'node' ? dependentsOf(row.node.id) : [];
+    @if (row.kind === 'node' && dependents.length > 0) {
+      <!-- Only a node other nodes or units require gets here: one without dependents that keeps its
+           material is removed at once. -->
+      <generic-modal
+        [open]="true"
+        [title]="'courseMap.deleteDependentsTitle' | t: { name: titleOf(row) }"
+        size="lg"
+        [closeLabel]="'courses.common.close' | t"
+        (closed)="cancelRemoval()"
+      >
+        <p class="remove-confirm-lead">{{ 'courseMap.deleteDependentsLead' | t }}</p>
+        <ul class="remove-dependents">
+          @for (dependent of dependents; track dependent.owner + ':' + dependent.id) {
+            <li>{{ dependent.name }}</li>
+          }
+        </ul>
+        <p class="remove-confirm-lead">{{ 'courseMap.deleteDependentsAnywayNote' | t }}</p>
+        @if (shouldDeleteAttachedResource(row)) {
+          <p class="remove-confirm-lead">
+            {{ 'roadmapNodes.removeNodeWithResourceConfirmLead' | t }}
+          </p>
+        }
+        <div class="modal-actions" footer>
+          <generic-button variant="ghost" (click)="cancelRemoval()">
+            {{ 'courses.common.cancel' | t }}
+          </generic-button>
+          <generic-button
+            variant="danger"
+            [attr.aria-label]="'roadmapNodes.removeConfirmAria' | t: { name: titleOf(row) }"
+            (click)="confirmRemoval()"
+          >
+            {{ 'courseMap.deleteAnyway' | t }}
+          </generic-button>
+          <generic-button variant="primary" cdkFocusInitial (click)="editDependents(row)">
+            {{ 'courseMap.editDependents' | t }}
+          </generic-button>
+        </div>
+      </generic-modal>
+    } @else {
+      <!-- A simple destructive action gets the kit's two-choice confirmation. -->
+      @let removal = removalTexts(row);
+      <!-- The kit asks for the two choices: develop's shape (no openChange handler, so the
+           close before `confirmed` cannot clear the pending row) with the name in the title. -->
+      <generic-confirm-modal
+        [open]="true"
+        [title]="removal.title | t: { name: titleOf(row) }"
+        [message]="removal.lead | t"
+        [confirmLabel]="removal.confirm | t"
+        [cancelLabel]="'courses.common.cancel' | t"
+        [destructive]="true"
+        (confirmed)="confirmRemoval()"
+        (cancelled)="cancelRemoval()"
+      />
+    }
+  }
+</ng-template>
+
+<app-recovery-drawer
+  [(open)]="recoveryOpen"
+  [sectionId]="unit()?.id ?? ''"
+  [aiEnabled]="aiEnabled()"
+  [canPick]="!!recoveryEmptyNode()"
+  (review)="reviewRecovery($event.job, $event.challengeId)"
+  (createChallengeNode)="createRecoveryChallenge()"
+  (pickChallenge)="recoveryPickOpen.set(true)"
+/>
+<app-existing-challenge-drawer
+  [(open)]="recoveryPickOpen"
+  [items]="recoveryPoolItems()"
+  [status]="recoveryPoolStatus()"
+  (chosen)="pickRecoveryChallenge($event)"
+  (retry)="challengePoolStore.reload()"
+/>

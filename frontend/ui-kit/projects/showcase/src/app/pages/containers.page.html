@@ -1,0 +1,456 @@
+<!-- containers -->
+<section id="containers" class="tpi-card tpi-studs kit-section">
+  <h2>Contenedores</h2>
+  <tpi-uses
+    [components]="['generic-badge', 'generic-button', 'generic-card', 'generic-content-card', 'generic-data-list', 'generic-disclosure', 'generic-empty-state', 'generic-list-item', 'generic-item-icon', 'generic-progress', 'generic-stat', 'generic-text']"
+  />
+  <tpi-event [text]="containersEvent()" />
+  <div class="grid-3">
+    <generic-card><generic-text>Card con relleno mediano.</generic-text></generic-card>
+    <generic-card padding="sm"><generic-text>Card con relleno chico.</generic-text></generic-card>
+    <generic-card padding="none"
+      ><div class="pad"><generic-text>Card sin relleno.</generic-text></div></generic-card
+    >
+  </div>
+  <span class="kit-label">Contorno y acento superior</span>
+  <p class="tpi-hint lead">
+    <code>outlineColor</code> y <code>topAccent</code> toman un acento del tema; con
+    <code>fill</code> las tarjetas quedan del mismo alto. El color es decorativo.
+  </p>
+  <div class="grid-3">
+    <generic-card fill outlineColor="success" topAccent="success"
+      ><generic-text>Cohorte 2026 · C1</generic-text></generic-card
+    >
+    <generic-card fill outlineColor="gold" topAccent="gold"
+      ><generic-text
+        >Cohorte 2026 · C2 con un texto bastante más largo para comprobar el alto
+        igual.</generic-text
+      ></generic-card
+    >
+    <generic-card fill topAccent="secondary"
+      ><generic-text>Solo acento superior</generic-text></generic-card
+    >
+  </div>
+  <span class="kit-label">Datos de un detalle</span>
+  <generic-card>
+    <generic-data-list
+      [items]="[
+        { label: 'Cohorte', value: 'MSI 2026 - C1' },
+        { label: 'Modalidad', value: 'Presencial' },
+        { label: 'Horario', value: 'Lun y Mié 18:00' },
+        { label: 'Aula', value: null },
+        { label: 'Inicio', value: '02/03/2026' },
+        { label: 'Alumnos', value: 34 }
+      ]"
+    />
+  </generic-card>
+  <span class="kit-label">Card de materia: la ve el alumno</span>
+  <p class="tpi-hint lead">
+    Se reconoce de un vistazo: nombre, una línea y solo lo que cambia. Activa va sin badge; una
+    archivada lleva su badge y el título atenuado. Toda la card lleva a la materia.
+  </p>
+  <div class="card-grid">
+    <generic-content-card
+      title="Programación III"
+      subtitle="Comisión 2 · 1.er cuatrimestre 2026"
+      color="#2563eb"
+      href="#containers"
+      [actions]="[
+        { id: 'copy', label: 'Copiar código de invitación' },
+        { id: 'config', label: 'Configurar' },
+        { id: 'dup', label: 'Duplicar' },
+        { id: 'archive', label: 'Archivar', danger: true }
+      ]"
+      (actionSelect)="containersEvent.set('Programación III: ' + $event.label)"
+      (opened)="containersEvent.set('Abriste Programación III')"
+    >
+      <generic-progress detail label="Progreso" tone="primary" [value]="60" [showPercent]="true" />
+    </generic-content-card>
+    <generic-content-card
+      title="Bases de Datos"
+      subtitle="Comisión 1 · 2.º cuatrimestre 2025"
+      color="#2563eb"
+      href="#containers"
+      [muted]="true"
+      [actions]="[
+        { id: 'copy', label: 'Copiar código de invitación' },
+        { id: 'config', label: 'Configurar' },
+        { id: 'dup', label: 'Duplicar' },
+        { id: 'archive', label: 'Archivar', danger: true }
+      ]"
+      (actionSelect)="containersEvent.set('Bases de Datos: ' + $event.label)"
+      (opened)="containersEvent.set('Abriste Bases de Datos')"
+    >
+      <generic-badge detail tone="neutral" appearance="outline">Archivada</generic-badge>
+    </generic-content-card>
+  </div>
+  <span class="kit-label">Card de materia del alumno: tapa de color</span>
+  <p class="tpi-hint lead">
+    Con <code>cover</code> cada materia lleva una tapa con su color, como un cuaderno: se distinguen
+    en la grilla sin sumar datos.
+  </p>
+  <div class="card-grid">
+    <generic-content-card
+      title="Introducción a Análisis de Datos"
+      subtitle="2026 – 4º cuatrimestre"
+      cover
+      color="#E76F51"
+      href="#containers"
+      (opened)="containersEvent.set('Abriste Introducción a Análisis de Datos')"
+    />
+    <generic-content-card
+      title="Programación III"
+      subtitle="2026 – 3º cuatrimestre"
+      cover
+      color="#3A86FF"
+      href="#containers"
+      (opened)="containersEvent.set('Abriste Programación III')"
+    />
+    <generic-content-card
+      title="Metodología de Sistemas II"
+      subtitle="2026 – 4º cuatrimestre"
+      cover
+      color="#2A9D8F"
+      href="#containers"
+      (opened)="containersEvent.set('Abriste Metodología de Sistemas II')"
+    />
+  </div>
+  <span class="kit-label">Card de materia: la ve el profesor</span>
+  <p class="tpi-hint lead">
+    Muestra si la comisión está en marcha y si puede editarla. Con "Archivar" al final del menú,
+    separado y en rojo.
+  </p>
+  <div class="card-grid">
+    <generic-content-card
+      title="Programación III"
+      subtitle="Comisión 2 · mar a jul 2026"
+      color="#2563eb"
+      href="#containers"
+      [actions]="[
+        { id: 'copy', label: 'Copiar código de invitación' },
+        { id: 'config', label: 'Configurar' },
+        { id: 'dup', label: 'Duplicar' },
+        { id: 'archive', label: 'Archivar', danger: true }
+      ]"
+      (actionSelect)="containersEvent.set('Programación III: ' + $event.label)"
+      (opened)="containersEvent.set('Abriste Programación III')"
+    />
+    <generic-content-card
+      title="Bases de Datos"
+      subtitle="Comisión 1 · ago a dic 2026"
+      color="#2563eb"
+      href="#containers"
+      [actions]="[
+        { id: 'copy', label: 'Copiar código de invitación' },
+        { id: 'config', label: 'Configurar' },
+        { id: 'dup', label: 'Duplicar' },
+        { id: 'archive', label: 'Archivar', danger: true }
+      ]"
+      (actionSelect)="containersEvent.set('Bases de Datos: ' + $event.label)"
+      (opened)="containersEvent.set('Abriste Bases de Datos')"
+    >
+      <generic-badge detail tone="gold" appearance="outline">Borrador</generic-badge>
+      <generic-badge detail tone="neutral" appearance="outline">Solo lectura</generic-badge>
+    </generic-content-card>
+  </div>
+  <span class="kit-label">En lista (fila)</span>
+  <div>
+    <generic-content-card
+      layout="row"
+      title="Bases de Datos"
+      subtitle="Comisión C · 2.º cuatrimestre"
+      color="#16a34a"
+      [actions]="[{ id: 'edit', label: 'Editar' }]"
+      (actionSelect)="containersEvent.set('Bases de Datos: ' + $event.label)"
+    >
+      <generic-progress detail label="Progreso" tone="primary" [value]="72" [showPercent]="true" />
+    </generic-content-card>
+  </div>
+  <div class="grid-3">
+    <generic-stat
+      label="Monedas"
+      [value]="1240"
+      hint="-401 en los últimos 7 días"
+      icon="coin"
+      tone="gold"
+    />
+    <generic-stat
+      label="Vidas"
+      value="3/3"
+      hint="4 pociones en el inventario"
+      icon="heart"
+      tone="danger"
+    />
+    <generic-stat label="Alumnos" [value]="128" hint="+12 esta semana" icon="user" />
+  </div>
+  <div class="grid-3">
+    <generic-stat
+      label="Monedas"
+      [value]="1240"
+      tone="gold"
+      hint="Métrica que además filtra (activa)"
+      [pressable]="true"
+      [(pressed)]="statCoins"
+      filterLabel="Filtrar movimientos"
+    />
+    <generic-stat label="XP" [value]="320" of="/ 500" [bar]="64" />
+  </div>
+  <div class="grid-3">
+    <generic-stat appearance="plain" size="display" label="Alumnos" [value]="128" />
+    <generic-stat appearance="plain" size="display" label="Entregas" [value]="342" />
+    <generic-stat
+      appearance="plain"
+      size="display"
+      label="Aprobados"
+      value="76%"
+      [bar]="76"
+      barTone="accent"
+    />
+  </div>
+  <generic-disclosure
+    icon="book"
+    title="Programación IV"
+    summary="6 desafíos · 5 publicados"
+    [count]="6"
+    [order]="1"
+    [(open)]="disclosureOpen"
+  >
+    <generic-text
+      >Contenido del desplegable. Cerrado muestra el resumen debajo del título.</generic-text
+    >
+  </generic-disclosure>
+  <span class="kit-label">Secciones apiladas</span>
+  <p class="tpi-hint lead">
+    <code>flush</code> quita la tarjeta para apilar secciones en una página; adentro, cada fila es
+    un <code>generic-list-item</code>.
+  </p>
+  <div>
+    <generic-disclosure flush icon="folder" title="Sección 1" summary="3 elementos" [open]="true">
+      <div role="list">
+        <generic-list-item title="Documento" meta="PDF" icon="pdf" href="#containers" />
+        <generic-list-item
+          title="Enlace"
+          meta="Sitio externo (active)"
+          icon="link"
+          href="#containers"
+          active
+        />
+        <generic-list-item
+          title="Acción"
+          meta="Emite itemClick"
+          icon="upload"
+          clickable
+          (itemClick)="containersEvent.set('itemClick: Acción')"
+        >
+          <generic-badge trailing size="sm" tone="gold">Con slot trailing</generic-badge>
+        </generic-list-item>
+      </div>
+    </generic-disclosure>
+    <generic-disclosure flush icon="folder" title="Sección 2" summary="Cerrada: muestra el resumen">
+      <div role="list">
+        <generic-list-item title="Solo texto" meta="Sin href ni clickable" />
+      </div>
+    </generic-disclosure>
+  </div>
+  <span class="kit-label">Título recortado</span>
+  <p class="tpi-hint lead">
+    <code>titleLines</code> limita el título a 1 o 2 líneas; el texto completo queda en el tooltip y
+    en el nombre accesible.
+  </p>
+  <div role="list" style="width: 246px">
+    <generic-list-item
+      title="Consultas generales sobre la entrega final del trabajo práctico integrador"
+      meta="2 líneas"
+      clickable
+      [titleLines]="2"
+    >
+      <generic-badge trailing size="sm">3</generic-badge>
+    </generic-list-item>
+    <generic-list-item
+      title="Otorrinolaringologíaelectroencefalografistaanticonstitucionalmente"
+      meta="Una sola palabra larga"
+      href="#containers"
+      [titleLines]="2"
+    />
+    <generic-list-item
+      title="Consultas generales sobre la entrega final"
+      meta="1 línea"
+      [titleLines]="1"
+    />
+  </div>
+  <span class="kit-label">Flecha al inicio y vista previa</span>
+  <p class="tpi-hint lead">
+    <code>chevron="start"</code> pone la flecha antes del número; <code>previewLines</code> deja ver
+    las primeras líneas cerrada y muestra el botón solo si el texto no entra.
+  </p>
+  <div>
+    <generic-disclosure flush chevron="start" title="Unidad 1" [order]="1" summary="4 desafíos">
+      <generic-text>Contenido de la unidad.</generic-text>
+    </generic-disclosure>
+    <generic-disclosure
+      flush
+      title="Enunciado"
+      [previewLines]="3"
+      previewMoreLabel="Ver enunciado completo"
+    >
+      <generic-text
+        >Escribí una función que reciba una lista de alumnos con sus notas y devuelva, para cada
+        comisión, el promedio, la nota más alta y la cantidad de aprobados. Considerá que una
+        comisión puede no tener alumnos, que las notas van de 1 a 10 y que se aprueba con 6 o más.
+        Explicá la complejidad de tu solución y qué estructura de datos usaste para agrupar por
+        comisión.</generic-text
+      >
+    </generic-disclosure>
+    <generic-disclosure flush title="Enunciado corto" [previewLines]="3">
+      <generic-text>Sumá dos números.</generic-text>
+    </generic-disclosure>
+  </div>
+  <span class="kit-label">Acento</span>
+  <p class="tpi-hint lead">
+    <code>accent</code> colorea el chip de orden y la baldosa; con <code>accentHeader</code> también
+    se tiñe la fila del encabezado.
+  </p>
+  <div>
+    <generic-disclosure
+      flush
+      title="Tarjeta"
+      icon="book"
+      [order]="1"
+      summary="Solo el chip y la baldosa"
+      accent="var(--category-2)"
+    >
+      <generic-text>Contenido de la unidad.</generic-text>
+    </generic-disclosure>
+    <generic-disclosure
+      flush
+      title="Banner destacado"
+      [order]="2"
+      summary="Encabezado teñido"
+      [count]="4"
+      accent="var(--category-4)"
+      accentHeader
+    >
+      <generic-text>Contenido de la unidad.</generic-text>
+    </generic-disclosure>
+  </div>
+  <span class="kit-label">Densidad compacta</span>
+  <p class="tpi-hint lead">
+    <code>density="compact"</code> deja la cabecera en una línea, con el resumen al lado del título;
+    funciona también con <code>flush</code>.
+  </p>
+  <generic-disclosure density="compact" title="Ítems con los que entró" summary="3 ítems">
+    <generic-text>Contenido de la barra compacta.</generic-text>
+  </generic-disclosure>
+  <generic-disclosure density="compact" flush title="Sección compacta" summary="Sin tarjeta">
+    <generic-text>Contenido de la sección compacta sin tarjeta.</generic-text>
+  </generic-disclosure>
+  <span class="kit-label">Secciones al alto de la columna</span>
+  <p class="tpi-hint lead">
+    <code>fill</code> estira la sección al alto de su celda, sin <code>::ng-deep</code>: las dos
+    columnas terminan alineadas.
+  </p>
+  <div class="grid-2">
+    <generic-card
+      ><generic-text
+        >Columna alta con más contenido.<br />Línea extra.<br />Otra línea más.</generic-text
+      ></generic-card
+    >
+    <generic-disclosure
+      fill
+      title="Última sección"
+      summary="Ocupa el alto de la columna"
+      [open]="true"
+    >
+      <generic-text>Contenido corto.</generic-text>
+    </generic-disclosure>
+  </div>
+  <p class="tpi-hint lead">
+    Como última hija de una columna flex, <code>fill</code> también ocupa el espacio libre.
+  </p>
+  <div style="display: flex; flex-direction: column; gap: 12px; min-height: 14rem">
+    <generic-text>Contenido fijo arriba de la columna.</generic-text>
+    <generic-disclosure fill title="Última sección" summary="Crece en la columna" [open]="true">
+      <generic-text>Contenido corto.</generic-text>
+    </generic-disclosure>
+  </div>
+  <div class="grid-2">
+    <generic-empty-state description="Nada coincide con esos filtros.">
+      <svg icon class="tpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </svg>
+      <generic-button action variant="ghost" size="sm">Limpiar filtros</generic-button>
+    </generic-empty-state>
+    <generic-empty-state
+      title="Esta vitrina está vacía."
+      description="Estado vacío con ilustración y acción principal."
+    >
+      <generic-item-icon icon kind="chest" [size]="56" />
+      <generic-button action size="sm"
+        ><svg class="tpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" /></svg
+        >Publicar la primera oferta</generic-button
+      >
+    </generic-empty-state>
+  </div>
+  <p class="tpi-hint lead">
+    Un estado vacío <code>plain</code> se estira dentro de una card <code>fill stack</code>.
+  </p>
+  <div style="display: flex; flex-direction: column; min-height: 14rem">
+    <generic-card fill stack>
+      <generic-empty-state
+        appearance="plain"
+        title="Sin mensajes."
+        description="Cuando alguien te escriba, lo vas a ver acá."
+      >
+        <generic-icon icon name="inbox" [size]="32" />
+      </generic-empty-state>
+    </generic-card>
+  </div>
+  <span class="kit-label">Estado global de página (page)</span>
+  <p class="tpi-hint lead">
+    Con <code>appearance="page"</code> el estado vacío reemplaza una pantalla completa: centra el
+    contenido, enmarca el ícono en un círculo decorativo y convierte el título (junto con
+    <code>code</code> si se indica) en el encabezado de la página (<code>&lt;h1&gt;</code> por
+    defecto; <code>headingLevel</code> lo cambia y <code>autofocus</code> controla el foco inicial).
+  </p>
+  <div class="grid-3">
+    <generic-card fill stack>
+      <generic-empty-state
+        appearance="page"
+        [headingLevel]="2"
+        [autofocus]="false"
+        code="404"
+        title="Página no encontrada"
+        description="La dirección no existe o fue movida."
+      >
+        <generic-icon icon name="search" [size]="28" />
+        <generic-button action variant="secondary" size="sm">Volver al inicio</generic-button>
+      </generic-empty-state>
+    </generic-card>
+    <generic-card fill stack>
+      <generic-empty-state
+        appearance="page"
+        [headingLevel]="2"
+        [autofocus]="false"
+        title="Disponible solo en escritorio"
+        description="Abrí esta actividad desde una computadora para usar el entorno completo."
+      >
+        <generic-icon icon name="terminal" [size]="28" />
+      </generic-empty-state>
+    </generic-card>
+    <generic-card fill stack>
+      <generic-empty-state
+        appearance="page"
+        [headingLevel]="2"
+        [autofocus]="false"
+        tone="error"
+        title="Organización no disponible"
+        description="No pudimos conectar con esta organización en este momento."
+        retryLabel="Reintentar"
+      >
+        <generic-icon icon name="alert" [size]="28" />
+      </generic-empty-state>
+    </generic-card>
+  </div>
+</section>

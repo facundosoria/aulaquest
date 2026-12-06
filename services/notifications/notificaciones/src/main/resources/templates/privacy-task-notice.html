@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body th:with="lang=${locale != null ? #strings.toLowerCase(locale) : 'es'}">
+
+<!-- English -->
+<th:block th:if="${#strings.startsWith(lang, 'en')}">
+    <p><strong>Privacy administration task assigned</strong></p>
+    <th:block th:switch="${taskType}">
+        <p th:case="'DATA_REQUEST_REVIEW'">A personal data rights request requires review and resolution in the privacy panel.</p>
+        <p th:case="'PEER_REVIEW'">A peer personal data rights request requires review by another platform administrator.</p>
+        <p th:case="'DATA_REQUEST_EXECUTION'">An approved personal data rights request is ready to be executed.</p>
+        <p th:case="'RESOLVER_UNAVAILABLE'">A personal data rights request has no available resolver in its scope and requires platform intervention.</p>
+        <p th:case="'TEMPLATE_SECOND_APPROVAL'">A data retention template change requires second-administrator approval.</p>
+        <p th:case="*">A privacy administration task requires your action in the panel.</p>
+    </th:block>
+    <ul>
+        <li><strong>Task type:</strong> <span th:text="${taskType}">DATA_REQUEST_REVIEW</span></li>
+        <li><strong>Reference:</strong> <span th:text="${number}">DR-2026-000001</span></li>
+        <li th:if="${dueAt != null and !#strings.isEmpty(dueAt)}">
+            <strong>Legal due date:</strong> <span th:text="${dueAt}">2026-11-20T00:00:00Z</span>
+        </li>
+    </ul>
+    <p>This notice intentionally contains no personal data of the requester. Open your pending tasks panel to act on it.</p>
+</th:block>
+
+<!-- Portuguese -->
+<th:block th:if="${#strings.startsWith(lang, 'pt')}">
+    <p><strong>Tarefa de administra&ccedil;&atilde;o de privacidade atribu&iacute;da</strong></p>
+    <th:block th:switch="${taskType}">
+        <p th:case="'DATA_REQUEST_REVIEW'">Uma solicita&ccedil;&atilde;o de direitos sobre dados pessoais requer revis&atilde;o e decis&atilde;o no painel de privacidade.</p>
+        <p th:case="'PEER_REVIEW'">Uma solicita&ccedil;&atilde;o de direitos sobre dados pessoais entre pares requer revis&atilde;o por outro administrador da plataforma.</p>
+        <p th:case="'DATA_REQUEST_EXECUTION'">Uma solicita&ccedil;&atilde;o aprovada de direitos sobre dados pessoais aguarda execu&ccedil;&atilde;o.</p>
+        <p th:case="'RESOLVER_UNAVAILABLE'">Uma solicita&ccedil;&atilde;o de direitos sobre dados pessoais est&aacute; sem resolutor dispon&iacute;vel no escopo e requer interven&ccedil;&atilde;o da plataforma.</p>
+        <p th:case="'TEMPLATE_SECOND_APPROVAL'">Uma altera&ccedil;&atilde;o no modelo de reten&ccedil;&atilde;o de dados requer a aprova&ccedil;&atilde;o de um segundo administrador.</p>
+        <p th:case="*">Uma tarefa de administra&ccedil;&atilde;o de privacidade requer a sua a&ccedil;&atilde;o no painel.</p>
+    </th:block>
+    <ul>
+        <li><strong>Tipo de tarefa:</strong> <span th:text="${taskType}">DATA_REQUEST_REVIEW</span></li>
+        <li><strong>Refer&ecirc;ncia:</strong> <span th:text="${number}">DR-2026-000001</span></li>
+        <li th:if="${dueAt != null and !#strings.isEmpty(dueAt)}">
+            <strong>Prazo legal:</strong> <span th:text="${dueAt}">2026-11-20T00:00:00Z</span>
+        </li>
+    </ul>
+    <p>Este aviso n&atilde;o inclui dados pessoais do solicitante. Acesse o painel de tarefas pendentes para atuar.</p>
+</th:block>
+
+<!-- Spanish (default) -->
+<th:block th:if="${!#strings.startsWith(lang, 'en') and !#strings.startsWith(lang, 'pt')}">
+    <p><strong>Nueva tarea de administraci&oacute;n de privacidad asignada</strong></p>
+    <th:block th:switch="${taskType}">
+        <p th:case="'DATA_REQUEST_REVIEW'">Una solicitud de ejercicio de derechos sobre datos personales requiere revisi&oacute;n y dictamen en el panel de privacidad.</p>
+        <p th:case="'PEER_REVIEW'">Una solicitud de derechos sobre datos personales entre pares requiere revisi&oacute;n por otro administrador de plataforma.</p>
+        <p th:case="'DATA_REQUEST_EXECUTION'">Una solicitud aprobada de derechos sobre datos personales se encuentra lista para su ejecuci&oacute;n.</p>
+        <p th:case="'RESOLVER_UNAVAILABLE'">Una solicitud de derechos sobre datos personales no cuenta con resolutor disponible en su &aacute;mbito y requiere intervenci&oacute;n de plataforma.</p>
+        <p th:case="'TEMPLATE_SECOND_APPROVAL'">Un cambio en la plantilla de plazos de conservaci&oacute;n de datos requiere la aprobaci&oacute;n de un segundo administrador.</p>
+        <p th:case="*">Ten&eacute;s una tarea de administraci&oacute;n de privacidad pendiente de acci&oacute;n en el panel.</p>
+    </th:block>
+    <ul>
+        <li><strong>Tipo de tarea:</strong> <span th:text="${taskType}">DATA_REQUEST_REVIEW</span></li>
+        <li><strong>Referencia:</strong> <span th:text="${number}">DR-2026-000001</span></li>
+        <li th:if="${dueAt != null and !#strings.isEmpty(dueAt)}">
+            <strong>Vencimiento legal:</strong> <span th:text="${dueAt}">2026-11-20T00:00:00Z</span>
+        </li>
+    </ul>
+    <p>Este aviso no incluye datos personales de la persona solicitante. Ingres&aacute; a tu bandeja de pendientes en el panel de privacidad para resolverla.</p>
+</th:block>
+
+</body>
+</html>

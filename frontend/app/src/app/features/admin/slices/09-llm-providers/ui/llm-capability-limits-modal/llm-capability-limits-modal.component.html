@@ -1,0 +1,84 @@
+@if (mode() === 'load') {
+  <generic-modal
+    [open]="true"
+    size="md"
+    [title]="'admin.llm.providers.limits.title' | t"
+    [subtitle]="modelId()"
+    [closeLabel]="'admin.llm.common.close' | t"
+    [dismissable]="!busy()"
+    (closed)="closed.emit()"
+  >
+    <form class="form" novalidate (submit)="$event.preventDefault(); submit()">
+      <p class="intro">{{ 'admin.llm.providers.limits.intro' | t }}</p>
+
+      <generic-input
+        type="number"
+        inputmode="numeric"
+        [min]="min"
+        [max]="max"
+        [label]="'admin.llm.providers.limits.window' | t"
+        [hint]="'admin.llm.providers.limits.windowHint' | t"
+        [required]="true"
+        [value]="window()"
+        (valueChange)="setWindow($event)"
+        [error]="fieldError('contextWindow')"
+      />
+
+      <generic-select
+        [label]="'admin.llm.providers.limits.tokenizer' | t"
+        [hint]="'admin.llm.providers.limits.tokenizerHint' | t"
+        [placeholder]="'admin.llm.providers.limits.tokenizerPlaceholder' | t"
+        [required]="true"
+        [options]="tokenizerOptions()"
+        [value]="tokenizer()"
+        (valueChange)="setTokenizer($event)"
+        [error]="fieldError('tokenizer')"
+      />
+
+      <generic-textarea
+        [label]="'admin.llm.providers.limits.reason' | t"
+        [hint]="'admin.llm.providers.limits.reasonHint' | t"
+        [required]="true"
+        [maxLength]="reasonMax"
+        [showCount]="true"
+        [rows]="3"
+        [value]="reason()"
+        (valueChange)="setReason($event)"
+        [error]="fieldError('reason')"
+      />
+
+      @if (error(); as message) {
+        <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+      }
+    </form>
+
+    <div footer class="actions">
+      <generic-button variant="ghost" [disabled]="busy()" (click)="closed.emit()">
+        {{ 'admin.llm.common.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" [disabled]="busy()" (click)="submit()">
+        {{ (busy() ? 'admin.llm.providers.limits.saving' : 'admin.llm.providers.limits.save') | t }}
+      </generic-button>
+    </div>
+  </generic-modal>
+} @else {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'admin.llm.providers.limits.clearTitle' | t: { model: modelId() }"
+    [message]="'admin.llm.providers.limits.clearBody' | t"
+    [cancelLabel]="'admin.llm.common.cancel' | t"
+    [confirmLabel]="
+      (busy() ? 'admin.llm.providers.limits.clearing' : 'admin.llm.providers.limits.clear') | t
+    "
+    destructive
+    [closeOnConfirm]="false"
+    [confirmDisabled]="busy()"
+    [cancelDisabled]="busy()"
+    (cancelled)="closed.emit()"
+    (confirmed)="cleared.emit()"
+  >
+    @if (error(); as message) {
+      <generic-callout tone="danger" [live]="true">{{ message }}</generic-callout>
+    }
+  </generic-confirm-modal>
+}

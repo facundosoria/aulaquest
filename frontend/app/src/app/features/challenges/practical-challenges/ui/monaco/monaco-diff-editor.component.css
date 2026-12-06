@@ -1,0 +1,49 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  /* Colors of a full diff line, taken from the UI kit tokens the VPCR submission
+     code viewer already uses for the same added/removed distinction. The tokens
+     carry a value per theme, so the light and the dark editor both stay readable. */
+  --vpcr-diff-added: var(--badge-success-bg);
+  --vpcr-diff-removed: var(--badge-danger-bg);
+}
+
+.monaco-diff-host {
+  width: 100%;
+  height: 100%;
+}
+
+/* Same as the editor: the scrollbars of each side stay inside it, under any sticky page bar.
+   ui-review: UI-004; the DOM belongs to Monaco (third party), not to a kit component. */
+:host ::ng-deep .monaco-editor .overflow-guard {
+  isolation: isolate;
+}
+
+/* Paint the whole line of the diff, not only the gutter. Monaco names the classes
+   `line-insert` and `line-delete`.
+   ui-review: UI-004; the DOM belongs to Monaco (third party), not to a kit component. */
+:host ::ng-deep .monaco-diff-editor .line-insert {
+  background-color: var(--vpcr-diff-added);
+}
+
+:host ::ng-deep .monaco-diff-editor .line-delete {
+  background-color: var(--vpcr-diff-removed);
+}
+
+/* The characters carry their own background in Monaco. Leaving it would paint a second
+   layer over the line tint, so they show the line color instead.
+   ui-review: UI-004; the DOM belongs to Monaco (third party), not to a kit component. */
+:host ::ng-deep .monaco-diff-editor .char-insert,
+:host ::ng-deep .monaco-diff-editor .char-delete {
+  background-color: transparent;
+}
+
+.monaco-diff-fallback {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+  text-align: center;
+}

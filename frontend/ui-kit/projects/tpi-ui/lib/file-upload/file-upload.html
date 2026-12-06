@@ -1,0 +1,67 @@
+<label
+  class="tpi-dropzone"
+  [attr.data-over]="dragging() ? '' : null"
+  [attr.aria-disabled]="disabled() ? 'true' : null"
+  (dragover)="onDrag(true, $event)"
+  (dragleave)="onDrag(false, $event)"
+  (drop)="onDrop($event)"
+>
+  <input
+    type="file"
+    [id]="inputId"
+    [attr.accept]="accept() || null"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-describedby]="hint() ? inputId + '-hint' : null"
+    [multiple]="multiple()"
+    [disabled]="disabled()"
+    (change)="onPick($event)"
+  />
+  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <path d="m17 8-5-5-5 5" />
+    <path d="M12 3v12" />
+  </svg>
+  <span><b>{{ dropzoneLabel() }}</b> {{ dropzoneHint() }}</span>
+  @if (hint()) {
+  <span class="tpi-muted" [id]="inputId + '-hint'">{{ hint() }}</span>
+  }
+</label>
+@if (errors().length) {
+<div role="alert">
+  @for (message of errors(); track $index) {
+  <p class="tpi-err">{{ message }}</p>
+  }
+</div>
+} @if (rows().length) {
+<ul class="tpi-file-list">
+  @for (row of rows(); track row.key; let i = $index) {
+  <li [attr.data-invalid]="row.error ? '' : null">
+    @if (row.preview) {
+    <img class="preview" [src]="row.preview" alt="" />
+    }
+    <span class="tpi-file-name">{{ row.file.name }}</span>
+    <span class="tpi-num tpi-muted">{{ row.size }}</span>
+    @if (row.progress !== null) {
+    <generic-progress
+      class="bar"
+      size="sm"
+      [value]="row.progress"
+      [ariaLabel]="row.file.name"
+      [showPercent]="true"
+    />
+    } @if (row.error) {
+    <span class="tpi-err" role="alert">{{ row.error }}</span>
+    }
+    <button
+      type="button"
+      class="tpi-icon-btn tpi-sm"
+      [disabled]="disabled()"
+      [attr.aria-label]="removeLabel()(row.file.name)"
+      (click)="remove(i)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+    </button>
+  </li>
+  }
+</ul>
+}

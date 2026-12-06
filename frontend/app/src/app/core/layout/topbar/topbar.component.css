@@ -1,0 +1,253 @@
+/* Projected into the header of the app shell, which already lays out and sizes the bar. */
+:host {
+  display: contents;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.inbox {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.account {
+  position: relative;
+}
+
+/* Only the avatar: it opens the account menu, which carries the name and the role. */
+.me-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.me-chip:hover,
+.me-chip[aria-expanded='true'] {
+  background: var(--bg-surface-alt);
+}
+
+.chip-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  pointer-events: none;
+}
+
+.item-dot {
+  margin-left: auto;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 300px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / 45%);
+  animation: menu-in 0.18s var(--ease-out);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The photo takes the initials' place and shape: rounded square in arcade, circle in sober. */
+.me-photo {
+  display: block;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+}
+
+:host-context([data-appearance='sober']) .me-photo {
+  border-radius: 50%;
+}
+
+.menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-surface-alt);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  font-size: var(--fs-micro);
+}
+
+.menu-user {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-name {
+  overflow: hidden;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.role-chip {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border: 1px solid;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+
+:host-context([data-appearance='sober']) .role-chip {
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+}
+
+.menu-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.legajo {
+  margin-top: 2px;
+  font-size: var(--fs-micro);
+  color: var(--text-muted);
+}
+
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.menu-item.character-btn {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-align: left;
+  transform: none;
+}
+
+button.menu-item.character-btn:hover {
+  background: var(--bg-surface-alt);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+
+button.menu-item.character-btn:active {
+  transform: none;
+}
+
+.menu-item .tpi-icon {
+  color: var(--text-muted);
+}
+
+.menu-item:hover {
+  background: var(--bg-surface-alt);
+}
+
+.menu-item:hover .tpi-icon {
+  color: var(--accent-primary);
+}
+
+.menu-foot {
+  padding: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.signout {
+  width: 100%;
+  justify-content: center;
+  color: var(--tpi-danger);
+}
+
+.signout:hover {
+  background: color-mix(in srgb, var(--tpi-danger) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+}
+
+.chat-panel-host {
+  height: min(640px, 70vh);
+}
+
+/* The chat trigger wears what the bell wears: the kit ghost icon button (frame, hover and press
+   animation). The popover owns the real button, so the classes go on the element it projects. The
+   unread bubble pins on the corner of that frame. */
+.chat-trigger {
+  position: relative;
+}
+
+/* At 200% zoom the bar is ~190px wide; tighten the gaps so nothing overflows. */
+@media (width <= 240px) {
+  .actions {
+    gap: var(--space-1);
+  }
+}

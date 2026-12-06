@@ -1,0 +1,178 @@
+<!-- The question is written in the panel below; the page only holds what the panel cannot show. -->
+<section class="page-state">
+  <generic-page-loading
+    [title]="'theoryBankUi.editor.loading' | t"
+    [level]="2"
+    [loading]="isLoading()"
+  />
+  <!-- A question that failed to load has nothing to write: the panel stays shut and this says why. -->
+  @if (loadFailed()) {
+    <generic-callout tone="danger" [live]="true" [title]="'theoryBankUi.editor.attention' | t">
+      <p>{{ generalError() }}</p>
+    </generic-callout>
+    <a genericButton variant="ghost" [routerLink]="bankLink()">
+      {{ 'theoryBankUi.editor.backToBank' | t }}
+    </a>
+  }
+</section>
+
+<!-- HU122: the same panel as inside a quiz. Closing it goes back to the bank (the guard asks first). -->
+<app-question-workspace
+  [open]="workspaceOpen()"
+  [title]="editorTitle()"
+  [subtitle]="editorSubtitle()"
+  [closeLabel]="'theoryBankUi.editor.close' | t"
+  [typesLabel]="'theoryBankUi.editor.typeLabel' | t"
+  [editorLabel]="editorTitle()"
+  [choices]="typeChoices()"
+  [value]="selectedType()"
+  [locked]="isEditMode()"
+  (picked)="chooseType($event)"
+  (closed)="close()"
+>
+  <ng-container ngProjectAs="[editor]">
+    <!-- A problem with the question takes the focus, so it is never missed above a long form. -->
+    @if (generalError() && !loadFailed()) {
+      <div #errorBox class="alert-container" tabindex="-1">
+        <generic-callout tone="danger" [live]="true" [title]="'theoryBankUi.editor.attention' | t">
+          <p>{{ generalError() }}</p>
+        </generic-callout>
+      </div>
+    }
+
+    <!-- One form per type visited: the ones the professor left keep what was written, out of sight. -->
+    @for (entry of formSlots(); track entry.id) {
+      @let type = entry.type;
+      <div #slot class="editor-slot" [hidden]="type !== selectedType()">
+        <app-theory-item-form
+          class="editor-form"
+          [courseHasAi]="courseHasAi()"
+          [courseAiUnconfirmed]="courseAiUnconfirmed()"
+          [type]="type"
+          [item]="seedFor(type)"
+          [fieldErrors]="type === selectedType() ? fieldErrors() : {}"
+          [key]="'bank-' + type"
+          (stepsChange)="recordSteps(type, $event)"
+          (courseAiRetry)="retryCourseAi()"
+        >
+          <!-- HU110: the categories belong to the question, not to its content: saving only them keeps the version. -->
+          <section formTrail class="editor-categories">
+            <app-item-category-picker
+              [heading]="'theoryBankUi.categories.editorTitle' | t"
+              [categories]="categories()"
+              [label]="'theoryBankUi.categories.pickerLabel' | t"
+              [(selected)]="selectedCategoryIds"
+            />
+          </section>
+        </app-theory-item-form>
+      </div>
+    }
+  </ng-container>
+
+  <ng-container ngProjectAs="[editorActions]">
+    <div class="foot-start">
+      @if (savedInSession()) {
+        <!-- At least one question was created: leaving is no longer a cancellation. -->
+        <generic-button variant="quiet" [disabled]="isSaving()" (click)="done()">
+          {{ 'theoryBankUi.editor.done' | t }}
+        </generic-button>
+      } @else {
+        <generic-button variant="quiet" (click)="close()">
+          {{ 'theoryBankUi.editor.cancel' | t }}
+        </generic-button>
+      }
+      @if (isEditMode()) {
+        <generic-button
+          class="delete-action"
+          variant="ghost"
+          [destructive]="true"
+          [disabled]="isDeleting()"
+          (click)="openDeleteModal()"
+        >
+          {{
+            (isDeleting() ? 'theoryBankUi.editor.discarding' : 'theoryBankUi.editor.discard') | t
+          }}
+        </generic-button>
+      }
+    </div>
+    <div class="foot-end">
+      @let steps = formSteps();
+      @if (steps && steps.index > 0) {
+        <generic-button variant="secondary" class="step-back" (click)="previousStep()">
+          {{ 'theoryForm.steps.back' | t }}
+        </generic-button>
+      }
+      <!-- An open question the AI corrects is saved from its last step; before it, "Next". -->
+      @if (steps && steps.index < steps.count - 1) {
+        <generic-button variant="primary" class="step-next" (click)="nextStep()">
+          {{ 'theoryForm.steps.next' | t }}
+        </generic-button>
+      } @else {
+        <generic-tooltip
+          #saveTip
+          [text]="'theoryBankUi.editor.saveShortcut' | t: { keys: shortcutKeys }"
+          position="top"
+        >
+          <generic-button
+            variant="primary"
+            [ariaDescribedBy]="saveTip.tooltipId"
+            [disabled]="isSaving() || courseLoading()"
+            (click)="saveQuestion()"
+          >
+            @if (isSaving()) {
+              {{ 'theoryBankUi.editor.saving' | t }}
+            } @else if (isEditMode()) {
+              <!-- Saving makes the next version; the toast names it, the button just says it saves. -->
+              {{ 'theoryBankUi.editor.saveChanges' | t }}
+            } @else {
+              <!-- Creating keeps the editor open for the next question: "Listo" leaves it. -->
+              {{ 'theoryBankUi.editor.createAndNew' | t }}
+            }
+          </generic-button>
+        </generic-tooltip>
+      }
+    </div>
+  </ng-container>
+</app-question-workspace>
+
+<!-- Logical deletion (HU59 #3023): it closes before the request runs, the trigger shows it. -->
+<generic-confirm-modal
+  destructive
+  [(open)]="isDeleteModalOpen"
+  [title]="'theoryBankUi.editor.discardConfirm.title' | t"
+  [message]="'theoryBankUi.editor.discardConfirm.message' | t"
+  [confirmLabel]="'theoryBankUi.editor.discardConfirm.confirm' | t"
+  [cancelLabel]="'theoryBankUi.editor.cancel' | t"
+  (confirmed)="confirmDelete()"
+>
+  @if (activeItem(); as item) {
+    <blockquote class="question-preview">
+      <app-statement-view [statement]="item.statement" />
+    </blockquote>
+  }
+</generic-confirm-modal>
+
+<!-- Unsaved edits: any way out of the page asks first (canDeactivate). -->
+@if (pendingNavigation() !== null) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'challengeForm.unsavedLeave.title' | t"
+    [message]="'challengeForm.unsavedLeave.description' | t"
+    [confirmLabel]="'challengeForm.unsavedLeave.confirm' | t"
+    [cancelLabel]="'challengeForm.unsavedLeave.stay' | t"
+    (confirmed)="confirmLeave()"
+    (cancelled)="cancelLeave()"
+  />
+}
+
+<!-- HU51 (CI-66): confirm an edit that recalculates grades before saving it. -->
+@if (impact(); as summary) {
+  <app-recalculation-confirm
+    [(open)]="isConfirmOpen"
+    [impact]="summary"
+    [(reason)]="reason"
+    (confirmed)="confirmRecalculation()"
+    (cancelled)="cancelRecalculation()"
+  />
+}

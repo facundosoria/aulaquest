@@ -1,0 +1,86 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "tpi-ui": {
+      "projectType": "library",
+      "root": "projects/tpi-ui",
+      "sourceRoot": "projects/tpi-ui",
+      "prefix": "tpi",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "options": {
+            "project": "projects/tpi-ui/ng-package.json"
+          },
+          "configurations": {
+            "production": {
+              "tsConfig": "tsconfig.lib.json"
+            },
+            "development": {
+              "tsConfig": "tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json"
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["projects/tpi-ui/**/*.ts", "projects/tpi-ui/**/*.html"]
+          }
+        }
+      }
+    },
+    "showcase": {
+      "projectType": "application",
+      "root": "projects/showcase",
+      "sourceRoot": "projects/showcase/src",
+      "prefix": "tpi",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/showcase/src/main.ts",
+            "tsConfig": "projects/showcase/tsconfig.app.json",
+            "index": "projects/showcase/src/index.html",
+            "styles": ["projects/showcase/src/styles.css"],
+            "outputPath": "dist/showcase"
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all",
+              "baseHref": "./"
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "development": {
+              "buildTarget": "showcase:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["projects/showcase/**/*.ts", "projects/showcase/**/*.html"]
+          }
+        }
+      }
+    }
+  }
+}

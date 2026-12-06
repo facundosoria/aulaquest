@@ -1,0 +1,212 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.row {
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  transition: border-color 0.15s ease;
+
+  --row-color: var(--tpi-primary);
+  --weight-color: var(--row-color);
+}
+
+.row.is-open {
+  border-color: color-mix(in srgb, var(--tpi-primary) 45%, var(--tpi-border));
+}
+
+.row.has-issue {
+  border-color: var(--tpi-danger);
+}
+
+.row.is-nested {
+  background: color-mix(in srgb, var(--tpi-text-secondary) 6%, var(--tpi-surface));
+}
+
+/* A click anywhere on the header (outside its controls) toggles the body, like the chevron. */
+.row-head {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) minmax(13rem, 19rem) auto;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 0.875rem 0.75rem 1rem;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.is-nested .row-head {
+  padding-block: 0.5rem;
+}
+
+.row.is-open .row-head {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+@media (hover: hover) {
+  .row-head:hover {
+    background: color-mix(in srgb, var(--tpi-text-secondary) 6%, transparent);
+  }
+}
+
+.dot {
+  position: relative;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--row-color);
+}
+
+.dot-stack {
+  background: none;
+}
+
+.dot-stack i {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--row-color);
+}
+
+.dot-stack i:nth-child(1) {
+  top: 0;
+  left: 0;
+}
+
+.dot-stack i:nth-child(2) {
+  top: 0.125rem;
+  right: 0;
+}
+
+.dot-stack i:nth-child(3) {
+  bottom: 0;
+  left: 0.125rem;
+}
+
+.dot-stack i:nth-child(n + 4) {
+  display: none;
+}
+
+.row-id {
+  min-width: 0;
+}
+
+.row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  font-weight: 600;
+}
+
+.name-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row-desc {
+  margin: 0.125rem 0 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+
+/* The exact number goes first, then the bar. */
+.row-weight {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.625rem;
+  cursor: auto;
+}
+
+.row-more {
+  display: flex;
+}
+
+/*
+ * The kit button renders its icon inside its own view and offers no rotation input, so the chevron
+ * glyph is reached through ::ng-deep, scoped to this row's button. It points right when closed and
+ * turns down when open. The glyph host is inline by default, which ignores transforms.
+ */
+.row-more ::ng-deep .tpi-btn-glyph {
+  display: inline-flex;
+  transform: rotate(0deg);
+  transform-origin: center;
+  transition: transform 0.18s ease;
+}
+
+.row.is-open .row-more ::ng-deep .tpi-btn-glyph {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .row-more ::ng-deep .tpi-btn-glyph {
+    transition: none;
+  }
+}
+
+.row-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0.25rem 1rem 1.125rem 2.625rem;
+}
+
+.row-body[hidden] {
+  display: none;
+}
+
+[data-tone='0'] {
+  --row-color: var(--tpi-success);
+}
+
+[data-tone='1'] {
+  --row-color: var(--tpi-primary);
+}
+
+[data-tone='2'] {
+  --row-color: var(--tpi-secondary);
+}
+
+[data-tone='3'] {
+  --row-color: var(--tpi-warning);
+}
+
+[data-tone='4'] {
+  --row-color: color-mix(in srgb, var(--tpi-danger) 55%, var(--tpi-primary));
+}
+
+[data-tone='5'] {
+  --row-color: color-mix(in srgb, var(--tpi-success) 50%, var(--tpi-primary));
+}
+
+[data-tone='6'] {
+  --row-color: color-mix(in srgb, var(--tpi-primary) 60%, var(--tpi-danger));
+}
+
+[data-tone='7'] {
+  --row-color: color-mix(in srgb, var(--tpi-warning) 55%, var(--tpi-success));
+}
+
+[data-tone='8'] {
+  --row-color: color-mix(in srgb, var(--tpi-text-secondary) 70%, var(--tpi-primary));
+}
+
+@media (width <= 48rem) {
+  .row-head {
+    grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  }
+
+  .row-weight {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+
+  .row-body {
+    padding-left: 1rem;
+  }
+}

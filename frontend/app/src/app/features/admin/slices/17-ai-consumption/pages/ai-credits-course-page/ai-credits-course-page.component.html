@@ -1,0 +1,146 @@
+@if (usageDetail) {
+  <app-page
+    [title]="courseLabel() || ('admin.aiConsumption.users.courseUnnamed' | t)"
+    backLink="/admin/ai-consumption/users"
+    [backLabel]="'admin.aiConsumption.users.title' | t"
+  >
+    <ng-container [ngTemplateOutlet]="courseContent" />
+  </app-page>
+} @else {
+  <div class="page-head">
+    <app-consumption-page-head>
+      <generic-title [level]="1">{{ 'admin.aiConsumption.credits.title' | t }}</generic-title>
+      <app-help-hint [topic]="help.creditsCourse" />
+      <div filters class="picker">
+        <app-course-picker
+          [label]="'admin.aiConsumption.credits.course.picker' | t"
+          [labelHidden]="true"
+          [value]="courseCohortId()"
+          (valueChange)="selectCourse($event)"
+        />
+      </div>
+    </app-consumption-page-head>
+    <p class="lead">{{ 'admin.aiConsumption.credits.lead' | t }}</p>
+  </div>
+  <ng-container [ngTemplateOutlet]="courseContent" />
+}
+
+<ng-template #courseContent>
+  @if (!courseCohortId()) {
+    <generic-empty-state
+      [title]="'admin.aiConsumption.credits.course.emptyTitle' | t"
+      [description]="'admin.aiConsumption.credits.course.emptyDescription' | t"
+    />
+  } @else {
+    @if (!usageDetail) {
+      <app-course-budget-manager [cohortId]="courseCohortId()" [courseLabel]="courseLabel()" />
+    }
+
+    @if (usageDetail) {
+      <generic-disclosure
+        [flush]="true"
+        [title]="'admin.aiConsumption.credits.period.title' | t"
+        [summary]="
+          range().from
+            ? range().from + ' / ' + range().to
+            : ('admin.aiConsumption.credits.period.default' | t)
+        "
+      >
+        <div class="period">
+          <p>{{ 'admin.aiConsumption.credits.period.description' | t }}</p>
+          <form class="filters" (submit)="$event.preventDefault(); applyRange()">
+            <generic-input
+              type="date"
+              name="from"
+              [label]="'admin.aiConsumption.credits.period.from' | t"
+              [(value)]="fromDraft"
+              [error]="rangeError() ? ('admin.aiConsumption.credits.period.invalid' | t) : ''"
+            />
+            <generic-input
+              type="date"
+              name="to"
+              [label]="'admin.aiConsumption.credits.period.to' | t"
+              [(value)]="toDraft"
+              [error]="rangeError() ? ('admin.aiConsumption.credits.period.invalid' | t) : ''"
+            />
+            <generic-button variant="ghost" (click)="clearRange()">
+              {{ 'admin.aiConsumption.credits.period.clear' | t }}
+            </generic-button>
+            <generic-button type="submit" variant="primary">
+              {{ 'admin.aiConsumption.credits.period.apply' | t }}
+            </generic-button>
+          </form>
+        </div>
+      </generic-disclosure>
+    }
+
+    @if (usageDetail) {
+      <app-consumption-state
+        [loading]="summaryLoading() && !summaryData()"
+        [problem]="summaryProblem()"
+        (retry)="reloadSummary()"
+      >
+        @if (summaryData(); as data) {
+          @if (usageDetail) {
+            <section class="block" aria-labelledby="ai-credits-usage-title">
+              <div class="title-row">
+                <generic-title [level]="2" id="ai-credits-usage-title">
+                  {{ 'admin.aiConsumption.credits.course.usageTitle' | t }}
+                </generic-title>
+                <app-help-hint [topic]="help.creditsUsage" />
+              </div>
+              <app-admin-credit-token-usage [usage]="data.physical.totals.usage" />
+              @if (physicalCost(); as cost) {
+                <p class="cost">
+                  {{ 'admin.aiConsumption.credits.course.physicalCost' | t }}:
+                  <strong>{{ cost.value }}</strong>
+                  @if (cost.unpriced) {
+                    <span class="meta">
+                      {{ 'admin.aiConsumption.credits.course.costUnpricedHint' | t }}
+                    </span>
+                  } @else if (!cost.complete) {
+                    <span class="meta">
+                      {{ 'admin.aiConsumption.credits.course.costIncomplete' | t }}
+                    </span>
+                  }
+                </p>
+              }
+              @if (features().length > 0) {
+                <generic-title [level]="3">
+                  {{ 'admin.aiConsumption.credits.course.featuresTitle' | t }}
+                </generic-title>
+                <!-- This table counts attempts, Funcionalidades counts calls: the figures differ. -->
+                <p class="meta measure-note">
+                  {{ 'admin.aiConsumption.credits.course.attemptsNote' | t }}
+                </p>
+                <div
+                  class="table-wrapper"
+                  role="region"
+                  [attr.aria-label]="'admin.aiConsumption.credits.course.featuresTitle' | t"
+                >
+                  <generic-table
+                    [columns]="featureColumns()"
+                    [rows]="features()"
+                    [searchable]="false"
+                    [pageSize]="features().length"
+                    [caption]="'admin.aiConsumption.credits.course.featuresTitle' | t"
+                  >
+                    <ng-template genericTableCell="attempts" let-row>
+                      <span class="num-cell">{{ row.attempts }}</span>
+                    </ng-template>
+                    <ng-template genericTableCell="tokens" let-row>
+                      <span class="num-cell">{{ row.tokens }}</span>
+                    </ng-template>
+                    <ng-template genericTableCell="cost" let-row>
+                      <span class="num-cell cost-val">{{ row.cost }}</span>
+                    </ng-template>
+                  </generic-table>
+                </div>
+              }
+            </section>
+          }
+        }
+      </app-consumption-state>
+    }
+  }
+</ng-template>

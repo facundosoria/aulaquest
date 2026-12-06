@@ -1,0 +1,462 @@
+/*
+ * The sign of the delivery: the same board as the sign of the end (colors and art of the scene's
+ * SceneSign), which hangs from the top and falls in with a swing. It stays the same board while
+ * the delivery goes from the question to the tick, so only its content changes.
+ */
+:host {
+  position: absolute;
+  z-index: 6;
+  top: max(12cqh, 5.5rem);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 1.2cqh;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(60cqw, 70cqh);
+
+  /* The same height in the three steps, so the board does not jump while the delivery goes on. */
+  min-height: 34cqh;
+  align-content: center;
+  max-width: min(70cqw, 120cqh);
+  padding: 3cqh 5cqh;
+  text-align: center;
+  color: var(--sign-ink);
+  background: var(--sign-board);
+  border: 0.8cqh solid var(--sign-edge);
+  box-shadow:
+    inset 0 0.8cqh 0 rgb(255 255 255 / 18%) /* ui-kit#321 */,
+    inset 0 -0.8cqh 0 rgb(0 0 0 / 25%) /* ui-kit#321 */,
+    0 1.2cqh 0 rgb(0 0 0 / 35%) /* ui-kit#321 */;
+  transform: translateX(-50%);
+  transform-origin: top center;
+  animation: sign-drop 0.7s ease-out both;
+  outline: none;
+}
+
+/* The two ropes it hangs from, up to the top of the scene. */
+:host::before,
+:host::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 0.8cqh;
+  height: 10cqh;
+  background: var(--sign-edge);
+}
+
+:host::before {
+  left: 20%;
+}
+
+:host::after {
+  right: 20%;
+}
+
+@keyframes sign-drop {
+  0% {
+    transform: translateX(-50%) translateY(-70cqh) rotate(0deg);
+  }
+
+  60% {
+    transform: translateX(-50%) translateY(0) rotate(-4deg);
+  }
+
+  80% {
+    transform: translateX(-50%) translateY(0) rotate(3deg);
+  }
+
+  100% {
+    transform: translateX(-50%) translateY(0) rotate(0deg);
+  }
+}
+
+.sign-text {
+  margin: 0;
+  font-family: var(--font-retro, monospace);
+  font-size: 2.4cqh; /* ui-kit#322 */
+}
+
+.sign-warning,
+.sign-note {
+  margin: 0;
+  font-family: var(--font-retro, monospace);
+  font-size: 1.8cqh; /* ui-kit#322 */
+}
+
+.sign-warning {
+  font-size: 2.1cqh; /* ui-kit#322 */
+}
+
+.sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2cqh;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.5cqh;
+}
+
+.plane {
+  width: 9cqh;
+  height: 9cqh;
+  fill: none;
+  stroke: var(--sign-accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  animation: plane-fly 0.9s steps(4) infinite alternate;
+}
+
+@keyframes plane-fly {
+  from {
+    transform: translate(-0.8cqh, 0.5cqh) rotate(-6deg);
+  }
+
+  to {
+    transform: translate(0.8cqh, -0.5cqh) rotate(6deg);
+  }
+}
+
+/* The tick pops in when the delivery arrives, over the board. */
+.sign-check {
+  animation: check-pop 0.45s steps(5) both;
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.2);
+  }
+
+  70% {
+    transform: scale(1.25);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/*
+ * A scene with its own sign art draws the board with its frame stretched from the edges, and the
+ * title on a paper ribbon over the top frame. The planks are not flat, so the texts get an
+ * outline that contrasts with the ink.
+ */
+:host(.art) {
+  --sign-line: 0.5cqh;
+
+  text-shadow:
+    var(--sign-line) 0 0 var(--sign-outline),
+    calc(var(--sign-line) * -1) 0 0 var(--sign-outline),
+    0 var(--sign-line) 0 var(--sign-outline),
+    0 calc(var(--sign-line) * -1) 0 var(--sign-outline);
+  padding: 0 3cqh 3cqh;
+  background: none;
+  border: calc(var(--px) * 12) solid transparent;
+  border-image: var(--sign-art-board) 12 fill / calc(var(--px) * 12) round;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+:host(.art)::before,
+:host(.art)::after {
+  bottom: calc(100% + var(--px) * 12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .plane,
+  .sign-check {
+    animation: none;
+  }
+}
+
+/* The plaques of the desert, the city, the cemetery and the snow: the board art stretched in place. */
+:host(.art.plaque) {
+  --accent-primary-fill: var(--sign-accent);
+  --on-accent-primary: var(--sign-accent-ink);
+  --accent-secondary-fill: transparent;
+  --on-accent-secondary: var(--sign-accent);
+  --focus-ring-color: var(--sign-accent);
+
+  top: max(12cqh, 7rem);
+  width: min(46rem, 92cqw);
+  min-width: 0;
+  max-width: 92cqw;
+  min-height: 0;
+  padding: 1.5rem 1.25rem;
+  gap: 1.25rem;
+  border-width: 48px 48px 28px;
+  border-image: var(--sign-art-board) 48 48 28 48 fill / 1 stretch round;
+  text-shadow: none;
+}
+
+:host(.art.plaque)::before,
+:host(.art.plaque)::after {
+  display: none;
+}
+
+:host(.art.plaque) .sign-note,
+:host(.art.plaque) .sign-warning,
+:host(.art.plaque) .sign-text {
+  max-width: 42ch;
+  font-size: clamp(1rem, 2.4cqh, 1.375rem); /* ui-kit#322 */
+  line-height: 1.6;
+}
+
+:host(.art.plaque) .sign-actions {
+  width: 100%;
+  gap: 0.75rem 1rem;
+  margin-top: 0.5rem;
+}
+
+@container (max-width: 40rem) {
+  :host(.art.plaque) {
+    padding: 1.25rem 0.5rem;
+    gap: 1rem;
+    border-width: 36px 36px 21px;
+  }
+}
+
+:host(.art[data-scene='CYBERPUNK']) {
+  border-width: 40px;
+  border-image: var(--sign-art-board) 48 fill / 1 round;
+}
+
+@container (max-width: 40rem) {
+  :host(.art[data-scene='CYBERPUNK']) {
+    border-width: 28px;
+  }
+}
+
+:host(.art[data-scene='SNOW']) {
+  border-width: 48px 39px 25px;
+  border-image: var(--sign-art-board) 48 39 25 39 fill / 1 round;
+}
+
+:host(.art[data-scene='PIRATE_ISLAND']) {
+  top: 108px;
+  width: min(46rem, 94cqw);
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: calc(100cqh - 160px);
+  padding: 64px 48px 48px;
+  background: none;
+  border: 0;
+  border-image: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+  image-rendering: pixelated;
+}
+
+:host(.art[data-scene='PIRATE_ISLAND'])::before,
+:host(.art[data-scene='PIRATE_ISLAND'])::after {
+  display: none;
+}
+
+@container (max-width: 40rem) {
+  :host(.art[data-scene='SNOW']) {
+    border-width: 36px 29.25px 18.75px;
+  }
+}
+
+:host(.art[data-scene='JAPAN']) {
+  top: 1rem;
+  box-sizing: border-box;
+  width: var(--japan-panel-width);
+  height: calc(var(--japan-panel-width) * 3 / 4);
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  align-content: center;
+  gap: 0.5rem;
+  background: var(--sign-art-board) center / contain no-repeat;
+  border: 0;
+  border-image: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+  animation: none;
+
+  --japan-panel-width: min(62rem, 98cqw, (100cqh - 1rem) * 4 / 3);
+  --delivery-check-size: clamp(2rem, 6cqh, 3.5rem);
+
+  padding: 0;
+}
+
+:host(.art[data-scene='JAPAN'])::before,
+:host(.art[data-scene='JAPAN'])::after {
+  display: none;
+}
+
+.sign-body {
+  display: contents;
+}
+
+/* The illustration stays proportional; content and actions occupy its actual safe regions. */
+:host(.art[data-scene='JAPAN']) .sign-body {
+  position: absolute;
+  inset: 44% 27% 34%;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow: auto;
+  color: var(--sign-ink);
+  text-shadow: none;
+}
+
+:host(.art[data-scene='JAPAN']) :is(.sign-warning, .sign-note, .sign-text) {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+:host(.art[data-scene='JAPAN']) .plane {
+  width: var(--delivery-check-size);
+  height: var(--delivery-check-size);
+}
+
+:host(.art[data-scene='JAPAN']) .sign-actions {
+  position: absolute;
+  inset: 70.5% 26% 20.5%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5%;
+  align-items: stretch;
+  margin: 0;
+}
+
+:host(.art[data-scene='JAPAN']) .sign-actions:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+  left: 38.5%;
+  right: 38.5%;
+  z-index: 1;
+  border-image: var(--sign-art-board) 770 748 216 380 fill / 0 stretch;
+}
+
+/* Reuse the plain wood band to erase both painted slots before drawing one central slot. */
+:host(.art.sent[data-scene='JAPAN'])::after {
+  content: '';
+  position: absolute;
+  display: block;
+  inset: 70% 25% 19%;
+  width: auto;
+  height: auto;
+  border-image: var(--sign-art-board) 740 300 326 300 fill / 0 stretch;
+  background: none;
+  pointer-events: none;
+}
+
+/*
+ * The modular art of the space and the meadow: the frame is drawn by its own component, so the
+ * board drops its fill and its ropes. These rules outweigh the ones above.
+ * ui-kit#321: the approved scene palette skins existing institutional controls.
+ */
+:host(.space-panel.art[data-scene='SPACE']),
+:host(.meadow-panel.art[data-scene='MEADOW']) {
+  box-sizing: border-box;
+  left: 50%;
+  right: auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(48rem, 94cqw);
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  gap: 0.75rem;
+  color: var(--walk-ink);
+  text-shadow: none;
+  background: none;
+  border: 0;
+  border-image: none;
+  box-shadow: none;
+  transform: translateX(-50%);
+  animation: none;
+  isolation: isolate;
+  overflow: visible;
+  image-rendering: pixelated;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) {
+  --space-metal: #674777; /* ui-kit#321 */
+  --space-metal-edge: #a181b4; /* ui-kit#321 */
+  --space-metal-dark: #291e3d; /* ui-kit#321 */
+  --space-cyan: #36ddeb; /* ui-kit#321 */
+
+  position: absolute;
+  top: max(8cqh, 6.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(100cqh - max(8cqh, 6.5rem) - 3.5rem);
+  padding: 72px 32px 32px;
+}
+
+:host(.space-panel.art[data-scene='SPACE'])::before,
+:host(.space-panel.art[data-scene='SPACE'])::after,
+:host(.meadow-panel.art[data-scene='MEADOW'])::before,
+:host(.meadow-panel.art[data-scene='MEADOW'])::after {
+  content: none;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) .sign-body,
+:host(.meadow-panel.art[data-scene='MEADOW']) .sign-body {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) .sign-body {
+  scrollbar-color: var(--space-metal-edge) var(--sign-board);
+}
+
+:host(.space-panel.art[data-scene='SPACE']) :is(p, .finish-score, .finish-grade, .finish-reward),
+:host(.meadow-panel.art[data-scene='MEADOW']) :is(p, .finish-score, .finish-grade, .finish-reward) {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+:host(.space-panel.art[data-scene='SPACE']) .sign-actions {
+  gap: 0.75rem;
+  margin: 0;
+}
+
+:host(.meadow-panel.art[data-scene='MEADOW']) {
+  --sign-ink: var(--walk-ink);
+
+  top: 108px;
+  max-height: calc(100cqh - 168px);
+  padding: 64px 64px 56px;
+}
+
+:host(.meadow-panel.art[data-scene='MEADOW']) .sign-actions {
+  gap: 0.75rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@container (max-width: 40rem) {
+  :host(.space-panel.art[data-scene='SPACE']) {
+    padding: 80px 24px 24px;
+  }
+
+  :host(.meadow-panel.art[data-scene='MEADOW']) {
+    width: 96cqw;
+    padding: 52px 46px 48px;
+  }
+
+  :host(.space-panel.art[data-scene='SPACE']) .sign-actions,
+  :host(.meadow-panel.art[data-scene='MEADOW']) .sign-actions {
+    flex-direction: column;
+  }
+}

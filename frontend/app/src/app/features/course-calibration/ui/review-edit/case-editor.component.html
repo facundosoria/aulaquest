@@ -1,0 +1,256 @@
+<div class="toggle">
+  <generic-button
+    variant="secondary"
+    size="sm"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="'case-editor-' + number()"
+    (click)="expanded.set(!expanded())"
+  >
+    {{
+      (open() ? 'calibrationFlow.edit.case.hide' : 'calibrationFlow.edit.case.title')
+        | t: { n: number() }
+    }}
+  </generic-button>
+  @if (session.pending() && !expanded()) {
+    <generic-badge size="sm" tone="gold">
+      {{ 'calibrationFlow.edit.status.dirty' | t }}
+    </generic-badge>
+  }
+</div>
+
+@if (open()) {
+  <div
+    tabindex="-1"
+    class="editor"
+    [id]="'case-editor-' + number()"
+    (keydown.control.s)="saveFromKeyboard($event)"
+  >
+    <p class="muted">{{ 'calibrationFlow.edit.case.help' | t }}</p>
+    <p class="terms">
+      <span class="terms-label">{{ 'calibrationFlow.glossary.inThisPanel' | t }}</span>
+      <app-glossary-hint term="nota_de_referencia" showName />
+      <app-glossary-hint term="nota_propuesta_y_del_docente" showName />
+    </p>
+
+    <ul class="scores" [attr.aria-label]="'calibrationFlow.edit.case.scores' | t">
+      @for (row of rows(); track row.key) {
+        <li>
+          <strong class="criterion">{{ row.name }}</strong>
+          <generic-input
+            class="score"
+            type="number"
+            [min]="0"
+            [max]="100"
+            [step]="1"
+            [label]="'calibrationFlow.edit.case.score' | t: { name: row.name }"
+            [hint]="'calibrationFlow.edit.case.scoreHint' | t"
+            [value]="row.value"
+            [disabled]="!canWrite()"
+            [error]="message('/reference_scores/' + row.key)"
+            (valueChange)="setScore(row.key, $event)"
+          />
+          <p class="live" role="status" aria-live="polite">
+            @if (row.level) {
+              <generic-badge size="sm" tone="neutral">
+                {{ 'calibrationFlow.review.level.' + row.level | t }}
+              </generic-badge>
+            }
+            @if (row.changeFromSaved !== null && row.changeFromSaved !== 0) {
+              <span>
+                {{
+                  'calibrationFlow.edit.case.changed'
+                    | t
+                      : {
+                          before: row.saved ?? '—',
+                          diff: (row.changeFromSaved > 0 ? '+' : '') + row.changeFromSaved,
+                        }
+                }}
+              </span>
+            }
+            @if (row.ai !== null) {
+              <span>
+                {{
+                  (row.awayFromAi === null
+                    ? 'calibrationFlow.edit.case.aiOnly'
+                    : 'calibrationFlow.edit.case.aiGap'
+                  )
+                    | t
+                      : {
+                          ai: row.ai,
+                          points:
+                            row.awayFromAi === null
+                              ? 0
+                              : row.awayFromAi < 0
+                                ? -row.awayFromAi
+                                : row.awayFromAi,
+                        }
+                }}
+              </span>
+            }
+          </p>
+          <generic-textarea
+            class="reason"
+            [appAutoGrow]="draft().reasons[row.key] ?? ''"
+            resize="none"
+            [rows]="2"
+            [label]="'calibrationFlow.edit.case.reason' | t: { name: row.name }"
+            [value]="draft().reasons[row.key] ?? ''"
+            [maxLength]="limits.justification"
+            [showCount]="true"
+            [disabled]="!canWrite()"
+            [countLabel]="'calibrationFlow.edit.count' | t"
+            [error]="message('/score_justifications/' + row.key)"
+            (valueChange)="setReason(row.key, $event)"
+          />
+        </li>
+      }
+    </ul>
+
+    <div class="conversation-row">
+      <span>{{ 'calibrationFlow.edit.case.turns' | t: { count: draft().turns.length } }}</span>
+      @if (message('/transcript'); as problemText) {
+        <generic-badge size="sm" tone="gold">{{ problemText }}</generic-badge>
+      }
+      <generic-button variant="secondary" size="sm" (click)="drawerOpen.set(true)">
+        {{
+          (canWrite()
+            ? 'calibrationFlow.edit.case.editConversation'
+            : 'calibrationFlow.edit.case.viewConversation'
+          ) | t
+        }}
+      </generic-button>
+    </div>
+
+    @if (problem(); as kind) {
+      <generic-callout tone="danger" [live]="true">
+        {{ 'calibrationFlow.edit.problem.' + kind | t }}
+      </generic-callout>
+    }
+
+    @if (canWrite()) {
+      <app-review-save-bar
+        [status]="session.status()"
+        [reason]="reason()"
+        [canUndo]="session.canUndo()"
+        [valid]="saveReady()"
+        (save)="save()"
+        (discard)="discard()"
+        (undo)="session.undo()"
+      />
+    }
+  </div>
+}
+
+<generic-drawer
+  [(open)]="drawerOpen"
+  size="xl"
+  [title]="'calibrationFlow.edit.conversation.title' | t: { n: number() }"
+  [subtitle]="
+    'calibrationFlow.edit.conversation.help' | t: { min: limits.minTurns, max: limits.maxTurns }
+  "
+  [closeLabel]="'calibrationFlow.edit.close' | t"
+>
+  <div
+    tabindex="-1"
+    class="drawer-body"
+    (keydown.control.s)="saveFromKeyboard($event)"
+    (keydown.meta.s)="saveFromKeyboard($event)"
+  >
+    @if (message('/transcript'); as problemText) {
+      <generic-callout tone="danger" [live]="true">{{ problemText }}</generic-callout>
+    }
+    <ol class="turns">
+      @for (
+        turn of draft().turns;
+        track turn.id;
+        let index = $index;
+        let first = $first;
+        let last = $last
+      ) {
+        <li class="turn" [class.tutor]="turn.role === 'TUTOR'">
+          <div class="turn-head">
+            <span class="turn-number">
+              {{ 'calibrationFlow.edit.conversation.turn' | t: { n: index + 1 } }}
+            </span>
+            <generic-radio-group
+              [name]="'role-' + number() + '-' + turn.id"
+              [label]="'calibrationFlow.edit.conversation.role' | t: { n: index + 1 }"
+              [options]="roleChoices()"
+              [value]="turn.role"
+              [disabled]="!canWrite()"
+              orientation="horizontal"
+              (valueChange)="setTurnRole(turn.id, $event === 'TUTOR' ? 'TUTOR' : 'STUDENT')"
+            />
+            @if (canWrite()) {
+              <div class="turn-actions">
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="first"
+                  [attr.aria-label]="'calibrationFlow.edit.conversation.up' | t: { n: index + 1 }"
+                  (click)="move(turn.id, -1)"
+                >
+                  ↑
+                </generic-button>
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="last"
+                  [attr.aria-label]="'calibrationFlow.edit.conversation.down' | t: { n: index + 1 }"
+                  (click)="move(turn.id, 1)"
+                >
+                  ↓
+                </generic-button>
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="!canRemoveTurn()"
+                  [attr.aria-label]="
+                    'calibrationFlow.edit.conversation.remove' | t: { n: index + 1 }
+                  "
+                  (click)="remove(turn.id)"
+                >
+                  {{ 'calibrationFlow.edit.conversation.removeShort' | t }}
+                </generic-button>
+              </div>
+            }
+          </div>
+          <generic-textarea
+            [appAutoGrow]="turn.content"
+            resize="none"
+            [rows]="3"
+            [label]="'calibrationFlow.edit.conversation.text' | t: { n: index + 1 }"
+            [value]="turn.content"
+            [maxLength]="limits.turnText"
+            [showCount]="true"
+            [disabled]="!canWrite()"
+            [countLabel]="'calibrationFlow.edit.count' | t"
+            [error]="message('/transcript/' + index + '/content')"
+            (valueChange)="setTurnText(turn.id, $event)"
+          />
+        </li>
+      }
+    </ol>
+    @if (canWrite()) {
+      <div class="add">
+        <generic-button variant="secondary" size="sm" [disabled]="!canAddTurn()" (click)="add()">
+          {{ 'calibrationFlow.edit.conversation.add' | t }}
+        </generic-button>
+        @if (!canAddTurn()) {
+          <span class="muted">
+            {{ 'calibrationFlow.edit.conversation.full' | t: { max: limits.maxTurns } }}
+          </span>
+        }
+      </div>
+      <app-review-save-bar
+        [status]="session.status()"
+        [reason]="reason()"
+        [canUndo]="session.canUndo()"
+        [valid]="saveReady()"
+        (save)="save()"
+        (discard)="discard()"
+        (undo)="session.undo()"
+      />
+    }
+  </div>
+</generic-drawer>

@@ -1,0 +1,91 @@
+@if (showSteps()) {
+  <app-auth-steps flow="student" current="invitation" />
+}
+<app-auth-card-head
+  titleId="invitation-title"
+  [title]="(status() === 'error' ? 'invitation.page.errorTitle' : 'invitation.page.title') | t"
+/>
+
+<div class="step">
+  @switch (status()) {
+    @case ('ready') {
+      <div class="notice">
+        <generic-icon class="notice-icon" name="book" [size]="36" />
+        @if (peek(); as invitation) {
+          <p>
+            <strong>{{ invitation.courseName }}</strong>
+          </p>
+          <p>{{ kindCopy() }}</p>
+          <p class="hint">{{ 'invitation.page.invitationFor' | t: { email: invitation.email } }}</p>
+        }
+      </div>
+      @if (hasOtherSession()) {
+        <div class="session-warning" role="status">
+          <p>
+            {{ 'invitation.page.otherSession.prefix' | t }}
+            <strong>{{ sessionEmail() }}</strong>
+            {{ 'invitation.page.otherSession.middle' | t }}
+            <strong>{{ peek()?.email }}</strong>
+            {{ 'invitation.page.otherSession.suffix' | t }}
+          </p>
+          <generic-button
+            variant="ghost"
+            size="md"
+            class="submit"
+            [disabled]="loggingOut()"
+            (click)="logoutConfirmOpen.set(true)"
+          >
+            {{
+              (loggingOut() ? 'invitation.page.loggingOut' : 'invitation.page.logoutAndContinue')
+                | t
+            }}
+          </generic-button>
+        </div>
+      }
+      <generic-button
+        variant="primary"
+        size="lg"
+        class="submit"
+        [disabled]="hasOtherSession()"
+        (click)="continueToNextStep()"
+      >
+        {{ continueLabel() }}
+      </generic-button>
+    }
+    @case ('error') {
+      <!-- The h1 of the card already names the error, so the state only adds the reason. -->
+      <app-error-state appearance="plain" [description]="errorMessage() ?? ''">
+        <a stateAction genericButton variant="primary" size="lg" [routerLink]="loginUrl">
+          {{ 'invitation.page.goToLogin' | t }}
+        </a>
+      </app-error-state>
+    }
+    @default {
+      <div class="notice">
+        <generic-icon class="notice-icon" name="inbox" [size]="36" />
+        <p>
+          {{ 'invitation.page.intro' | t }}
+        </p>
+      </div>
+      <generic-button
+        variant="primary"
+        size="lg"
+        class="submit"
+        [disabled]="status() === 'loading'"
+        (click)="accept()"
+      >
+        {{ (status() === 'loading' ? 'invitation.page.loading' : 'invitation.page.continue') | t }}
+      </generic-button>
+    }
+  }
+</div>
+
+<generic-confirm-modal
+  [(open)]="logoutConfirmOpen"
+  [title]="'invitation.page.logoutConfirm.title' | t"
+  [message]="'invitation.page.logoutConfirm.text' | t"
+  [confirmLabel]="'invitation.page.logoutAndContinue' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  destructive
+  (confirmed)="logoutAndContinue()"
+/>

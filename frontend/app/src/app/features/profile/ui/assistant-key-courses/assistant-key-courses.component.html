@@ -1,0 +1,32 @@
+<section class="courses" aria-labelledby="assistant-key-courses-title">
+  <h2 id="assistant-key-courses-title" class="section-title">
+    {{ 'profile.assistantKey.courses.title' | t }}
+  </h2>
+  <p class="lead">{{ 'profile.assistantKey.courses.lead' | t }}</p>
+  @for (course of rows(); track course.id) {
+    <generic-card>
+      <article class="course" [attr.aria-label]="course.name">
+        <h3 class="course-name">{{ course.name }}</h3>
+        <ul class="lines">
+          @for (line of course.lines; track $index) {
+            <li class="line">
+              @if (line.level) {
+                <span class="level">{{ levelName(line.level) }}</span>
+              }
+              <span class="text">{{ line.text }}</span>
+              @if (line.reasons.length) {
+                <ul class="reasons">
+                  @for (reason of line.reasons; track $index) {
+                    <li>{{ reason }}</li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      </article>
+    </generic-card>
+  } @empty {
+    <p class="empty">{{ 'profile.assistantKey.courses.empty' | t }}</p>
+  }
+</section>

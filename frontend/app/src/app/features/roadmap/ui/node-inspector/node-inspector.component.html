@@ -1,0 +1,118 @@
+<div class="inspector">
+  <div class="inspector-body">
+    <button
+      type="button"
+      genericIconButton
+      size="sm"
+      [attr.aria-label]="'graphEditor.edge.back' | t"
+      (click)="back.emit()"
+    >
+      <generic-icon name="arrow-left" aria-hidden="true" />
+    </button>
+    <generic-card
+      [topAccent]="
+        activity().type === 'theory'
+          ? 'primary'
+          : activity().type === 'practical-challenge'
+            ? 'success'
+            : 'secondary'
+      "
+    >
+      <div class="hero">
+        <div class="hero-icon" aria-hidden="true">
+          <generic-icon [name]="nodeGlyphOf(activity().type)" [size]="32" />
+        </div>
+        <div id="graph-panel-title" tabindex="-1">
+          <generic-title [level]="3" fontFamily="retro">{{ name() }}</generic-title>
+        </div>
+        <div class="chips">
+          <generic-badge
+            [tone]="
+              activity().type === 'theory'
+                ? 'primary'
+                : activity().type === 'practical-challenge'
+                  ? 'success'
+                  : 'secondary'
+            "
+          >
+            {{ typeLabel() }}
+          </generic-badge>
+          <generic-badge tone="neutral">{{ unitName() }}</generic-badge>
+          <generic-badge [tone]="activity().isMandatory ? 'success' : 'neutral'">
+            {{
+              (activity().isMandatory
+                ? 'graphEditor.inspector.mandatory'
+                : 'graphEditor.inspector.optional'
+              ) | t
+            }}
+          </generic-badge>
+        </div>
+      </div>
+    </generic-card>
+    <div class="stats">
+      @if (activity().allowedRetries !== undefined) {
+        <generic-stat
+          icon="undo"
+          [label]="'graphEditor.inspector.retriesAllowed' | t"
+          [value]="activity().allowedRetries ?? 0"
+          [hint]="'graphEditor.inspector.fromNode' | t"
+        />
+      }
+      <generic-stat
+        icon="clock"
+        layout="inline"
+        [class.window-bounded]="activity().availableFrom || activity().availableUntil"
+        [label]="'graphEditor.inspector.window' | t"
+        [value]="
+          !activity().availableFrom && !activity().availableUntil
+            ? ('graphEditor.inspector.unbounded' | t)
+            : (activity().availableFrom
+                ? ('graphEditor.inspector.windowFrom' | t) +
+                  ' ' +
+                  ((activity().availableFrom | localDateTime) || activity().availableFrom)
+                : '') +
+              (activity().availableFrom && activity().availableUntil ? '\n' : '') +
+              (activity().availableUntil
+                ? ('graphEditor.inspector.windowUntil' | t) +
+                  ' ' +
+                  ((activity().availableUntil | localDateTime) || activity().availableUntil)
+                : '')
+        "
+      />
+    </div>
+    @if (activity().type === 'practical-challenge' || activity().type === 'theoretical-challenge') {
+      <generic-section-card
+        [title]="'graphEditor.inspector.assignedChallenge' | t"
+        icon="swords"
+        [headingLevel]="4"
+      >
+        {{ challengeName() || ('graphEditor.inspector.unknown' | t) }}
+        @if (activity().allowedRetries === undefined) {
+          <p>
+            {{ 'graphEditor.inspector.retriesAllowed' | t }}:
+            {{ 'graphEditor.inspector.fromChallenge' | t }}
+          </p>
+        }
+      </generic-section-card>
+    } @else if (activity().type === 'theory') {
+      <generic-section-card
+        [title]="'graphEditor.inspector.content' | t"
+        icon="book"
+        [headingLevel]="4"
+      >
+        {{ activity().resourceType || ('graphEditor.inspector.unknown' | t) }}
+      </generic-section-card>
+    }
+    @if (order() !== null) {
+      <generic-stat
+        icon="numeric"
+        [label]="'graphEditor.inspector.order' | t"
+        [value]="order() ?? 0"
+      />
+    }
+    <ng-content />
+    <generic-callout tone="info" [live]="false">
+      {{ 'graphEditor.inspector.editHint' | t }}
+    </generic-callout>
+  </div>
+</div>

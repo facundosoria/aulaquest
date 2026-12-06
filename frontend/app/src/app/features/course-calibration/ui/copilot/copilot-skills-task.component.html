@@ -1,0 +1,229 @@
+<p class="why">{{ 'calibrationCopilot.edit.skillsQuestion' | t }}</p>
+
+@if (inheriting()) {
+  <section class="block" aria-labelledby="skills-inherited-title">
+    <h4 id="skills-inherited-title">{{ 'calibrationCopilot.edit.skillsInherited' | t }}</h4>
+    <p class="meta">{{ 'calibrationCopilot.edit.skillsInheritedHint' | t }}</p>
+    @switch (view().inheritedState) {
+      @case ('loading') {
+        <generic-skeleton variant="text" [lines]="2" />
+      }
+      @case ('error') {
+        <generic-callout tone="warning" [live]="true">
+          {{ 'calibrationCopilot.edit.skillsInheritedError' | t }}
+        </generic-callout>
+        <div class="actions wrap">
+          <button genericButton variant="ghost" size="sm" type="button" (click)="reload()">
+            {{ 'calibrationCopilot.edit.skillsRetry' | t }}
+          </button>
+        </div>
+      }
+      @default {
+        <ul class="items" [attr.aria-label]="'calibrationCopilot.edit.skillsInherited' | t">
+          @for (skill of view().inherited; track skill.key) {
+            <li class="item">
+              <span class="row-text">
+                <b>{{ skill.name }}</b>
+              </span>
+            </li>
+          } @empty {
+            <li class="item meta">{{ 'calibrationCopilot.edit.skillsInheritedEmpty' | t }}</li>
+          }
+        </ul>
+      }
+    }
+    <div class="actions wrap">
+      <button
+        genericButton
+        variant="secondary"
+        size="sm"
+        type="button"
+        [attr.aria-expanded]="changing()"
+        [disabled]="view().busy"
+        (click)="changing.set(!changing())"
+      >
+        {{ 'calibrationCopilot.edit.skillsChange' | t }}
+      </button>
+      <button
+        genericButton
+        variant="secondary"
+        size="sm"
+        type="button"
+        [disabled]="view().busy"
+        (click)="chooseNone()"
+      >
+        {{ 'calibrationCopilot.edit.skillsSkip' | t }}
+      </button>
+    </div>
+  </section>
+} @else {
+  <section class="block" aria-labelledby="skills-chosen-title">
+    <h4 id="skills-chosen-title">{{ 'calibrationCopilot.edit.skillsChosen' | t }}</h4>
+    @if (none()) {
+      <p class="pill good" role="status">{{ 'calibrationCopilot.edit.skillsNoneChosen' | t }}</p>
+    } @else {
+      <ul class="items" [attr.aria-label]="'calibrationCopilot.edit.skillsChosen' | t">
+        @for (row of view().selected; track row.kind + ':' + row.id) {
+          <li class="item" [class.has-problem]="row.problem !== null">
+            <div class="row">
+              <span class="row-text">
+                <b>{{ row.name }}</b>
+                @if (row.kind === 'inline') {
+                  <span class="pill info">{{ 'calibrationCopilot.edit.skillsInline' | t }}</span>
+                  <span class="meta">
+                    {{
+                      'calibrationCopilot.edit.skillsChars'
+                        | t: { count: row.chars, max: markdownMax }
+                    }}
+                  </span>
+                }
+              </span>
+              <button
+                genericButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                [attr.aria-label]="('calibrationCopilot.edit.skillsRemove' | t) + ' ' + row.name"
+                [disabled]="view().busy"
+                (click)="remove(row)"
+              >
+                {{ 'calibrationCopilot.edit.skillsRemove' | t }}
+              </button>
+            </div>
+            @if (row.problem; as problem) {
+              <p class="edit-error" role="alert">
+                {{ 'calibrationCopilot.edit.skillsProblem.' + problem | t }}
+              </p>
+            }
+          </li>
+        } @empty {
+          <li class="item meta">{{ 'calibrationCopilot.edit.skillsNoneYet' | t }}</li>
+        }
+      </ul>
+    }
+    @if (hasInline()) {
+      <p class="meta" [class.is-over]="overTotal()">
+        {{ 'calibrationCopilot.edit.skillsTotal' | t: { count: totalChars(), max: totalMax } }}
+      </p>
+    }
+  </section>
+}
+
+@if (picking()) {
+  <section class="block" aria-labelledby="skills-catalog-title">
+    <h4 id="skills-catalog-title">{{ 'calibrationCopilot.edit.skillsCatalog' | t }}</h4>
+    @switch (view().catalogState) {
+      @case ('loading') {
+        <generic-skeleton variant="text" [lines]="3" />
+      }
+      @case ('error') {
+        <generic-callout tone="warning" [live]="true">
+          {{ 'calibrationCopilot.edit.skillsCatalogError' | t }}
+        </generic-callout>
+        <div class="actions wrap">
+          <button genericButton variant="ghost" size="sm" type="button" (click)="reload()">
+            {{ 'calibrationCopilot.edit.skillsRetry' | t }}
+          </button>
+        </div>
+      }
+      @default {
+        <ul class="items catalog" [attr.aria-label]="'calibrationCopilot.edit.skillsCatalog' | t">
+          @for (skill of view().catalog; track skill.key) {
+            <li class="item">
+              <generic-checkbox
+                [label]="skill.name"
+                [description]="skill.description"
+                [disabled]="view().busy"
+                [checked]="isPicked(skill.key)"
+                (checkedChange)="toggle(skill.key, $event)"
+              />
+            </li>
+          } @empty {
+            <li class="item meta">{{ 'calibrationCopilot.edit.skillsCatalogEmpty' | t }}</li>
+          }
+        </ul>
+      }
+    }
+    @if (view().addProblem; as problem) {
+      <p class="edit-error" role="alert">
+        {{ 'calibrationCopilot.edit.skillsProblem.' + problem | t }}
+      </p>
+    }
+  </section>
+
+  <section class="block" aria-labelledby="skills-inline-title">
+    <h4 id="skills-inline-title">{{ 'calibrationCopilot.edit.skillsInlineTitle' | t }}</h4>
+    <div class="edit">
+      <generic-input
+        [label]="'calibrationCopilot.edit.skillsInlineName' | t"
+        [value]="inlineName()"
+        (valueChange)="setName($event)"
+      />
+      <generic-textarea
+        [label]="'calibrationCopilot.edit.skillsInlineText' | t"
+        [rows]="5"
+        [value]="inlineMarkdown()"
+        (valueChange)="setMarkdown($event)"
+      />
+      <p class="meta" [class.is-over]="overMarkdown()">
+        {{
+          'calibrationCopilot.edit.skillsChars' | t: { count: markdownChars(), max: markdownMax }
+        }}
+      </p>
+      @if (overTotal()) {
+        <p class="edit-error" role="status">
+          {{ 'calibrationCopilot.edit.skillsTotalTooLong' | t }}
+        </p>
+      }
+      @if (inlineError(); as key) {
+        <p class="edit-error" role="alert">{{ key | t }}</p>
+      }
+      @if (view().looseProblem; as problem) {
+        <p class="edit-error" role="alert">
+          {{ 'calibrationCopilot.edit.skillsProblem.' + problem | t }}
+        </p>
+      }
+      <div class="actions">
+        <button
+          genericButton
+          variant="secondary"
+          size="sm"
+          type="button"
+          [disabled]="view().busy"
+          (click)="attach()"
+        >
+          {{ 'calibrationCopilot.edit.skillsInlineAdd' | t }}
+        </button>
+      </div>
+    </div>
+  </section>
+}
+
+@if (!inheriting()) {
+  <div class="actions wrap">
+    @if (!none()) {
+      <button
+        genericButton
+        variant="secondary"
+        size="sm"
+        type="button"
+        [disabled]="view().busy"
+        (click)="chooseNone()"
+      >
+        {{ 'calibrationCopilot.edit.skillsSkip' | t }}
+      </button>
+    }
+    @if (view().challenge) {
+      <button
+        genericButton
+        variant="secondary"
+        size="sm"
+        type="button"
+        [disabled]="view().busy"
+        (click)="inherit()"
+      >
+        {{ 'calibrationCopilot.edit.skillsInherit' | t }}
+      </button>
+    }
+  </div>
+}

@@ -1,0 +1,336 @@
+<!-- In a drawer the panel brings its own title and chrome; as a route it is a whole page. -->
+@if (embedded() || inline()) {
+  @if (inline()) {
+    <h2 class="inline-title">{{ 'courses.repositorySelection.editTitle' | t }}</h2>
+  }
+  @if (!inline()) {
+    <div class="embedded-head">
+      <p class="embedded-context">{{ context() }}</p>
+      <app-help-hint [topic]="helpTopic" />
+    </div>
+  }
+  <ng-container [ngTemplateOutlet]="body" />
+} @else {
+  <app-page [title]="pageTitle()" [subtitle]="context()" [backLink]="backLink()">
+    <app-help-hint actions [topic]="helpTopic" />
+    <ng-container [ngTemplateOutlet]="body" />
+  </app-page>
+}
+
+<ng-template #body>
+  <div class="page">
+    @if (resource.isLoading() || loadingEdited()) {
+      <app-form-skeleton layout="source" [label]="'courses.repositorySelection.loading' | t" />
+    } @else if (resource.error()) {
+      <generic-callout tone="danger" [title]="'courses.repositorySelection.loadErrorTitle' | t">
+        <p>{{ 'courses.repositorySelection.loadErrorBody' | t }}</p>
+        <div class="callout-actions">
+          <generic-button variant="secondary" size="sm" (click)="resource.reload()">
+            {{ 'courses.common.retry' | t }}
+          </generic-button>
+        </div>
+      </generic-callout>
+    } @else if (editedLoadFailed()) {
+      <generic-callout tone="danger" [title]="'courses.repositorySelection.loadErrorTitle' | t">
+        <p>{{ 'courses.repositorySelection.loadErrorBody' | t }}</p>
+        <div class="callout-actions">
+          <generic-button variant="secondary" size="sm" (click)="reloadEdited()">
+            {{ 'courses.common.retry' | t }}
+          </generic-button>
+        </div>
+      </generic-callout>
+    } @else if (editedMissing()) {
+      <generic-callout tone="danger" [title]="'courses.repositorySelection.missingTitle' | t">
+        <p>{{ 'courses.repositorySelection.missingBody' | t }}</p>
+      </generic-callout>
+    } @else if (!canWrite()) {
+      <generic-callout tone="info" [title]="'courses.repositorySelection.readOnlyTitle' | t">
+        <p>{{ 'courses.repositorySelection.readOnlyBody' | t }}</p>
+      </generic-callout>
+    } @else {
+      <!-- 1. Which repository: its link, or the published one, and the token of a private one. -->
+      <generic-card padding="md">
+        <section class="source" aria-labelledby="repository-source-title">
+          <h3 class="pane-title" id="repository-source-title">
+            {{ 'courses.repositorySelection.sourceTitle' | t }}
+          </h3>
+          @if (editing()) {
+            <p class="source-name">
+              {{ 'courses.repositorySelection.editing' | t: { name: repositoryName() } }}
+            </p>
+          } @else {
+            <div class="fields">
+              <generic-input
+                class="field"
+                [label]="'courses.repositorySelection.titleLabel' | t"
+                [value]="title()"
+                [error]="titleError()"
+                [disabled]="saving()"
+                [maxlength]="titleMaxLength"
+                [hint]="titleHint()"
+                (valueChange)="title.set($event)"
+              />
+              <div class="field url-field">
+                <div class="label-row">
+                  <label class="field-label" [attr.for]="urlInput.inputId">
+                    {{ 'courses.repositorySelection.urlLabel' | t }}
+                  </label>
+                  <app-help-hint [topic]="urlHelpTopic" />
+                </div>
+                <generic-input
+                  #urlInput
+                  type="url"
+                  [label]="'courses.repositorySelection.urlLabel' | t"
+                  [labelHidden]="true"
+                  placeholder="https://github.com/..."
+                  [value]="url()"
+                  [error]="urlError()"
+                  [disabled]="saving() || loadingPreview()"
+                  (valueChange)="changeUrl($event)"
+                />
+              </div>
+            </div>
+          }
+          @if (showsToken()) {
+            <generic-input
+              type="password"
+              autocomplete="off"
+              [label]="
+                (needsToken()
+                  ? 'courses.repositorySelection.tokenLabelRequired'
+                  : 'courses.repositorySelection.tokenLabel'
+                ) | t
+              "
+              [hint]="'courses.repositorySelection.tokenHint' | t"
+              [value]="token()"
+              [error]="tokenError()"
+              [disabled]="saving() || loadingPreview()"
+              (valueChange)="token.set($event)"
+            />
+            <a
+              class="token-link"
+              href="https://github.com/settings/personal-access-tokens/new"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ 'courses.repositorySelection.tokenLink' | t }}
+              <span class="visually-hidden">{{ 'courses.resourceList.newTab' | t }}</span>
+            </a>
+          }
+          <div class="source-actions">
+            <generic-button
+              [variant]="preview() ? 'secondary' : 'primary'"
+              [disabled]="loadingPreview() || saving()"
+              (click)="loadPreview()"
+            >
+              {{
+                (loadingPreview()
+                  ? 'courses.repositorySelection.loadingPreview'
+                  : preview()
+                    ? 'courses.repositorySelection.reloadPreview'
+                    : 'courses.repositorySelection.loadPreview'
+                ) | t
+              }}
+            </generic-button>
+          </div>
+        </section>
+      </generic-card>
+
+      <p class="visually-hidden" role="status">
+        {{ loadingPreview() ? ('courses.repositorySelection.loadingPreview' | t) : '' }}
+      </p>
+      @if (previewError()) {
+        <generic-callout
+          tone="danger"
+          [title]="'courses.repositorySelection.previewErrorTitle' | t"
+        >
+          <p>{{ previewError() }}</p>
+        </generic-callout>
+      }
+
+      @if (preview(); as shown) {
+        @if (shown.repository.treeTruncated) {
+          <generic-callout
+            tone="warning"
+            [title]="'courses.repositorySelection.truncatedTitle' | t"
+          >
+            <p>{{ 'courses.repositorySelection.truncatedBody' | t }}</p>
+          </generic-callout>
+        }
+        @if (shown.repository.visibility === 'PUBLIC' && summary().files < summary().totalFiles) {
+          <generic-callout tone="info" [title]="'courses.repositorySelection.publicNoteTitle' | t">
+            <p>{{ 'courses.repositorySelection.publicNoteBody' | t }}</p>
+          </generic-callout>
+        }
+
+        <!-- 2. The tree on the left; what is chosen and how students see it on the right. -->
+        <div class="board">
+          <generic-card class="pane" padding="md">
+            <section class="pane-body" aria-labelledby="repository-tree-title">
+              <header class="pane-head">
+                <h3 class="pane-title" id="repository-tree-title">
+                  {{ 'courses.repositorySelection.treeTitle' | t: { name: repositoryName() } }}
+                </h3>
+                <div class="pane-actions">
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    [disabled]="saving()"
+                    (click)="selectAll()"
+                  >
+                    {{ 'courses.repositorySelection.selectAll' | t }}
+                  </generic-button>
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    [disabled]="saving()"
+                    (click)="selectNone()"
+                  >
+                    {{ 'courses.repositorySelection.selectNone' | t }}
+                  </generic-button>
+                </div>
+              </header>
+              <app-repository-tree-picker
+                [nodes]="tree()"
+                [selected]="selected()"
+                [disabled]="saving()"
+                [label]="'courses.repositorySelection.treeLabel' | t"
+                (selectedChange)="selected.set($event)"
+              />
+            </section>
+          </generic-card>
+
+          <generic-card class="pane" padding="md">
+            <section class="pane-body" aria-labelledby="repository-chosen-title">
+              <h3 class="visually-hidden" id="repository-chosen-title">
+                {{ 'courses.repositorySelection.chosenTitle' | t }}
+              </h3>
+              <generic-tabs
+                idPrefix="repository-board"
+                [tabs]="tabs()"
+                [activeId]="activeTab()"
+                (activeIdChange)="selectTab($event)"
+              />
+              <section
+                class="tab-panel"
+                role="tabpanel"
+                id="repository-board-panel-chosen"
+                aria-labelledby="repository-board-tab-chosen"
+                tabindex="0"
+                [hidden]="activeTab() !== 'chosen'"
+              >
+                <p class="summary" role="status">
+                  {{
+                    'courses.repositorySelection.summary'
+                      | t
+                        : {
+                            files: summary().files,
+                            total: summary().totalFiles,
+                            size: chosenSize(),
+                          }
+                  }}
+                </p>
+                @if (summary().files === 0) {
+                  <p class="empty">{{ 'courses.repositorySelection.nothingChosen' | t }}</p>
+                } @else if (rules().includePaths.length === 0) {
+                  <p class="empty">{{ 'courses.repositorySelection.wholeRepository' | t }}</p>
+                } @else {
+                  <p class="rules-lead">{{ 'courses.repositorySelection.rulesLead' | t }}</p>
+                  <ul class="rules">
+                    @for (path of rules().includePaths; track path) {
+                      <li>{{ path }}</li>
+                    }
+                  </ul>
+                }
+              </section>
+              <section
+                class="tab-panel"
+                role="tabpanel"
+                id="repository-board-panel-student"
+                aria-labelledby="repository-board-tab-student"
+                tabindex="0"
+                [hidden]="activeTab() !== 'student'"
+              >
+                <p class="rules-lead">{{ 'courses.repositorySelection.studentLead' | t }}</p>
+                @if (summary().files === 0) {
+                  <p class="empty">{{ 'courses.repositorySelection.nothingChosen' | t }}</p>
+                } @else {
+                  <app-repository-tree-picker
+                    [nodes]="studentTree()"
+                    [readonly]="true"
+                    [label]="'courses.repositorySelection.studentLabel' | t"
+                  />
+                }
+              </section>
+            </section>
+          </generic-card>
+        </div>
+
+        @if (saveError()) {
+          <generic-callout
+            tone="danger"
+            [title]="
+              (editing()
+                ? 'courses.repositorySelection.updateErrorTitle'
+                : 'courses.repositorySelection.saveErrorTitle'
+              ) | t
+            "
+          >
+            <p>{{ saveError() }}</p>
+          </generic-callout>
+        }
+
+        <!-- 3. The one action of the screen closes the reading path, bottom right. -->
+        @if (inline()) {
+          <p class="actions-note" role="status">
+            {{
+              (summary().files === 0
+                ? 'courses.repositorySelection.inlineChooseSomething'
+                : 'courses.repositorySelection.inlineSaveHint'
+              ) | t: { files: summary().files }
+            }}
+          </p>
+        } @else {
+          <footer class="actions">
+            <p class="actions-note">
+              {{
+                (summary().files === 0
+                  ? 'courses.repositorySelection.chooseSomething'
+                  : editing() && !canSave()
+                    ? 'courses.repositorySelection.noChanges'
+                    : 'courses.repositorySelection.readyNote'
+                ) | t: { files: summary().files }
+              }}
+            </p>
+            <div class="actions-buttons">
+              <generic-button variant="ghost" [disabled]="saving()" (click)="cancel()">
+                {{ 'courses.common.cancel' | t }}
+              </generic-button>
+              <generic-button variant="primary" [disabled]="!canSave()" (click)="save()">
+                {{
+                  (saving()
+                    ? 'courses.repositorySelection.saving'
+                    : editing()
+                      ? 'courses.repositorySelection.saveChanges'
+                      : 'courses.repositorySelection.publish'
+                  ) | t
+                }}
+              </generic-button>
+            </div>
+          </footer>
+        }
+      }
+    }
+  </div>
+</ng-template>
+
+<generic-confirm-modal
+  [open]="leaveConfirmationOpen()"
+  [title]="'courses.repositorySelection.leave.title' | t"
+  [message]="'courses.repositorySelection.leave.body' | t"
+  [confirmLabel]="'courses.repositorySelection.leave.confirm' | t"
+  [cancelLabel]="'courses.repositorySelection.leave.cancel' | t"
+  [destructive]="true"
+  (confirmed)="confirmLeave()"
+  (cancelled)="cancelLeave()"
+/>

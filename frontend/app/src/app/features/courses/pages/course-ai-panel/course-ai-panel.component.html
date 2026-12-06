@@ -1,0 +1,71 @@
+<!-- Each model card shows how its function stands; only a failed load is said up here. -->
+@if (aiFunctionsFailed()) {
+  <generic-callout class="ai-status" tone="danger" [live]="true">
+    {{ 'courses.aiPolicy.loadError' | t }}
+    <button genericButton variant="ghost" size="sm" type="button" (click)="aiFunctions.reload()">
+      {{ 'common.actions.retry' | t }}
+    </button>
+  </generic-callout>
+}
+
+<app-course-ai-models
+  [assignments]="assignments.value()"
+  [aiFunctions]="aiFunctionsFailed() ? [] : aiFunctions.value()"
+  [deployments]="deployments.value()"
+  [activations]="activations.value()"
+  [drawerExtras]="extras()"
+  [evaluatorPlaces]="evaluatorPlaces()"
+  [statuses]="cardStatuses()"
+  [loading]="loading()"
+  [failed]="failed()"
+  [deploymentsFailed]="deploymentsFailed()"
+  (retry)="retry()"
+/>
+
+<!-- The course cards leave Embeddings out (infrastructure): the teacher's key for it has its own section. -->
+<section
+  class="embedding"
+  [attr.aria-label]="'courses.aiSettings.personal.uses.embedding.title' | t"
+>
+  <h3 class="embedding-title">{{ 'courses.aiSettings.personal.uses.embedding.title' | t }}</h3>
+  <ng-container [ngTemplateOutlet]="extras()['EMBEDDING'] ?? null" />
+</section>
+
+@for (use of uses; track use) {
+  <ng-template #slot>
+    <app-personal-key-use
+      [row]="rowFor(use)"
+      [options]="optionsByUse()[use]"
+      [picked]="pickedOf(use)"
+      [current]="runningOf(use)"
+      [hasKeys]="hasKeys()"
+      [keysFailed]="keysFailed()"
+      [rejectedKeys]="rejectedKeys()"
+      (retryKeys)="retryKeys()"
+      [busy]="busy()[use] ?? false"
+      [noModelsKey]="noModelsKey(use)"
+      [fallback]="fallbackOf(use)"
+      [platformModel]="platformModelOf(use)"
+      [effectiveMode]="policyModeOf(use)"
+      [policySummary]="policyViewOf(use)?.mode ?? ''"
+      [policyFallback]="policyViewOf(use)?.fallback ?? ''"
+      [policyPending]="policyViewOf(use)?.pendingNotice ?? ''"
+      [modelsPending]="modelsPendingOf(use)"
+      (pick)="pick(use, $event)"
+      [terms]="terms()"
+      [termsFailed]="termsFailed()"
+      [isManager]="isManager()"
+      [errorCode]="errorCodes()[use] ?? null"
+      (retryTerms)="retryTerms()"
+      [estimate]="use === 'embedding' ? estimate() : null"
+      [estimateLoading]="use === 'embedding' && estimateResource.isLoading()"
+      [estimateFailed]="use === 'embedding' && estimateFailed()"
+      [dimensionError]="use === 'embedding' ? dimensionError() : null"
+      (retryEstimate)="retryEstimate()"
+      (activate)="activate(use, $event)"
+      (updateCap)="updateStudentCap(use, $event)"
+      (deactivate)="deactivate(use)"
+      (probe)="probe(use)"
+    />
+  </ng-template>
+}

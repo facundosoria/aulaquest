@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/*
+ * One column holding this component's own pieces and, through `display: contents`, the pieces of
+ * the kit editor (its label, tabs, the two panels and the foot). `order` sets the reading order:
+ * label, tabs, format bar, panel, foot. The DOM order inside the kit stays as is, so
+ * the label still names the textarea and the tabs still control their panels.
+ *
+ * ui-kit#436: temporary. The kit's `tabs` variant has no format bar or slot, so this layout
+ * reaches into the editor's internals. Drop it, and `app-markdown-toolbar`, once the kit ships
+ * the bar for `tabs` with a slot for the format selector.
+ */
+.content-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* ui-kit#436 */
+.content-editor ::ng-deep generic-markdown-editor,
+/* ui-kit#436 */
+.content-editor ::ng-deep generic-markdown-editor > .editor {
+  display: contents;
+}
+
+/* ui-kit#436 */
+.content-editor ::ng-deep generic-markdown-editor .field-label {
+  order: 1;
+}
+
+/* ui-kit#436 */
+.content-editor ::ng-deep generic-markdown-editor generic-tabs {
+  order: 3;
+}
+
+/* The bar and the panel under it read as one box: the bar is its top edge. */
+.format-bar {
+  order: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--border-control);
+  border-block-end: 0;
+  border-start-start-radius: var(--radius-control);
+  border-start-end-radius: var(--radius-control);
+  background: var(--bg-surface);
+}
+
+/* The selector stays on the right edge even when the toolbar is not there (HTML, preview). */
+.format-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+/* ui-kit#436 */
+.content-editor ::ng-deep generic-markdown-editor .panel {
+  order: 5;
+}
+
+/* ui-kit#436 */
+.content-editor:has(.format-bar) ::ng-deep generic-markdown-editor .panel > textarea,
+/* ui-kit#436 */
+.content-editor:has(.format-bar) ::ng-deep generic-markdown-editor .preview {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+/* ui-kit#436 */
+.content-editor ::ng-deep generic-markdown-editor .foot,
+/* ui-kit#436 */
+.content-editor ::ng-deep generic-markdown-editor > .editor > .tpi-sr-only {
+  order: 6;
+}

@@ -1,0 +1,229 @@
+<div
+  class="toolbar"
+  role="search"
+  [attr.aria-label]="'admin.backoffice.ingestion.monitor.history.filtersLabel' | t"
+>
+  <!-- Same toolbar as the errors. It searches what the list shows (source, event), never an
+       identifier or a key; the order is the arrow of each header. -->
+  <generic-search-field
+    class="toolbar-search"
+    [label]="'admin.backoffice.ingestion.monitor.filters.search' | t"
+    [placeholder]="'admin.backoffice.ingestion.monitor.filters.searchHistoryPlaceholder' | t"
+    [clearLabel]="'admin.backoffice.ingestion.monitor.filters.searchClear' | t"
+    [(value)]="searchText"
+  />
+  <generic-select
+    class="toolbar-filter"
+    [label]="'admin.backoffice.ingestion.monitor.filters.source' | t"
+    [options]="sourceOptions()"
+    [value]="sourceTeam()"
+    (valueChange)="setSource($event)"
+  />
+  <generic-select
+    class="toolbar-filter"
+    [label]="'admin.backoffice.ingestion.monitor.filters.eventType' | t"
+    [options]="typeOptions()"
+    [value]="eventType()"
+    (valueChange)="setType($event)"
+  />
+  <generic-date-field
+    class="toolbar-filter date"
+    [label]="'admin.backoffice.ingestion.monitor.filters.dateFrom' | t"
+    [placeholder]="'common.dateField.placeholder' | t"
+    [pickerLabel]="'common.dateField.picker' | t"
+    [previousMonthLabel]="'common.dateField.previousMonth' | t"
+    [nextMonthLabel]="'common.dateField.nextMonth' | t"
+    [invalidLabel]="'common.dateField.invalid' | t"
+    [locale]="i18n.locale()"
+    [value]="dateFrom()"
+    (valueChange)="setDateFrom($event)"
+  />
+  <generic-date-field
+    class="toolbar-filter date"
+    [label]="'admin.backoffice.ingestion.monitor.filters.dateTo' | t"
+    [placeholder]="'common.dateField.placeholder' | t"
+    [pickerLabel]="'common.dateField.picker' | t"
+    [previousMonthLabel]="'common.dateField.previousMonth' | t"
+    [nextMonthLabel]="'common.dateField.nextMonth' | t"
+    [invalidLabel]="'common.dateField.invalid' | t"
+    [locale]="i18n.locale()"
+    [error]="dateToError()"
+    [value]="dateTo()"
+    (valueChange)="setDateTo($event)"
+  />
+  <div class="toolbar-clear">
+    @if (hasFilters()) {
+      <generic-button variant="ghost" size="md" (click)="clearFilters()">
+        {{ 'common.actions.clearFilters' | t }}
+      </generic-button>
+    }
+  </div>
+</div>
+
+@if (hasCustomDates() && dateRangeProblem() === null) {
+  <p class="custom-period-note">
+    {{ 'admin.backoffice.ingestion.monitor.filters.customRangeReplacesPeriod' | t }}
+  </p>
+}
+
+@if (reloadFailed()) {
+  <generic-callout tone="warning" [title]="'admin.backoffice.ingestion.notUpdatedTitle' | t">
+    <p>{{ 'admin.backoffice.ingestion.monitor.history.reloadFailed' | t }}</p>
+    <generic-button action variant="ghost" size="sm" (click)="reload()">
+      {{ 'admin.backoffice.ingestion.retry' | t }}
+    </generic-button>
+  </generic-callout>
+}
+
+@if (!hasPage() && resource.isLoading()) {
+  <div role="status" aria-busy="true">
+    <span class="tpi-sr-only">{{ 'admin.backoffice.ingestion.loadingEvents' | t }}</span>
+    <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+  </div>
+} @else if (!hasPage() && resource.error()) {
+  <generic-callout tone="danger" [title]="'admin.backoffice.ingestion.eventsErrorTitle' | t">
+    <p>{{ 'admin.backoffice.ingestion.loadEventsError' | t }}</p>
+    <generic-button action variant="ghost" size="sm" (click)="reload()">
+      {{ 'admin.backoffice.ingestion.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (rows().length === 0 && search().text !== '') {
+  <generic-empty-state
+    [title]="'admin.backoffice.ingestion.monitor.filters.noMatchesTitle' | t"
+    [description]="
+      'admin.backoffice.ingestion.monitor.filters.noMatches' | t: { text: search().text }
+    "
+  />
+} @else if (rows().length === 0) {
+  <generic-empty-state
+    [title]="'admin.backoffice.ingestion.noEventsTitle' | t"
+    [description]="emptyDescription()"
+  />
+} @else {
+  <!-- The table holds one page as it came: the pager below asks the backend for the others. -->
+  <generic-table
+    [columns]="columns()"
+    [rows]="rows()"
+    [searchable]="false"
+    [pageSize]="rows().length"
+    rowKey="id"
+    [selectedRowKey]="selectedId() || null"
+    [expandOnRowClick]="false"
+    [caption]="'admin.backoffice.ingestion.eventsCaption' | t"
+    [actionsHeader]="'admin.backoffice.ingestion.monitor.rowActions.header' | t"
+    actionsMode="menu"
+    actionsLabelKey="actionsLabel"
+    [actions]="rowActions()"
+    (sortChange)="setSort($event)"
+    (rowClick)="open($event)"
+    (actionClick)="onRowAction($event)"
+  >
+    <ng-template genericTableCell="receivedAt" let-row>{{ row.receivedAtLabel }}</ng-template>
+    <ng-template genericTableCell="sourceTeam" let-row>{{ row.sourceLabel }}</ng-template>
+    <ng-template genericTableCell="eventType" let-row>{{ row.eventLabel }}</ng-template>
+    <!-- Text in every case, never colour alone. -->
+    <ng-template genericTableCell="scope" let-row>
+      @if (row.scopeKind === 'PLATFORM') {
+        <generic-badge tone="neutral" size="sm">{{ row.scope }}</generic-badge>
+      } @else {
+        <span>{{ row.scope }}</span>
+      }
+    </ng-template>
+  </generic-table>
+
+  <div class="pager-row">
+    <generic-pagination
+      appAnnouncePagination
+      [noun]="'admin.backoffice.ingestion.monitor.history.noun' | t"
+      [navLabel]="'admin.backoffice.ingestion.monitor.history.navLabel' | t"
+      [showingLabel]="'common.pagination.showing' | t"
+      [ofLabel]="'common.pagination.of' | t"
+      [pageSizeLabel]="'admin.backoffice.ingestion.monitor.filters.pageSize' | t"
+      [previousLabel]="'common.pagination.previous' | t"
+      [nextLabel]="'common.pagination.next' | t"
+      [pageLabel]="'common.pagination.page' | t"
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [total]="total()"
+      (pageChange)="page.set($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
+  </div>
+}
+
+<generic-drawer
+  [open]="selectedId() !== ''"
+  side="right"
+  size="md"
+  [title]="detail()?.title ?? ('admin.backoffice.ingestion.monitor.history.detailTitle' | t)"
+  [subtitle]="detail()?.subtitle ?? ''"
+  [closeLabel]="'admin.backoffice.ingestion.monitor.close' | t"
+  (closed)="close()"
+>
+  @if (detail(); as current) {
+    <div class="detail">
+      <generic-status-label
+        tone="success"
+        [label]="'admin.backoffice.ingestion.monitor.history.processed' | t"
+      />
+
+      <dl class="fields">
+        <dt>{{ 'admin.backoffice.ingestion.monitor.history.fieldSource' | t }}</dt>
+        <dd>{{ current.source }}</dd>
+        <dt>{{ 'admin.backoffice.ingestion.monitor.history.fieldEventType' | t }}</dt>
+        <dd>{{ current.eventType }}</dd>
+        <dt>{{ 'admin.backoffice.ingestion.monitor.history.colScope' | t }}</dt>
+        <dd>{{ current.scope }}</dd>
+        @if (current.challengeId !== '') {
+          <dt>{{ 'admin.backoffice.ingestion.monitor.history.fieldChallenge' | t }}</dt>
+          <dd>
+            <code>{{ current.challengeId }}</code>
+          </dd>
+        }
+        <dt>{{ 'admin.backoffice.ingestion.monitor.history.fieldOccurredAt' | t }}</dt>
+        <dd>{{ current.occurredAt }}</dd>
+        <dt>{{ 'admin.backoffice.ingestion.monitor.history.fieldReceivedAt' | t }}</dt>
+        <dd>{{ current.receivedAt }}</dd>
+      </dl>
+
+      <section class="detail-block">
+        <h3>{{ 'admin.backoffice.ingestion.monitor.history.trace' | t }}</h3>
+        @if (current.failures.length === 0) {
+          <p>{{ 'admin.backoffice.ingestion.monitor.history.noFailures' | t }}</p>
+        } @else {
+          <ul class="trace">
+            @for (failure of current.failures; track failure.id) {
+              <li>
+                <span>{{ failure.reason }}</span>
+                <generic-status-label
+                  [label]="failure.status"
+                  [tone]="failure.tone"
+                  [detail]="failure.failedAt"
+                />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  } @else if (detailResource.error()) {
+    <generic-callout
+      tone="danger"
+      [title]="'admin.backoffice.ingestion.monitor.history.detailErrorTitle' | t"
+    >
+      <p>{{ 'admin.backoffice.ingestion.monitor.history.detailError' | t }}</p>
+      <generic-button action variant="ghost" size="sm" (click)="detailResource.reload()">
+        {{ 'admin.backoffice.ingestion.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (selectedId() !== '') {
+    <div role="status" aria-busy="true">
+      <span class="tpi-sr-only">
+        {{ 'admin.backoffice.ingestion.monitor.history.detailLoading' | t }}
+      </span>
+      <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+    </div>
+  }
+</generic-drawer>

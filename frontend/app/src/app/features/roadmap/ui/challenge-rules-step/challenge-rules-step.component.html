@@ -1,0 +1,187 @@
+<generic-section-card
+  [title]="'challengeNodeCreate.rulesStep.title' | t"
+  [description]="readOnly() ? '' : ('challengeNodeCreate.rulesStep.description' | t)"
+  [headingLevel]="headingLevel()"
+>
+  @if (!readOnly()) {
+    <generic-button
+      headerEnd
+      variant="quiet"
+      size="sm"
+      [disabled]="controlsDisabled() || resetDisabled()"
+      (click)="resetDefaults.emit()"
+    >
+      {{ resetLabel() || 'challengeNodeCreate.rulesStep.resetDefaults' | t }}
+    </generic-button>
+  }
+
+  <div class="rules">
+    <div class="row" [class.row-practical]="type() === 'PRACTICAL'">
+      <div class="field field-difficulty">
+        <!-- The carousel is named by its own label; this one is only visual. -->
+        <span class="field-label" aria-hidden="true">
+          {{ 'challengeNodeCreate.rulesStep.difficultyLabel' | t }}
+        </span>
+        <generic-carousel
+          [label]="'challengeNodeCreate.rulesStep.difficultyLabel' | t"
+          [previousLabel]="'challengeCreate.ui.difficultyCarousel.previousLevel' | t"
+          [nextLabel]="'challengeCreate.ui.difficultyCarousel.nextLevel' | t"
+          [options]="difficultyOptions()"
+          [value]="difficulty()"
+          [disabled]="challengeControlsDisabled()"
+          (valueChange)="setDifficulty($event)"
+        />
+      </div>
+
+      <div class="field">
+        <generic-input
+          type="number"
+          name="approvalThreshold"
+          [stepper]="false"
+          [label]="'challengeCreate.rules.approvalThresholdLabel' | t"
+          [required]="true"
+          [min]="0"
+          [max]="settings().maxScore"
+          [step]="1"
+          [hint]="approvalThresholdError() ? '' : thresholdHint()"
+          [error]="approvalThresholdError()"
+          [disabled]="challengeControlsDisabled()"
+          [value]="approvalThreshold()"
+          (valueChange)="approvalThreshold.set($event)"
+        />
+      </div>
+
+      <div class="field">
+        <generic-select
+          [label]="'challengeCreate.rules.roundingLabel' | t"
+          [options]="roundingOptions()"
+          [value]="settings().scoreRounding"
+          [disabled]="challengeControlsDisabled()"
+          (valueChange)="setRounding($event)"
+        />
+      </div>
+
+      @if (type() === 'THEORETICAL') {
+        <div class="field">
+          <generic-select
+            [label]="'challengeCreate.rules.correctionReleaseLabel' | t"
+            [options]="correctionReleaseOptions()"
+            [value]="settings().correctionRelease ?? 'ON_PASS'"
+            [disabled]="challengeControlsDisabled()"
+            (valueChange)="setCorrectionRelease($event)"
+          />
+        </div>
+      }
+
+      @if (type() === 'PRACTICAL') {
+        <div class="field">
+          <generic-select
+            [label]="'challengeNodeCreate.rulesStep.gradingLabel' | t"
+            [options]="gradingOptions()"
+            [value]="settings().gradingMode"
+            [disabled]="challengeControlsDisabled()"
+            (valueChange)="setGrading($event)"
+          />
+        </div>
+      }
+
+      <div class="field">
+        <generic-select
+          [label]="'challengeNodeCreate.rulesStep.itemsLabel' | t"
+          [options]="itemsOptions()"
+          [value]="effectiveItemsAllowed() ? 'on' : 'off'"
+          [disabled]="controlsDisabled() || itemsLocked()"
+          (valueChange)="setItemsAllowed($event)"
+        />
+      </div>
+    </div>
+
+    @if (effectiveItemsAllowed()) {
+      <generic-disclosure
+        chevron="start"
+        [title]="'challengeNodeCreate.rulesStep.itemsTitle' | t"
+        [summary]="itemsSummaryText() || itemsSummary()"
+        [initiallyOpen]="true"
+      >
+        <ng-content select="[rulesItems]" />
+      </generic-disclosure>
+    }
+
+    <generic-disclosure
+      chevron="start"
+      [title]="'challengeNodeCreate.rulesStep.attemptsTitle' | t"
+      [summary]="attemptsSummary()"
+      [(open)]="attemptsOpen"
+    >
+      <div class="row row-attempts">
+        @if (showLives()) {
+          <div class="field">
+            <ng-content select="[rulesLives]" />
+          </div>
+        }
+        @if (retriesShown()) {
+          <div class="field">
+            <generic-select
+              [label]="'challengeNodeCreate.rulesStep.retriesLabel' | t"
+              [options]="retryOptions()"
+              [value]="retries()"
+              [error]="retriesError()"
+              [disabled]="controlsDisabled()"
+              (valueChange)="setRetries($event)"
+            />
+          </div>
+        }
+        <div class="field field-time">
+          <generic-input
+            type="number"
+            name="timeLimitAmount"
+            [stepper]="false"
+            [label]="'challengeCreate.rules.timeLimitLabel' | t"
+            [placeholder]="'challengeNodeCreate.rulesStep.time.none' | t"
+            [min]="1"
+            [step]="1"
+            [required]="timeLimitRequired()"
+            [hint]="
+              shownTimeError() || timeLimitRequired()
+                ? ''
+                : ('challengeNodeCreate.rulesStep.time.hint' | t)
+            "
+            [error]="shownTimeError()"
+            [disabled]="controlsDisabled()"
+            [value]="timeAmount()"
+            (valueChange)="setTimeAmount($event)"
+            (touch)="restoreTime()"
+          />
+          <generic-select
+            [label]="'challengeNodeCreate.rulesStep.time.unitLabel' | t"
+            [options]="timeUnitOptions()"
+            [value]="timeUnit()"
+            [disabled]="controlsDisabled()"
+            (valueChange)="setTimeUnit($event)"
+          />
+        </div>
+        <div class="field">
+          <generic-select
+            [label]="'challengeCreate.rules.timeLimitActionLabel' | t"
+            [options]="timeActionOptions()"
+            [value]="settings().onTimeLimit ?? defaultTimeAction()"
+            [hint]="'challengeNodeCreate.rulesStep.timeActionHint' | t"
+            [disabled]="challengeControlsDisabled() || timeLimit() === null"
+            (valueChange)="setTimeAction($event)"
+          />
+        </div>
+      </div>
+    </generic-disclosure>
+
+    <!-- Only a practical challenge configures the AI tutor and evaluator. -->
+    @if (aiShown() && type() === 'PRACTICAL') {
+      <generic-disclosure
+        chevron="start"
+        [title]="'challengeNodeCreate.rulesStep.aiTitle' | t"
+        [summary]="'challengeNodeCreate.rulesStep.aiSummary' | t"
+      >
+        <ng-content select="[rulesAi]" />
+      </generic-disclosure>
+    }
+  </div>
+</generic-section-card>

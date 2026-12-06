@@ -1,0 +1,414 @@
+/* Arcade is the base skin (straight corners, 2px edges, 8-bit relief); sober overrides below.
+   Colours come only from the theme tokens, so light/dark and palettes follow automatically. */
+:host {
+  --shell-header-height: 56px;
+  --shell-frame: color-mix(in srgb, var(--accent-primary) 6%, var(--bg-app));
+  --shell-radius-item: 0;
+  --shell-radius-indicator: 0;
+  --shell-radius-panel: 0;
+  --shell-radius-bar: 0;
+  --shell-edge: var(--border-width);
+  --shell-float-shadow: var(--shadow-card);
+  --shell-hover: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  --shell-active-tint: color-mix(in srgb, var(--accent-primary-fill) 15%, transparent);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  background: var(--shell-frame);
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+}
+
+:host-context([data-appearance='sober']) {
+  --shell-radius-item: 10px;
+  --shell-radius-indicator: 16px;
+  --shell-radius-panel: 16px;
+  --shell-radius-bar: 4px;
+  --shell-edge: 0px;
+  --shell-float-shadow: 8px 0 32px rgba(15, 23, 41, 0.14);
+}
+
+:host-context([data-appearance='sober'][data-theme='dark']) {
+  --shell-float-shadow: 8px 0 32px rgba(0, 0, 0, 0.5);
+}
+
+/* Rail: 64px column that grows into a floating panel without moving the content. */
+.shell-rail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: var(--z-nav);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 64px;
+  padding-bottom: 16px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--shell-frame);
+  transition:
+    width 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.shell-rail.is-expanded {
+  align-items: stretch;
+  width: 224px;
+  padding-inline: 12px;
+  border-right: var(--shell-edge) solid var(--border-subtle);
+  border-radius: 0 var(--shell-radius-panel) var(--shell-radius-panel) 0;
+  box-shadow: var(--shell-float-shadow);
+}
+
+.shell-brand {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 128px;
+}
+
+/* Projected logo: at most 48px wide so it fits the 64px rail with an 8px margin. */
+.shell-brand ::ng-deep > * {
+  max-width: 48px;
+  height: auto;
+}
+
+.is-expanded .shell-brand {
+  justify-content: flex-start;
+  padding-inline: 16px 4px;
+  width: auto;
+}
+
+.shell-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 16px;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* The scrolling nav clips horizontally too: reach the rail's edge so the active bar is not cut. */
+.is-expanded .shell-nav {
+  width: auto;
+  margin-inline: -12px;
+  padding-inline: 12px;
+}
+
+.shell-spacer {
+  flex: 1 0 0;
+  min-height: 1px;
+}
+
+.shell-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.is-expanded .shell-group {
+  align-items: stretch;
+  gap: 4px;
+}
+
+/* Tooltip host around each item: stretches with the row when expanded. */
+.shell-tip {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Collapsed item: 48x44, icon only in a 40x40 indicator; the label stays as the accessible name.
+   Positioned so the visually hidden label scrolls with its item. */
+.shell-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shell-radius-item);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.shell-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--shell-radius-indicator);
+}
+
+/* Decorative bar on the rail's outer edge, centred on the active indicator: shape and position mark
+   the current page without relying on colour. Offsets: 8px item inset + 4px indicator inset
+   (collapsed); 12px panel padding + 16px row padding (expanded). */
+.shell-item[aria-current='page'] .shell-indicator::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 4px;
+  height: 32px;
+  border-radius: 0 var(--shell-radius-bar) var(--shell-radius-bar) 0;
+  background: var(--accent-primary-fill);
+  transform: translateY(-50%);
+}
+
+.is-expanded .shell-item[aria-current='page'] .shell-indicator::before {
+  left: -28px;
+}
+
+@media (forced-colors: active) {
+  .shell-item[aria-current='page'] .shell-indicator::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+/* Collapsed, the label gets the kit's tpi-sr-only class: hidden, still read as the item's name. */
+.shell-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Hover is a neutral grey, never the accent. */
+.shell-item:hover .shell-indicator {
+  background: var(--shell-hover);
+}
+
+.shell-item[aria-current='page'] {
+  color: var(--accent-primary-text);
+  font-weight: 600;
+}
+
+.shell-item[aria-current='page'] .shell-indicator {
+  background: var(--shell-active-tint);
+}
+
+/* Expanded item: 40px row, icon + 14px name, tint on the whole row. */
+.is-expanded .shell-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  width: auto;
+  height: 40px;
+  padding-left: 16px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.is-expanded .shell-indicator {
+  width: auto;
+  height: auto;
+  background: transparent;
+  border-radius: 0;
+}
+
+.is-expanded .shell-item:hover {
+  background: var(--shell-hover);
+}
+
+.is-expanded .shell-item:hover .shell-indicator {
+  background: transparent;
+}
+
+.is-expanded .shell-item[aria-current='page'] {
+  background: var(--shell-active-tint);
+  color: var(--accent-primary-text);
+}
+
+.is-expanded .shell-item[aria-current='page'] .shell-indicator {
+  background: transparent;
+}
+
+/* Fold control. */
+.shell-fold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--shell-radius-item);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.shell-fold:hover {
+  background: var(--shell-hover);
+}
+
+/* One persistent button (focus survives the toggle), below the logo at the bottom of the 128px brand
+   area in both states (Figma 600:1594 / 600:1662): centred while collapsed, on the right edge while
+   expanded, so it never shares a row with the logo. First in the rail's tab order. */
+.shell-fold {
+  position: absolute;
+  top: 96px;
+  left: 18px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+}
+
+.is-expanded .shell-fold {
+  left: auto;
+  right: 16px;
+}
+
+.shell-item:focus-visible,
+.shell-fold:focus-visible,
+.shell-bell:focus-visible,
+.shell-avatar:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Header: no strip of its own, just the optional page context and the account cluster floating over
+   the panel's top edge (--shell-header-height tall). A generic-page-header keeps clear of the
+   actions cluster through --tpi-page-header-inset-end (see .shell-panel). It sits on the dropdown
+   layer: above sticky page content (--z-sticky) and above the floating rail (--z-nav), so a
+   projected account menu opens over both whatever else is on the page. */
+.shell-header {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(64px + var(--shell-edge));
+  z-index: var(--z-dropdown);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--shell-header-height);
+  padding-left: 24px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.shell-context {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 12px;
+  min-width: 0;
+  /* Extra breathing room keeps the focus ring intact when long content clips at the edge. */
+  padding: 4px;
+  margin-left: -4px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.shell-context ::ng-deep > * {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+}
+
+.shell-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 16px;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.shell-actions ::ng-deep > * {
+  pointer-events: auto;
+}
+
+.shell-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* Unread badge on a header button; the count is in the button's accessible name. */
+.shell-count {
+  position: absolute;
+  top: -9px;
+  right: -11px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: var(--radius-control);
+  background: var(--accent-danger-fill);
+  color: var(--on-accent-danger);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.shell-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shell-radius-indicator);
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Content panel: fills the column top to bottom; only the edge shared with the rail is drawn. */
+.shell-panel {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border-left: var(--shell-edge) solid var(--border-subtle);
+  background: var(--bg-surface);
+  /* Contract with generic-page-header: its sticky fill matches this panel, and it keeps clear of the
+     floating header (--shell-header-inset is that header's measured width). */
+  --tpi-page-header-bg: var(--bg-surface);
+  --tpi-page-header-inset-end: var(--shell-header-inset, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-rail {
+    transition: none;
+  }
+}

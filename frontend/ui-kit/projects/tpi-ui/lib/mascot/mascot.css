@@ -1,0 +1,916 @@
+/* The container places the mascot (e.g. peeking over its card); the host only sizes it. */
+:host {
+  /* Outline colour shared by every drawing. */
+  --m-ink: var(--border-subtle);
+
+  /*
+   * Colours of the drawings. Every one can be overridden from outside (for example to theme a
+   * mascot per organization); the defaults are the colours the drawings were made with.
+   */
+  --m-white: #f8fafc;
+  --m-glint: #fff;
+  --m-mix-white: #ffffff;
+  --m-mix-black: #000000;
+  --m-screen: #0d1117;
+  --m-sky: #7dd3fc;
+  --m-steel: #94a3b8;
+  --m-pink: #fb7185;
+  --m-green: #4ade80;
+  --m-gold: #fbbf24;
+  --m-silver: #e2e8f0;
+  --m-silver-light: #cbd5e1;
+  --m-ok: #22c55e;
+  --m-danger: #ef4444;
+  --m-danger-soft: #f87171;
+  --m-coffee: #92400e;
+  --m-amber: #f59e0b;
+  --m-slate: #64748b;
+  --m-slate-dark: #475569;
+  --m-wood: #f5d9a8;
+  --m-lead: #334155;
+  --m-mug: #f1f5f9;
+  --m-coffee-dark: #78350f;
+  --m-cyan: #38bdf8;
+  --m-violet: #a78bfa;
+
+  display: block;
+  width: 176px;
+  pointer-events: none;
+}
+
+.mascot {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.m-body {
+  fill: var(--accent-primary-fill);
+  stroke: var(--border-subtle);
+  stroke-width: 3;
+}
+
+.m-face {
+  fill: var(--m-screen);
+  stroke: var(--border-subtle);
+  stroke-width: 2;
+}
+
+.m-eye {
+  fill: var(--m-white);
+}
+
+.m-pupil {
+  fill: var(--m-screen);
+}
+
+.m-glint {
+  fill: var(--m-glint);
+}
+
+.m-lid {
+  fill: var(--accent-primary-fill);
+  transform-box: fill-box;
+  transform-origin: top center;
+  transform: scaleY(0);
+  animation: m-blink 4.6s infinite;
+}
+
+.m-mouth {
+  fill: none;
+  stroke: var(--m-white);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.m-cheek {
+  fill: var(--accent-danger-fill);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.m-ant {
+  stroke: var(--border-subtle);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.m-bulb {
+  fill: var(--accent-gold-fill);
+  stroke: var(--border-subtle);
+  stroke-width: 3;
+  animation: m-pulse 2.4s ease-in-out infinite;
+}
+
+.m-ear,
+.m-hand,
+.m-garm,
+.m-gfist {
+  fill: var(--accent-secondary-fill);
+  stroke: var(--border-subtle);
+  stroke-width: 3;
+}
+
+.m-hand {
+  transform: translateY(92px);
+  transition: transform 0.32s var(--ease-out);
+}
+
+.m-hand-r {
+  transition-delay: 0.04s;
+}
+
+.m-head {
+  transform-box: view-box;
+  transform-origin: 100px 130px;
+  will-change: transform;
+}
+
+.m-look {
+  will-change: transform;
+}
+
+@keyframes m-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(0);
+  }
+
+  96% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes m-pulse {
+  50% {
+    fill: color-mix(in srgb, var(--accent-gold-fill) 45%, var(--bg-surface));
+  }
+}
+
+/* Hanging from the card while it spins towards the next step. */
+.m-grip {
+  opacity: 0;
+}
+
+.mascot[data-pose='hang'] .m-grip {
+  opacity: 1;
+}
+
+/* Back of the head: only visible while the robot faces away mid-spin. */
+.m-back {
+  opacity: 0;
+}
+
+.m-back rect {
+  fill: var(--bg-surface-alt);
+  stroke: var(--border-subtle);
+  stroke-width: 2;
+}
+
+.m-back path {
+  fill: none;
+  stroke: var(--border-subtle);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.m-back circle {
+  fill: var(--accent-gold-fill);
+}
+
+.mascot[data-pose='hang'] .m-back {
+  animation: m-back-show 1.15s steps(1, end) both;
+}
+
+.mascot[data-pose='hang'] .m-face,
+.mascot[data-pose='hang'] .m-look {
+  animation: m-face-hide 1.15s steps(1, end) both;
+}
+
+@keyframes m-back-show {
+  0% {
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 0;
+  }
+}
+
+@keyframes m-face-hide {
+  0% {
+    opacity: 1;
+  }
+
+  25% {
+    opacity: 0;
+  }
+
+  75% {
+    opacity: 1;
+  }
+}
+
+/* Moods */
+.mascot[data-mood='shy'] .m-hand {
+  transform: translateY(-6px);
+}
+
+.mascot[data-mood='shy'] .m-pupil,
+.mascot[data-mood='shy'] .m-glint,
+.mascot[data-mood='happy'] .m-pupil,
+.mascot[data-mood='happy'] .m-glint,
+.mascot[data-mood='happy'] .m-eye {
+  opacity: 0;
+}
+
+.mascot[data-mood='shy'] .m-cheek {
+  opacity: 0.7;
+}
+
+.mascot[data-mood='happy'] .m-cheek {
+  opacity: 0.8;
+}
+
+.m-joy {
+  display: none;
+  fill: none;
+  stroke: var(--m-white);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.mascot[data-mood='happy'] .m-joy {
+  display: block;
+}
+
+.mascot[data-mood='happy'] .m-head {
+  animation: m-hop 0.7s var(--ease-out) 2;
+}
+
+.mascot[data-mood='oops'] .m-head {
+  animation: m-shake 0.4s ease-in-out;
+}
+
+.m-mouth-flat,
+.m-mouth-o {
+  display: none;
+}
+
+.mascot[data-mood='oops'] .m-mouth-smile,
+.mascot[data-mood='offline'] .m-mouth-smile,
+.mascot[data-mood='shy'] .m-mouth-smile {
+  display: none;
+}
+
+.mascot[data-mood='oops'] .m-mouth-flat,
+.mascot[data-mood='offline'] .m-mouth-flat,
+.mascot[data-mood='shy'] .m-mouth-o {
+  display: block;
+}
+
+/* On its own (no card hides its lower edge): the hands only show to cover the eyes. */
+.mascot[data-inline]:not([data-mood='shy']) .m-hand {
+  visibility: hidden;
+}
+
+/* Waiting for an LLM: looks up and aside, the bulb blinks fast and three dots bounce. */
+.mascot[data-mood='thinking'] .m-pupil-g {
+  translate: 5px -6px;
+}
+
+.mascot[data-mood='thinking'] .m-bulb {
+  animation: m-pulse 0.9s ease-in-out infinite;
+}
+
+.m-dots {
+  display: none;
+  fill: var(--accent-gold-fill);
+}
+
+.mascot[data-mood='thinking'] .m-dots {
+  display: block;
+}
+
+.m-dots circle,
+.c-dots circle {
+  animation: m-dot 1.2s ease-in-out infinite;
+}
+
+.m-dots circle:nth-child(2),
+.c-dots circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.m-dots circle:nth-child(3),
+.c-dots circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes m-dot {
+  30% {
+    translate: 0 -4px;
+  }
+}
+
+/* AI turned off: eyes closed for good and the bulb dimmed. */
+.mascot[data-mood='offline'] .m-lid {
+  animation: none;
+  transform: scaleY(1);
+}
+
+.mascot[data-mood='offline'] .m-pupil,
+.mascot[data-mood='offline'] .m-glint {
+  opacity: 0;
+}
+
+.mascot[data-mood='offline'] .m-bulb {
+  animation: none;
+  fill: var(--bg-surface-alt);
+}
+
+@keyframes m-hop {
+  40% {
+    translate: 0 -14px;
+  }
+}
+
+@keyframes m-shake {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+
+/* ---- Drawings other than the robot ---- */
+
+/* Parts drawn over the face (glasses, screen texts) fade with it while the card spins. */
+.mascot[data-pose='hang'] .m-facegear {
+  animation: m-face-hide 1.15s steps(1, end) both;
+}
+
+/* Parts that only show in some moods: <g data-on="idle happy">. */
+.mascot [data-on] {
+  display: none;
+}
+
+.mascot[data-mood='idle'] [data-on~='idle'],
+.mascot[data-mood='shy'] [data-on~='shy'],
+.mascot[data-mood='happy'] [data-on~='happy'],
+.mascot[data-mood='oops'] [data-on~='oops'],
+.mascot[data-mood='thinking'] [data-on~='thinking'],
+.mascot[data-mood='offline'] [data-on~='offline'] {
+  display: block;
+}
+
+.m-closed {
+  display: none;
+  fill: none;
+  stroke: var(--m-white);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Switched off: closed eyes (not lids) and a faded drawing. */
+.mascot:not([data-kind='ROBOT'])[data-mood='offline'] .m-closed {
+  display: block;
+}
+
+.mascot:not([data-kind='ROBOT'])[data-mood='offline'] .m-lid {
+  animation: none;
+  transform: scaleY(0);
+}
+
+.mascot:not([data-kind='ROBOT'])[data-mood='offline'] .m-eye {
+  opacity: 0;
+}
+
+.mascot:not([data-kind='ROBOT'])[data-mood='offline'] .m-head {
+  filter: saturate(0.35) brightness(0.85);
+}
+
+.mascot:not([data-kind='ROBOT'])[data-mood='oops'] .m-pupil {
+  transform: scale(0.7);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Resting paws: they wait below the drawing and rise to cover the eyes. */
+.c-paw,
+.c-toe {
+  transition: transform 0.32s var(--ease-out);
+}
+
+.mascot[data-inline]:not([data-mood='shy']) .c-paw,
+.mascot[data-inline]:not([data-mood='shy']) .c-toe {
+  visibility: hidden;
+}
+
+.mascot .c-body {
+  fill: var(--accent-primary-fill);
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-paw {
+  fill: color-mix(in srgb, var(--accent-primary-fill) 62%, var(--m-mix-white));
+  stroke: var(--m-ink);
+  stroke-width: 3;
+  transform: translateY(92px);
+}
+
+.mascot .c-toe {
+  fill: none;
+  stroke: var(--m-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.55;
+  transform: translateY(92px);
+}
+
+.mascot .c-dots,
+.mascot .c-sweat,
+.mascot .c-zz {
+  display: none;
+}
+
+.mascot .c-dots {
+  fill: var(--m-gold);
+}
+
+.mascot .c-sweat {
+  fill: var(--m-sky);
+  stroke: var(--m-ink);
+  stroke-width: 1.5;
+}
+
+.mascot .c-zz {
+  fill: var(--m-steel);
+  font: 700 16px var(--font-mono, monospace);
+}
+
+.mascot[data-mood='shy'] .c-paw,
+.mascot[data-mood='shy'] .c-toe {
+  transform: translateY(-6px);
+}
+
+.mascot[data-mood='oops'] .c-sweat {
+  display: block;
+}
+
+.mascot[data-mood='thinking'] .c-dots {
+  display: block;
+}
+
+.mascot[data-mood='offline'] .c-zz {
+  display: block;
+}
+
+.mascot .c-metal {
+  fill: var(--m-steel);
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-thread {
+  fill: none;
+  stroke: var(--m-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+/* The dashed line of the keys of the laptop. */
+.mascot .c-thread-keys {
+  stroke-dasharray: 5 6;
+  stroke-width: 5;
+}
+
+.mascot .c-rim {
+  fill: color-mix(in srgb, var(--accent-primary-fill) 78%, var(--m-mix-black));
+  stroke: var(--m-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.mascot .fx-happy,
+.mascot .fx-oops {
+  display: none;
+}
+
+.mascot[data-mood='happy'] .fx-happy,
+.mascot[data-mood='oops'] .fx-oops {
+  display: block;
+}
+
+.mascot .c-handleo {
+  fill: none;
+  stroke: var(--m-ink);
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+.mascot .c-handlec {
+  fill: none;
+  stroke: var(--accent-primary-fill);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.mascot .c-heart {
+  fill: var(--m-pink);
+  stroke: var(--m-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.mascot .c-drop {
+  fill: var(--m-coffee);
+  stroke: var(--m-ink);
+  stroke-width: 1.5;
+}
+
+.mascot .c-pagebk {
+  fill: var(--m-white);
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-ribbon {
+  fill: var(--m-pink);
+  stroke: var(--m-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.mascot .c-sheet {
+  fill: var(--m-white);
+  stroke: var(--m-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.mascot .c-qm {
+  fill: var(--m-amber);
+  font: 800 28px var(--font-mono, monospace);
+}
+
+.mascot .c-tear {
+  fill: none;
+  stroke: var(--m-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mascot .st-a,
+.mascot .st-b {
+  display: none;
+}
+
+.mascot[data-mood='thinking'] .st-b {
+  display: block;
+}
+
+.mascot .c-band {
+  fill: none;
+  stroke: var(--m-slate);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.mascot .c-cup {
+  fill: color-mix(in srgb, var(--accent-primary-fill) 78%, var(--m-mix-black));
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-glasses {
+  fill: none;
+  stroke: var(--m-silver-light);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.mascot .c-code {
+  fill: var(--m-green);
+  font: 800 17px var(--font-mono, monospace);
+}
+
+.mascot .c-check {
+  fill: none;
+  stroke: var(--m-ok);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mascot .c-bug {
+  fill: var(--m-danger);
+  stroke: var(--m-ink);
+  stroke-width: 2.5;
+}
+
+.mascot .c-buglegs {
+  fill: none;
+  stroke: var(--m-silver);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.mascot .c-pageln {
+  fill: none;
+  stroke: var(--m-steel);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.mascot .c-gold {
+  fill: var(--m-gold);
+  stroke: var(--m-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.mascot .c-board {
+  fill: color-mix(in srgb, var(--accent-primary-fill) 60%, var(--m-mix-black));
+  stroke: var(--m-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.mascot .c-tassel {
+  fill: none;
+  stroke: var(--m-gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.mascot .c-cam {
+  fill: var(--m-slate-dark);
+}
+
+.mascot .c-spin {
+  fill: none;
+  stroke: var(--m-green);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.mascot .c-checkw {
+  fill: none;
+  stroke: var(--m-mix-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mascot .c-term {
+  fill: var(--m-green);
+  font: 800 13px var(--font-mono, monospace);
+}
+
+.mascot .c-term-r {
+  fill: var(--m-danger-soft);
+}
+
+.mascot .c-wood {
+  fill: var(--m-wood);
+  stroke: var(--m-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.mascot .c-lead {
+  fill: var(--m-lead);
+  stroke: var(--m-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.mascot .c-eraser {
+  fill: var(--m-pink);
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-scrib {
+  fill: none;
+  stroke: var(--accent-primary-fill);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.mascot .c-crumb {
+  fill: var(--m-pink);
+}
+
+.mascot .c-cont {
+  fill: var(--m-sky);
+  stroke: var(--m-ink);
+  stroke-width: 2.5;
+}
+
+.mascot .c-contln {
+  fill: none;
+  stroke: var(--m-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+
+.mascot .c-contnew {
+  fill: none;
+  stroke: var(--m-sky);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 3;
+}
+
+.mascot .c-spout {
+  fill: none;
+  stroke: var(--m-sky);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.mascot .c-drop2 {
+  fill: var(--m-sky);
+}
+
+.mascot .c-seam {
+  fill: none;
+  stroke: var(--m-ink);
+  stroke-width: 4;
+  opacity: 0.75;
+  stroke-linecap: round;
+}
+
+.mascot .c-slot {
+  fill: none;
+  stroke: var(--m-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.mascot .c-topin {
+  fill: none;
+  stroke: var(--m-ink);
+  stroke-width: 2;
+  opacity: 0.25;
+}
+
+.mascot[data-kind='DOCKER'] .c-dots {
+  transform: translate(-38px, -6px);
+}
+
+.mascot .c-top {
+  fill: color-mix(in srgb, var(--accent-primary-fill) 65%, var(--m-mix-white));
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-led {
+  fill: var(--m-ok);
+  stroke: var(--m-ink);
+  stroke-width: 1.5;
+}
+
+.mascot[data-kind='DATABASE'][data-mood='oops'] .c-led {
+  fill: var(--m-danger);
+}
+
+.mascot .c-code2 {
+  fill: var(--m-green);
+  font: 800 14px var(--font-mono, monospace);
+}
+
+.mascot .c-code2r {
+  fill: var(--m-danger-soft);
+}
+
+.mascot .c-hood {
+  fill: color-mix(in srgb, var(--accent-primary-fill) 70%, var(--m-mix-black));
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-cord {
+  fill: none;
+  stroke: var(--m-silver);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.mascot .c-aglet {
+  fill: var(--m-steel);
+  stroke: var(--m-ink);
+  stroke-width: 1.5;
+}
+
+.mascot .c-hoodring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent-primary-fill) 70%, var(--m-mix-black));
+  stroke-width: 6;
+}
+
+.mascot .c-steam {
+  fill: none;
+  stroke: var(--m-silver-light);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.mascot .c-mug {
+  fill: var(--m-mug);
+  stroke: var(--m-ink);
+  stroke-width: 3;
+}
+
+.mascot .c-mugh {
+  fill: none;
+  stroke: var(--m-silver);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.mascot .c-coffee {
+  fill: var(--m-coffee-dark);
+  stroke: var(--m-ink);
+  stroke-width: 2;
+}
+
+.mascot .c-mugtxt {
+  fill: var(--m-ink);
+  font: 800 10px var(--font-mono, monospace);
+}
+
+.mascot:is([data-mood='idle'], [data-mood='shy']) .st-a {
+  display: block;
+}
+
+/* Solid colours of small parts (confetti, badges, traffic lights). */
+.mascot .f-gold {
+  fill: var(--m-gold);
+}
+
+.mascot .f-cyan {
+  fill: var(--m-cyan);
+}
+
+.mascot .f-pink {
+  fill: var(--m-pink);
+}
+
+.mascot .f-green {
+  fill: var(--m-green);
+}
+
+.mascot .f-violet {
+  fill: var(--m-violet);
+}
+
+.mascot .f-ok {
+  fill: var(--m-ok);
+}
+
+.mascot .f-danger {
+  fill: var(--m-danger);
+}
+
+/* Same specificity as the animated rules above, so these win by coming later. */
+@media (prefers-reduced-motion: reduce) {
+  .mascot .m-lid,
+  .mascot .m-bulb,
+  .mascot[data-mood='thinking'] .m-bulb,
+  .mascot .m-dots circle,
+  .mascot .c-dots circle,
+  .mascot[data-mood] .m-head,
+  .mascot[data-pose='hang'] .m-back,
+  .mascot[data-pose='hang'] .m-face,
+  .mascot[data-pose='hang'] .m-look,
+  .mascot[data-pose='hang'] .m-facegear {
+    animation: none;
+  }
+
+  .mascot .m-hand,
+  .mascot .c-paw,
+  .mascot .c-toe {
+    transition: none;
+  }
+}

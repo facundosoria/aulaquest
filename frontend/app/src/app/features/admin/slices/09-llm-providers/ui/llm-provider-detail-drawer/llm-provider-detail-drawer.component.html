@@ -1,0 +1,149 @@
+<generic-drawer
+  [open]="true"
+  size="md"
+  [title]="card().displayName"
+  [subtitle]="'admin.llm.providers.detail.subtitle' | t"
+  [closeLabel]="'admin.llm.common.close' | t"
+  (closed)="closed.emit()"
+>
+  <div class="detail">
+    <div class="identity">
+      <generic-avatar aria-hidden="true" [name]="card().displayName" size="md" />
+      <app-llm-provider-status [state]="card().state" [test]="test()" />
+    </div>
+
+    @if (spent() !== null) {
+      <section class="block consumption" aria-labelledby="provider-detail-consumption">
+        <div class="block-head">
+          <h3 class="block-title" id="provider-detail-consumption">
+            {{ 'admin.llm.providers.detail.consumption' | t }}
+          </h3>
+          <app-help-hint
+            [title]="'courses.aiSettings.consumption.title' | t"
+            [steps]="['courses.aiSettings.consumption.lede' | t]"
+            placement="bottom"
+          />
+        </div>
+        <div class="figures">
+          <p class="spent">
+            <b class="amount">{{ spent() }}</b>
+            <span class="label">{{ 'courses.aiSettings.consumption.spent' | t }}</span>
+          </p>
+          <p class="remaining" [class.depleted]="meter()?.depleted">
+            {{ 'courses.aiSettings.consumption.remaining' | t }} {{ remainingText() }}
+          </p>
+        </div>
+        @if (meter(); as bar) {
+          <generic-progress
+            class="meter"
+            aria-hidden="true"
+            size="sm"
+            [tone]="bar.tone"
+            [value]="bar.percent"
+            [max]="100"
+          />
+          <p class="of">{{ fundedText() }}</p>
+        }
+      </section>
+    }
+
+    <section class="block" aria-labelledby="provider-detail-connection">
+      <h3 class="block-title" id="provider-detail-connection">
+        {{ 'admin.llm.providers.detail.connection' | t }}
+      </h3>
+      <generic-data-list class="facts" [items]="facts()" [columns]="1">
+        <ng-template genericDataValue="mask" let-item>
+          <span class="mono mask">{{ item.value }}</span>
+        </ng-template>
+        <ng-template genericDataValue="mono" let-item>
+          <span class="mono">{{ item.value }}</span>
+        </ng-template>
+      </generic-data-list>
+    </section>
+
+    <section class="block" aria-labelledby="provider-detail-models">
+      <h3 class="block-title" id="provider-detail-models">
+        {{ 'admin.llm.providers.detail.models' | t }}
+      </h3>
+      @if (models().length) {
+        <ul class="chips" role="list">
+          @for (model of models(); track model.modelId) {
+            <li class="chip">
+              <span class="mono">{{ model.modelId }}</span>
+              @for (kind of model.kinds; track kind) {
+                <generic-badge tone="neutral" size="sm">{{ kind }}</generic-badge>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="none">{{ 'admin.llm.providers.detail.noModels' | t }}</p>
+      }
+    </section>
+
+    @if (limitRows().length) {
+      <section class="block" aria-labelledby="provider-detail-limits">
+        <h3 class="block-title" id="provider-detail-limits">
+          {{ 'admin.llm.providers.limits.section' | t }}
+        </h3>
+        <ul class="items" role="list">
+          @for (row of limitRows(); track row.model.id) {
+            <li class="item limits-row">
+              <span class="mono">{{ row.model.modelId }}</span>
+              <span class="limits-state" [class]="'limits-state state-' + row.state">
+                <generic-icon [name]="row.state === 'missing' ? 'alert' : 'check'" [size]="14" />
+                {{ row.textKey | t }}
+              </span>
+              @if (canManageLimits()) {
+                @if (row.state === 'missing') {
+                  <generic-button
+                    variant="secondary"
+                    size="sm"
+                    [ariaLabel]="
+                      'admin.llm.providers.limits.loadFor' | t: { model: row.model.modelId }
+                    "
+                    (click)="loadLimits.emit(row.model)"
+                  >
+                    {{ 'admin.llm.providers.limits.load' | t }}
+                  </generic-button>
+                } @else if (row.state === 'manual') {
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    [ariaLabel]="
+                      'admin.llm.providers.limits.clearFor' | t: { model: row.model.modelId }
+                    "
+                    (click)="clearLimits.emit(row.model)"
+                  >
+                    {{ 'admin.llm.providers.limits.clear' | t }}
+                  </generic-button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="block" aria-labelledby="provider-detail-usage">
+      <h3 class="block-title" id="provider-detail-usage">
+        {{ 'admin.llm.providers.detail.usedBy' | t }}
+      </h3>
+      @if (usages().length) {
+        <ul class="items" role="list">
+          @for (usage of usages(); track $index) {
+            <li class="item">
+              <generic-badge tone="primary" size="sm">{{ usage.label }}</generic-badge>
+              <span class="mono">{{ usage.modelId }}</span>
+              @if (usage.course) {
+                <span class="none">{{ 'admin.llm.providers.detail.inCourse' | t }}</span>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="none">{{ 'admin.llm.providers.detail.noUsage' | t }}</p>
+      }
+    </section>
+  </div>
+</generic-drawer>

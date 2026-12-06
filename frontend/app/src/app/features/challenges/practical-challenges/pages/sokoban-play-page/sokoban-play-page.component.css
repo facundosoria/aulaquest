@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * One screen, no vertical scroll: the page is as tall as what the shell leaves under its top bar.
+ * The shell wraps the page in 22px above and 32px below (core/layout/main-layout), hence the
+ * padding below; the top bar height is published by the shell as --shell-header-height.
+ */
+.play {
+  --shell-padding-block: 3.375rem;
+  --play-min-height: 26rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+
+  /* One full-height row for the game; the popups hosted here must not open implicit rows. */
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: 0;
+  column-gap: var(--space-5);
+  height: max(
+    var(--play-min-height),
+    calc(100dvh - var(--shell-header-height, 3.5rem) - var(--shell-padding-block))
+  );
+}
+
+/* A size container: the board measures it to take the biggest square-celled rectangle that fits. */
+.stage-area {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.action-error {
+  position: absolute;
+  inset: var(--space-3) var(--space-3) auto;
+  z-index: 20;
+}
+
+.state {
+  display: grid;
+  grid-column: 1 / -1;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.error-description {
+  margin: 0;
+}
+
+/* Narrow screens: the board on top, limited to part of the viewport height, and the panel below. */
+@media (width <= 820px) {
+  .play {
+    --board-height-limit: 62dvh;
+    --shell-padding-block: 0rem;
+
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    row-gap: var(--space-4);
+    height: auto;
+  }
+
+  .stage-area {
+    container-type: inline-size;
+  }
+}

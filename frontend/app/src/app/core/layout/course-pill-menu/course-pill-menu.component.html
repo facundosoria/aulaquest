@@ -1,0 +1,129 @@
+@if (activeCohort(); as cohort) {
+  @let stats = courseStats();
+  <div class="course-pill-host" #pillHost>
+    <!-- ui-kit#550: Remove [appCompactPillCoins] and switch to [compactCoins]="true" once @2026-p4-fe/ui > 0.21.0 releases. -->
+    <generic-course-pill
+      [courseName]="fullCourseName()"
+      [level]="stats?.level ?? 1"
+      [lives]="stats?.lives ?? null"
+      [coins]="stats?.coins ?? null"
+      [appCompactPillCoins]="stats?.coins ?? null"
+      [locale]="lang()"
+      [labels]="labels()"
+      [expanded]="menuOpen()"
+      controls="student-course-pill-menu"
+      (menuToggle)="toggleMenu()"
+    />
+
+    @if (menuOpen()) {
+      <div
+        id="student-course-pill-menu"
+        class="course-menu"
+        role="region"
+        [attr.aria-label]="'navbar.coursePill.menuAria' | t: { name: fullCourseName() }"
+      >
+        <div class="course-menu-head">
+          <p class="course-menu-title">{{ fullCourseName() }}</p>
+          <p class="course-menu-subtitle">{{ 'navbar.coursePill.statusSubtitle' | t }}</p>
+        </div>
+
+        @if (stats) {
+          @if (hasXp()) {
+            <generic-xp-bar
+              tone="primary"
+              [currentXp]="stats.currentXp ?? 0"
+              [levelXp]="stats.levelXp ?? 1"
+              [level]="stats.level"
+            />
+          }
+
+          <dl class="course-stats-list">
+            <div class="course-stat-row">
+              <dt>{{ 'navbar.coursePill.lives' | t }}</dt>
+              <dd>
+                {{ stats.lives }}
+                <generic-item-icon kind="heart" [size]="16" />
+              </dd>
+            </div>
+            <div class="course-stat-row">
+              <dt>{{ 'navbar.coursePill.coins' | t }}</dt>
+              <dd>
+                {{ formattedCoins() }}
+                <generic-item-icon kind="coin" [size]="16" />
+              </dd>
+            </div>
+          </dl>
+        }
+
+        <div class="course-menu-divider" aria-hidden="true"></div>
+
+        <ul class="course-menu-links" role="list">
+          <li>
+            <a
+              class="course-menu-link"
+              [routerLink]="scopePath('/roadmap/play/' + cohort.id)"
+              (click)="closeMenu()"
+            >
+              <generic-icon name="star" [size]="16" />
+              {{ 'navbar.coursePill.adventureMode' | t }}
+            </a>
+          </li>
+          <li>
+            <a
+              class="course-menu-link"
+              [routerLink]="scopePath('/roadmap/badges/' + cohort.id)"
+              (click)="closeMenu()"
+            >
+              <generic-icon name="medal" [size]="16" rendering="line" />
+              {{ 'navbar.coursePill.myBadges' | t }}
+            </a>
+          </li>
+          @if (cohort.aiEnabled) {
+            <li>
+              <a
+                class="course-menu-link"
+                [routerLink]="scopePath('/courses/' + cohort.id + '/my-ai-credits')"
+                (click)="closeMenu()"
+              >
+                <generic-icon name="bot" [size]="16" />
+                {{ 'navbar.coursePill.aiCredits' | t }}
+              </a>
+            </li>
+          }
+          @if (hasGitOrganization()) {
+            <li>
+              <button
+                type="button"
+                genericButton
+                variant="ghost"
+                class="course-menu-link course-menu-btn"
+                (click)="openEnvironment()"
+              >
+                <generic-icon name="folder" [size]="16" />
+                {{ 'navbar.coursePill.practicalEnvironment' | t }}
+              </button>
+            </li>
+          }
+          @if (agentAvailable() && agentHidden()) {
+            <li>
+              <button
+                type="button"
+                genericButton
+                variant="ghost"
+                class="course-menu-link course-menu-btn"
+                (click)="showAgent()"
+              >
+                <generic-icon name="chat" [size]="16" />
+                {{ 'navbar.coursePill.showAgent' | t }}
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+
+  @if (environmentOpen()) {
+    <app-practical-environment-modal [(open)]="environmentOpen" />
+  }
+}

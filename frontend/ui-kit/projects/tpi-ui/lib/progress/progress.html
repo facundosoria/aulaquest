@@ -1,0 +1,71 @@
+<div class="wrap">
+  @if (label() && !hearts()) {
+  <span class="label">{{ label() }}</span>
+  } @if (hearts()) {
+  <span
+    class="tpi-hearts size-{{ size() }}"
+    [class.compact]="compactHearts()"
+    role="meter"
+    [attr.aria-valuenow]="value()"
+    [attr.aria-valuemin]="0"
+    [attr.aria-valuemax]="max()"
+    [attr.aria-valuetext]="valueText() || (compactHearts() ? heartsText() : null)"
+    [attr.aria-label]="ariaLabel() || label() || 'Vidas'"
+  >
+    @for (filled of heartSlots(); track $index) {
+    <svg class="tpi-icon" [class.tpi-lost]="!filled" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+      />
+    </svg>
+    } @if (compactHearts() || showValue()) {
+    <span class="tpi-num count">{{ heartsText() }}</span>
+    }
+  </span>
+  } @else if (stack().length > 0) {
+  <span class="tpi-progress-line">
+    <span
+      class="tpi-bar stack size-{{ size() }}"
+      role="img"
+      [attr.aria-label]="(ariaLabel() || label() ? (ariaLabel() || label()) + ': ' : '') + stackText()"
+    >
+      @for (part of stackParts(); track $index) {
+      <span class="part tone-{{ part.tone }}" [style.width.%]="part.width"></span>
+      }
+    </span>
+  </span>
+  } @else if (segmented()) {
+  <span
+    class="meter tone-{{ tone() }}"
+    role="progressbar"
+    [attr.aria-valuenow]="value()"
+    [attr.aria-valuemin]="0"
+    [attr.aria-valuemax]="max()"
+    [attr.aria-valuetext]="valueText()"
+    [attr.aria-label]="ariaLabel() || label()"
+  >
+    @for (seg of segments(); track seg) {
+    <span [class.on]="seg < value()"></span>
+    }
+  </span>
+  } @else {
+  <span class="tpi-progress-line" [class.tpi-progress-large-value]="valueSize() === 'large'">
+    <span
+      class="tpi-bar size-{{ size() }} tone-{{ tone() }}"
+      role="progressbar"
+      [attr.aria-valuenow]="value()"
+      [attr.aria-valuemin]="0"
+      [attr.aria-valuemax]="max()"
+      [attr.aria-valuetext]="valueText()"
+      [attr.aria-label]="ariaLabel() || label()"
+    >
+      <span [style.width.%]="percent()"></span>
+    </span>
+    @if (showPercent()) {
+    <span class="tpi-num">{{ roundedPercent() }}%</span>
+    } @else if (showValue()) {
+    <span class="tpi-num">{{ value() }}/{{ max() }}</span>
+    }
+  </span>
+  }
+</div>

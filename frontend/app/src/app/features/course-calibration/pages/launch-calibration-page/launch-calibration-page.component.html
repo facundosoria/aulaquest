@@ -1,0 +1,333 @@
+<app-page
+  [title]="'calibrationFlow.launch.title' | t"
+  [backLink]="scope.platform ? scope.hubLink() : undefined"
+  [backLabel]="scope.platform ? ('calibrationFlow.hub.title' | t) : undefined"
+>
+  <app-help-hint titleAside [topic]="help.launch" />
+  @if (scopeId(); as id) {
+    @if (scope.capabilities.showCourseHeader) {
+      <app-course-ai-section-nav [cohortId]="id" active="calibration" />
+    }
+    <p class="intro">
+      {{
+        (scope.platform
+          ? 'admin.institutionalCalibration.launchIntro'
+          : 'calibrationFlow.launch.intro'
+        ) | t
+      }}
+    </p>
+
+    @if (!canLaunch()) {
+      <generic-callout tone="info" [title]="'calibrationFlow.hub.readOnlyTitle' | t">
+        <p>
+          {{
+            (scope.platform
+              ? 'admin.institutionalCalibration.launchReadOnly'
+              : 'calibrationFlow.launch.readOnly'
+            ) | t
+          }}
+        </p>
+      </generic-callout>
+    }
+
+    @if (scope.rubrics.error()) {
+      <generic-callout tone="danger" density="compact" role="alert">
+        {{ 'calibrationFlow.launch.rubricsError' | t }}
+        <generic-button variant="ghost" size="sm" (click)="scope.rubrics.reload()">
+          {{ 'calibrationFlow.common.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+    @if (scope.cases.error()) {
+      <generic-callout tone="danger" density="compact" role="alert">
+        {{ 'calibrationFlow.launch.casesError' | t }}
+        <generic-button variant="ghost" size="sm" (click)="scope.cases.reload()">
+          {{ 'calibrationFlow.common.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+
+    <generic-card padding="sm">
+      <div class="pick">
+        <generic-select
+          class="rubric"
+          [label]="'calibrationFlow.launch.rubric' | t"
+          [options]="rubricOptions()"
+          [emptyLabel]="
+            (scope.platform
+              ? 'admin.institutionalCalibration.noRubrics'
+              : 'calibrationFlow.launch.noRubrics'
+            ) | t
+          "
+          [value]="rubricId()"
+          (valueChange)="rubricId.set($event)"
+        />
+        @if (canAuthor()) {
+          <generic-button
+            class="retire"
+            variant="ghost"
+            size="sm"
+            destructive
+            [disabled]="!rubricId() || retirement.busy()"
+            [ariaLabel]="'calibrationFlow.retire.actionLabel' | t: { name: rubricName() }"
+            (click)="askRetire()"
+          >
+            {{ 'calibrationFlow.retire.action' | t }}
+          </generic-button>
+        }
+        <generic-select
+          class="cases"
+          [label]="'calibrationFlow.launch.cases' | t"
+          [options]="caseOptions()"
+          [emptyLabel]="
+            (scope.platform
+              ? 'admin.institutionalCalibration.noCases'
+              : 'calibrationFlow.launch.noCases'
+            ) | t
+          "
+          [error]="
+            casesRead() && rubricId() && !cases().length
+              ? ('calibrationFlow.launch.noCasesError' | t)
+              : ''
+          "
+          [value]="casesId()"
+          (valueChange)="casesId.set($event)"
+        />
+      </div>
+      <app-calibration-model-select
+        class="model"
+        [options]="models.options()"
+        [value]="modelId()"
+        [defaultId]="models.defaultId()"
+        [defaultMissing]="models.defaultMissing()"
+        [manageLink]="models.manageLink()"
+        [platform]="scope.platform"
+        [loading]="models.loading()"
+        [error]="models.failed()"
+        [disabled]="launching() || !canLaunch()"
+        (valueChange)="modelId.set($event)"
+        (retry)="models.reload()"
+      />
+      <app-calibrate-with-key
+        [options]="personalOptions()"
+        [terms]="terms()"
+        [termsFailed]="termsFailed()"
+        [termsRefused]="termsRefused()"
+        [ready]="canLaunch() && !!rubricId() && !!casesId()"
+        [launching]="launching()"
+        [running]="launchingWithKey()"
+        (launchWithKey)="launchWithKey($event)"
+        (retryTerms)="retryTerms()"
+      />
+      <div class="actions">
+        <generic-button
+          variant="primary"
+          [disabled]="
+            !canLaunch() ||
+            profileUnknown() ||
+            !rubricId() ||
+            !casesId() ||
+            !modelReady() ||
+            launching()
+          "
+          (click)="launch()"
+        >
+          <generic-icon name="play" [size]="16" />
+          {{
+            (launching() ? 'calibrationFlow.launch.launching' : 'calibrationFlow.launch.launch') | t
+          }}
+        </generic-button>
+      </div>
+      @if (rubricId() && cases().length) {
+        <p class="hint">{{ 'calibrationFlow.launch.casesHint' | t }}</p>
+      }
+      @if (profileChange()) {
+        <p class="hint">{{ 'calibrationFlow.launch.profileChange' | t }}</p>
+      }
+      @if (canLaunch() && !modelReady() && models.options().length) {
+        <p class="hint">{{ 'calibrationFlow.model.needChoice' | t }}</p>
+      }
+      @if (retirement.conflict()) {
+        <generic-callout
+          tone="danger"
+          density="compact"
+          [title]="'calibrationFlow.retire.inUseTitle' | t"
+        >
+          <p>{{ retirement.conflict() }}</p>
+        </generic-callout>
+      }
+      @if (profileUnknown()) {
+        <generic-callout tone="warning" density="compact">
+          <p>{{ 'calibrationFlow.launch.profileUnknown' | t }}</p>
+          <generic-button variant="ghost" size="sm" (click)="retryProfile()">
+            {{ 'calibrationFlow.common.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @if (launchError()) {
+        <generic-callout tone="danger" density="compact">{{ launchError() }}</generic-callout>
+      }
+      @if (launchedRunLink(); as runLink) {
+        <generic-callout tone="success" density="compact" [live]="true">
+          <p>{{ 'calibrationFlow.launch.launched' | t }}</p>
+          <a genericButton variant="secondary" size="sm" [routerLink]="runLink">
+            {{ 'calibrationFlow.launch.followRun' | t }}
+          </a>
+        </generic-callout>
+      }
+      @if (historyLink(); as history) {
+        <a genericButton variant="ghost" size="sm" [routerLink]="history">
+          {{ 'calibrationFlow.launch.platformHistory' | t }}
+        </a>
+      }
+    </generic-card>
+
+    @if (runNotFound()) {
+      <generic-callout tone="warning" density="compact">
+        {{ 'calibrationFlow.history.notFound' | t }}
+      </generic-callout>
+    } @else if (selectedGroupRead.error()) {
+      <generic-callout tone="danger" [title]="'calibrationFlow.history.loadError' | t">
+        <generic-button variant="ghost" size="sm" (click)="selectedGroupRead.reload()">
+          {{ 'calibrationFlow.common.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (selectedGroupRead.isLoading()) {
+      <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.common.loading' | t }}</span>
+    }
+
+    <section class="history" aria-labelledby="history-title" [attr.aria-busy]="groups.isLoading()">
+      <div class="title-row">
+        <h3 id="history-title">{{ 'calibrationFlow.history.title' | t }}</h3>
+        <app-help-hint [topic]="help.history" />
+      </div>
+      @if (groups.error()) {
+        <generic-callout tone="danger" [title]="'calibrationFlow.history.loadError' | t">
+          <generic-button variant="ghost" size="sm" (click)="groups.reload()">
+            {{ 'calibrationFlow.common.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @if (firstLoad()) {
+        <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.common.loading' | t }}</span>
+        <generic-skeleton variant="card" />
+      } @else if (total() === 0) {
+        @if (!groups.error()) {
+          <generic-empty-state
+            [title]="'calibrationFlow.history.emptyTitle' | t"
+            [description]="'calibrationFlow.history.emptyBody' | t"
+          />
+        }
+      } @else {
+        <generic-table
+          compact
+          rowKey="id"
+          [columns]="columns()"
+          [rows]="rows()"
+          [pageSize]="pageSize()"
+          [searchable]="false"
+          [selectedRowKey]="detailOpen() ? selectedId() : null"
+          [caption]="'calibrationFlow.history.caption' | t"
+        >
+          <ng-template genericTableCell="status" let-row>
+            <generic-badge size="sm" [tone]="statusTone(row['status'])">
+              {{ 'calibrationFlow.history.status.' + row['status'] | t }}
+            </generic-badge>
+          </ng-template>
+          <ng-template genericTableCell="detail" let-row>
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [ariaLabel]="'calibrationFlow.history.openLabel' | t: { date: row['date'] }"
+              (click)="openRun('' + row['id'])"
+            >
+              {{ 'calibrationFlow.history.open' | t }}
+            </generic-button>
+          </ng-template>
+        </generic-table>
+        <generic-pagination
+          [page]="page()"
+          [(pageSize)]="pageSize"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [total]="total()"
+          [noun]="'calibrationFlow.history.noun' | t"
+          [showingLabel]="'common.pagination.showing' | t"
+          [ofLabel]="'common.pagination.of' | t"
+          [navLabel]="'calibrationFlow.history.pages' | t"
+          [previousLabel]="'common.pagination.previous' | t"
+          [nextLabel]="'common.pagination.next' | t"
+          [pageLabel]="'common.pagination.page' | t"
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+          (pageChange)="page.set($event)"
+        />
+      }
+    </section>
+
+    <app-run-detail-drawer
+      [(open)]="detailOpen"
+      [detail]="detail()"
+      [canRelaunch]="canLaunch()"
+      [relaunching]="launching()"
+      [activateNote]="activateNote()"
+      [metricsError]="metricsError()"
+      [canEditScores]="canEditScores()"
+      [editRows]="editRows()"
+      [editRun]="editPosition()"
+      [editNote]="editNote()"
+      [launchingEdits]="launchingEdits()"
+      [editsError]="editsFailure()"
+      [accepted]="acceptedEdits()"
+      (acceptedChange)="acceptEdits($event)"
+      (launchEdits)="launchEdits($event)"
+      (retryLaunch)="retryEditsLaunch()"
+      (dirtyChange)="editorDirty.set($event)"
+      (retryMetrics)="retryMetrics()"
+      (relaunch)="relaunchSelected()"
+    />
+
+    <generic-confirm-modal
+      destructive
+      [open]="discardOpen()"
+      [title]="'calibrationFlow.scoreEditor.discardTitle' | t"
+      [message]="'calibrationFlow.scoreEditor.leaveBody' | t"
+      [confirmLabel]="'calibrationFlow.scoreEditor.discard' | t"
+      [cancelLabel]="'calibrationFlow.scoreEditor.keepEditing' | t"
+      (confirmed)="answerDiscard(true)"
+      (cancelled)="answerDiscard(false)"
+    />
+
+    @if (scope.capabilities.confirmRelaunch) {
+      <generic-confirm-modal
+        [(open)]="relaunchOpen"
+        [title]="'admin.institutionalCalibration.relaunchTitle' | t"
+        [message]="'admin.institutionalCalibration.relaunchBody' | t"
+        [confirmLabel]="'calibrationFlow.history.relaunch' | t"
+        [cancelLabel]="'calibrationFlow.common.cancel' | t"
+        (confirmed)="confirmRelaunch()"
+      />
+    }
+
+    <generic-confirm-modal
+      destructive
+      [open]="retirement.open()"
+      [closeOnConfirm]="false"
+      [confirmDisabled]="retirement.busy()"
+      [cancelDisabled]="retirement.busy()"
+      [title]="retirement.title()"
+      [message]="'calibrationFlow.retire.message' | t"
+      [confirmLabel]="
+        (retirement.busy() ? 'calibrationFlow.retire.retiring' : 'calibrationFlow.retire.confirm')
+          | t
+      "
+      [cancelLabel]="'calibrationFlow.common.cancel' | t"
+      (openChange)="retirement.open.set($event)"
+      (confirmed)="retirement.confirm()"
+    />
+  } @else {
+    <div class="loading" aria-busy="true">
+      <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.common.loading' | t }}</span>
+      <generic-skeleton variant="card" />
+    </div>
+  }
+</app-page>

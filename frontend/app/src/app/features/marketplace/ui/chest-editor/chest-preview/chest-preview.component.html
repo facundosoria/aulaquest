@@ -1,0 +1,142 @@
+<aside class="chest-preview" aria-labelledby="chest-preview-title">
+  <generic-card padding="md" class="preview-card">
+    <header class="preview-header">
+      <h2 id="chest-preview-title" class="preview-title">
+        {{ 'marketplace.chests.editor.preview.title' | t }}
+      </h2>
+      <generic-badge size="sm" tone="primary">
+        {{ 'marketplace.chests.editor.preview.badge' | t }}
+      </generic-badge>
+    </header>
+    <div class="card-inner">
+      <div class="chest-art-wrap" aria-hidden="true">
+        <app-item-art [kind]="icon().kind" [color]="icon().variant" [size]="80" />
+      </div>
+
+      <div class="chest-details">
+        <h3 class="chest-name" [class.is-fallback]="!trimmedName()">
+          {{ trimmedName() || ('marketplace.chests.editor.preview.defaultName' | t) }}
+        </h3>
+
+        <div class="chest-price-row">
+          <generic-item-icon kind="coin" [size]="18" />
+          @if (priceDisplay(); as price) {
+            <span class="tpi-num price-value">
+              {{ 'marketplace.chests.editor.preview.coins' | t: { price } }}
+            </span>
+          } @else {
+            <span class="price-placeholder">—</span>
+          }
+        </div>
+
+        <div class="preview-meta">
+          <generic-badge size="sm" [tone]="form().limitEnabled ? 'gold' : 'neutral'">
+            {{ limitText() }}
+          </generic-badge>
+          <generic-badge size="sm" [tone]="form().showProbabilities ? 'success' : 'neutral'">
+            {{
+              (form().showProbabilities
+                ? 'marketplace.chests.editor.preview.probabilitiesVisible'
+                : 'marketplace.chests.editor.preview.probabilitiesHidden'
+              ) | t
+            }}
+          </generic-badge>
+        </div>
+
+        @if (trimmedDesc(); as desc) {
+          <p class="preview-desc">{{ desc }}</p>
+        }
+
+        <!-- Takes the focus when the last prize is taken out (see remove()). -->
+        <div class="preview-prizes-summary" tabindex="-1">
+          @if (prizesCount() > 0) {
+            <span class="prizes-count">
+              {{
+                (prizesCount() === 1
+                  ? 'marketplace.chests.editor.preview.prizesCountOne'
+                  : 'marketplace.chests.editor.preview.prizesCountMany'
+                ) | t: { count: prizesCount() }
+              }}
+            </span>
+          } @else {
+            <span class="prizes-empty">
+              {{ 'marketplace.chests.editor.preview.noPrizes' | t }}
+            </span>
+          }
+        </div>
+
+        @if (averageView(); as average) {
+          <p class="preview-average">
+            <span class="average-label">
+              {{ 'marketplace.chests.manage.detail.groups.averageLabel' | t }}
+            </span>
+            <span class="tpi-num average-value">
+              <generic-item-icon kind="coin" [size]="16" />
+              {{ average.value }}
+            </span>
+            <span class="average-detail">{{ average.ofPrice }}</span>
+            @if (average.abovePrice) {
+              <generic-badge size="sm" tone="gold">
+                {{ 'marketplace.chests.manage.detail.groups.abovePrice' | t }}
+              </generic-badge>
+            }
+          </p>
+        }
+      </div>
+    </div>
+  </generic-card>
+
+  @if (prizes().length > 0) {
+    <section class="preview-prizes" aria-labelledby="chest-preview-prizes-title">
+      <h3 id="chest-preview-prizes-title" class="prizes-title" tabindex="-1">
+        {{ 'marketplace.chests.editor.preview.prizesTitle' | t }}
+      </h3>
+      <!-- Without "Quitar" buttons nothing in the list takes the focus: the list does, to scroll it. -->
+      <ul
+        class="prize-list"
+        aria-labelledby="chest-preview-prizes-title"
+        [attr.tabindex]="canRemove() ? null : 0"
+      >
+        @for (item of prizes(); track item.id; let index = $index) {
+          <li class="prize-row">
+            <app-item-art
+              [kind]="item.kind"
+              [tier]="item.icon.shape"
+              [color]="item.icon.variant"
+              [size]="20"
+            />
+            <span class="prize-text">
+              <span class="prize-name">{{ item.name }}</span>
+            </span>
+            <generic-badge
+              size="sm"
+              appearance="soft"
+              [tone]="rarityTone(item.rarity)"
+              [style]="rarityBadgeStyle(item.rarity)"
+            >
+              {{ rarityLabel(item) }}
+            </generic-badge>
+            @if (probabilityOf(item); as probability) {
+              <span class="tpi-num prize-probability">{{ probability }}</span>
+            }
+            @if (canRemove()) {
+              <generic-button
+                class="prize-remove"
+                variant="ghost"
+                size="sm"
+                iconOnly
+                destructive
+                [ariaLabel]="
+                  'marketplace.chests.editor.preview.removeAria' | t: { name: item.name }
+                "
+                (click)="remove(index)"
+              >
+                <generic-icon name="close" [size]="16" />
+              </generic-button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</aside>

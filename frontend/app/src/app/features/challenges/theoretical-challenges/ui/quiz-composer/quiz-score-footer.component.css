@@ -1,0 +1,220 @@
+:host {
+  display: block;
+  flex: none;
+}
+
+/* Two rows: the one for the messages, which grows when a message wraps, and the row of controls. */
+.page-footer {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-lg);
+  background: var(--tpi-surface);
+}
+
+.footer-message {
+  min-width: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+/* The whole message wraps: on a narrow screen it takes more lines, never cut off. */
+.submit-error,
+.blocked-reason {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.submit-error {
+  color: var(--tpi-danger);
+}
+
+.blocked-reason {
+  color: var(--tpi-text-secondary);
+  text-align: end;
+}
+
+.footer-control-with-help {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.random-order-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+/* The order and the correction switches: when the window is narrow they wrap, each one whole. */
+.switch-group {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+/* Question pool: the switch and its "?" sit together, like the other settings of the row. */
+.draw-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.help-dot {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 1px solid var(--tpi-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tpi-text-secondary);
+  cursor: help;
+  font: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.help-dot:hover,
+.help-dot:focus-visible {
+  border-color: var(--tpi-primary);
+  color: var(--tpi-text);
+}
+
+.help-dot:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+}
+
+.navigation-field,
+.random-order-field,
+.save-button {
+  flex: none;
+}
+
+/* The bar takes the room the other controls leave, with its sum at the end. */
+.score-meter {
+  display: flex;
+  flex: 1 1 12rem;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 12rem;
+}
+
+.score-progress {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The label stays for screen readers only: the sum beside the bar says it to the eye. */
+.score-progress ::ng-deep .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.score-progress ::ng-deep .tpi-bar > span {
+  transition:
+    width 200ms ease,
+    background-color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-progress ::ng-deep .tpi-bar > span {
+    transition: none;
+  }
+}
+
+.score-total {
+  flex: none;
+  color: var(--tpi-text);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The save button is the last one, in the right corner. */
+.save-button {
+  margin-left: auto;
+}
+
+/* On a narrow screen the bar takes a line of its own and the row splits in two. */
+@media (width < 48rem) {
+  .score-meter {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .save-button {
+    order: 4;
+  }
+}
+
+/* The new challenge wizard (Figma 2.8b–f): the score on its own line, then «Cómo se responde». */
+.wizard-footer {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--tpi-border);
+  border-radius: 0 0 var(--tpi-radius-lg) var(--tpi-radius-lg);
+
+  /* The screen's own tone (the shell panel paints --bg-surface), under the questions card's. */
+  background: var(--tpi-surface);
+}
+
+.score-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
+.score-row .score-progress {
+  flex: 0 1 19rem;
+}
+
+.score-caption {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.score-total.is-danger,
+.score-error {
+  color: var(--tpi-danger);
+}
+
+.score-error {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.answer-title {
+  margin: 0.5rem 0 0;
+  font-size: var(--fs-body);
+}
+
+.answer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+}

@@ -1,0 +1,309 @@
+<generic-card class="function" [class.is-row]="layout() === 'row'" padding="none">
+  <section aria-labelledby="function-chat-moderation">
+    <div class="head">
+      <div class="title-row">
+        <h3 id="function-chat-moderation">
+          <button
+            type="button"
+            genericButton
+            variant="link"
+            class="title-btn"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="drawerOpen()"
+            (click)="openDrawer()"
+          >
+            {{ name() }}
+          </button>
+        </h3>
+        <generic-popover
+          [triggerLabel]="name()"
+          [panelLabel]="name()"
+          placement="bottom"
+          [width]="320"
+          [(open)]="helpOpen"
+        >
+          <span popoverTrigger class="glyph">
+            <generic-status-icon tone="info" [size]="16" />
+          </span>
+
+          <div class="hint-popover-content">
+            <p class="hint-text">{{ description() }}</p>
+          </div>
+        </generic-popover>
+      </div>
+    </div>
+
+    <div class="body card-summary">
+      @if (loading() && !assigned()) {
+        <div
+          class="loading"
+          aria-busy="true"
+          [attr.aria-label]="'admin.llm.chatModeration.loading' | t"
+        >
+          <generic-skeleton variant="text" [lines]="2" aria-hidden="true" />
+        </div>
+      } @else if (failed()) {
+        <generic-callout
+          tone="danger"
+          density="compact"
+          [title]="'admin.llm.chatModeration.loadError' | t"
+        >
+          <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+            {{ 'admin.llm.common.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else {
+        <div class="model-row">
+          @if (principalModelInfo(); as info) {
+            <generic-badge tone="neutral" size="sm" class="provider-badge">
+              {{ info.provider }}
+            </generic-badge>
+            <span class="mono model-name" [title]="info.model">{{ info.model }}</span>
+          } @else {
+            <span class="muted-empty">{{ 'admin.llm.functions.noModelAssigned' | t }}</span>
+          }
+        </div>
+        <div class="meta-row">
+          @if (backupCount() > 0) {
+            <span class="muted meta-backup">
+              ↳
+              {{
+                (backupCount() === 1
+                  ? 'admin.llm.functions.backupCountOne'
+                  : 'admin.llm.functions.backupCountMany'
+                ) | t: { count: backupCount() }
+              }}
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (dirty()) {
+      <div class="foot">
+        <span class="hint">{{ 'admin.llm.functions.unsaved' | t }}</span>
+      </div>
+    }
+
+    @if (sortable()) {
+      <!-- Six dots in the top right corner, shown on hover or focus; arrow keys move the card. -->
+      <button
+        genericButton
+        variant="quiet"
+        size="sm"
+        iconOnly
+        type="button"
+        class="card-handle"
+        cdkDragHandle
+        [attr.aria-label]="'admin.llm.functions.moveCard' | t: { name: name() }"
+        (keydown.arrowup)="onMoveKey($event, -1)"
+        (keydown.arrowleft)="onMoveKey($event, -1)"
+        (keydown.arrowdown)="onMoveKey($event, 1)"
+        (keydown.arrowright)="onMoveKey($event, 1)"
+      >
+        <span class="grip" aria-hidden="true"></span>
+      </button>
+    }
+  </section>
+</generic-card>
+
+<generic-drawer
+  [(open)]="drawerOpen"
+  size="md"
+  [title]="name()"
+  [subtitle]="'admin.llm.functionPage.modelsDrawer.subtitle' | t"
+  [closeLabel]="'admin.llm.common.close' | t"
+  [ariaLabel]="name()"
+  (closed)="requestClose()"
+>
+  <div class="drawer-body summary-drawer">
+    @if (loading() && !assigned()) {
+      <div
+        class="loading"
+        aria-busy="true"
+        [attr.aria-label]="'admin.llm.chatModeration.loading' | t"
+      >
+        <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+      </div>
+    } @else if (failed()) {
+      <generic-callout
+        tone="danger"
+        density="compact"
+        [title]="'admin.llm.chatModeration.loadError' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+          {{ 'admin.llm.common.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else {
+      <section class="summary-section" aria-labelledby="chat-moderation-credential">
+        <h3 class="summary-section-title" id="chat-moderation-credential">
+          {{ 'admin.llm.functionPage.sections.credential' | t }}
+        </h3>
+        <div class="credential-mode">
+          <generic-icon class="credential-icon" name="users" aria-hidden="true" />
+          <div class="credential-text">
+            <p class="credential-title">{{ 'admin.llm.policy.segment.ORGANIZATION' | t }}</p>
+            <p class="credential-description">
+              {{ 'admin.llm.functions.chatModeration.credential' | t }}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <p class="summary-help">
+        {{ 'admin.llm.functions.chatModeration.noCourseOverrides' | t }}
+      </p>
+
+      @if (hasClassifiers()) {
+        <section class="summary-section" aria-labelledby="chat-moderation-principal">
+          <h3 class="summary-section-title" id="chat-moderation-principal">
+            {{ 'admin.llm.functionPage.summary.model' | t }}
+          </h3>
+          <div class="principal-box">
+            <generic-select
+              variant="listbox"
+              [ariaLabel]="'admin.llm.functionPage.summary.model' | t"
+              [placeholder]="'admin.llm.functions.pickModel' | t"
+              [options]="principalOptions()"
+              [value]="principal() ?? ''"
+              (valueChange)="pickPrincipal($event)"
+            />
+            @if (principal(); as ref) {
+              <ng-container
+                [ngTemplateOutlet]="slotTest"
+                [ngTemplateOutletContext]="{
+                  ref: ref,
+                  slotLabel: ('admin.llm.functionPage.summary.model' | t),
+                }"
+              />
+            }
+          </div>
+        </section>
+
+        <section class="summary-section" aria-labelledby="chat-moderation-backups">
+          <div class="summary-section-head">
+            <h3 class="summary-section-title" id="chat-moderation-backups">
+              {{ 'admin.llm.functionPage.modelsDrawer.backups' | t }}
+            </h3>
+            <p class="summary-help">{{ 'admin.llm.functionPage.modelsDrawer.backupsHelp' | t }}</p>
+          </div>
+
+          @if (draft().backups.length > 0) {
+            <div class="backup-list">
+              <div class="backup-card">
+                <div class="backup-head">
+                  <span class="backup-title">
+                    {{ 'admin.llm.functionPage.modelsDrawer.firstBackup' | t }}
+                  </span>
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    class="tier-remove-btn"
+                    [ariaLabel]="'admin.llm.functions.removeBackup' | t: { n: 1 }"
+                    (click)="removeBackup()"
+                  >
+                    {{ 'admin.llm.functions.remove' | t }}
+                  </generic-button>
+                </div>
+                <generic-select
+                  variant="listbox"
+                  [ariaLabel]="'admin.llm.functionPage.modelsDrawer.firstBackup' | t"
+                  [placeholder]="'admin.llm.functions.pickModel' | t"
+                  [options]="backupOptions()"
+                  [value]="backup() ?? ''"
+                  (valueChange)="pickBackup($event)"
+                />
+                @if (backup(); as ref) {
+                  <ng-container
+                    [ngTemplateOutlet]="slotTest"
+                    [ngTemplateOutletContext]="{
+                      ref: ref,
+                      slotLabel: ('admin.llm.functionPage.modelsDrawer.firstBackup' | t),
+                    }"
+                  />
+                }
+              </div>
+            </div>
+          }
+
+          @if (draft().backups.length < maxBackups) {
+            <button
+              type="button"
+              genericButton
+              variant="ghost"
+              class="tier-add-btn"
+              (click)="addBackup()"
+            >
+              <span class="tier-add-icon" aria-hidden="true">+</span>
+              <span>
+                {{ 'admin.llm.functions.addBackup' | t }} ({{ draft().backups.length }} /
+                {{ maxBackups }})
+              </span>
+            </button>
+          }
+
+          @if (sameModel()) {
+            <generic-callout tone="danger" [title]="'admin.llm.functions.cannotSave' | t">
+              {{ 'admin.llm.chatModeration.sameModel' | t }}
+            </generic-callout>
+          }
+        </section>
+      } @else {
+        <generic-callout tone="info" [title]="'admin.llm.chatModeration.noClassifiersTitle' | t">
+          {{ 'admin.llm.chatModeration.noClassifiers' | t }}
+        </generic-callout>
+      }
+    }
+  </div>
+
+  <div footer class="drawer-actions">
+    <generic-button
+      variant="ghost"
+      size="sm"
+      [disabled]="busy() || saving()"
+      (click)="requestClose()"
+    >
+      {{ 'admin.llm.functions.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" size="sm" [disabled]="!canSave()" (click)="save()">
+      {{
+        (saving() || busy() ? 'common.actions.saving' : 'admin.llm.functionPage.applyConfirm') | t
+      }}
+    </generic-button>
+  </div>
+</generic-drawer>
+<ng-template #slotTest let-ref="ref" let-slotLabel="slotLabel">
+  <div class="left-actions" aria-live="polite">
+    <generic-button
+      class="tier-test-btn"
+      [variant]="testButtonVariant(ref)"
+      size="sm"
+      [disabled]="testOf(ref)?.status === 'running'"
+      [ariaLabel]="'admin.llm.functions.testSlot' | t: { slot: slotLabel }"
+      (click)="testRequested.emit(ref)"
+    >
+      @if (testOf(ref); as result) {
+        @if (result.status === 'running') {
+          <span>{{ 'admin.llm.common.testing' | t }}</span>
+        } @else if (result.status === 'ok' || result.status === 'error') {
+          <span>{{ testText(result) }}</span>
+        }
+      } @else {
+        <span>{{ 'admin.llm.functions.test' | t }}</span>
+      }
+    </generic-button>
+  </div>
+</ng-template>
+<!-- Closing the drawer with unsaved changes asks first: `destructive`, so the focus starts on
+     «Seguir editando». -->
+<generic-confirm-modal
+  destructive
+  [(open)]="confirmingDiscard"
+  [title]="'admin.llm.functions.discardConfirm.title' | t"
+  [message]="'admin.llm.functions.discardConfirm.message' | t"
+  [confirmLabel]="'admin.llm.functions.discard' | t"
+  [cancelLabel]="'admin.llm.functions.discardConfirm.stay' | t"
+  (confirmed)="confirmDiscard()"
+  (cancelled)="keepEditing()"
+/>

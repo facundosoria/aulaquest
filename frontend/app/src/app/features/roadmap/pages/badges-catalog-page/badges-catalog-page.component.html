@@ -1,0 +1,785 @@
+@if (isStudent()) {
+  <app-page [title]="'badges.mine.title' | t" [backHidden]="true">
+    <app-help-hint titleAside [topic]="help.studentBadges" />
+    <generic-view-toggle
+      actions
+      size="control"
+      [groupLabel]="'badges.mine.viewLabel' | t"
+      [cardsLabel]="'badges.mine.viewCards' | t"
+      [cardsTitle]="'badges.mine.viewCardsTitle' | t"
+      [listLabel]="'badges.mine.viewList' | t"
+      [listTitle]="'badges.mine.viewListTitle' | t"
+      [mode]="mineView()"
+      (modeChange)="onMineViewChange($event)"
+    />
+  </app-page>
+} @else {
+  <header class="catalog-header">
+    <div class="catalog-heading">
+      <div class="catalog-title">
+        <generic-title [level]="1">{{ 'badges.catalog.bar' | t }}</generic-title>
+        <app-help-hint [topic]="help.teacherBadges" />
+      </div>
+      @if (!loadError() && !loading()) {
+        <generic-subtitle class="catalog-count">
+          {{ 'badges.catalog.total' | t: { n: badges().length } }}
+        </generic-subtitle>
+      }
+    </div>
+  </header>
+}
+
+<!-- The student sees their own badges of the course; the catalog is the professor's -->
+@if (isStudent()) {
+  <app-student-badges
+    [courseCohortId]="courseCohortId()"
+    [nodes]="nodes()"
+    [view]="mineView()"
+    [refreshTrigger]="studentBadgeRefresh()"
+  />
+} @else {
+  @if (roles.role() === 'TEACHER') {
+    <div class="badge-actions">
+      <generic-button
+        #newBadgeButton
+        class="new-badge"
+        variant="primary"
+        size="md"
+        (click)="showForm.set(true)"
+      >
+        {{ 'badges.catalog.new' | t }}
+      </generic-button>
+      <generic-button
+        variant="secondary"
+        size="md"
+        [disabled]="loading() || loadError()"
+        (click)="openSuggested()"
+      >
+        {{ 'badges.suggested.panelTitle' | t }}
+      </generic-button>
+    </div>
+    <generic-modal
+      [open]="showForm()"
+      size="xl"
+      [dismissable]="false"
+      [title]="(editing() ? 'badges.catalog.editTitle' : 'badges.catalog.newTitle') | t"
+      (click)="onFormBackdrop($event)"
+    >
+      @if (showForm()) {
+        <form class="editor-modal" (submit)="submit($event)" (keydown.escape)="onEscape($event)">
+          @if (errorKey(); as key) {
+            <generic-callout
+              id="badge-form-error"
+              tone="danger"
+              [title]="
+                (editing() ? 'badges.catalog.errors.titleEdit' : 'badges.catalog.errors.title') | t
+              "
+            >
+              <p>{{ key | t }}</p>
+            </generic-callout>
+          }
+
+          <div class="editor-columns">
+            <div class="editor-visual">
+              <div class="editor-preview" role="group" aria-labelledby="editor-preview-title">
+                <span id="editor-preview-title" class="editor-preview-title">
+                  {{ 'badges.editor.previewTitle' | t }}
+                </span>
+                @if (previewBadges()[0]; as preview) {
+                  <div class="editor-preview-badge">
+                    @if (preview.imageUrl) {
+                      <img class="editor-preview-image" [src]="preview.imageUrl" alt="" />
+                    } @else if (previewIcon(); as pixel) {
+                      <app-pixel-icon [grid]="pixel.grid" [colors]="pixel.colors" [size]="96" />
+                    } @else {
+                      <span class="editor-preview-empty">
+                        {{ 'badges.editor.pickIconPreview' | t }}
+                      </span>
+                    }
+                    <div class="editor-preview-text">
+                      <strong class="editor-preview-name">{{ preview.label }}</strong>
+                      <span class="editor-preview-rule">{{ preview.description }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <app-badge-tier-picker
+                [tier]="iconTierSel()"
+                (tierChange)="iconTierSel.set($event)"
+              />
+            </div>
+
+            <div class="editor-form">
+              <section class="editor-section" aria-label="{{ 'badges.catalog.name' | t }}">
+                <generic-input
+                  #nameInput
+                  class="field"
+                  name="nombre"
+                  [required]="true"
+                  [label]="'badges.catalog.name' | t"
+                  [error]="nameRejected() ? (errorKey()! | t) : ''"
+                  [value]="name()"
+                  (valueChange)="name.set($event)"
+                />
+                @if (editing()) {
+                  <generic-textarea
+                    class="field"
+                    [label]="'badges.catalog.description' | t"
+                    [maxLength]="descriptionMax"
+                    [showCount]="true"
+                    [rows]="2"
+                    [value]="description()"
+                    (valueChange)="description.set($event)"
+                  />
+                }
+              </section>
+              <section class="editor-icons" aria-labelledby="editor-icons-title">
+                <generic-title id="editor-icons-title" [level]="3">
+                  {{ 'badges.catalog.icon' | t }}
+                </generic-title>
+                <app-badge-icon-picker
+                  [options]="iconOptions()"
+                  [selected]="iconSel()"
+                  [recommended]="recommendedIconCodes()"
+                  (picked)="iconSel.set($event)"
+                />
+              </section>
+              <section class="editor-section" aria-labelledby="editor-section-2">
+                <generic-title id="editor-section-2" [level]="3">
+                  {{ 'badges.editor.section2' | t }}
+                </generic-title>
+                @if (ruleLocked()) {
+                  <!-- An old rule the editor cannot offer stays as it was. -->
+                  @if (ruleSentence()) {
+                    <generic-text>{{ ruleSentence() }}</generic-text>
+                  }
+                  <generic-text [muted]="true">{{ 'badges.editor.ruleLocked' | t }}</generic-text>
+                } @else {
+                  @if (editing()) {
+                    <generic-text [muted]="true">
+                      {{ 'badges.editor.ruleEditNote' | t }}
+                    </generic-text>
+                  }
+                  <generic-segmented
+                    class="editor-type"
+                    [label]="'badges.editor.rewardLabel' | t"
+                    [options]="rewardOptions()"
+                    [value]="rewardKind() ?? ''"
+                    (valueChange)="changeReward($event)"
+                  />
+                  <generic-text class="editor-type-hint" [muted]="true">
+                    {{ rewardHint() || ('badges.editor.rewardPick' | t) }}
+                  </generic-text>
+
+                  @if (needsValue()) {
+                    <div class="field-row">
+                      <generic-input
+                        class="field field-input-number tabular"
+                        type="number"
+                        name="valor"
+                        [min]="1"
+                        [max]="valueMax() ?? undefined"
+                        [appWholeNumber]="valueMax()"
+                        [label]="'badges.catalog.value' | t"
+                        [hint]="valueHint()"
+                        [error]="valueError()"
+                        [value]="valueCriterion()?.toString() ?? ''"
+                        (valueChange)="valueCriterion.set(toPositiveNumber($event))"
+                      />
+                      @if (ruleSentence()) {
+                        <generic-text class="field-hint" [muted]="true">
+                          {{ ruleSentence() }}
+                        </generic-text>
+                      }
+                    </div>
+                  }
+
+                  @if (showNode()) {
+                    <div class="field">
+                      <generic-combobox
+                        [label]="'badges.catalog.node' | t"
+                        [options]="nodeComboOptions()"
+                        [searchable]="true"
+                        [searchPlaceholder]="'badges.catalog.pickNode' | t"
+                        [emptyLabel]="'badges.editor.noMatches' | t"
+                        [value]="nodeId() ?? ''"
+                        (valueChange)="nodeId.set($event || null)"
+                      />
+                      @if (type() === 'PER_NODE' && ruleSentence()) {
+                        <generic-text class="field-hint" [muted]="true">
+                          {{ ruleSentence() }}
+                        </generic-text>
+                      }
+                    </div>
+                  }
+
+                  @if (repeatedRuleText(); as repeated) {
+                    <generic-callout
+                      role="alert"
+                      tone="danger"
+                      [title]="'badges.editor.repeatedRuleTitle' | t"
+                    >
+                      <p>{{ repeated }}</p>
+                    </generic-callout>
+                  }
+                }
+              </section>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <generic-button variant="ghost" size="md" type="button" (click)="requestClose()">
+              {{ 'badges.catalog.cancel' | t }}
+            </generic-button>
+            <generic-button
+              variant="primary"
+              size="md"
+              type="submit"
+              [disabled]="!formValid() || saving()"
+            >
+              {{
+                (editing()
+                  ? saving()
+                    ? 'badges.catalog.saving'
+                    : 'badges.catalog.save'
+                  : saving()
+                    ? 'badges.catalog.creating'
+                    : 'badges.catalog.create'
+                ) | t
+              }}
+            </generic-button>
+          </div>
+        </form>
+      }
+    </generic-modal>
+  }
+
+  @if (suggestedOutcome(); as outcome) {
+    <generic-callout
+      class="suggested-outcome"
+      [class.suggested-outcome-success]="outcome.tone === 'success'"
+      [tone]="outcome.tone"
+      [density]="'compact'"
+      [title]="outcome.title"
+    >
+      @if (outcome.message) {
+        <span>{{ outcome.message }}</span>
+      }
+      <generic-button action variant="ghost" size="sm" (click)="suggestedOutcome.set(null)">
+        {{ 'badges.suggested.dismiss' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+
+  @if (visibilityErrorKey(); as key) {
+    <generic-callout
+      id="badge-visibility-error"
+      tone="danger"
+      [title]="'badges.catalog.errors.visibilityTitle' | t"
+    >
+      <p>{{ key | t }}</p>
+    </generic-callout>
+  }
+
+  @if (removeErrorKey(); as key) {
+    <generic-callout id="badge-remove-error" tone="danger" [title]="removeErrorTitle() | t">
+      <p>{{ key | t }}</p>
+    </generic-callout>
+  }
+
+  @if (!loading() && !loadError()) {
+    @if (nodeOptionsFailed()) {
+      <generic-callout
+        id="badge-node-options-error"
+        role="status"
+        tone="warning"
+        [title]="'badges.catalog.nodesLoadErrorTitle' | t"
+      >
+        <p>{{ 'badges.catalog.nodesLoadErrorDescription' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="retry()">
+          {{ 'badges.catalog.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (nodeOptionsLoading()) {
+      <div id="badge-node-options-loading" aria-busy="true">
+        <generic-spinner size="sm" [label]="'badges.catalog.nodesLoading' | t" />
+      </div>
+    }
+  }
+
+  @if (loading()) {
+    <div class="catalog-loading" aria-busy="true">
+      <generic-spinner size="lg" [label]="'badges.catalog.loading' | t" />
+    </div>
+  } @else if (loadError()) {
+    <generic-empty-state
+      role="status"
+      [title]="'badges.catalog.loadErrorTitle' | t"
+      [description]="
+        (loadSessionFailed()
+          ? 'badges.catalog.loadErrorSession'
+          : 'badges.catalog.loadErrorDescription'
+        ) | t
+      "
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'badges.catalog.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (badges().length === 0) {
+    <generic-empty-state
+      [title]="'badges.catalog.emptyTitle' | t"
+      [description]="'badges.catalog.emptyDescription' | t"
+    />
+  } @else {
+    <div class="catalog-toolbar" role="search" [attr.aria-label]="'badges.catalog.searchLabel' | t">
+      <generic-search-field
+        class="catalog-search"
+        [label]="'badges.catalog.searchLabel' | t"
+        [placeholder]="'badges.catalog.searchPlaceholder' | t"
+        [clearLabel]="'badges.catalog.clearSearch' | t"
+        [(value)]="query"
+      />
+      <generic-combobox
+        class="catalog-filter"
+        [label]="'badges.catalog.filterCategoryShort' | t"
+        [ariaLabel]="'badges.catalog.filterCategoryLabel' | t"
+        [options]="categoryFilterOptions()"
+        [value]="categoryFilter() || 'all'"
+        (valueChange)="categoryFilter.set(toCategoryFilter($event))"
+      />
+      <generic-combobox
+        class="catalog-filter"
+        [label]="'badges.catalog.filterOriginShort' | t"
+        [ariaLabel]="'badges.catalog.filterOriginLabel' | t"
+        [options]="originFilterOptions()"
+        [value]="originFilter() || 'all'"
+        (valueChange)="originFilter.set(toOriginFilter($event))"
+      />
+      <generic-combobox
+        class="catalog-filter"
+        [label]="'badges.catalog.sortShort' | t"
+        [ariaLabel]="'badges.catalog.sortLabel' | t"
+        [options]="sortOptions()"
+        [value]="sort()"
+        (valueChange)="sort.set($event)"
+      />
+      <p class="catalog-results" role="status">{{ resultsLabel() }}</p>
+      @if (isTeacher() && hiddenCount() > 0) {
+        <generic-button variant="ghost" size="sm" (click)="showHidden.set(!showHidden())">
+          {{
+            (showHidden() ? 'badges.catalog.hideHidden' : 'badges.catalog.showHidden')
+              | t: { count: hiddenCount() }
+          }}
+        </generic-button>
+      }
+      <generic-view-toggle
+        size="control"
+        [groupLabel]="'badges.catalog.viewLabel' | t"
+        [cardsLabel]="'badges.catalog.viewCards' | t"
+        [cardsTitle]="'badges.catalog.viewCardsTitle' | t"
+        [listLabel]="'badges.catalog.viewList' | t"
+        [listTitle]="'badges.catalog.viewListTitle' | t"
+        [mode]="view()"
+        (modeChange)="onViewChange($event)"
+      />
+    </div>
+  }
+
+  @if (!loading() && !loadError() && badges().length > 0 && visibleBadges().length === 0) {
+    <generic-empty-state
+      [title]="'common.states.filtered.title' | t"
+      [description]="'common.states.filtered.description' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+        {{ 'common.actions.clearFilters' | t }}
+      </generic-button>
+    </generic-empty-state>
+  }
+
+  @if (!loading() && !loadError() && visibleBadges().length > 0) {
+    @if (view() === 'list') {
+      <generic-table
+        class="catalog-table"
+        rowKey="badgeId"
+        [searchable]="false"
+        [caption]="'badges.catalog.tableCaption' | t"
+        [columns]="tableColumns()"
+        [rows]="tableRows()"
+        [emptyMessage]="'badges.catalog.emptyTitle' | t"
+        (rowClick)="rememberRow($event)"
+        (click)="openRememberedRow($event)"
+      >
+        <ng-template genericTableCell="name" let-row>
+          @if (badgeOf(row); as i) {
+            <div class="catalog-row-name">
+              @if (insigniaImage(i.code, i.iconTier); as imageUrl) {
+                <img class="catalog-row-insignia" [src]="imageUrl" alt="" />
+              } @else {
+                <app-pixel-icon [grid]="icon(i).grid" [colors]="icon(i).colors" [size]="40" />
+              }
+              <button
+                type="button"
+                genericButton
+                variant="link"
+                class="catalog-row-open"
+                [attr.aria-label]="'badges.catalog.openAria' | t: { name: i.name }"
+                (click)="openDetail(i)"
+              >
+                {{ i.name }}
+              </button>
+              @if (isTeacher() && i.origin === 'TEACHER' && isBadgeEditable(i)) {
+                <app-help-hint [topic]="help.teacherBadge" />
+              }
+            </div>
+          }
+        </ng-template>
+        <ng-template genericTableCell="category" let-row>
+          @if (badgeOf(row); as i) {
+            <generic-badge
+              tone="neutral"
+              appearance="outline"
+              size="sm"
+              [explanation]="categoryExplanation(i)"
+            >
+              {{ row['category'] }}
+            </generic-badge>
+          }
+        </ng-template>
+        <ng-template genericTableCell="origin" let-row>
+          @if (badgeOf(row); as i) {
+            @if (i.origin === 'SYSTEM') {
+              <generic-badge tone="secondary" size="sm" [explanation]="originExplanation(i)">
+                {{ row['origin'] }}
+              </generic-badge>
+            } @else {
+              <generic-badge
+                tone="primary"
+                appearance="outline"
+                size="sm"
+                [explanation]="originExplanation(i)"
+              >
+                {{ row['origin'] }}
+              </generic-badge>
+            }
+          }
+        </ng-template>
+        <ng-template genericTableCell="actions" let-row>
+          @if (badgeOf(row); as i) {
+            @if (i.origin === 'TEACHER') {
+              <div class="catalog-row-actions">
+                @if (isBadgeEditable(i)) {
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    block
+                    [disabled]="saving() || deleting()"
+                    [ariaLabel]="'badges.catalog.editAria' | t: { name: i.name }"
+                    (click)="startEdit(i)"
+                  >
+                    {{ 'badges.catalog.edit' | t }}
+                  </generic-button>
+                } @else {
+                  <generic-text [muted]="true">{{ 'badges.catalog.editBlocked' | t }}</generic-text>
+                }
+                <generic-button
+                  variant="danger"
+                  size="sm"
+                  block
+                  [disabled]="saving() || deleting()"
+                  [ariaLabel]="'badges.catalog.deleteAria' | t: { name: i.name }"
+                  (click)="askRemove(i)"
+                >
+                  {{ 'badges.catalog.delete' | t }}
+                </generic-button>
+              </div>
+            } @else if (isTeacher()) {
+              <div class="catalog-row-actions">
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  block
+                  [disabled]="saving() || deleting() || changingVisibility()"
+                  [ariaLabel]="
+                    (i.hidden ? 'badges.catalog.showAria' : 'badges.catalog.hideAria')
+                      | t: { name: i.name }
+                  "
+                  (click)="requestVisibility(i)"
+                >
+                  {{ (i.hidden ? 'badges.catalog.show' : 'badges.catalog.hide') | t }}
+                </generic-button>
+              </div>
+            }
+          }
+        </ng-template>
+      </generic-table>
+    } @else {
+      <ul class="catalog-grid">
+        @for (i of visibleBadges(); track i.badgeId) {
+          <li class="catalog-item">
+            <app-badge-catalog-card
+              [badge]="i"
+              [node]="badgeNode(i)"
+              [imageUrl]="insigniaImage(i.code, i.iconTier)"
+              [pixelIcon]="icon(i)"
+              [canManage]="roles.role() === 'TEACHER'"
+              [busy]="saving() || deleting() || changingVisibility()"
+              [editableHelp]="help.teacherBadge"
+              (open)="openDetail($event)"
+              (edit)="startEdit($event)"
+              (remove)="askRemove($event)"
+              (toggleHidden)="requestVisibility($event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (isTeacher() && !loading() && !loadError() && badges().length > 0) {
+    <div class="catalog-stats">
+      <generic-disclosure
+        [title]="'badges.stats.title' | t"
+        [open]="statsOpen()"
+        (openChange)="statsOpen.set($event)"
+      >
+        @if (stats.isLoading()) {
+          <div class="catalog-loading" aria-busy="true">
+            <generic-spinner size="md" [label]="'badges.stats.loading' | t" />
+          </div>
+        } @else if (stats.error()) {
+          <generic-callout tone="danger" [title]="'badges.stats.errorTitle' | t">
+            <p>{{ 'badges.stats.errorDescription' | t }}</p>
+            <generic-button action variant="ghost" size="sm" (click)="stats.reload()">
+              {{ 'badges.catalog.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else {
+          <app-badge-stats
+            [badges]="badges()"
+            [stats]="stats.value() ?? []"
+            (openBadge)="openDetailById($event)"
+          />
+        }
+      </generic-disclosure>
+      <app-help-hint
+        class="stats-hint"
+        appHelpHintBesideTitle=".title-text"
+        [topic]="help.badgeStats"
+      />
+    </div>
+  }
+
+  <generic-confirm-modal
+    [(open)]="confirmOpen"
+    [title]="'badges.catalog.deleteDialogTitle' | t"
+    [message]="'badges.catalog.deleteDialogMessage' | t: { name: removing()?.name ?? '' }"
+    [confirmLabel]="'badges.catalog.deleteConfirm' | t"
+    [cancelLabel]="'badges.catalog.cancel' | t"
+    destructive
+    (confirmed)="confirmRemove()"
+    (cancelled)="cancelRemove()"
+  />
+
+  <generic-modal
+    [(open)]="detailOpen"
+    size="md"
+    [title]="detail()?.name ?? ''"
+    [closeLabel]="'badges.catalog.detail.close' | t"
+  >
+    @if (detail(); as d) {
+      <div class="detail">
+        @if (d.imageUrl) {
+          <img class="detail-image" [src]="d.imageUrl" alt="" />
+        } @else {
+          <app-pixel-icon [grid]="d.pixel.grid" [colors]="d.pixel.colors" [size]="96" />
+        }
+        <div class="detail-tags">
+          <generic-badge
+            [tone]="d.badge.origin === 'SYSTEM' ? 'secondary' : 'primary'"
+            appearance="outline"
+            size="sm"
+          >
+            {{ 'badges.catalog.origin.' + d.badge.origin | t }}
+          </generic-badge>
+          @if (d.badge.hidden) {
+            <generic-badge tone="neutral" size="sm">
+              {{ 'badges.catalog.hiddenTag' | t }}
+            </generic-badge>
+          }
+        </div>
+        <section class="detail-section">
+          <generic-subtitle>{{ 'badges.catalog.detail.how' | t }}</generic-subtitle>
+          <p class="detail-text">{{ d.how }}</p>
+        </section>
+        @if (d.about) {
+          <section class="detail-section">
+            <generic-subtitle>{{ 'badges.catalog.detail.about' | t }}</generic-subtitle>
+            <p class="detail-text">{{ d.about }}</p>
+          </section>
+        }
+      </div>
+    }
+    @if (isTeacher() ? detail() : null; as d) {
+      <div footer class="detail-actions">
+        @if (d.canEdit) {
+          <generic-button
+            variant="secondary"
+            size="md"
+            type="button"
+            (click)="editFromDetail(d.badge)"
+          >
+            {{ 'badges.catalog.edit' | t }}
+          </generic-button>
+        }
+        @if (d.badge.origin === 'TEACHER') {
+          <generic-button
+            variant="danger"
+            size="md"
+            type="button"
+            [disabled]="saving() || deleting()"
+            (click)="removeFromDetail(d.badge)"
+          >
+            {{ 'badges.catalog.delete' | t }}
+          </generic-button>
+        } @else {
+          <generic-button
+            variant="secondary"
+            size="md"
+            type="button"
+            [disabled]="changingVisibility()"
+            (click)="changeVisibilityFromDetail(d.badge)"
+          >
+            {{ (d.badge.hidden ? 'badges.catalog.show' : 'badges.catalog.hide') | t }}
+          </generic-button>
+        }
+      </div>
+    }
+  </generic-modal>
+
+  <generic-confirm-modal
+    [open]="hideTarget() !== null"
+    [title]="'badges.catalog.hideConfirmTitle' | t: { name: hideTarget()?.name ?? '' }"
+    [message]="'badges.catalog.hideConfirmMessage' | t"
+    [confirmLabel]="'badges.catalog.hide' | t"
+    [cancelLabel]="'badges.catalog.cancel' | t"
+    (confirmed)="confirmHide()"
+    (cancelled)="hideTarget.set(null)"
+  />
+
+  <generic-modal
+    [(open)]="suggestedPanelOpen"
+    size="lg"
+    [title]="'badges.suggested.panelTitle' | t"
+    [dismissable]="!suggestedRunning()"
+    [closeLabel]="'badges.catalog.cancel' | t"
+  >
+    @if (suggestedAvailable() === 0) {
+      <generic-callout density="compact" tone="info" [title]="'badges.suggested.allCreated' | t" />
+    }
+    <div class="suggested-tools">
+      <generic-button
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="suggestedAvailable() === 0 || suggestedRunning()"
+        (click)="pickAllSuggested(true)"
+      >
+        {{ 'badges.suggested.selectAll' | t }}
+      </generic-button>
+      <generic-button
+        variant="ghost"
+        size="sm"
+        type="button"
+        [disabled]="suggestedAvailable() === 0 || suggestedRunning()"
+        (click)="pickAllSuggested(false)"
+      >
+        {{ 'badges.suggested.selectNone' | t }}
+      </generic-button>
+      <app-help-hint [topic]="help.suggestedBadges" />
+    </div>
+    <div class="suggested-list">
+      @for (item of suggestedItems(); track item.key) {
+        <div class="suggested-choice">
+          <span class="suggested-icon" aria-hidden="true">
+            @if (insigniaImage(item.icon); as imageUrl) {
+              <img class="catalog-insignia-option" [src]="imageUrl" alt="" />
+            } @else {
+              <app-pixel-icon
+                [grid]="genericIcon(item.icon).grid"
+                [colors]="genericIcon(item.icon).colors"
+                [size]="32"
+              />
+            }
+          </span>
+          <generic-checkbox
+            [label]="item.name"
+            [description]="item.exists ? ('badges.suggested.exists' | t) : item.rule"
+            [checked]="!item.exists && suggestedPicked().has(item.key)"
+            [disabled]="item.exists || suggestedRunning()"
+            (checkedChange)="toggleSuggested(item.key, $event)"
+          />
+          <generic-input
+            class="suggested-value"
+            type="number"
+            [stepper]="false"
+            [name]="'suggested-' + item.key"
+            [min]="1"
+            [max]="item.max"
+            [appWholeNumber]="item.max"
+            [step]="1"
+            [label]="item.valueLabel"
+            [ariaDescribedBy]="'suggested-name-' + item.key"
+            [value]="item.rawValue"
+            [error]="suggestedPicked().has(item.key) ? item.error : ''"
+            [disabled]="item.exists || !suggestedPicked().has(item.key) || suggestedRunning()"
+            (valueChange)="setSuggestedValue(item.key, $event)"
+          />
+          <span class="suggested-name" [id]="'suggested-name-' + item.key">{{ item.name }}</span>
+        </div>
+      }
+    </div>
+    @if (suggestedAvailable() > 0) {
+      <generic-text class="suggested-count" role="status">
+        {{
+          'badges.suggested.selected' | t: { count: suggestedCount(), total: suggestedAvailable() }
+        }}
+      </generic-text>
+    }
+    <div footer class="suggested-footer">
+      <generic-button
+        variant="ghost"
+        size="md"
+        type="button"
+        [disabled]="suggestedRunning()"
+        (click)="closeSuggested()"
+      >
+        {{ 'badges.catalog.cancel' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        size="md"
+        type="button"
+        [disabled]="suggestedCount() === 0 || !suggestedSelectionValid() || suggestedRunning()"
+        (click)="createSuggested()"
+      >
+        {{
+          suggestedRunning()
+            ? ('badges.suggested.creating' | t)
+            : ('badges.suggested.createSelected' | t: { count: suggestedCount() })
+        }}
+      </generic-button>
+    </div>
+  </generic-modal>
+
+  <generic-confirm-modal
+    [(open)]="discardOpen"
+    [title]="'badges.catalog.discardTitle' | t"
+    [message]="'badges.catalog.discardMessage' | t"
+    [confirmLabel]="'badges.catalog.discardConfirm' | t"
+    [cancelLabel]="'badges.catalog.discardKeep' | t"
+    destructive
+    (confirmed)="confirmDiscard()"
+  />
+}

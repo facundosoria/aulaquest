@@ -1,0 +1,99 @@
+@if (staff()) {
+  <app-staff-hint
+    [text]="staffText()"
+    [label]="triggerText()"
+    [iconSize]="iconSize()"
+    [position]="placement()"
+  />
+} @else {
+  <generic-popover
+    [triggerLabel]="triggerText()"
+    [panelLabel]="titleText()"
+    [placement]="placement()"
+    [alignment]="effectiveAlignment()"
+    [gap]="gap()"
+    [closeOnOutsideClick]="false"
+    [closeOnFocusOut]="false"
+    [width]="popWidth"
+    [(open)]="open"
+    (closed)="onClosed()"
+  >
+    <span
+      popoverTrigger
+      class="glyph"
+      [class.open]="open()"
+      (pointerenter)="warmUp()"
+      (focusin)="warmUp()"
+    >
+      <generic-status-icon tone="info" [size]="iconSize()" />
+    </span>
+
+    <!-- The content is only created while the help is open: with many hints on a page, nothing is built for the closed ones. -->
+    @if (open()) {
+      <div #root class="hint" [class.single]="total() === 1">
+        <div class="head">
+          <generic-title class="title" [level]="3">{{ titleText() }}</generic-title>
+          <generic-button
+            class="close"
+            variant="quiet"
+            size="sm"
+            [iconOnly]="true"
+            [ariaLabel]="'core.helpHint.close' | t"
+            (click)="requestClose()"
+          >
+            <generic-icon name="close" [size]="14" />
+          </generic-button>
+        </div>
+
+        <div class="step-box">
+          <!-- Invisible copy of every step, stacked: the box keeps the height of the longest one, so the pop does not jump between steps. -->
+          <div class="sizer" aria-hidden="true">
+            @for (text of stepTexts(); track $index) {
+              <p class="step-size">{{ text }}</p>
+            }
+          </div>
+          <!-- One live region with the number first, so a screen reader says "Paso 2 de 3" and then the text. -->
+          <div class="live" aria-live="polite" aria-atomic="true">
+            <span class="tpi-sr-only">
+              {{ 'core.helpHint.step' | t: { current: index() + 1, total: total() } }}
+            </span>
+            <p class="step">{{ stepText() }}</p>
+          </div>
+        </div>
+
+        <!-- A help of one step has nothing to move through: only the cross, and Enter closes it. -->
+        @if (total() > 1) {
+          <div class="foot">
+            <ol class="dots" aria-hidden="true">
+              @for (text of stepTexts(); track $index; let i = $index) {
+                <li class="dot" [class.on]="i === index()"></li>
+              }
+            </ol>
+            <div class="nav">
+              <generic-button
+                variant="quiet"
+                size="sm"
+                [iconOnly]="true"
+                [disabled]="isFirst()"
+                [ariaLabel]="'core.helpHint.previous' | t"
+                (click)="previous()"
+              >
+                <generic-icon name="arrow-left" [size]="14" />
+              </generic-button>
+              <generic-button
+                variant="quiet"
+                size="sm"
+                [iconOnly]="true"
+                [disabled]="isLast()"
+                [ariaLabel]="'core.helpHint.next' | t"
+                (click)="next()"
+              >
+                <generic-icon name="arrow-right" [size]="14" />
+              </generic-button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </generic-popover>
+}

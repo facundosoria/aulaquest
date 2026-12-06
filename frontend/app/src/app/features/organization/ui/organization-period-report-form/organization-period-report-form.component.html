@@ -1,0 +1,42 @@
+<div class="form">
+  <div class="dates">
+    <generic-input
+      type="date"
+      name="reportFrom"
+      [label]="'admin.settings.periodReport.from' | t"
+      [value]="period().from"
+      [max]="limits().fromMax"
+      (valueChange)="fromChange.emit($event)"
+    />
+    <generic-input
+      type="date"
+      name="reportTo"
+      [label]="'admin.settings.periodReport.to' | t"
+      [value]="period().to"
+      [min]="limits().toMin"
+      [max]="limits().toMax"
+      (valueChange)="toChange.emit($event)"
+    />
+  </div>
+  @if (problemKey(); as key) {
+    <p class="problem" role="alert">{{ key | t }}</p>
+  }
+  @if (courseErrorKey(); as key) {
+    <generic-callout tone="danger">{{ key | t }}</generic-callout>
+  }
+  @if (requestError(); as message) {
+    <generic-callout tone="danger">{{ message }}</generic-callout>
+  }
+  <div class="actions">
+    <generic-button
+      variant="primary"
+      [disabled]="busy() || problemKey() !== null"
+      (click)="generate.emit()"
+    >
+      {{
+        (busy() ? 'admin.settings.periodReport.generating' : 'admin.settings.periodReport.generate')
+          | t
+      }}
+    </generic-button>
+  </div>
+</div>

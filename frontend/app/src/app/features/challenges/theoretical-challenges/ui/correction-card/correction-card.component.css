@@ -1,0 +1,133 @@
+:host {
+  display: block;
+}
+
+.answer-card {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.answer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.answer-header-main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+h3 {
+  margin: 0;
+}
+
+.instructions,
+.rubric {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.answer {
+  padding: 0.75rem;
+  border-left: 3px solid var(--tpi-primary);
+  background: var(--tpi-surface-alt);
+}
+
+.answer-label {
+  font-size: var(--fs-small);
+  text-transform: uppercase;
+  color: var(--tpi-text-secondary);
+}
+
+.answer-text {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}
+
+.answer-empty {
+  margin: 0.25rem 0 0;
+  font-style: italic;
+  color: var(--tpi-text-secondary);
+}
+
+.reason-row {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.grade-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.answer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Settled a moment ago: a green ring around the whole card that blooms and fades away, so the eye
+   finds the card that just changed. Nothing is left on the card once it ends. */
+:host(.is-confirmed) generic-card {
+  border-radius: var(--radius-card);
+  animation: settled-pulse 1.8s ease-out;
+}
+
+.confirmed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--tpi-success);
+  font-weight: 600;
+  animation: settled-in 0.35s ease-out;
+}
+
+.locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.confirmed:empty {
+  display: none;
+}
+
+@keyframes settled-pulse {
+  0% {
+    box-shadow: 0 0 0 2px var(--tpi-success);
+    background: color-mix(in srgb, var(--tpi-success) 18%, transparent);
+  }
+
+  35% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--tpi-success) 45%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    background: transparent;
+  }
+}
+
+@keyframes settled-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.is-confirmed) generic-card,
+  .confirmed {
+    animation: none;
+  }
+}

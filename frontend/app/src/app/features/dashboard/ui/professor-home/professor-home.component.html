@@ -1,0 +1,251 @@
+<header class="greeting">
+  <generic-title [level]="1">{{ greeting() }}</generic-title>
+</header>
+
+@if (cohorts().length === 0) {
+  <section class="welcome">
+    <generic-title [level]="2">{{ 'homeSummary.professor.welcome.title' | t }}</generic-title>
+    <generic-text [muted]="true">{{ 'homeSummary.professor.welcome.body' | t }}</generic-text>
+    <a genericButton variant="primary" size="lg" routerLink="/courses">
+      {{ 'homeSummary.professor.welcome.create' | t }}
+    </a>
+  </section>
+} @else if (overview.isLoading()) {
+  <div class="loading" aria-busy="true">
+    <generic-skeleton variant="text" />
+    <generic-skeleton variant="card" />
+  </div>
+} @else if (firstCourse(); as course) {
+  <section aria-labelledby="first-steps-heading">
+    <div class="head">
+      <generic-title [level]="2" id="first-steps-heading">
+        {{ 'homeSummary.professor.firstSteps.title' | t }}
+      </generic-title>
+    </div>
+    <ol class="rows">
+      <li>
+        <span class="count">1</span>
+        <span class="text">
+          <strong>{{ 'homeSummary.professor.firstSteps.content' | t }}</strong>
+          <small>{{ 'homeSummary.professor.firstSteps.contentHint' | t }}</small>
+        </span>
+        <a genericButton variant="ghost" size="sm" [routerLink]="['/courses', course.id]">
+          {{ 'homeSummary.professor.firstSteps.contentAction' | t }}
+        </a>
+      </li>
+      <li>
+        <span class="count">2</span>
+        <span class="text">
+          <strong>{{ 'homeSummary.professor.firstSteps.invite' | t }}</strong>
+          <small>{{ 'homeSummary.professor.firstSteps.inviteHint' | t }}</small>
+        </span>
+        <a
+          genericButton
+          variant="primary"
+          size="sm"
+          [routerLink]="['/courses', course.id, 'invitations']"
+        >
+          {{ 'homeSummary.professor.firstSteps.invite' | t }}
+        </a>
+      </li>
+      <li>
+        <span class="count">3</span>
+        <span class="text">
+          <strong>{{ 'homeSummary.professor.firstSteps.attendance' | t }}</strong>
+          <small>{{ 'homeSummary.professor.firstSteps.attendanceHint' | t }}</small>
+        </span>
+        <a
+          genericButton
+          variant="ghost"
+          size="sm"
+          [routerLink]="['/courses', course.id, 'attendance']"
+        >
+          {{ 'homeSummary.professor.firstSteps.attendanceAction' | t }}
+        </a>
+      </li>
+    </ol>
+  </section>
+} @else if (failed() || overview.error()) {
+  <app-error-state
+    [description]="'homeSummary.loadError' | t"
+    [retryLabel]="'homeSummary.professor.retry' | t"
+    (retry)="overview.reload()"
+  />
+} @else {
+  <section class="summary" [attr.aria-label]="'homeSummary.professor.summary.title' | t">
+    <ul class="stats">
+      @for (kpi of kpis(); track kpi.key) {
+        <li>
+          <generic-stat
+            appearance="boxed"
+            [label]="kpi.label"
+            [value]="kpi.value"
+            [of]="kpi.of"
+            [hint]="kpi.hint"
+            [tone]="kpi.alert ? 'danger' : 'neutral'"
+          />
+        </li>
+      }
+    </ul>
+  </section>
+
+  <app-home-bento
+    role="professor"
+    [layout]="layout()"
+    [loading]="boardLoading()"
+    [exclude]="excluded()"
+    (layoutChange)="saveLayout($event)"
+  >
+    <ng-template appHomeWidget="today-class" let-preview="preview" let-menu="menu">
+      <generic-today-class-widget
+        [title]="widgetTitle('today-class')"
+        [courses]="todayCourses()"
+        [(courseId)]="todayCourseId"
+        [classes]="classes()"
+        [loading]="todayClassLoading()"
+        [showMenu]="!preview"
+        [showCourse]="courseFilter() === null"
+        (takeAttendance)="openClass($event)"
+        (showQr)="openClass($event)"
+        (closeClass)="openClass($event)"
+        (viewList)="openClass($event)"
+        (menu)="menu()"
+      />
+    </ng-template>
+    <ng-template appHomeWidget="to-grade" let-size let-preview="preview" let-menu="menu">
+      @if (unavailable('answers')) {
+        <generic-callout tone="danger">{{ 'homeSummary.unavailable' | t }}</generic-callout>
+      } @else {
+        <!-- The kit shows 2 rows: one-row footprints and a clipped body (ui-kit#629). "Ir a corregir"
+             opens the full list; with one course chosen it is only offered when rows are left out. -->
+        <generic-pending-corrections-widget
+          [size]="size"
+          [title]="widgetTitle('to-grade')"
+          [actionLabel]="'homeSummary.professor.widgets.to-grade.action' | t"
+          [showAction]="!courseFilter() || corrections().length > 2"
+          [items]="corrections()"
+          [referenceDate]="today"
+          [loading]="toGradeLoading()"
+          [showMenu]="!preview"
+          (grade)="openCorrection($event)"
+          (viewAll)="openPendingCorrections()"
+          (menu)="menu()"
+        />
+      }
+    </ng-template>
+    <ng-template appHomeWidget="calendar" let-size let-preview="preview" let-menu="menu">
+      <generic-calendar-widget
+        [size]="size"
+        [month]="calendarMonth()"
+        [today]="today"
+        [locale]="lang()"
+        [events]="events()"
+        [loading]="calendarLoading()"
+        [showMenu]="!preview"
+        (monthChange)="calendarMonth.set($event)"
+        (menu)="menu()"
+      />
+    </ng-template>
+    <ng-template appHomeWidget="at-risk" let-size let-preview="preview" let-menu="menu">
+      @if (unavailable('risk')) {
+        <generic-callout tone="danger">{{ 'homeSummary.unavailable' | t }}</generic-callout>
+      } @else {
+        <generic-at-risk-students-widget
+          [size]="size"
+          [title]="widgetTitle('at-risk')"
+          [actionLabel]="'homeSummary.professor.widgets.at-risk.action' | t"
+          [showAction]="canOpenPanel()"
+          [students]="atRisk()"
+          [referenceDate]="today"
+          [loading]="atRiskLoading()"
+          [showMenu]="!preview"
+          (notify)="openAtRisk($event)"
+          (viewPanel)="openPanel()"
+          (menu)="menu()"
+        />
+      }
+    </ng-template>
+    <ng-template appHomeWidget="to-resolve" let-size let-preview="preview" let-menu="menu">
+      @if (unavailable('appeals')) {
+        <generic-callout tone="danger">{{ 'homeSummary.unavailable' | t }}</generic-callout>
+      } @else {
+        <generic-to-resolve-widget
+          [size]="size"
+          [title]="widgetTitle('to-resolve')"
+          [actionLabel]="'homeSummary.professor.widgets.to-resolve.action' | t"
+          [appeals]="appeals()"
+          [enrollments]="enrollments()"
+          [referenceDate]="today"
+          [loading]="toResolveLoading()"
+          [showMenu]="!preview"
+          (resolveAppeals)="openAppeals()"
+          (viewAppeals)="openAppeals()"
+          (reviewEnrollments)="openEnrollments($event)"
+          (menu)="menu()"
+        />
+      }
+    </ng-template>
+  </app-home-bento>
+}
+
+<generic-modal
+  size="sm"
+  [closeLabel]="'common.actions.close' | t"
+  [open]="chooser() !== null"
+  [title]="'homeSummary.professor.chooser.' + (chooser() ?? 'appeals') + 'Title' | t"
+  [subtitle]="'homeSummary.professor.chooser.' + (chooser() ?? 'appeals') + 'Subtitle' | t"
+  (closed)="chooser.set(null)"
+>
+  <div role="list">
+    @for (row of chooserRows(); track row.courseId) {
+      <generic-list-item
+        clickable
+        [title]="row.course"
+        [meta]="row.meta"
+        (itemClick)="choose(row.courseId)"
+      />
+    }
+  </div>
+</generic-modal>
+
+<generic-modal
+  size="md"
+  [closeLabel]="'common.actions.close' | t"
+  [open]="allCorrections()"
+  [title]="'homeSummary.professor.allCorrections.title' | t"
+  [subtitle]="'homeSummary.professor.allCorrections.subtitle' | t"
+  (closed)="allCorrections.set(false)"
+>
+  <div class="correction-groups">
+    @for (group of correctionGroups(); track group.courseId) {
+      <section class="correction-group" [attr.aria-labelledby]="'corrections-' + group.courseId">
+        <div class="correction-group-head">
+          <generic-title [level]="3" [attr.id]="'corrections-' + group.courseId">
+            {{ group.course }}
+          </generic-title>
+          @if (canOpenSubmissions) {
+            <a
+              genericButton
+              variant="link"
+              size="sm"
+              [routerLink]="['/courses', group.courseId, 'submissions']"
+              (click)="allCorrections.set(false)"
+            >
+              {{ 'homeSummary.professor.allCorrections.submissions' | t }}
+            </a>
+          }
+        </div>
+        <div role="list">
+          @for (item of group.items; track item.challengeId) {
+            <generic-list-item
+              clickable
+              [title]="item.title"
+              [meta]="item.meta"
+              (itemClick)="correctFromList(item.challengeId)"
+            />
+          }
+        </div>
+      </section>
+    }
+  </div>
+</generic-modal>

@@ -1,0 +1,257 @@
+<generic-drawer
+  [open]="open()"
+  (openChange)="onOpenChange($event)"
+  side="right"
+  size="lg"
+  [dismissable]="true"
+  [title]="'gitLocalClone.title' | t"
+  [subtitle]="'gitLocalClone.subtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <div class="content">
+    @if (!authorization()) {
+      <form class="generate" data-testid="generate-form" (submit)="onSubmit($event)">
+        <generic-input
+          [label]="'gitLocalClone.deviceLabel' | t"
+          [hint]="'gitLocalClone.deviceHint' | t"
+          [value]="deviceLabel()"
+          (valueChange)="setDeviceLabel($event)"
+          [required]="true"
+          [disabled]="loading()"
+          [maxlength]="deviceLabelMaxLength"
+          autocomplete="off"
+        />
+
+        <generic-segmented
+          [options]="accessModeOptions()"
+          [value]="accessMode()"
+          (valueChange)="setAccessMode($event)"
+          [label]="'profile.gitCredentials.filters.mode.label' | t"
+          [fullWidth]="true"
+        />
+        <p class="hint">{{ 'profile.gitCredentials.expiration.permissionsHint' | t }}</p>
+
+        <generic-combobox
+          #groupPicker
+          [label]="'profile.gitCredentials.filters.group.label' | t"
+          [ariaLabel]="'profile.gitCredentials.filters.group.label' | t"
+          [searchPlaceholder]="'gitLocalClone.group.placeholder' | t"
+          [emptyLabel]="'gitLocalClone.group.empty' | t"
+          [options]="groupOptions()"
+          [value]="groupCreateError() ? '__creation_failed' : groupValue()"
+          [searchable]="true"
+          [disabled]="loading() || groupCreating()"
+          (valueChange)="setGroupValue($event)"
+        />
+        <p class="hint">{{ 'profile.gitCredentials.expiration.groupHint' | t }}</p>
+        @if (groupsLoading()) {
+          <p class="hint" role="status">{{ 'gitLocalClone.group.loading' | t }}</p>
+        }
+        @if (groupsError(); as groupError) {
+          <generic-callout tone="danger" density="compact">
+            <p>{{ groupError }}</p>
+            <generic-button action variant="ghost" size="sm" (click)="retryGroups.emit()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @if (groupCreateError(); as groupError) {
+          <generic-callout tone="danger" density="compact">
+            <p>{{ groupError }}</p>
+            <p>{{ newGroupName() }}</p>
+            <generic-button
+              action
+              variant="ghost"
+              size="sm"
+              [disabled]="!canCreateGroup()"
+              (click)="submitGroup()"
+            >
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+        @if (groupsTotal() > groupsPageSize()) {
+          <generic-pagination
+            [page]="groupsPage()"
+            (pageChange)="setGroupPage($event)"
+            [pageSize]="groupsPageSize()"
+            [pageSizeOptions]="[]"
+            [total]="groupsTotal()"
+            [showSummary]="false"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+          />
+        }
+
+        <generic-select
+          [label]="'profile.gitCredentials.expiration.label' | t"
+          [hint]="expirationHint()"
+          [options]="expirationOptions()"
+          [value]="expirationMode()"
+          (valueChange)="setExpirationMode($event)"
+          [disabled]="loading()"
+        />
+
+        @if (isCustomExpiration()) {
+          <generic-date-field
+            data-testid="expiration-date"
+            [label]="'profile.gitCredentials.expiration.dateLabel' | t"
+            [hint]="dateHint()"
+            [value]="customDate()"
+            (valueChange)="setCustomDate($event)"
+            [min]="todayIso"
+            [error]="customDate() ? customDateError() : ''"
+            [dateLabel]="'profile.gitCredentials.expiration.dateLabel' | t"
+            [pickerLabel]="'profile.gitCredentials.expiration.openCalendar' | t"
+            [previousMonthLabel]="'profile.gitCredentials.expiration.previousMonth' | t"
+            [nextMonthLabel]="'profile.gitCredentials.expiration.nextMonth' | t"
+            [invalidLabel]="'profile.gitCredentials.expiration.invalidDate' | t"
+            [outOfRangeLabel]="'profile.gitCredentials.expiration.invalidDate' | t"
+            [locale]="dateLocale()"
+            [disabled]="loading()"
+          />
+          <p class="hint">
+            {{ 'profile.gitCredentials.expiration.timeZone' | t: { zone: timeZone } }}
+          </p>
+        }
+
+        <generic-button type="submit" variant="primary" [disabled]="!canGenerate()">
+          {{ (loading() ? 'gitLocalClone.generating' : 'gitLocalClone.generate') | t }}
+        </generic-button>
+      </form>
+      @if (!ready()) {
+        <generic-callout tone="info" [title]="'gitLocalClone.notReadyTitle' | t">
+          <p class="hint">{{ 'gitLocalClone.notReadyBody' | t }}</p>
+        </generic-callout>
+      } @else if (!canWrite()) {
+        <generic-callout tone="warning" [title]="'gitLocalClone.noPermissionTitle' | t">
+          <p class="hint">{{ 'gitLocalClone.noPermissionBody' | t }}</p>
+        </generic-callout>
+      }
+    } @else {
+      <div class="status-row">
+        @if (deviceLabel().trim()) {
+          <p class="meta">{{ 'gitLocalClone.device' | t: { device: deviceLabel().trim() } }}</p>
+        }
+        <generic-badge [tone]="statusTone()">{{ statusLabel() }}</generic-badge>
+        @if (authorization()?.expiresAt; as expiresAt) {
+          <p class="meta">
+            {{ 'gitLocalClone.expires' | t: { expiresAt: (expiresAt | localDateTime) } }}
+          </p>
+        }
+      </div>
+
+      @if (authorizationStatus() === 'expired') {
+        <generic-callout tone="warning" [title]="'gitLocalClone.expiredTitle' | t">
+          <p class="hint">{{ 'gitLocalClone.expiredBody' | t }}</p>
+          <generic-button
+            action
+            data-testid="regenerate"
+            variant="primary"
+            [disabled]="!canRegenerate()"
+            (click)="regenerateCommand()"
+          >
+            {{ 'gitLocalClone.regenerate' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else {
+        <div class="controls">
+          <generic-segmented
+            [options]="options()"
+            [value]="platform()"
+            (valueChange)="setPlatform($event)"
+            [label]="'gitLocalClone.platform' | t"
+            [fullWidth]="true"
+          />
+          @if (primaryCommand(); as command) {
+            <generic-code-block
+              data-testid="command"
+              appearance="terminal"
+              [code]="command"
+              [language]="commandLanguage()"
+              [showCopyButton]="canCopy()"
+              [copyFailedLabel]="'gitLocalClone.copyErrorBody' | t"
+            />
+            @if (usesFullCommandAsPrimary()) {
+              <p class="hint" data-testid="fallback-note">
+                {{ 'gitLocalClone.fallbackNote' | t }}
+              </p>
+            }
+            <p class="hint">{{ 'gitLocalClone.securityHint' | t }}</p>
+
+            @if (collapsedCommand(); as full) {
+              <generic-disclosure
+                class="full-command"
+                [title]="'gitLocalClone.fullCommand.title' | t"
+                [summary]="'gitLocalClone.fullCommand.summary' | t"
+              >
+                <generic-code-block
+                  data-testid="full-command"
+                  appearance="terminal"
+                  [code]="full"
+                  [language]="commandLanguage()"
+                  [showCopyButton]="canCopy()"
+                  [copyFailedLabel]="'gitLocalClone.copyErrorBody' | t"
+                />
+              </generic-disclosure>
+            }
+          } @else {
+            <generic-callout tone="warning" [title]="'gitLocalClone.noCommand' | t">
+              <p class="hint">{{ 'gitLocalClone.noCommandBody' | t }}</p>
+            </generic-callout>
+          }
+        </div>
+      }
+
+      <generic-disclosure
+        class="explanation-block"
+        [title]="'gitLocalClone.explanationTitle' | t"
+        [open]="true"
+      >
+        <ol class="explanation-steps">
+          <li>{{ 'gitLocalClone.steps.copy' | t }}</li>
+          <li>{{ 'gitLocalClone.steps.terminal' | t }}</li>
+          <li>{{ 'gitLocalClone.steps.run' | t }}</li>
+          <li>{{ 'gitLocalClone.steps.authorize' | t }}</li>
+          @if (folder(); as folderName) {
+            <li>{{ 'gitLocalClone.steps.folder' | t: { folder: folderName } }}</li>
+          }
+        </ol>
+      </generic-disclosure>
+
+      <generic-disclosure
+        class="explanation-block"
+        [title]="'gitLocalClone.commandExplanationTitle' | t"
+        [summary]="'gitLocalClone.commandExplanationSummary' | t"
+      >
+        <ol class="command-explanation-steps">
+          @for (topic of commandTopics; track topic) {
+            <li>
+              <p>{{ 'gitLocalClone.commandSteps.' + topic | t }}</p>
+              @if (commandEvidence(topic); as evidence) {
+                <code class="command-evidence">{{ evidence }}</code>
+              }
+            </li>
+          }
+        </ol>
+      </generic-disclosure>
+    }
+
+    @if (error(); as message) {
+      <generic-callout tone="danger" [title]="'gitLocalClone.error' | t">
+        <p class="hint">{{ message }}</p>
+        <generic-button
+          action
+          data-testid="retry"
+          variant="secondary"
+          [disabled]="loading()"
+          (click)="retry.emit()"
+        >
+          {{ 'gitLocalClone.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+  </div>
+</generic-drawer>

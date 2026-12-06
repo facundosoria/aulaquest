@@ -1,0 +1,120 @@
+<generic-modal
+  [open]="open()"
+  [dismissable]="!sending()"
+  [title]="'admin.alerts.notifyModal.title' | t"
+  [subtitle]="modalSubtitle()"
+  size="md"
+  [closeLabel]="'admin.alerts.notifyModal.closeLabel' | t"
+  (closed)="close()"
+>
+  <div class="notify-modal-content">
+    @if (alert(); as currentAlert) {
+      <div class="alert-context-box">
+        <div class="context-item">
+          <span class="context-label">{{ 'admin.alerts.notifyModal.indicator' | t }}</span>
+          <span class="context-value">{{ indicatorLabel() }}</span>
+        </div>
+        <div class="context-item">
+          <span class="context-label">{{ 'admin.alerts.notifyModal.scope' | t }}</span>
+          @if (currentAlert.courseId) {
+            <generic-badge tone="primary" size="sm">
+              {{ courseLabel(currentAlert.courseId) }}
+            </generic-badge>
+          } @else {
+            <generic-badge tone="neutral" size="sm">
+              {{ 'admin.alerts.list.global' | t }}
+            </generic-badge>
+          }
+        </div>
+        <div class="context-item">
+          <span class="context-label">{{ 'admin.alerts.notifyModal.metricValue' | t }}</span>
+          <span class="context-value">{{ metricValue() }}</span>
+        </div>
+      </div>
+
+      <div class="students-section">
+        <h3 class="students-section-title">
+          {{ 'admin.alerts.notifyModal.affectedStudents' | t }}
+        </h3>
+
+        @if (isLoadingStudents()) {
+          <div class="students-loading">
+            <generic-spinner size="sm" [label]="'admin.alerts.notifyModal.loadingLabel' | t" />
+            <span>{{ 'admin.alerts.notifyModal.loadingDescription' | t }}</span>
+          </div>
+        } @else if (studentsLoadFailed()) {
+          <generic-callout
+            tone="danger"
+            [title]="'admin.alerts.notifyModal.studentsLoadErrorTitle' | t"
+          >
+            <p>{{ 'admin.alerts.notifyModal.studentsLoadError' | t }}</p>
+            <generic-button action variant="ghost" size="sm" (click)="retryStudents()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else if (affectedStudentsList().length > 0) {
+          <ul
+            class="students-list"
+            [attr.aria-label]="'admin.alerts.notifyModal.studentsListAria' | t"
+          >
+            @for (student of affectedStudentsList(); track student.id) {
+              <li class="student-item">
+                <span class="student-name">{{ student.name }}</span>
+                @if (student.riskLabel) {
+                  <generic-badge [tone]="student.riskTone ?? 'neutral'" size="sm">
+                    {{ student.riskLabel }}
+                  </generic-badge>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <generic-callout tone="info">
+            {{ 'admin.alerts.notifyModal.noIndividualStudents' | t }}
+          </generic-callout>
+        }
+      </div>
+
+      <form class="notice-form" (submit)="submit(); $event.preventDefault()">
+        <generic-textarea
+          [label]="'admin.alerts.notifyModal.reasonLabel' | t"
+          [placeholder]="'admin.alerts.notifyModal.reasonPlaceholder' | t"
+          [value]="reason()"
+          [maxLength]="maxLength"
+          [showCount]="true"
+          [disabled]="sending()"
+          (valueChange)="reason.set($event)"
+        />
+      </form>
+
+      @if (error(); as message) {
+        <generic-callout tone="danger">{{ message }}</generic-callout>
+      }
+    }
+  </div>
+
+  <div class="modal-actions" footer>
+    <generic-button
+      variant="ghost"
+      size="sm"
+      type="button"
+      [disabled]="sending()"
+      (click)="close()"
+    >
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    <generic-button
+      variant="primary"
+      size="sm"
+      type="button"
+      [disabled]="!canSend()"
+      (click)="submit()"
+    >
+      @if (sending()) {
+        {{ 'admin.alerts.notifyModal.sending' | t }}
+      } @else {
+        {{ 'admin.alerts.notifyModal.send' | t }}
+      }
+    </generic-button>
+  </div>
+</generic-modal>

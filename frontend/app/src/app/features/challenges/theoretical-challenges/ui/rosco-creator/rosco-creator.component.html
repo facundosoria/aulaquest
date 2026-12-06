@@ -1,0 +1,239 @@
+@if (open()) {
+  <!-- A drawer, not a modal: the quiz being composed stays in sight behind it. -->
+  <generic-drawer
+    side="right"
+    size="xl"
+    [(open)]="open"
+    [title]="'roscoCreator.title' | t"
+    [subtitle]="'roscoCreator.subtitle' | t"
+    [closeLabel]="'roscoCreator.cancel' | t"
+    [dismissable]="!clearConfirmOpen()"
+  >
+    <div class="rosco-creator-container">
+      <!-- Toolbar: Progress, Timer Control, Demo actions -->
+      <div class="creator-toolbar">
+        <div class="status-summary">
+          <generic-badge
+            [tone]="configuredCount() >= 5 ? 'success' : 'gold'"
+            appearance="soft"
+            size="md"
+          >
+            {{ 'roscoCreator.ready' | t: { done: configuredCount(), enabled: enabledCount() } }}
+          </generic-badge>
+          @if (configuredCount() < 5) {
+            <span class="minimum-hint">{{ 'roscoCreator.minimumHint' | t }}</span>
+          }
+        </div>
+
+        <!-- Timer control -->
+        <div class="timer-control-bar">
+          <span class="timer-control-label">⏱️ {{ 'roscoCreator.time' | t }}</span>
+          <div
+            class="timer-presets-group"
+            role="group"
+            [attr.aria-label]="'roscoCreator.timePresets' | t"
+          >
+            @for (t of timePresets; track t) {
+              <generic-button
+                size="sm"
+                [variant]="timeLimitSeconds() === t ? 'primary' : 'ghost'"
+                (click)="setTimeLimit(t)"
+              >
+                {{ 'roscoCreator.seconds' | t: { value: t } }}
+              </generic-button>
+            }
+          </div>
+          <div class="timer-custom-field">
+            <input
+              type="number"
+              min="30"
+              max="1800"
+              step="10"
+              class="timer-input"
+              [value]="timeLimitSeconds()"
+              (input)="onCustomTimeLimitChange($any($event.target).value)"
+              [attr.aria-label]="'roscoCreator.timeLimitAria' | t"
+            />
+            <span class="timer-sec-label">{{ 'roscoCreator.secondsShort' | t }}</span>
+          </div>
+        </div>
+
+        <div class="toolbar-actions">
+          <generic-button variant="quiet" size="sm" (click)="loadDemoData()">
+            ⚡ {{ 'roscoCreator.demo' | t }}
+          </generic-button>
+          <generic-button variant="quiet" size="sm" (click)="requestClearAll()">
+            {{ 'roscoCreator.clearAll' | t }}
+          </generic-button>
+        </div>
+      </div>
+
+      <!-- Main Layout: Circular Wheel Navigator + Active Letter Editor -->
+      <div class="creator-workspace">
+        <!-- Left: 360-Degree Circular Rosco Wheel -->
+        <div
+          class="letters-wheel-panel"
+          app-rosco-letter-wheel
+          [nodes]="wheelNodes()"
+          [selectedLetter]="selectedLetter()"
+          [currentDraft]="currentDraft()"
+          [currentComplete]="isCurrentComplete()"
+          (letterSelected)="selectLetter($event)"
+          (enabledToggled)="toggleLetterEnabled($event)"
+        ></div>
+
+        <!-- Right: Active Letter Editor Form -->
+        <div class="letter-editor-panel">
+          <div class="editor-header">
+            <div class="active-letter-badge">
+              <span class="badge-letter">{{ selectedLetter() }}</span>
+              <div class="badge-info">
+                <span class="badge-status-text">
+                  {{
+                    (!currentDraft().enabled
+                      ? 'roscoCreator.badgeExcluded'
+                      : isCurrentComplete()
+                        ? 'roscoCreator.badgeConfigured'
+                        : 'roscoCreator.badgePending'
+                    ) | t
+                  }}
+                </span>
+                <generic-button
+                  size="sm"
+                  [variant]="currentDraft().enabled ? 'primary' : 'ghost'"
+                  (click)="toggleLetterEnabled(selectedLetter())"
+                >
+                  {{ currentDraft().enabled ? '✓' : '✕' }}
+                  {{
+                    (currentDraft().enabled
+                      ? 'roscoCreator.letterActive'
+                      : 'roscoCreator.letterExcluded'
+                    ) | t
+                  }}
+                </generic-button>
+              </div>
+            </div>
+
+            <!-- Mode Toggle -->
+            <div
+              class="mode-toggle-group"
+              role="group"
+              [attr.aria-label]="'roscoCreator.conditionAria' | t"
+            >
+              <generic-button
+                size="sm"
+                [variant]="currentDraft().mode === 'STARTS_WITH' ? 'primary' : 'ghost'"
+                (click)="setMode('STARTS_WITH')"
+              >
+                {{ 'roscoCreator.startsWith' | t: { letter: selectedLetter() } }}
+              </generic-button>
+              <generic-button
+                size="sm"
+                [variant]="currentDraft().mode === 'CONTAINS' ? 'primary' : 'ghost'"
+                (click)="setMode('CONTAINS')"
+              >
+                {{ 'roscoCreator.contains' | t: { letter: selectedLetter() } }}
+              </generic-button>
+            </div>
+          </div>
+
+          @if (!currentDraft().enabled) {
+            <div class="letter-excluded-notice">
+              <span>
+                ⚠️ {{ 'roscoCreator.excludedNoticeBefore' | t }}
+                <strong>{{ 'roscoCreator.excludedNoticeStrong' | t }}</strong>
+                {{ 'roscoCreator.excludedNoticeAfter' | t }}
+              </span>
+              <generic-button
+                size="sm"
+                variant="quiet"
+                (click)="toggleLetterEnabled(selectedLetter())"
+              >
+                {{ 'roscoCreator.enableLetter' | t }}
+              </generic-button>
+            </div>
+          }
+
+          <!-- Statement / Clue -->
+          <div class="form-field">
+            <generic-textarea
+              [label]="'roscoCreator.clueLabel' | t"
+              [placeholder]="'roscoCreator.cluePlaceholder' | t"
+              [rows]="3"
+              [value]="currentDraft().statement"
+              (valueChange)="updateStatement($event)"
+            />
+          </div>
+
+          <!-- Accepted Answer(s) -->
+          <div class="form-field">
+            <generic-input
+              [label]="'roscoCreator.answersLabel' | t"
+              [placeholder]="'roscoCreator.answersPlaceholder' | t"
+              [value]="currentDraft().answersText"
+              (valueChange)="updateAnswersText($event)"
+            />
+            <p class="field-hint">
+              💡
+              <em>
+                {{ 'roscoCreator.typoHint' | t }}
+              </em>
+            </p>
+          </div>
+
+          <!-- Live Clue Preview -->
+          @if (currentDraft().statement.trim(); as clue) {
+            <div class="clue-preview-card">
+              <div class="preview-tag">
+                {{
+                  (currentDraft().mode === 'STARTS_WITH'
+                    ? 'roscoCreator.previewStartsWith'
+                    : 'roscoCreator.previewContains'
+                  ) | t: { letter: selectedLetter() }
+                }}
+              </div>
+              <p class="preview-clue">{{ clue }}</p>
+              @if (currentDraft().answersText.trim(); as ans) {
+                <div class="preview-answer">
+                  <strong>{{ 'roscoCreator.previewAnswer' | t }}</strong>
+                  {{ ans }}
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Step navigation -->
+          <div class="editor-nav-row">
+            <generic-button variant="quiet" size="sm" (click)="saveAndNext()">
+              {{ 'roscoCreator.nextLetter' | t }} &rarr;
+            </generic-button>
+          </div>
+        </div>
+      </div>
+
+      <generic-confirm-modal
+        destructive
+        [(open)]="clearConfirmOpen"
+        [title]="'roscoCreator.clearConfirm.title' | t: { count: alphabet.length }"
+        [message]="'roscoCreator.clearConfirm.message' | t"
+        [confirmLabel]="'roscoCreator.clearAll' | t"
+        [cancelLabel]="'roscoCreator.cancel' | t"
+        (confirmed)="clearAll()"
+      />
+    </div>
+
+    <!-- Footer Actions: in the drawer's footer, so they stay in sight while the letters scroll. -->
+    <div footer class="creator-footer">
+      <generic-button variant="ghost" (click)="open.set(false)">
+        {{ 'roscoCreator.cancel' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        [disabled]="configuredCount() < 5"
+        (click)="confirmAndEmit()"
+      >
+        {{ 'roscoCreator.create' | t: { count: configuredCount() } }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+}

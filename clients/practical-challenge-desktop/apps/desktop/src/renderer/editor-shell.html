@@ -1,0 +1,89 @@
+﻿<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src blob:; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Editor</title>
+  </head>
+  <body>
+    <!-- En modo SQL este chrome completo se oculta y la vista SQL ocupa toda el área. -->
+    <div id="editor-chrome">
+      <header class="editor-bar">
+        <div id="view-tabs" role="tablist">
+          <button
+            id="ide-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="content-panel"
+            type="button"
+          ></button>
+          <button
+            id="api-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="content-panel"
+            tabindex="-1"
+            type="button"
+            hidden
+          ></button>
+          <!-- One tab per preview (frontend and backends), filled by the shell from the snapshot. -->
+          <span id="preview-tabs" role="presentation"></span>
+        </div>
+        <div id="language-notice" role="status" hidden>
+          <span id="language-notice-text"></span>
+          <button id="language-reload" type="button"></button>
+        </div>
+        <div id="deadline-submit-notice" hidden>
+          <span id="deadline-submit-notice-text"></span>
+        </div>
+        <span id="deadline-submit-status" role="status" class="sr-only"></span>
+        <span id="deadline-submit-alert" role="alert" class="sr-only"></span>
+        <span id="status" role="status" aria-live="polite"></span>
+        <button id="reload" type="button" hidden></button>
+        <div id="deadline-warning" role="alert" hidden>
+          <span id="deadline-warning-text"></span>
+          <button id="deadline-warning-dismiss" type="button"></button>
+        </div>
+        <span id="attempt-countdown" hidden>
+          <span id="attempt-countdown-label"></span>
+          <span id="attempt-countdown-time" role="timer"></span>
+          <button id="attempt-countdown-toggle" type="button" aria-pressed="false">
+            <span id="attempt-countdown-hide">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M3 3l18 18" />
+              </svg>
+            </span>
+            <span id="attempt-countdown-show" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </span>
+          </button>
+        </span>
+      </header>
+      <div id="error" role="alert" hidden></div>
+      <section id="content-panel" role="tabpanel" aria-labelledby="ide-tab" tabindex="0">
+        <div id="api-panel" hidden></div>
+      </section>
+      <div
+        id="tools-divider"
+        role="separator"
+        aria-orientation="vertical"
+        aria-valuemin="0"
+        aria-valuemax="0"
+        aria-valuenow="0"
+        tabindex="0"
+        hidden
+      ></div>
+    </div>
+    <main id="screen-sql" aria-label="SQL" tabindex="-1" hidden></main>
+    <script type="module" src="./editor-shell.ts"></script>
+  </body>
+</html>

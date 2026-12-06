@@ -1,0 +1,265 @@
+:host {
+  display: block;
+}
+
+.picker-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.picker-container.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.picker-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.picker-subtitle {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--tpi-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.picker-subtitle.small {
+  font-size: 0.75rem;
+  color: var(--tpi-text-secondary);
+  margin-top: 0.5rem;
+}
+
+.palettes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.palette-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.5rem;
+  min-width: 0;
+  font: inherit;
+  color: var(--tpi-text);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.palette-btn:hover {
+  border-color: var(--tpi-primary);
+}
+
+.palette-btn:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.palette-btn[aria-pressed='true'] {
+  border-color: var(--tpi-primary);
+  background: color-mix(in srgb, var(--tpi-primary) 18%, var(--tpi-surface));
+  box-shadow: 0 0 0 1px var(--tpi-primary);
+}
+
+.swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.palette-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Spectrum card & 2D picker */
+.spectrum-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: 10px;
+}
+
+.spectrum {
+  position: relative;
+  height: 105px;
+  border-radius: 6px;
+  background-image:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  border: 1px solid rgb(255 255 255 / 15%);
+}
+
+.spectrum:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.spectrum-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 3px rgb(0 0 0 / 60%);
+  pointer-events: none;
+}
+
+.hue-slider {
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  outline: none;
+  background: linear-gradient(
+    to right,
+    #f00 0%,
+    #ff0 17%,
+    #0f0 33%,
+    #0ff 50%,
+    #00f 67%,
+    #f0f 83%,
+    #f00 100%
+  );
+  cursor: pointer;
+}
+
+.hue-slider:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.hue-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: transparent;
+  box-shadow: 0 0 2px rgb(0 0 0 / 70%);
+  cursor: pointer;
+}
+
+.hue-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: transparent;
+  box-shadow: 0 0 2px rgb(0 0 0 / 70%);
+  cursor: pointer;
+}
+
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.hex-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--tpi-bg);
+  border: 1px solid var(--tpi-border);
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+}
+
+.chip-swatch {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 4px;
+  border: 1px solid rgb(255 255 255 / 20%);
+  flex-shrink: 0;
+}
+
+.hex-input-label {
+  display: inline-flex;
+  align-items: center;
+  font-family: monospace;
+  font-size: 0.8125rem;
+  color: var(--tpi-text);
+}
+
+.hex-prefix {
+  color: var(--tpi-text-secondary);
+  font-weight: 700;
+  margin-right: 0.15rem;
+}
+
+.hex-input-label input {
+  width: 4.8rem;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  outline: none;
+  text-transform: uppercase;
+}
+
+.hex-input-label.is-invalid input {
+  color: var(--tpi-danger);
+}
+
+.hex-chip:focus-within {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* Says why the field is invalid, so the state does not rely on the red text alone. */
+.hex-error {
+  display: flex;
+  flex-basis: 100%;
+  order: 1;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-micro);
+  color: var(--tpi-danger);
+}
+
+.native-picker {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.native-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.native-picker::-webkit-color-swatch {
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 4px;
+}

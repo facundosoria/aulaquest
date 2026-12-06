@@ -1,0 +1,124 @@
+<section class="survey-comments" aria-labelledby="survey-comments-title" tabindex="-1">
+  <generic-title id="survey-comments-title" [level]="2">
+    {{ 'admin.kpiDashboard.comments.title' | t }}
+  </generic-title>
+
+  <generic-callout tone="info">
+    {{ 'admin.kpiDashboard.comments.notice' | t }}
+  </generic-callout>
+
+  @if (!loaded() && !hasError()) {
+    <div aria-busy="true">
+      @if (viewMode() === 'cards') {
+        <div class="comment-grid" aria-hidden="true">
+          @for (item of [1, 2, 3]; track item) {
+            <generic-skeleton variant="card" />
+          }
+        </div>
+      } @else {
+        <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+      }
+    </div>
+    <span class="tpi-sr-only" role="status">{{ 'admin.kpiDashboard.comments.loading' | t }}</span>
+  } @else if (hasError() && comments().length === 0) {
+    <app-error-state
+      appearance="plain"
+      [description]="'admin.kpiDashboard.comments.error' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="askRetry()"
+    />
+  } @else if (comments().length === 0) {
+    <generic-empty-state
+      [title]="'admin.kpiDashboard.comments.empty.title' | t"
+      [description]="'admin.kpiDashboard.comments.empty.description' | t"
+    />
+  } @else {
+    @if (truncated()) {
+      <generic-callout tone="warning">
+        {{ 'admin.kpiDashboard.comments.truncated' | t: { max: maxComments, count: total() } }}
+        @if (reportedTotal() !== null) {
+          {{ 'admin.kpiDashboard.comments.reportedTotal' | t: { total: reportedTotal() ?? 0 } }}
+        }
+      </generic-callout>
+    }
+
+    <div class="comments-toolbar">
+      <generic-view-toggle
+        class="view-toggle"
+        size="control"
+        [mode]="viewMode()"
+        (modeChange)="changeViewMode($event)"
+        [groupLabel]="'admin.kpiDashboard.comments.view.label' | t"
+        [cardsLabel]="'admin.kpiDashboard.comments.view.cards' | t"
+        [cardsTitle]="'admin.kpiDashboard.comments.view.cardsTitle' | t"
+        [listLabel]="'admin.kpiDashboard.comments.view.list' | t"
+        [listTitle]="'admin.kpiDashboard.comments.view.listTitle' | t"
+      />
+    </div>
+
+    @if (viewMode() === 'cards') {
+      <ul
+        class="comment-grid"
+        role="list"
+        [attr.aria-label]="'admin.kpiDashboard.comments.listLabel' | t"
+      >
+        @for (comment of visibleComments(); track $index) {
+          <li class="comment-card-item" tabindex="-1">
+            <generic-card padding="md" fill>
+              @if (comment.questionText) {
+                <p class="question">{{ comment.questionText }}</p>
+              }
+              <p class="comment-text">{{ comment.text }}</p>
+            </generic-card>
+          </li>
+        }
+      </ul>
+    } @else {
+      <generic-card padding="none">
+        <div
+          class="comment-list"
+          role="list"
+          [attr.aria-label]="'admin.kpiDashboard.comments.listLabel' | t"
+        >
+          @for (comment of visibleComments(); track $index) {
+            <generic-list-item
+              class="comment-row"
+              tabindex="-1"
+              [title]="comment.questionText"
+              [meta]="comment.text"
+            />
+          }
+        </div>
+      </generic-card>
+    }
+
+    <span class="tpi-sr-only" role="status">
+      @if (announcedCount(); as count) {
+        {{ 'admin.kpiDashboard.comments.loaded' | t: { count: count } }}
+      }
+    </span>
+
+    @if (showPagination()) {
+      <div class="pagination">
+        <generic-pagination
+          appAnnouncePagination
+          [page]="page()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions()"
+          [maxPageSize]="maxPageSize"
+          [total]="total()"
+          [noun]="'admin.kpiDashboard.comments.noun' | t"
+          [showingLabel]="'common.pagination.showing' | t"
+          [ofLabel]="'common.pagination.of' | t"
+          [pageSizeLabel]="'common.pagination.pageSize' | t"
+          [navLabel]="'common.pagination.nav' | t"
+          [previousLabel]="'common.pagination.previous' | t"
+          [nextLabel]="'common.pagination.next' | t"
+          [pageLabel]="'common.pagination.page' | t"
+          (pageChange)="changePage($event)"
+          (pageSizeChange)="changePageSize($event)"
+        />
+      </div>
+    }
+  }
+</section>

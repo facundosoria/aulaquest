@@ -1,0 +1,156 @@
+<nav class="picker" [attr.aria-label]="'ranking.picker.choose' | t">
+  <div class="toolbar" role="search" [attr.aria-label]="'ranking.picker.searchLabel' | t">
+    <generic-search-field
+      class="search"
+      [label]="'ranking.picker.searchLabel' | t"
+      [showLabel]="true"
+      [placeholder]="'ranking.picker.searchPlaceholder' | t"
+      [clearLabel]="'ranking.picker.searchClear' | t"
+      [(value)]="searchText"
+    />
+    <generic-select
+      class="year"
+      [label]="'ranking.picker.yearLabel' | t"
+      [options]="yearOptions()"
+      [value]="year()"
+      (valueChange)="onYear($event)"
+    />
+    <generic-select
+      class="sort"
+      [label]="'ranking.picker.sortLabel' | t"
+      [options]="sortOptions()"
+      [value]="sort()"
+      (valueChange)="onSort($event)"
+    />
+    @if (!student()) {
+      <generic-switch
+        class="archived"
+        [checked]="showArchived()"
+        (checkedChange)="onArchived($event)"
+        [label]="'ranking.picker.showArchived' | t"
+      />
+    }
+    <generic-button
+      class="clear-filters"
+      variant="ghost"
+      size="sm"
+      [disabled]="!hasFilters()"
+      (click)="clearFilters()"
+    >
+      {{ 'ranking.picker.clearFilters' | t }}
+    </generic-button>
+    <!-- Same toggle, icons and order as the course list. -->
+    <generic-view-toggle
+      class="view"
+      [mode]="view()"
+      (modeChange)="onView($event)"
+      [groupLabel]="'ranking.page.view.label' | t"
+      [cardsLabel]="'ranking.page.view.cards' | t"
+      [cardsTitle]="''"
+      [listLabel]="'ranking.page.view.list' | t"
+      [listTitle]="''"
+    />
+  </div>
+
+  @if (total() === 0) {
+    <generic-empty-state
+      [title]="'ranking.picker.emptySearchTitle' | t"
+      [description]="'ranking.picker.emptySearchBody' | t"
+    />
+  } @else {
+    <div class="groups">
+      @for (group of groups(); track group.year) {
+        <section class="year-group" [attr.aria-labelledby]="'year-heading-' + group.label">
+          <header class="year-header">
+            <h2 [id]="'year-heading-' + group.label" class="year-title">{{ group.label }}</h2>
+            <span class="year-count">
+              {{
+                (group.total === 1 ? 'ranking.picker.courseCount' : 'ranking.picker.coursesCount')
+                  | t: { count: group.total }
+              }}
+            </span>
+          </header>
+
+          <ul [class]="view() === 'cards' ? 'grid' : 'rows'" role="list">
+            @for (course of group.courses; track course.id) {
+              <li>
+                <!-- The whole card is the link: one tab stop and one click target, like the
+                     market course cards. -->
+                <a
+                  class="course"
+                  [class.row]="view() === 'list'"
+                  [routerLink]="['/courses', course.id, 'ranking']"
+                  (click)="open($event, course.id)"
+                >
+                  <generic-card [padding]="view() === 'cards' ? 'md' : 'sm'" class="course-card">
+                    <div class="course-body">
+                      <div class="course-main">
+                        <h3 class="course-title">{{ course.name }}</h3>
+                        <div class="course-tags">
+                          @if (course.commission) {
+                            <generic-badge class="commission-badge" tone="neutral" size="md">
+                              <span class="commission-text">
+                                {{
+                                  'ranking.picker.commission' | t: { commission: course.commission }
+                                }}
+                              </span>
+                            </generic-badge>
+                          }
+                          @if (course.archived) {
+                            <generic-badge tone="neutral" appearance="outline" size="md">
+                              {{ 'courses.status.ARCHIVED' | t }}
+                            </generic-badge>
+                          }
+                        </div>
+                        @if (!student() && standings().get(course.id); as counts) {
+                          <div class="course-standings">
+                            <generic-badge tone="success" size="sm">
+                              {{ counts.promo }} {{ 'ranking.picker.standings.promo' | t }}
+                            </generic-badge>
+                            <generic-badge tone="neutral" size="sm">
+                              {{ counts.regular }} {{ 'ranking.picker.standings.regular' | t }}
+                            </generic-badge>
+                            <generic-badge tone="danger" size="sm">
+                              {{ counts.risk }} {{ 'ranking.picker.standings.risk' | t }}
+                            </generic-badge>
+                          </div>
+                        }
+                      </div>
+                      <div class="course-foot">
+                        @if (course.period) {
+                          <span class="course-period">{{ course.period }}</span>
+                        }
+                        <span class="visually-hidden">
+                          {{ 'ranking.picker.viewRankingOf' | t: { name: course.name } }}
+                        </span>
+                      </div>
+                    </div>
+                  </generic-card>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <div class="pagination">
+      <generic-pagination
+        appAnnouncePagination
+        [page]="page()"
+        (pageChange)="onPage($event)"
+        [total]="total()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[]"
+        [noun]="'ranking.picker.noun' | t"
+        [showingLabel]="'common.pagination.showing' | t"
+        [ofLabel]="'common.pagination.of' | t"
+        [pageSizeLabel]="'common.pagination.pageSize' | t"
+        [navLabel]="'common.pagination.nav' | t"
+        [previousLabel]="'common.pagination.previous' | t"
+        [nextLabel]="'common.pagination.next' | t"
+        [pageLabel]="'common.pagination.page' | t"
+      />
+    </div>
+  }
+</nav>

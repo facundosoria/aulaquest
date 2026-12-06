@@ -1,0 +1,208 @@
+<section
+  class="srow"
+  [class.stacked]="rows().length > 0"
+  aria-labelledby="trusted-devices-title"
+  [attr.aria-busy]="busy()"
+>
+  <div class="srow-label">
+    <h3 id="trusted-devices-title">{{ 'profile.trustedDevices.title' | t }}</h3>
+    <app-help-hint [topic]="help.trustedDevices" />
+  </div>
+  @if (rows().length > 0) {
+    <div class="srow-actions">
+      <generic-button
+        [block]="true"
+        variant="secondary"
+        size="sm"
+        [disabled]="busy()"
+        (click)="askAll()"
+      >
+        {{ 'profile.trustedDevices.revokeAll' | t }}
+      </generic-button>
+    </div>
+  }
+  <div class="srow-body body">
+    @if (loadFailed() && !list()) {
+      <generic-callout tone="danger" [title]="'profile.trustedDevices.loadErrorTitle' | t">
+        {{ 'profile.trustedDevices.loadErrorText' | t }}
+      </generic-callout>
+      <generic-button variant="secondary" size="sm" (click)="retry.emit()">
+        {{ 'profile.trustedDevices.retry' | t }}
+      </generic-button>
+    } @else if (!list()) {
+      <div class="loading" aria-busy="true">
+        <generic-spinner size="sm" [label]="'profile.trustedDevices.loading' | t" />
+      </div>
+    } @else {
+      @if (disabledByAdmin()) {
+        <generic-callout tone="info">
+          {{ 'profile.trustedDevices.disabledByAdmin' | t }}
+        </generic-callout>
+      } @else if (rows().length > 0) {
+        <generic-text size="sm">
+          {{ 'profile.trustedDevices.maxHint' | t: { max: list()?.maxDevices ?? 0 } }}
+        </generic-text>
+      }
+
+      @if ((list()?.trimmed ?? 0) > 0) {
+        <generic-callout tone="info">
+          {{
+            ((list()?.trimmed ?? 0) === 1
+              ? 'profile.trustedDevices.trimmedOne'
+              : 'profile.trustedDevices.trimmed'
+            ) | t: { count: list()?.trimmed ?? 0, max: list()?.maxDevices ?? 0 }
+          }}
+        </generic-callout>
+      }
+
+      @if (rows().length === 0) {
+        <p class="empty">
+          <span class="empty-title">{{ 'profile.trustedDevices.emptyTitle' | t }}</span>
+          <span class="empty-hint">{{ 'profile.trustedDevices.emptyText' | t }}</span>
+        </p>
+      } @else {
+        <ul class="devices" [attr.aria-label]="'profile.trustedDevices.listLabel' | t">
+          @for (row of rows(); track row.device.id) {
+            <li class="device">
+              @if (editingId() === row.device.id) {
+                <form
+                  class="edit"
+                  [attr.data-edit]="row.device.id"
+                  novalidate
+                  (ngSubmit)="saveRename(row.device)"
+                  (keydown.escape)="cancelRename()"
+                >
+                  <generic-input
+                    [label]="'profile.trustedDevices.renameLabel' | t"
+                    [hint]="'profile.trustedDevices.renameHint' | t"
+                    [error]="fieldErrorKey() ? (fieldErrorKey() ?? '' | t) : ''"
+                    [maxlength]="maxNameLength"
+                    [value]="draft()"
+                    [disabled]="renameBusy()"
+                    (valueChange)="draft.set($event)"
+                  />
+                  <div class="edit-actions">
+                    <generic-button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      [disabled]="renameBusy()"
+                      (click)="cancelRename()"
+                    >
+                      {{ 'profile.trustedDevices.cancel' | t }}
+                    </generic-button>
+                    <generic-button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      [disabled]="renameBusy()"
+                    >
+                      {{
+                        (renameBusy()
+                          ? 'profile.trustedDevices.saving'
+                          : 'profile.trustedDevices.save'
+                        ) | t
+                      }}
+                    </generic-button>
+                  </div>
+                </form>
+              } @else {
+                <div class="info">
+                  <div class="name">
+                    <strong translate="no">{{ row.title }}</strong>
+                    @if (row.device.current) {
+                      <generic-badge tone="success" size="sm">
+                        {{ 'profile.trustedDevices.current' | t }}
+                      </generic-badge>
+                    }
+                    <!-- ui-review: a popover, not a tooltip: it holds several lines and opens by click or key, so it works on touch and for keyboard users (a tooltip needs hover). -->
+                    <generic-popover
+                      [triggerLabel]="'profile.trustedDevices.details' | t: { name: row.title }"
+                      placement="bottom"
+                      alignment="start"
+                      [width]="300"
+                    >
+                      <span popoverTrigger class="glyph">
+                        <generic-status-icon tone="info" [size]="16" />
+                      </span>
+                      <div class="details">
+                        @if (row.subtitle) {
+                          <p translate="no">{{ row.subtitle }}</p>
+                        }
+                        <p>
+                          {{ 'profile.trustedDevices.addedOn' | t: { date: row.createdExact } }}
+                        </p>
+                        <p>
+                          {{ 'profile.trustedDevices.lastUsed' | t }}
+                          <time [attr.datetime]="row.device.lastUsedAt" [title]="row.lastUsedExact">
+                            {{ row.lastUsedRelative }}
+                          </time>
+                          @if (row.location) {
+                            · {{ row.location }}
+                          }
+                        </p>
+                        @if (row.device.ipAddress) {
+                          <p>
+                            {{ 'profile.trustedDevices.ipLabel' | t: { ip: row.device.ipAddress } }}
+                          </p>
+                        }
+                      </div>
+                    </generic-popover>
+                  </div>
+                </div>
+                <div class="row-actions">
+                  <generic-button
+                    variant="quiet"
+                    size="sm"
+                    [attr.data-rename]="row.device.id"
+                    [disabled]="busy() || renameBusy()"
+                    (click)="startRename(row.device)"
+                  >
+                    {{ 'profile.trustedDevices.rename' | t }}
+                    <span class="tpi-sr-only">{{ row.title }}</span>
+                  </generic-button>
+                  <generic-button
+                    variant="ghost"
+                    size="sm"
+                    [disabled]="busy() || renameBusy()"
+                    (click)="askOne(row.device)"
+                  >
+                    {{ 'profile.trustedDevices.revoke' | t }}
+                    <span class="tpi-sr-only">{{ row.title }}</span>
+                  </generic-button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</section>
+
+<generic-confirm-modal
+  destructive
+  [open]="modalOpen()"
+  [title]="modalTitleKey() | t"
+  [confirmLabel]="confirmLabelKey() | t"
+  [cancelLabel]="'profile.trustedDevices.cancel' | t"
+  (confirmed)="confirm()"
+  (cancelled)="cancel()"
+>
+  @if (pending()?.kind === 'all') {
+    <p>
+      {{
+        (rows().length === 1
+          ? 'profile.trustedDevices.confirmAllTextOne'
+          : 'profile.trustedDevices.confirmAllText'
+        ) | t: { count: rows().length }
+      }}
+    </p>
+  } @else {
+    <p>
+      {{ 'profile.trustedDevices.confirmOnePrefix' | t }}
+      <strong>{{ pendingName() }}</strong>
+      {{ 'profile.trustedDevices.confirmOneSuffix' | t }}
+    </p>
+  }
+</generic-confirm-modal>

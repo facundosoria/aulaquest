@@ -1,0 +1,186 @@
+<app-auth-steps flow="student" [current]="phase() === 'data' ? 'data' : 'photo'" />
+
+<app-auth-card-head
+  titleId="invitation-register-title"
+  [title]="
+    (phase() === 'data' ? 'invitation.register.title' : 'auth.invitationFlow.photoTitle') | t
+  "
+/>
+
+<form
+  [formGroup]="form"
+  (ngSubmit)="phase() === 'data' ? continueToPhoto() : submit()"
+  class="form"
+  aria-labelledby="invitation-register-title"
+  novalidate
+>
+  @if (phase() === 'data') {
+    @if (courseName()) {
+      <p class="course">
+        <generic-badge tone="primary">{{ courseName() }}</generic-badge>
+      </p>
+    }
+
+    <div class="form-row">
+      <div class="field">
+        <generic-input
+          [label]="'invitation.register.email' | t"
+          type="email"
+          [value]="email()"
+          [disabled]="true"
+        />
+        <p class="hint">{{ 'invitation.register.emailHint' | t }}</p>
+      </div>
+
+      <generic-input
+        [label]="'invitation.register.studentNumber' | t"
+        [required]="true"
+        [maxlength]="legajoMaxLength"
+        [value]="form.controls.legajo.value"
+        (valueChange)="form.controls.legajo.setValue($event)"
+        (focusout)="form.controls.legajo.markAsTouched()"
+        [error]="
+          form.controls.legajo.invalid && form.controls.legajo.touched
+            ? ('invitation.register.studentNumberRequired' | t)
+            : ''
+        "
+      />
+    </div>
+
+    <div class="form-row">
+      <generic-input
+        [label]="'invitation.register.firstNames' | t"
+        [required]="true"
+        [maxlength]="namesMaxLength"
+        [value]="form.controls.firstNames.value"
+        (valueChange)="form.controls.firstNames.setValue($event)"
+        (focusout)="form.controls.firstNames.markAsTouched()"
+        [hint]="nameLimitHint(form.controls.firstNames.value)"
+        [error]="nameError('firstNames')"
+      />
+      <generic-input
+        [label]="'invitation.register.lastNames' | t"
+        [required]="true"
+        [maxlength]="namesMaxLength"
+        [value]="form.controls.lastNames.value"
+        (valueChange)="form.controls.lastNames.setValue($event)"
+        (focusout)="form.controls.lastNames.markAsTouched()"
+        [hint]="nameLimitHint(form.controls.lastNames.value)"
+        [error]="nameError('lastNames')"
+      />
+    </div>
+
+    <div class="field">
+      <div class="form-row">
+        <generic-input
+          [revealLabel]="'auth.login.showPassword' | t"
+          [hideLabel]="'auth.login.hidePassword' | t"
+          [label]="'invitation.register.password' | t"
+          [required]="true"
+          type="password"
+          [revealable]="true"
+          [value]="form.controls.password.value"
+          (valueChange)="form.controls.password.setValue($event)"
+          (focusout)="form.controls.password.markAsTouched()"
+          [error]="
+            form.controls.password.invalid && form.controls.password.touched
+              ? ((form.controls.password.hasError('passwordTooLong')
+                  ? 'auth.invitationFlow.passwordTooLong'
+                  : 'invitation.register.passwordRequirements'
+                ) | t)
+              : ''
+          "
+        />
+        <generic-input
+          [revealLabel]="'auth.login.showPassword' | t"
+          [hideLabel]="'auth.login.hidePassword' | t"
+          [label]="'invitation.register.confirmPassword' | t"
+          [required]="true"
+          type="password"
+          [revealable]="true"
+          [value]="form.controls.confirmPassword.value"
+          (valueChange)="form.controls.confirmPassword.setValue($event)"
+          (focusout)="form.controls.confirmPassword.markAsTouched()"
+          [error]="
+            form.errors?.['mismatch'] && form.controls.confirmPassword.touched
+              ? ('invitation.register.passwordMismatch' | t)
+              : ''
+          "
+        />
+      </div>
+      <app-password-strength
+        [password]="form.controls.password.value"
+        [userInputs]="[form.controls.firstNames.value, form.controls.lastNames.value, email()]"
+      />
+      <p class="hint">{{ 'invitation.register.passwordHint' | t: { min: passwordMinLength } }}</p>
+    </div>
+
+    <app-terms-acceptance
+      role="STUDENT"
+      [checked]="form.controls.acceptTerms.value"
+      (checkedChange)="form.controls.acceptTerms.setValue($event)"
+      (checkboxBlur)="form.controls.acceptTerms.markAsTouched()"
+      (versionResolved)="termsVersion.set($event)"
+      [error]="
+        form.controls.acceptTerms.invalid && form.controls.acceptTerms.touched
+          ? ('invitation.register.termsRequired' | t)
+          : ''
+      "
+    />
+
+    @if (errorMessage()) {
+      <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
+    }
+
+    <generic-button type="submit" variant="primary" size="lg" [block]="true">
+      {{ 'auth.staffInvitation.continue' | t }}
+    </generic-button>
+  } @else {
+    <app-invitation-photo
+      keyPrefix="invitation.register"
+      [name]="form.controls.firstNames.value + ' ' + form.controls.lastNames.value"
+      [preview]="photoPreview()"
+      [hasPhoto]="!!avatarKey()"
+      [uploading]="uploadingPhoto()"
+      [uploadError]="photoUploadError()"
+      [error]="photoError()"
+      (photoApplied)="applyPhoto($event)"
+      (photoRemoved)="removePhoto()"
+      (photoRejected)="photoRejected()"
+    />
+
+    @if (errorMessage()) {
+      <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
+    }
+
+    <div class="actions">
+      <generic-button type="button" variant="ghost" size="lg" (click)="backToData()">
+        {{ 'auth.invitationFlow.back' | t }}
+      </generic-button>
+      <div class="actions-end">
+        <generic-button
+          type="button"
+          variant="ghost"
+          size="lg"
+          [disabled]="loading() || uploadingPhoto()"
+          (click)="skipPhoto()"
+        >
+          {{ 'auth.invitationFlow.skip' | t }}
+        </generic-button>
+        <generic-button
+          type="submit"
+          variant="primary"
+          size="lg"
+          [disabled]="loading() || uploadingPhoto()"
+        >
+          {{
+            (loading()
+              ? 'invitation.register.creatingAccount'
+              : 'invitation.register.createAccount'
+            ) | t
+          }}
+        </generic-button>
+      </div>
+    </div>
+  }
+</form>

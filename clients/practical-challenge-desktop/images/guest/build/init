@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+halt_closed() { echo "guest-init: $*" >&2; exec sleep infinity; }
+mount -t proc -o hidepid=2,gid=tpi proc /proc 2>/dev/null || mount -t proc -o hidepid=2 proc /proc 2>/dev/null || halt_closed 'cannot mount proc'
+sysctl -w kernel.yama.ptrace_scope=2 >/dev/null 2>&1 || echo 2 >/proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true
+sysctl -w net.ipv4.ip_forward=0 >/dev/null 2>&1 || echo 0 >/proc/sys/net/ipv4/ip_forward 2>/dev/null || halt_closed 'cannot disable IPv4 forwarding'
+mount -t sysfs sysfs /sys 2>/dev/null || halt_closed 'cannot mount sysfs'
+mount -t cgroup2 nodev /sys/fs/cgroup 2>/dev/null || halt_closed 'cannot mount cgroup2'
+ip link set lo up || halt_closed 'cannot enable loopback'
+echo '+memory +pids +cpu' >/sys/fs/cgroup/cgroup.subtree_control 2>/dev/null || halt_closed 'cannot enable root cgroup controllers'
+mkdir -p /sys/fs/cgroup/tpi || halt_closed 'cannot create /sys/fs/cgroup/tpi'
+echo '+memory +pids +cpu' >/sys/fs/cgroup/tpi/cgroup.subtree_control 2>/dev/null || halt_closed 'cannot enable tpi cgroup controllers'
+mount -t tmpfs -o mode=0755 tmpfs /run 2>/dev/null || halt_closed 'cannot mount /run'
+mount -t tmpfs -o mode=1777 tmpfs /tmp 2>/dev/null || halt_closed 'cannot mount /tmp'
+mount -t tmpfs -o mode=0700,size=160m tmpfs /var/lib/tpi-agent 2>/dev/null || halt_closed 'cannot mount agent state'
+mkdir -p /run/tpi /tmp/student
+chown 1001:1001 /var/lib/tpi-agent /run/tpi 2>/dev/null || halt_closed 'cannot own agent-private paths'
+chmod 0700 /var/lib/tpi-agent /run/tpi 2>/dev/null || halt_closed 'cannot restrict agent-private paths'
+chown 1000:1000 /tmp/student 2>/dev/null || true
+
+app_serial="$(cat /sys/block/vdb/serial 2>/dev/null || true)"
+ws_serial="$(cat /sys/block/vdc/serial 2>/dev/null || true)"
+[ "$app_serial" = tpi-app ] || halt_closed "unexpected app disk serial: $app_serial"
+[ "$ws_serial" = tpi-ws ] || halt_closed "unexpected workspace disk serial: $ws_serial"
+
+mount -t squashfs -o ro,nodev,nosuid /dev/vdb /opt/tpi-app 2>/dev/null || halt_closed 'cannot mount app disk'
+if ! blkid /dev/vdc >/dev/null 2>&1; then
+  mkfs.ext4 -q -F -L tpi-ws /dev/vdc || halt_closed 'cannot format workspace disk'
+fi
+mount -t ext4 -o nodev,nosuid /dev/vdc /workspace 2>/dev/null || halt_closed 'cannot mount workspace disk'
+rmdir /workspace/lost+found 2>/dev/null || true
+chown 1000:1000 /workspace 2>/dev/null || true
+
+echo '--- ls /sys/class/net ---'
+ls -1 /sys/class/net || true
+echo '--- mount ---'
+mount
+echo READY
+exec /usr/bin/node /opt/tpi-app/guest-agent.mjs

@@ -1,0 +1,985 @@
+<form class="settings-form" novalidate (submit)="onSubmit($event)">
+  <div class="groups">
+    @if (showSystemSettings()) {
+      <!-- Each collapsible group is named by the disclosure's title and not by a legend: a help
+         button inside the legend would join the group's name. The help sits beside the title, out
+         of its button, and stays reachable while the group is closed. -->
+      <fieldset
+        class="group"
+        role="group"
+        data-settings-group="organization"
+        [attr.aria-labelledby]="organizationGroup.titleId"
+      >
+        <generic-disclosure
+          #organizationGroup
+          icon="home"
+          [title]="'admin.settings.groups.organization' | t"
+          [summary]="summaries().organization"
+          [(open)]="organizationOpen"
+        >
+          <app-help-hint disclosureBadges [topic]="help().organization" />
+          <div class="group-body">
+            <p class="group-description">
+              {{ 'admin.settings.groups.descriptions.organization' | t }}
+            </p>
+
+            @if (logoEnabled) {
+              <div class="logo-fields">
+                <div class="logo-field">
+                  <div class="logo-preview">
+                    @if (draft().organizationLogo) {
+                      <img
+                        [src]="draft().organizationLogo"
+                        [alt]="'admin.settings.fields.organizationLogo.previewAlt' | t"
+                      />
+                    } @else if (currentLogoUrl()) {
+                      <img
+                        [src]="currentLogoUrl()"
+                        [alt]="'admin.settings.fields.organizationLogo.previewAlt' | t"
+                      />
+                    } @else {
+                      <span class="logo-placeholder" [attr.title]="brandName()">
+                        {{ brandName() }}
+                      </span>
+                    }
+                  </div>
+                  <div class="logo-controls">
+                    <p class="logo-label">
+                      {{ 'admin.settings.fields.organizationLogo.label' | t }}
+                    </p>
+                    <p class="logo-hint">{{ 'admin.settings.fields.organizationLogo.hint' | t }}</p>
+                    <div class="logo-actions">
+                      <generic-dropdown
+                        [label]="'admin.settings.fields.organizationLogo.menu' | t"
+                        [items]="logoMenu()"
+                        (itemSelect)="onLogoAction($event)"
+                      />
+                      <!-- The kit's picker stays the real file input; the menu opens it. -->
+                      <div #logoPicker hidden>
+                        <generic-import-button
+                          [accept]="logoAccept"
+                          [disabled]="saving()"
+                          [label]="'admin.settings.fields.organizationLogo.upload' | t"
+                          (filesSelected)="onLogoSelected($event)"
+                        />
+                      </div>
+                    </div>
+                    @if (logoError()) {
+                      <generic-callout tone="danger" [live]="true">
+                        {{ logoError()! | t }}
+                      </generic-callout>
+                    }
+                    @if (errors().organizationLogo) {
+                      <generic-callout tone="danger" [live]="true">
+                        {{ errors().organizationLogo! | t }}
+                      </generic-callout>
+                    }
+                  </div>
+                </div>
+
+                <div class="logo-field">
+                  <div class="logo-preview">
+                    @if (draft().organizationFavicon) {
+                      <img
+                        [src]="draft().organizationFavicon"
+                        [alt]="'admin.settings.fields.organizationFavicon.previewAlt' | t"
+                      />
+                    } @else {
+                      <img
+                        class="favicon-default"
+                        [src]="defaultFavicon"
+                        [alt]="'admin.settings.fields.organizationFavicon.previewAlt' | t"
+                      />
+                    }
+                  </div>
+                  <div class="logo-controls">
+                    <p class="logo-label">
+                      {{ 'admin.settings.fields.organizationFavicon.label' | t }}
+                    </p>
+                    <p class="logo-hint">
+                      {{ 'admin.settings.fields.organizationFavicon.hint' | t }}
+                    </p>
+                    <div class="logo-actions">
+                      <generic-dropdown
+                        [label]="'admin.settings.fields.organizationFavicon.menu' | t"
+                        [items]="faviconMenu()"
+                        (itemSelect)="onFaviconAction($event)"
+                      />
+                      <!-- The kit's picker stays the real file input; the menu opens it. -->
+                      <div #faviconPicker hidden>
+                        <generic-import-button
+                          [accept]="faviconAccept"
+                          [disabled]="saving()"
+                          [label]="'admin.settings.fields.organizationFavicon.upload' | t"
+                          (filesSelected)="onFaviconSelected($event)"
+                        />
+                      </div>
+                    </div>
+                    @if (faviconError()) {
+                      <generic-callout tone="danger" [live]="true">
+                        {{ faviconError()! | t }}
+                      </generic-callout>
+                    }
+                    @if (errors().organizationFavicon) {
+                      <generic-callout tone="danger" [live]="true">
+                        {{ errors().organizationFavicon! | t }}
+                      </generic-callout>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+
+            <p class="organization-hint">
+              {{ 'admin.settings.fields.institutionalDomain.hint' | t }}
+            </p>
+
+            <div class="domains-wrapper">
+              @if (draft().institutionalDomains.length === 0) {
+                <p class="organization-hint">
+                  {{ 'admin.settings.fields.institutionalDomain.unrestricted' | t }}
+                </p>
+              }
+              <ul
+                class="domain-badges"
+                [attr.aria-label]="'admin.settings.fields.institutionalDomain.configuredList' | t"
+              >
+                @for (domain of draft().institutionalDomains; track domain) {
+                  <li class="domain-badge-item">
+                    <generic-badge tone="neutral" size="md">
+                      <span class="domain-text">{{ domain }}</span>
+                      <button
+                        genericIconButton
+                        type="button"
+                        size="sm"
+                        class="domain-remove-btn"
+                        [attr.aria-label]="
+                          'admin.settings.fields.institutionalDomain.remove' | t: { domain: domain }
+                        "
+                        [disabled]="saving()"
+                        (click)="removeDomain(domain)"
+                      >
+                        <generic-icon name="close" [size]="12" />
+                      </button>
+                    </generic-badge>
+                  </li>
+                }
+              </ul>
+
+              @if (errors().institutionalDomains) {
+                <generic-callout tone="danger" [live]="true">
+                  {{ errors().institutionalDomains! | t }}
+                </generic-callout>
+              }
+
+              <div class="add-domain">
+                <div class="add-domain-row">
+                  <div class="add-domain-input">
+                    <generic-input
+                      type="text"
+                      [label]="'admin.settings.fields.institutionalDomain.addInputLabel' | t"
+                      [hint]="
+                        newDomainError()
+                          ? ''
+                          : ('admin.settings.fields.institutionalDomain.addHint' | t)
+                      "
+                      [placeholder]="'admin.settings.fields.institutionalDomain.addPlaceholder' | t"
+                      [error]="newDomainError() ? (newDomainError()! | t) : ''"
+                      [value]="newDomain()"
+                      [disabled]="saving()"
+                      (valueChange)="onNewDomainInput($event)"
+                      (keydown.enter)="$event.preventDefault(); addDomain()"
+                      (focusout)="domainBlur.emit()"
+                    />
+                  </div>
+                  <div class="add-domain-submit">
+                    <generic-button
+                      type="button"
+                      variant="secondary"
+                      [disabled]="saving() || !newDomain().trim()"
+                      (click)="addDomain()"
+                    >
+                      <generic-icon name="plus" [size]="14" />
+                      {{ 'admin.settings.fields.institutionalDomain.add' | t }}
+                    </generic-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </generic-disclosure>
+      </fieldset>
+    }
+
+    <!-- GitHub installation of the organization of the trusted session. It is saved by its own
+         flow, apart from the SYS settings, and loads and fails on its own. It opens by itself while
+         its "Link" action is pending or it has something to tell, so neither is ever out of sight. -->
+    @if (showOrganizationGit()) {
+      <fieldset
+        class="group"
+        role="group"
+        data-settings-group="organizationGit"
+        [attr.aria-labelledby]="organizationGitGroup.titleId"
+        [attr.aria-busy]="organizationGit().loading"
+      >
+        <generic-disclosure
+          #organizationGitGroup
+          icon="key"
+          [title]="'admin.settings.organizationGit.title' | t"
+          [summary]="summaries().organizationGit"
+          [(open)]="organizationGitOpen"
+        >
+          <app-help-hint disclosureBadges [topic]="help().organizationGit" />
+          <div class="group-body">
+            <p class="group-description">
+              {{ 'admin.settings.groups.descriptions.organizationGit' | t }}
+            </p>
+            <!-- ui-review: @let declares local Angular state; it is not visible interface text. -->
+            @let git = organizationGit();
+            @if (git.loading) {
+              <generic-spinner size="sm" [label]="'admin.settings.organizationGit.loading' | t" />
+            } @else if (git.failed) {
+              <generic-callout tone="danger" [live]="true">
+                <p>{{ 'admin.settings.organizationGit.loadError' | t }}</p>
+                <generic-button
+                  action
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  (click)="organizationGitRetry.emit()"
+                >
+                  {{ 'common.actions.retry' | t }}
+                </generic-button>
+              </generic-callout>
+            } @else if (git.organization) {
+              <div class="organization-git-organization">
+                <generic-input
+                  [label]="'admin.settings.organizationGit.organization' | t"
+                  [value]="git.organization"
+                  [disabled]="true"
+                />
+                <generic-badge [tone]="git.state === 'linked' ? 'success' : 'neutral'" size="sm">
+                  {{ 'admin.settings.organizationGit.states.' + git.state | t }}
+                </generic-badge>
+              </div>
+              @if (git.state !== 'linked') {
+                <generic-callout tone="warning">
+                  {{ 'admin.settings.organizationGit.inactiveHint' | t }}
+                </generic-callout>
+              }
+            }
+            @if (!git.organization) {
+              <div class="organization-git-action">
+                <generic-button
+                  type="button"
+                  variant="primary"
+                  [disabled]="git.disabled"
+                  (click)="organizationGitLink.emit()"
+                >
+                  {{
+                    (git.linking
+                      ? 'admin.settings.organizationGit.linking'
+                      : 'admin.settings.organizationGit.link'
+                    ) | t
+                  }}
+                </generic-button>
+                @if (dirty() || newDomain().trim()) {
+                  <p class="organization-hint">
+                    {{ 'admin.settings.organizationGit.unsaved' | t }}
+                  </p>
+                }
+              </div>
+            }
+            @if (git.detail) {
+              <generic-callout tone="danger" [live]="true">{{ git.detail }}</generic-callout>
+            } @else if (git.message) {
+              <generic-callout tone="danger" [live]="true">{{ git.message | t }}</generic-callout>
+            }
+            @if (git.result) {
+              <generic-callout
+                [tone]="
+                  git.result.endsWith('.completed')
+                    ? 'success'
+                    : git.result.endsWith('.cancelled')
+                      ? 'info'
+                      : 'danger'
+                "
+                [live]="true"
+              >
+                {{ git.result | t }}
+              </generic-callout>
+            }
+          </div>
+        </generic-disclosure>
+      </fieldset>
+    }
+
+    @if (showSystemSettings()) {
+      <!-- Saved with the rest through the actions beside the form, though it lives in users-service:
+         one way to save on the whole screen. It loads and fails on its own, without the others.
+         Platform-only: the page hides it without the validated platform capability. -->
+      @if (showGitLink()) {
+        <fieldset
+          class="group"
+          role="group"
+          data-settings-group="gitLink"
+          [attr.aria-labelledby]="gitLinkGroup.titleId"
+        >
+          <generic-disclosure
+            #gitLinkGroup
+            icon="link"
+            [title]="'admin.settings.groups.gitLink' | t"
+            [summary]="summaries().gitLink"
+            [(open)]="gitLinkOpen"
+          >
+            <app-help-hint disclosureBadges [topic]="help().gitLink" />
+            <div class="group-body">
+              <p class="group-description">
+                {{ 'admin.settings.groups.descriptions.gitLink' | t }}
+              </p>
+
+              <!-- ui-review: @let declares local Angular state; it is not visible interface text. -->
+              @let gitLinkField = gitLink();
+              @if (gitLinkField.status === 'ready') {
+                <div class="switch-field">
+                  <generic-switch
+                    [label]="'admin.settings.fields.gitLinkRequired.label' | t"
+                    [checked]="gitLinkField.required"
+                    [disabled]="saving()"
+                    (checkedChange)="gitLinkChange.emit($event)"
+                  />
+                  <p class="switch-hint">{{ 'admin.settings.fields.gitLinkRequired.hint' | t }}</p>
+                  @if (gitLinkField.updatedAt) {
+                    <p class="switch-hint">
+                      {{
+                        'admin.settings.gitLink.lastChange'
+                          | t
+                            : {
+                                by:
+                                  gitLinkField.updatedByName ??
+                                  ('admin.settings.gitLink.unknownAuthor' | t),
+                                date: (gitLinkField.updatedAt | appDateTime) ?? '',
+                              }
+                      }}
+                    </p>
+                  }
+                </div>
+                @if (gitLinkField.error) {
+                  <!-- Focusable: the switch has no invalid state, so focus comes here after a failed save. -->
+                  <generic-callout #gitLinkError tone="danger" [live]="true" tabindex="-1">
+                    {{ gitLinkField.error | t }}
+                  </generic-callout>
+                }
+              } @else if (gitLinkField.status === 'failed') {
+                <generic-callout tone="danger" density="compact">
+                  {{ 'admin.settings.gitLink.loadError' | t }}
+                  <generic-button
+                    action
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    (click)="gitLinkRetry.emit()"
+                  >
+                    {{ 'admin.settings.load.retry' | t }}
+                  </generic-button>
+                </generic-callout>
+              } @else {
+                <generic-skeleton variant="text" [lines]="2" />
+              }
+            </div>
+          </generic-disclosure>
+        </fieldset>
+      }
+      <!-- Saved with the rest like the repository linking, and like it an organization setting of
+         users-service: it loads and fails on its own, without the others. -->
+      @if (showMascot()) {
+        <fieldset
+          class="group"
+          role="group"
+          data-settings-group="mascot"
+          [attr.aria-labelledby]="mascotGroup.titleId"
+        >
+          <generic-disclosure
+            #mascotGroup
+            icon="bot"
+            [title]="'admin.settings.groups.mascot' | t"
+            [summary]="summaries().mascot"
+            [(open)]="mascotOpen"
+          >
+            <app-help-hint
+              disclosureBadges
+              [title]="'mascot.settings.title' | t"
+              [steps]="['mascot.settings.hint' | t]"
+            />
+            <div class="group-body">
+              <p class="group-description">
+                {{ 'admin.settings.groups.descriptions.mascot' | t }}
+              </p>
+
+              <!-- ui-review: @let declares local Angular state; it is not visible interface text. -->
+              @let mascotField = mascot();
+              @if (mascotField.status === 'ready') {
+                <app-mascot-settings-fields
+                  [value]="mascotField.value"
+                  (valueChange)="mascotChange.emit($event)"
+                  [disabled]="saving()"
+                  [showHint]="false"
+                />
+                @if (mascotField.error) {
+                  <!-- Focusable: the fields have no invalid state, so focus comes here after a failed save. -->
+                  <generic-callout #mascotError tone="danger" [live]="true" tabindex="-1">
+                    {{ mascotField.error | t }}
+                  </generic-callout>
+                }
+              } @else if (mascotField.status === 'failed') {
+                <generic-callout tone="danger" density="compact">
+                  {{ 'admin.settings.mascot.loadError' | t }}
+                  <generic-button
+                    action
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    (click)="mascotRetry.emit()"
+                  >
+                    {{ 'admin.settings.load.retry' | t }}
+                  </generic-button>
+                </generic-callout>
+              } @else {
+                <generic-skeleton variant="text" [lines]="2" />
+              }
+            </div>
+          </generic-disclosure>
+        </fieldset>
+      }
+      @if (showTrustedDevices()) {
+        <!-- Saved with the rest like the repository linking, and like it an organization setting of
+         users-service: it loads and fails on its own, without the others. -->
+        <fieldset
+          class="group"
+          role="group"
+          data-settings-group="trustedDevices"
+          [attr.aria-labelledby]="trustedDevicesGroup.titleId"
+        >
+          <generic-disclosure
+            #trustedDevicesGroup
+            icon="lock"
+            [title]="'admin.settings.groups.trustedDevices' | t"
+            [summary]="summaries().trustedDevices"
+            [(open)]="trustedDevicesOpen"
+          >
+            <app-help-hint disclosureBadges [topic]="help().trustedDevices" />
+            <div class="group-body">
+              <p class="group-description">
+                {{ 'admin.settings.groups.descriptions.trustedDevices' | t }}
+              </p>
+
+              <!-- ui-review: @let declares local Angular state; it is not visible interface text. -->
+              @let trustedDevicesField = trustedDevices();
+              @if (trustedDevicesField.status === 'ready') {
+                <!-- An error takes the place of the hint, so the field never grows when it shows one. -->
+                <div class="fields">
+                  <generic-input
+                    type="number"
+                    inputmode="numeric"
+                    [min]="0"
+                    [max]="maxTrustedDevices"
+                    [step]="1"
+                    [label]="'admin.settings.fields.trustedDevices.label' | t"
+                    [hint]="
+                      trustedDevicesField.error
+                        ? ''
+                        : ('admin.settings.fields.trustedDevices.hint'
+                          | t: { max: maxTrustedDevices })
+                    "
+                    [error]="
+                      trustedDevicesField.error
+                        ? (trustedDevicesField.error | t: { max: maxTrustedDevices })
+                        : ''
+                    "
+                    [value]="trustedDevicesField.value"
+                    [disabled]="saving()"
+                    (valueChange)="trustedDevicesChange.emit($event)"
+                    (focusout)="trustedDevicesBlur.emit()"
+                  />
+                </div>
+              } @else if (trustedDevicesField.status === 'failed') {
+                <generic-callout tone="danger">
+                  {{ 'admin.settings.errors.trustedDevicesLoad' | t }}
+                </generic-callout>
+                <div>
+                  <generic-button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    (click)="trustedDevicesRetry.emit()"
+                  >
+                    {{ 'admin.settings.load.retry' | t }}
+                  </generic-button>
+                </div>
+              } @else {
+                <generic-skeleton variant="text" [lines]="2" />
+              }
+            </div>
+          </generic-disclosure>
+        </fieldset>
+      }
+      <fieldset
+        class="group"
+        role="group"
+        data-settings-group="region"
+        [attr.aria-labelledby]="regionGroup.titleId"
+      >
+        <generic-disclosure
+          #regionGroup
+          icon="map"
+          [title]="'admin.settings.groups.region' | t"
+          [summary]="summaries().region"
+          [(open)]="regionOpen"
+        >
+          <app-help-hint disclosureBadges [topic]="help().region" />
+          <div class="group-body">
+            <p class="group-description">
+              {{ 'admin.settings.groups.descriptions.region' | t }}
+            </p>
+
+            <div class="fields">
+              <generic-select
+                [label]="'admin.settings.fields.language.label' | t"
+                [hint]="'admin.settings.fields.language.hint' | t"
+                [error]="errors().language ? (errors().language! | t) : ''"
+                [options]="languageOptions()"
+                [value]="draft().language"
+                [disabled]="saving()"
+                (valueChange)="fieldChange.emit({ field: 'language', value: $event })"
+              />
+
+              <generic-select
+                [label]="'admin.settings.fields.timeZone.label' | t"
+                [hint]="'admin.settings.fields.timeZone.hint' | t"
+                [error]="errors().timeZone ? (errors().timeZone! | t) : ''"
+                [options]="timeZoneOptions()"
+                [value]="draft().timeZone"
+                [disabled]="saving()"
+                (valueChange)="fieldChange.emit({ field: 'timeZone', value: $event })"
+              />
+            </div>
+          </div>
+        </generic-disclosure>
+      </fieldset>
+    }
+  </div>
+
+  @if (showSystemSettings()) {
+    <div class="groups groups-wide">
+      <fieldset
+        class="group"
+        role="group"
+        data-settings-group="formats"
+        [attr.aria-labelledby]="formatsGroup.titleId"
+      >
+        <generic-disclosure
+          #formatsGroup
+          icon="calendar"
+          [title]="'admin.settings.groups.formats' | t"
+          [summary]="summaries().formats"
+          [(open)]="formatsOpen"
+        >
+          <app-help-hint disclosureBadges [topic]="help().formats" />
+          <div class="group-body">
+            <p class="group-description">
+              {{ 'admin.settings.groups.descriptions.formats' | t }}
+            </p>
+
+            <div class="fields">
+              <generic-select
+                [label]="'admin.settings.fields.dateTimeFormat.label' | t"
+                [hint]="'admin.settings.fields.dateTimeFormat.hint' | t"
+                [error]="errors().dateTimeFormat ? (errors().dateTimeFormat! | t) : ''"
+                [options]="dateTimeFormatOptions()"
+                [value]="draft().dateTimeFormat"
+                [disabled]="saving()"
+                (valueChange)="fieldChange.emit({ field: 'dateTimeFormat', value: $event })"
+              />
+
+              <generic-select
+                [label]="'admin.settings.fields.timeCycle.label' | t"
+                [hint]="'admin.settings.fields.timeCycle.hint' | t"
+                [options]="timeCycleOptions()"
+                [value]="timeCycle()"
+                [disabled]="timeCycleDisabled()"
+                (valueChange)="onTimeCycleChange($event)"
+              />
+              <generic-select
+                [label]="'admin.settings.fields.numberLocale.label' | t"
+                [hint]="'admin.settings.fields.numberLocale.hint' | t"
+                [error]="errors().numberLocale ? (errors().numberLocale! | t) : ''"
+                [options]="numberLocaleOptions()"
+                [value]="draft().numberLocale"
+                [disabled]="saving()"
+                (valueChange)="fieldChange.emit({ field: 'numberLocale', value: $event })"
+              />
+            </div>
+          </div>
+        </generic-disclosure>
+      </fieldset>
+      <fieldset
+        class="group"
+        role="group"
+        data-settings-group="reports"
+        [attr.aria-labelledby]="reportsGroup.titleId"
+      >
+        <generic-disclosure
+          #reportsGroup
+          icon="numeric"
+          [title]="'admin.settings.groups.reports' | t"
+          [summary]="summaries().reports"
+          [(open)]="reportsOpen"
+        >
+          <app-help-hint disclosureBadges [topic]="help().reportPeriod" />
+          <div class="group-body">
+            <p class="group-description">
+              {{ 'admin.settings.groups.descriptions.reports' | t }}
+            </p>
+
+            <!-- An error takes the place of its field's hint, so a field never grows when it shows one. -->
+            <div class="fields fields-days">
+              <generic-input
+                type="number"
+                [stepper]="false"
+                inputmode="numeric"
+                [min]="1"
+                [max]="maxDays"
+                [step]="1"
+                [label]="'admin.settings.fields.minDays.label' | t"
+                [hint]="errors().minDays ? '' : ('admin.settings.fields.minDays.hint' | t)"
+                [error]="errors().minDays ? (errors().minDays! | t: { max: maxDays }) : ''"
+                [value]="draft().reportLimits.minDays"
+                [disabled]="saving()"
+                (valueChange)="limitChange.emit({ field: 'minDays', value: $event })"
+                (focusout)="limitBlur.emit('minDays')"
+              />
+
+              <generic-input
+                type="number"
+                [stepper]="false"
+                inputmode="numeric"
+                [min]="1"
+                [max]="maxDays"
+                [step]="1"
+                [label]="'admin.settings.fields.defaultDays.label' | t"
+                [hint]="errors().defaultDays ? '' : ('admin.settings.fields.defaultDays.hint' | t)"
+                [error]="errors().defaultDays ? (errors().defaultDays! | t: { max: maxDays }) : ''"
+                [value]="draft().reportLimits.defaultDays"
+                [disabled]="saving()"
+                (valueChange)="limitChange.emit({ field: 'defaultDays', value: $event })"
+                (focusout)="limitBlur.emit('defaultDays')"
+              />
+
+              <generic-input
+                type="number"
+                [stepper]="false"
+                inputmode="numeric"
+                [min]="1"
+                [max]="maxDays"
+                [step]="1"
+                [label]="'admin.settings.fields.maxDays.label' | t"
+                [hint]="errors().maxDays ? '' : ('admin.settings.fields.maxDays.hint' | t)"
+                [error]="errors().maxDays ? (errors().maxDays! | t: { max: maxDays }) : ''"
+                [value]="draft().reportLimits.maxDays"
+                [disabled]="saving()"
+                (valueChange)="limitChange.emit({ field: 'maxDays', value: $event })"
+                (focusout)="limitBlur.emit('maxDays')"
+              />
+            </div>
+
+            @if (errors().reportLimits) {
+              <!-- Focusable: a rejected period marks no single field, so focus comes here instead. -->
+              <generic-callout #limitsError tone="danger" [live]="true" tabindex="-1">
+                {{ errors().reportLimits! | t }}
+              </generic-callout>
+            }
+          </div>
+        </generic-disclosure>
+      </fieldset>
+      <fieldset
+        class="group"
+        role="group"
+        data-settings-group="viewMode"
+        [attr.aria-labelledby]="viewModeGroup.titleId"
+      >
+        <generic-disclosure
+          #viewModeGroup
+          icon="eye"
+          [title]="'admin.settings.groups.viewMode' | t"
+          [summary]="summaries().viewMode"
+          [(open)]="viewModeOpen"
+        >
+          <app-help-hint disclosureBadges [topic]="help().viewMode" />
+          <div class="group-body">
+            <p class="group-description">
+              {{ 'admin.settings.groups.descriptions.viewMode' | t }}
+            </p>
+
+            <div class="fields">
+              <generic-select
+                [label]="'admin.settings.fields.viewMode.label' | t"
+                [hint]="'admin.settings.fields.viewMode.hint' | t"
+                [options]="viewModeOptions()"
+                [value]="draft().viewMode"
+                [disabled]="saving()"
+                (valueChange)="fieldChange.emit({ field: 'viewMode', value: $event })"
+              />
+
+              <generic-select
+                [label]="'admin.settings.fields.pageSize.label' | t"
+                [hint]="'admin.settings.fields.pageSize.hint' | t"
+                [options]="pageSizeOptions()"
+                [value]="pageSizeSelectValue()"
+                [disabled]="saving()"
+                (valueChange)="onPageSizeSelectChange($event)"
+              />
+
+              @if (pageSize().custom !== null) {
+                <generic-input
+                  type="number"
+                  inputmode="numeric"
+                  [min]="1"
+                  [max]="maxPageSize"
+                  [step]="1"
+                  [label]="'admin.settings.fields.pageSize.customLabel' | t"
+                  [hint]="
+                    pageSize().error
+                      ? ''
+                      : ('admin.settings.fields.pageSize.customHint' | t: { max: maxPageSize })
+                  "
+                  [error]="pageSize().error ? (pageSize().error! | t: { max: maxPageSize }) : ''"
+                  [value]="pageSize().custom ?? ''"
+                  [disabled]="saving()"
+                  (valueChange)="pageSizeCustomChange.emit($event)"
+                />
+              }
+
+              <!-- ui-review: @let declares local Angular state; it is not visible interface text. -->
+              @let chartTypeError = errors().defaultChartType;
+              <generic-select
+                [label]="'admin.settings.fields.defaultChartType.label' | t"
+                [hint]="'admin.settings.fields.defaultChartType.hint' | t"
+                [error]="chartTypeError ? (chartTypeError | t) : ''"
+                [options]="chartTypeOptions()"
+                [value]="draft().defaultChartType"
+                [disabled]="saving()"
+                (valueChange)="fieldChange.emit({ field: 'defaultChartType', value: $event })"
+              />
+            </div>
+          </div>
+        </generic-disclosure>
+      </fieldset>
+    </div>
+
+    <!-- Last in the DOM on purpose: the keyboard reaches the actions after every field, Formats and
+       report period included. On a wide screen the grid puts it beside every group and fixed
+       while they scroll; on a narrow one it stays below them. -->
+    <div class="summary-column">
+      <aside class="summary" aria-labelledby="h-settings-preview">
+        <generic-card padding="md">
+          <div class="summary-body">
+            <header class="group-head">
+              <span class="group-icon" aria-hidden="true">
+                <generic-icon name="eye" [size]="20" />
+              </span>
+              <div class="group-heading">
+                <generic-title id="h-settings-preview" [level]="2">
+                  {{ 'admin.settings.preview.title' | t }}
+                </generic-title>
+                <p class="group-description">{{ 'admin.settings.preview.description' | t }}</p>
+              </div>
+            </header>
+
+            <!-- The saved identity as the platform shows it: the logo and, in a browser tab, the favicon. -->
+            <div class="preview-brand">
+              <div class="preview-brand-id">
+                <span class="preview-logo">
+                  @if (draft().organizationLogo) {
+                    <img
+                      [src]="draft().organizationLogo"
+                      [alt]="'admin.settings.fields.organizationLogo.previewAlt' | t"
+                    />
+                  } @else if (currentLogoUrl()) {
+                    <img
+                      [src]="currentLogoUrl()"
+                      [alt]="'admin.settings.fields.organizationLogo.previewAlt' | t"
+                    />
+                  }
+                </span>
+                <span class="preview-brand-name">{{ brandName() }}</span>
+              </div>
+              <div class="preview-tab" [attr.aria-label]="'admin.settings.preview.faviconTab' | t">
+                <span class="preview-favicon">
+                  @if (draft().organizationFavicon) {
+                    <img
+                      [src]="draft().organizationFavicon"
+                      [alt]="'admin.settings.fields.organizationFavicon.previewAlt' | t"
+                    />
+                  } @else {
+                    <img
+                      [src]="defaultFavicon"
+                      [alt]="'admin.settings.fields.organizationFavicon.previewAlt' | t"
+                    />
+                  }
+                </span>
+                <span class="preview-tab-title">{{ brandName() }}</span>
+              </div>
+            </div>
+
+            <dl class="preview">
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.institutionalDomain' | t }}</dt>
+                <dd class="preview-sample">
+                  @if (
+                    preview().institutionalDomains && preview().institutionalDomains!.length > 0
+                  ) {
+                    {{ preview().institutionalDomains!.join(', ') }}
+                  } @else if (preview().institutionalDomain) {
+                    {{ preview().institutionalDomain }}
+                  } @else if (preview().institutionalDomains) {
+                    {{ 'admin.settings.fields.institutionalDomain.unrestricted' | t }}
+                  } @else {
+                    —
+                  }
+                </dd>
+              </div>
+              @if (showOrganizationGit()) {
+                <div class="preview-row">
+                  <dt>{{ 'admin.settings.preview.organizationGit' | t }}</dt>
+                  <dd>
+                    @if (organizationGit().loading || organizationGit().failed) {
+                      —
+                    } @else {
+                      {{
+                        (organizationGit().organization
+                          ? 'admin.settings.preview.organizationGitLinked'
+                          : 'admin.settings.preview.organizationGitUnlinked'
+                        ) | t
+                      }}
+                    }
+                  </dd>
+                </div>
+              }
+              @if (showGitLink()) {
+                <div class="preview-row">
+                  <dt>{{ 'admin.settings.preview.gitLink' | t }}</dt>
+                  <dd>
+                    @switch (preview().gitLinkRequired) {
+                      @case (true) {
+                        {{ 'admin.settings.preview.gitLinkRequired' | t }}
+                      }
+                      @case (false) {
+                        {{ 'admin.settings.preview.gitLinkOptional' | t }}
+                      }
+                      @default {
+                        —
+                      }
+                    }
+                  </dd>
+                </div>
+              }
+              @if (showMascot()) {
+                <div class="preview-row">
+                  <dt>{{ 'admin.settings.preview.mascot' | t }}</dt>
+                  <dd>{{ preview().mascot ? summaries().mascot : '—' }}</dd>
+                </div>
+              }
+              @if (showTrustedDevices()) {
+                <div class="preview-row">
+                  <dt>{{ 'admin.settings.preview.trustedDevices' | t }}</dt>
+                  <dd>
+                    <!-- ui-review: @let declares local Angular state; it is not visible interface text. -->
+                    @let trustedDevicesPreview = preview().trustedDevices;
+                    @if (trustedDevicesPreview === null) {
+                      —
+                    } @else if (trustedDevicesPreview === 0) {
+                      {{ 'admin.settings.preview.trustedDevicesOff' | t }}
+                    } @else {
+                      {{
+                        'admin.settings.preview.trustedDevicesValue'
+                          | t: { count: trustedDevicesPreview }
+                      }}
+                    }
+                  </dd>
+                </div>
+              }
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.language' | t }}</dt>
+                <dd>{{ preview().language }}</dd>
+              </div>
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.timeZone' | t }}</dt>
+                <dd>{{ preview().timeZone }}</dd>
+              </div>
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.viewMode' | t }}</dt>
+                <dd>{{ preview().viewMode }}</dd>
+              </div>
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.pageSize' | t }}</dt>
+                <dd>{{ preview().pageSize }}</dd>
+              </div>
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.defaultChartType' | t }}</dt>
+                <dd>{{ preview().defaultChartType }}</dd>
+              </div>
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.date' | t }}</dt>
+                <dd class="preview-sample">{{ preview().date ?? '—' }}</dd>
+              </div>
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.number' | t }}</dt>
+                <dd class="preview-sample">{{ preview().number ?? '—' }}</dd>
+              </div>
+              <div class="preview-row">
+                <dt>{{ 'admin.settings.preview.period' | t }}</dt>
+                <dd>
+                  @if (preview().period; as period) {
+                    {{ 'admin.settings.preview.periodValue' | t: period }}
+                  } @else {
+                    —
+                  }
+                </dd>
+              </div>
+            </dl>
+
+            <div class="actions">
+              <!-- Focused after a save, so the result is read where the admin is. -->
+              <p #status class="actions-note" tabindex="-1">
+                @if (dirty()) {
+                  {{ pendingSummary() }}
+                } @else if (savedNote()) {
+                  {{ savedNote() }}
+                } @else {
+                  {{ 'admin.settings.actions.upToDate' | t }}
+                }
+              </p>
+              <!-- Cancel-like action first and quiet, the main action last (UI standards). -->
+              <div class="action-buttons">
+                <generic-button
+                  type="button"
+                  variant="ghost"
+                  [disabled]="!dirty() || saving()"
+                  (click)="discard.emit()"
+                >
+                  {{ 'admin.settings.actions.discard' | t }}
+                </generic-button>
+                <!-- ui-review: the only primary of the preview; the Git card has its own, saved by its own flow. -->
+                <generic-button type="submit" variant="primary" [disabled]="!dirty() || saving()">
+                  {{
+                    (saving() ? 'admin.settings.actions.saving' : 'admin.settings.actions.save') | t
+                  }}
+                </generic-button>
+              </div>
+            </div>
+          </div>
+        </generic-card>
+      </aside>
+    </div>
+  }
+</form>

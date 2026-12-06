@@ -1,0 +1,179 @@
+<div class="toolbar" role="search" [attr.aria-label]="'admin.backoffice.audit.filters.label' | t">
+  <div class="toolbar-grid">
+    <!-- 1. Search Field -->
+    <generic-search-field
+      class="toolbar-search"
+      [label]="'admin.backoffice.audit.filters.searchLabel' | t"
+      [placeholder]="'admin.backoffice.audit.filters.searchPlaceholder' | t"
+      [value]="search()"
+      (valueChange)="search.set($event)"
+    />
+
+    <!-- 2. Course Filter -->
+    <app-course-picker
+      [label]="'admin.backoffice.audit.filters.course' | t"
+      [allowAll]="true"
+      [allLabel]="'admin.backoffice.audit.filters.allCourses' | t"
+      [value]="courseId()"
+      (valueChange)="courseId.set($event)"
+    />
+
+    <!-- 3. Entity / Theme Select: only when there is more than one theme to choose -->
+    @if (showsEntity) {
+      <generic-select
+        [label]="'admin.backoffice.audit.filters.entity' | t"
+        [options]="entityOptions()"
+        [value]="entity()"
+        (valueChange)="setEntity($event)"
+      />
+    }
+
+    <!-- 4. Event Type Multi-Select Dropdown -->
+    <div class="field-container event-field tpi-field">
+      <span id="eventTypeLabel">
+        {{ 'admin.backoffice.audit.filters.eventType' | t }}
+      </span>
+      <button
+        type="button"
+        class="dropdown-trigger tpi-control"
+        aria-labelledby="eventTypeLabel"
+        [attr.aria-expanded]="isEventMenuOpen()"
+        aria-haspopup="listbox"
+        (click)="toggleEventMenu($event)"
+      >
+        <span class="trigger-text">{{ eventTriggerLabel() }}</span>
+        <svg
+          class="chevron-icon"
+          [class.open]="isEventMenuOpen()"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      @if (isEventMenuOpen()) {
+        <div class="dropdown-popover" role="listbox" aria-multiselectable="true">
+          <div class="popover-header">
+            <label class="checkbox-option select-all-label">
+              <input
+                type="checkbox"
+                class="tpi-checkbox"
+                [checked]="isAllEventsSelected()"
+                (change)="toggleAllEvents()"
+              />
+              <span class="option-title">{{ 'admin.backoffice.audit.filters.selectAll' | t }}</span>
+            </label>
+            <button
+              genericButton
+              variant="link"
+              size="sm"
+              type="button"
+              (click)="clearSelectedEvents($event)"
+            >
+              {{ 'admin.backoffice.audit.filters.clearSelection' | t }}
+            </button>
+          </div>
+
+          <div class="popover-body" aria-live="polite">
+            @for (category of visibleCategories(); track category.nameKey) {
+              <div class="category-header">── {{ category.nameKey | t }} ──</div>
+              @for (item of category.events; track item.value) {
+                <label class="checkbox-option">
+                  <input
+                    type="checkbox"
+                    class="tpi-checkbox"
+                    [checked]="selectedEvents().includes(item.value)"
+                    (change)="toggleEvent(item.value)"
+                  />
+                  <span>{{ item.labelKey | t }}</span>
+                </label>
+              }
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- 5. Resource Type Multi-Select Dropdown -->
+    <app-multi-select-dropdown
+      class="entity-type-filter"
+      [showNames]="true"
+      [label]="'admin.backoffice.audit.filters.entityType' | t"
+      [emptyLabel]="'admin.backoffice.audit.filters.allEntityTypes' | t"
+      [options]="entityTypeOptions()"
+      [selected]="selectedEntityTypes()"
+      (selectionChange)="selectedEntityTypes.set($event)"
+    />
+
+    <!-- 6. Period: one choice, drawn like the event type dropdown beside it -->
+    <app-multi-select-dropdown
+      [single]="true"
+      [label]="'admin.backoffice.audit.filters.period' | t"
+      [options]="periodOptions()"
+      [selected]="[period()]"
+      (selectionChange)="setPeriod($event[0] ?? defaultPeriod)"
+    />
+
+    <!-- 7. Action Buttons -->
+    <div class="toolbar-actions">
+      @if (hasFilters()) {
+        <generic-button variant="ghost" size="md" (click)="clear()">
+          {{ 'admin.backoffice.audit.filters.clear' | t }}
+        </generic-button>
+      }
+      <!-- No "Actualizar": the filters apply as they change and the page refreshes by itself. -->
+      <ng-content select="[filtersAction]" />
+    </div>
+  </div>
+
+  <!-- Sub-row: Custom date range revealed ONLY when 'Personalizado...' is chosen -->
+  @if (isCustomPeriod()) {
+    <div class="custom-range-row">
+      <span class="custom-range-title">{{ 'admin.backoffice.audit.filters.customRange' | t }}</span>
+      <div class="date-field tpi-field">
+        <label for="customFrom">
+          {{ 'admin.backoffice.audit.filters.from' | t }}
+        </label>
+        <input
+          id="customFrom"
+          type="date"
+          class="native-date-input tpi-control"
+          [value]="customFrom()"
+          [attr.max]="customTo() || today()"
+          [attr.aria-invalid]="rangeError() ? 'true' : null"
+          [attr.aria-describedby]="rangeError() ? 'customRangeError' : null"
+          (focus)="refreshToday()"
+          (input)="customFrom.set($any($event.target).value)"
+        />
+      </div>
+      <div class="date-field tpi-field">
+        <label for="customTo">
+          {{ 'admin.backoffice.audit.filters.to' | t }}
+        </label>
+        <input
+          id="customTo"
+          type="date"
+          class="native-date-input tpi-control"
+          [value]="customTo()"
+          [attr.min]="customFrom() || null"
+          [attr.max]="today()"
+          [attr.aria-invalid]="rangeError() ? 'true' : null"
+          [attr.aria-describedby]="rangeError() ? 'customRangeError' : null"
+          (focus)="refreshToday()"
+          (input)="customTo.set($any($event.target).value)"
+        />
+      </div>
+      @if (rangeError()) {
+        <span id="customRangeError" class="range-error" role="alert">
+          {{ rangeError() | t: rangeErrorParams() }}
+        </span>
+      }
+    </div>
+  }
+</div>

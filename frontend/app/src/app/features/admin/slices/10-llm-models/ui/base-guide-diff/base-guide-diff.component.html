@@ -1,0 +1,38 @@
+@if (noPrevious()) {
+  <p class="note">{{ 'admin.llm.baseGuide.diff.noPrevious' | t }}</p>
+} @else if (loading()) {
+  <div role="status" aria-busy="true">
+    <span class="tpi-sr-only">{{ 'admin.llm.baseGuide.diff.loading' | t }}</span>
+    <generic-skeleton variant="text" [lines]="5" aria-hidden="true" />
+  </div>
+} @else if (errorMessage(); as message) {
+  <generic-callout tone="danger" [title]="'admin.llm.baseGuide.diff.errorTitle' | t">
+    {{ message }}
+  </generic-callout>
+} @else if (diff(); as current) {
+  <p class="summary" role="status">
+    @if (unchanged()) {
+      {{ 'admin.llm.baseGuide.diff.identical' | t }}
+    } @else {
+      {{ 'admin.llm.baseGuide.diff.summary' | t: { added: added(), removed: removed() } }}
+    }
+  </p>
+  @if (current.floorChanged) {
+    <generic-callout tone="warning" density="compact">
+      {{ 'admin.llm.baseGuide.diff.floorChanged' | t }}
+    </generic-callout>
+  }
+  @if (!unchanged()) {
+    <ol class="lines" [attr.aria-label]="'admin.llm.baseGuide.diff.listLabel' | t">
+      @for (line of current.lines; track $index) {
+        <li class="line" [class]="styles[line.type].cssClass">
+          <span class="mark" aria-hidden="true">{{ styles[line.type].mark }}</span>
+          <span class="tpi-sr-only">
+            {{ 'admin.llm.baseGuide.' + styles[line.type].labelKey | t }}
+          </span>
+          <span class="text">{{ line.text }}</span>
+        </li>
+      }
+    </ol>
+  }
+}

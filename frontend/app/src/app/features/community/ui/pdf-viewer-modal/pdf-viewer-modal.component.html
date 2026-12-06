@@ -1,0 +1,48 @@
+<generic-modal
+  size="xl"
+  [open]="open()"
+  [title]="title()"
+  [closeLabel]="'community.thread.attachments.preview.close' | t"
+  (openChange)="open.set($event)"
+>
+  <div class="pdf-viewer-container">
+    <div class="pdf-toolbar">
+      @if (validatedUrl()) {
+        <a
+          genericButton
+          variant="secondary"
+          size="sm"
+          [href]="validatedUrl()!"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="pdf-action-link"
+        >
+          <generic-icon name="link" [size]="14" aria-hidden="true" />
+          <span>{{ 'community.thread.attachments.preview.openInNewTab' | t }}</span>
+        </a>
+      }
+
+      <button
+        type="button"
+        genericButton
+        variant="secondary"
+        size="sm"
+        class="pdf-download-btn"
+        (click)="onDownload()"
+      >
+        <generic-icon name="arrow-down" [size]="14" aria-hidden="true" />
+        <span>{{ 'community.thread.attachments.download' | t }}</span>
+      </button>
+    </div>
+
+    <div class="pdf-stage">
+      @if (!validatedUrl() || hasError()) {
+        <generic-callout tone="danger" role="alert">
+          {{ 'community.thread.attachments.preview.pdfError' | t: { filename: title() } }}
+        </generic-callout>
+      } @else if (safeUrl(); as safe) {
+        <iframe class="pdf-frame" [src]="safe" [title]="title()" (error)="onLoadError()"></iframe>
+      }
+    </div>
+  </div>
+</generic-modal>

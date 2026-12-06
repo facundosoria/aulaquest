@@ -1,0 +1,182 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.forum-nav {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.forum-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The ⋮ menu (or the ✓ of the reorder mode) sits right before the projected «Nuevo foro». */
+.forum-nav-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.forum-nav-title {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-h3);
+  color: var(--tpi-text);
+}
+
+/*
+ * ui-kit#221: the kit row has no current state. Each row is one block. The accent bar (::before)
+ * and the tint (::after) are pseudo-elements over the kit row, so a hover never shifts the layout
+ * and the kit's own hover background cannot hide them. The accent is the cohort color when there
+ * is one, otherwise the primary token; color-mix keeps the tint readable in light, dark, arcade
+ * and sober modes because it always blends over the surface underneath.
+ */
+generic-list-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: 3rem;
+  border-radius: var(--radius-control);
+}
+
+generic-list-item::before {
+  position: absolute;
+  inset-block: 0.5rem;
+  inset-inline-start: 0;
+  z-index: 1;
+  inline-size: 0.25rem;
+  content: '';
+  background: color-mix(in srgb, var(--cohort-color, var(--tpi-primary)) 40%, transparent);
+  border-radius: var(--radius-control);
+  pointer-events: none;
+}
+
+generic-list-item::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: transparent;
+  border-radius: var(--radius-control);
+  pointer-events: none;
+}
+
+generic-list-item:hover::after {
+  background: color-mix(in srgb, var(--cohort-color, var(--tpi-primary)) 14%, transparent);
+}
+
+generic-list-item:has(:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.is-selected {
+  color: var(--tpi-text);
+  font-weight: 600;
+}
+
+.is-selected::before {
+  background: var(--cohort-color, var(--tpi-primary));
+}
+
+.is-selected::after,
+.is-selected:hover::after {
+  background: color-mix(in srgb, var(--cohort-color, var(--tpi-primary)) 22%, transparent);
+}
+
+/* Rows apart from each other instead of glued. */
+.forum-list {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+}
+
+/*
+ * Expanded long list: about twelve rows tall, the rest scrolls inside the card so «Gestión» and the
+ * cards below stay in place. The sticky fade at the bottom tells there is more; as the last grid
+ * item it never covers the last row once the list is scrolled to the end.
+ */
+.forum-list.is-scrollable {
+  /* Rows keep their height (the grid would otherwise squeeze them into the max height). */
+  grid-auto-rows: max-content;
+  max-height: 42rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.forum-list.is-scrollable::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  height: var(--space-6);
+  margin-top: calc(-1 * var(--space-6));
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--tpi-surface));
+}
+
+/* Rows with the ⋮ menu of each row: the column is narrow, so they take the room of the kit's gaps. */
+.has-menus generic-list-item {
+  gap: var(--space-1);
+  padding-inline-end: var(--space-1);
+}
+
+/*
+ * Titles of every row: up to two lines, an ellipsis at the end of the second, lines broken at the
+ * spaces and inside a word only when that single word does not fit. The full title is in the row's
+ * title attribute. Nothing in a row may widen the column: the row, its text block and the title can
+ * shrink below their content, so a long title is clamped instead of pushing the card wider than
+ * the grid track.
+ */
+.forum-list generic-list-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ui-review: UI-004; ui-kit#386: GenericListItem has no input to shrink its text slot yet. */
+.forum-list ::ng-deep .text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ui-review: UI-004; ui-kit#386: replace with GenericListItem `titleLines` once it ships. */
+.forum-list ::ng-deep .title {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Full width under the rows, so it reads as the end of the list; the chevron points down to open. */
+.show-all {
+  justify-self: stretch;
+  justify-content: center;
+  gap: var(--space-1);
+  color: var(--tpi-text-secondary);
+}
+
+.show-all generic-icon {
+  transform: rotate(90deg);
+  transition: transform 150ms ease;
+}
+
+.show-all.is-expanded generic-icon {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .show-all generic-icon {
+    transition: none;
+  }
+}

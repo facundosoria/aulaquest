@@ -1,0 +1,111 @@
+asyncapi: '2.6.0'
+info:
+  title: Roadmap dynamic parameter catalog
+  version: '1.0.0'
+  description: |-
+    Evento aditivo de catálogo sobre el topic de dominio existente de Roadmap (`roadmap.events`). Los mensajes de
+    catálogo son globales de la plataforma y no llevan `organization_id` ni en el sobre ni en los headers Kafka.
+    Se publica directo (sin outbox) desde `ParameterCatalogPublisher` / `ParameterCatalogStartup`, key `T10_ROADMAP`.
+
+    Catálogo vigente (`ParameterCatalog.CATALOG_VERSION = 1`, 2 parámetros, ambos `SYSTEM` / `INTEGER` / `READY`):
+
+    | param_key | default | min | max | Uso |
+    |---|---|---|---|---|
+    | `t10.rules.max_depth` | 5 | 1 | 20 | Máximo de grupos anidados al guardar una regla de desbloqueo (no modifica reglas ya guardadas). |
+    | `t10.mandatory_availability.batch_size` | 200 | 1 | 1000 | Matrículas por página en el recálculo de disponibilidad de obligatorios. |
+
+    Consumo inverso: Roadmap lee los valores que Backoffice configura (`administration.events`,
+    `GLOBAL_CONFIGURATION_CHANGED` / `PARAMETER_DEFINITION_CREATED`) con `DynamicParameterListener`; ver
+    `roadmap-service.asyncapi.yaml`.
+defaultContentType: application/json
+channels:
+  roadmap.events:
+    publish:
+      operationId: declareRoadmapParameterCatalog
+      summary: >-
+        Publica un snapshot completo al arrancar la aplicación y lo reintenta (cada 30 s) hasta que Kafka
+        confirme. Todos los intentos de un mismo arranque conservan el mismo event_id.
+      message:
+        $ref: '#/components/messages/ParameterCatalogDeclared'
+components:
+  messages:
+    ParameterCatalogDeclared:
+      name: PARAMETER_CATALOG_DECLARED
+      title: Snapshot completo de los parámetros dinámicos de Roadmap
+      bindings:
+        kafka:
+          key:
+            type: string
+            enum: [T10_ROADMAP]
+      payload:
+        type: object
+        additionalProperties: false
+        required: [event_id, event_type, event_version, timestamp, producer, payload]
+        properties:
+          event_id:
+            type: string
+            format: uuid
+          event_type:
+            type: string
+            enum: [PARAMETER_CATALOG_DECLARED]
+          event_version:
+            type: integer
+            enum: [1]
+          timestamp:
+            type: string
+            format: date-time
+          producer:
+            type: string
+            description: Valor de `app.kafka.producer`; por defecto `tema-10-roadmap-service`.
+          payload:
+            type: object
+            additionalProperties: false
+            required: [owner_microservice, catalog_version, parameters]
+            properties:
+              owner_microservice:
+                type: string
+                enum: [T10_ROADMAP]
+              catalog_version:
+                type: integer
+                minimum: 1
+              parameters:
+                type: array
+                maxItems: 100
+                items:
+                  $ref: '#/components/schemas/ParameterDeclaration'
+  schemas:
+    ParameterDeclaration:
+      type: object
+      additionalProperties: false
+      required: [param_key, name, parameter_type, value_type, default_value, readiness]
+      properties:
+        param_key:
+          type: string
+          maxLength: 50
+          pattern: '^t10\.[a-z0-9_.-]+$'
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        parameter_type:
+          type: string
+          enum: [SYSTEM]
+        value_type:
+          type: string
+          enum: [INTEGER]
+        default_value:
+          type: integer
+        validation_rules:
+          type: object
+          additionalProperties: false
+          required: [min, max]
+          properties:
+            min:
+              type: integer
+            max:
+              type: integer
+        readiness:
+          type: string
+          enum: [READY, PLANNED]

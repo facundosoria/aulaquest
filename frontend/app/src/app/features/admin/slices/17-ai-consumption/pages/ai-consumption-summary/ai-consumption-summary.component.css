@@ -1,0 +1,67 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+/* The strip on top, then the ranking on the left and the figures on the right (capped at 34rem so they do not stretch), so neither side
+   leaves a gap. The columns follow the width the page gets, not the window (the shell keeps a
+   sidebar): below 64rem everything stacks. */
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.body.split {
+  grid-template-columns: minmax(0, 1fr) minmax(22rem, 34rem);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@container (max-width: 64rem) {
+  .body.split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A select as wide as its longest month ("Septiembre de 2026") reads as a control, not a sliver. */
+.filters generic-select {
+  flex: none;
+  max-inline-size: 100%;
+}
+
+.filters .year {
+  inline-size: 7rem;
+}
+
+.filters .month {
+  inline-size: 10.5rem;
+}
+
+/* The month select needs no visible label (its value says it); its accessible name stays on the
+   control and the legend. */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

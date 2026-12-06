@@ -1,0 +1,301 @@
+/* The pixel look of the arcade calculator, ported from the approved prototype (mechanics/preview.html). */
+
+:host {
+  display: block;
+  color: #e8e6dc;
+  font-family: ui-monospace, Consolas, 'Courier New', monospace;
+}
+
+/* Chamfered corners: the case is cut at 45 degrees in 3px steps, like the prototype's pixel edge. */
+.calc-pad {
+  --chamfer: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    calc(100% - 3px) 3px,
+    calc(100% - 3px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    3px calc(100% - 3px),
+    3px calc(100% - 6px),
+    0 calc(100% - 6px),
+    0 6px,
+    3px 6px,
+    3px 3px,
+    6px 3px
+  );
+
+  position: relative;
+  width: 264px;
+  max-width: 100%;
+  margin: 0 auto;
+
+  /* The host that lays the pad out sets the scale: the keys and the display are small on the art's size. */
+  zoom: var(--calc-zoom, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Three cases: plastic (default), wood and chrome. Colors are the prototype's. */
+.calc-pad[data-casing='plastic'] {
+  --case: #cfc8b2;
+  --case-dk: #4d473a;
+  --grain: #cfc8b2;
+  --grain2: #cfc8b2;
+  --rivet: #4d473a;
+  --shine: transparent;
+  --key: #e6dfc8;
+  --key-hi: #fffaf0;
+  --key-sh: #a79f85;
+  --key-dk: #5e5646;
+  --key-text: #2a2620;
+  --accent: #d9573b;
+}
+
+.calc-pad[data-casing='wood'] {
+  --case: #8a5a2b;
+  --case-dk: #3b2110;
+  --grain: #8a5a2b;
+  --grain2: #74461f;
+  --rivet: #e0b45e;
+  --shine: transparent;
+  --key: #b98a50;
+  --key-hi: #d9b07a;
+  --key-sh: #6b4420;
+  --key-dk: #2b170a;
+  --key-text: #2a1608;
+  --accent: #c0392b;
+}
+
+.calc-pad[data-casing='chrome'] {
+  --case: #6f8799;
+  --case-dk: #1c2834;
+  --grain: #6f8799;
+  --grain2: #7d95a8;
+  --rivet: #dfeaf3;
+  --shine: #eaf6ff;
+  --key: #3a4d5f;
+  --key-hi: #5c7388;
+  --key-sh: #22303d;
+  --key-dk: #0f1820;
+  --key-text: #e6f2ff;
+  --accent: #2fb3e8;
+}
+
+/* The case: a 3px dark frame, cut at the chamfered corners (the frame is the border). */
+.calc-face {
+  position: relative;
+  width: 100%;
+  padding: 18px;
+  border: 3px solid var(--case-dk);
+  clip-path: var(--chamfer);
+  background-color: var(--case);
+  background-image: repeating-linear-gradient(90deg, var(--grain) 0 15px, var(--grain2) 15px 18px);
+}
+
+.rivet {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: var(--rivet);
+  box-shadow: inset -3px -3px 0 rgb(0 0 0 / 35%);
+}
+
+.r1 {
+  top: 6px;
+  left: 6px;
+}
+
+.r2 {
+  top: 6px;
+  right: 6px;
+}
+
+.r3 {
+  bottom: 6px;
+  left: 6px;
+}
+
+.r4 {
+  bottom: 6px;
+  right: 6px;
+}
+
+.shine {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: var(--shine);
+}
+
+.s1 {
+  top: 9px;
+  right: 72px;
+}
+
+.s2 {
+  top: 9px;
+  right: 63px;
+}
+
+.s3 {
+  top: 15px;
+  right: 72px;
+}
+
+/* The LCD: the 7-segment display, lit in the green of the prototype. */
+.lcd {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 51px;
+  padding: 9px;
+  background: #9bbc0f;
+  box-shadow: inset 0 0 0 3px #306230;
+}
+
+.cell {
+  flex: none;
+  width: 21px;
+  height: 33px;
+  margin-left: 0;
+}
+
+.cell svg {
+  display: block;
+  width: 21px;
+  height: 33px;
+}
+
+.lcd rect.on {
+  fill: #0f380f;
+}
+
+.lcd rect.off {
+  fill: #306230;
+  fill-opacity: 0.14;
+}
+
+/* Keys: a raised face with a pixel bevel; pressing sinks it 3px. */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 9px;
+  width: 100%;
+  margin-top: 18px;
+}
+
+.ckey {
+  height: 36px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: var(--key);
+  color: var(--key-text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow:
+    inset 3px 3px 0 0 var(--key-hi),
+    inset -3px -3px 0 0 var(--key-sh),
+    0 3px 0 0 var(--key-dk);
+}
+
+.ckey.down {
+  transform: translateY(3px);
+  box-shadow:
+    inset 3px 3px 0 0 var(--key-sh),
+    inset -3px -3px 0 0 var(--key-hi);
+}
+
+.ckey.op {
+  background: var(--accent);
+  color: #fff;
+}
+
+.ckey:focus {
+  outline: none;
+}
+
+.ckey:disabled {
+  cursor: default;
+}
+
+/* Frozen answer: the keys are still there but dimmed, the display keeps its value. */
+.calc-pad.locked .ckey {
+  opacity: 0.55;
+}
+
+/* The hidden input keeps the physical keyboard working; it is still announced to screen readers. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
+.saved {
+  zoom: calc(1 / var(--calc-zoom, 1));
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 14px;
+  color: #ffd34d;
+  text-align: center;
+}
+
+.btn {
+  zoom: calc(1 / var(--calc-zoom, 1));
+  font: inherit;
+  font-size: 13px;
+  color: #e8e6dc;
+  background: #2a2a36;
+  border: 0;
+  padding: 8px 12px;
+  box-shadow: 0 3px 0 #0b0b12;
+  cursor: pointer;
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
+}
+
+.hint {
+  /* The case is drawn bigger, but the text under it keeps its own size: it has to fit under the case. */
+  zoom: calc(1 / var(--calc-zoom, 1));
+  font-size: 11px;
+  color: #7d7b8c;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.calc-pad:focus-within .hint {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ckey,
+  .hint,
+  .btn {
+    transition: none;
+  }
+}

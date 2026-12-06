@@ -1,0 +1,42 @@
+<section class="summary" [attr.aria-label]="'admin.llm.functionPage.sections.credential' | t">
+  <div class="header">
+    <h3 class="title">{{ 'admin.llm.functionPage.sections.credential' | t }}</h3>
+    <generic-button
+      variant="secondary"
+      size="sm"
+      [disabled]="editDisabled() || loading()"
+      [ariaLabel]="'admin.llm.functionPage.generalSummary.editLabel' | t"
+      [ariaDescribedBy]="editDescribedBy()"
+      (click)="edit.emit()"
+    >
+      {{ 'admin.llm.functionPage.generalSummary.edit' | t }}
+    </generic-button>
+  </div>
+
+  @if (loading()) {
+    <generic-skeleton variant="text" [lines]="2" />
+  } @else if (unreadable()) {
+    <p class="mode-title">{{ modeTitle() }}</p>
+  } @else {
+    <div class="mode">
+      <generic-icon class="mode-icon" [name]="icon()" aria-hidden="true" />
+      <div class="mode-text">
+        <p class="mode-title">{{ modeTitle() }}</p>
+        <p class="mode-description">{{ modeDescription() }}</p>
+      </div>
+    </div>
+
+    @if (fallbackLine(); as line) {
+      <p class="fallback">{{ line }}</p>
+    }
+
+    @if (pending(); as change) {
+      <generic-callout tone="info" density="compact">
+        {{
+          'admin.llm.functionPage.generalSummary.pending'
+            | t: { mode: pendingModeTitle(), date: (change.at | appDateTime) }
+        }}
+      </generic-callout>
+    }
+  }
+</section>

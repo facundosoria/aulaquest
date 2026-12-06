@@ -1,0 +1,38 @@
+<dl class="context-essentials">
+  <div>
+    <dt>{{ 'evidencePanel.contextSummary.sessions' | t }}</dt>
+    <dd>{{ 'evidencePanel.contextSummary.sessionCount' | t: { count: sessionCount() } }}</dd>
+  </div>
+  <div>
+    <dt>{{ 'evidencePanel.contextSummary.sources' | t }}</dt>
+    <dd>{{ sourceNames() || ('evidencePanel.contextSummary.noSources' | t) }}</dd>
+  </div>
+  <div>
+    <dt>{{ 'evidencePanel.contextSummary.gaps' | t }}</dt>
+    <dd>
+      {{
+        (hasIncompleteHistory()
+          ? 'evidencePanel.contextSummary.incomplete'
+          : 'evidencePanel.contextSummary.noGaps'
+        ) | t
+      }}
+    </dd>
+  </div>
+  <div>
+    <dt>{{ 'evidencePanel.contextSummary.clock' | t }}</dt>
+    <dd>
+      {{
+        data().clockEpisodes.length
+          ? ('evidencePanel.contextSummary.clockCount' | t: { count: data().clockEpisodes.length })
+          : ('evidencePanel.contextSummary.noClock' | t)
+      }}
+    </dd>
+  </div>
+</dl>
+<p class="context-note">{{ 'evidencePanel.contextSummary.essentialCaution' | t }}</p>
+<p class="context-updated">
+  {{ 'evidencePanel.contextSummary.updated' | t }}: {{ time(data().generatedAt) }}
+  @if (data().mayReceiveLateEvents) {
+    · {{ 'evidencePanel.contextSummary.lateShort' | t }}
+  }
+</p>

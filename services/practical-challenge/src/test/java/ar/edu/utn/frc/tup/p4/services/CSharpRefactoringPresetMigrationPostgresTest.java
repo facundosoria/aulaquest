@@ -1,0 +1,88 @@
+package ar.edu.utn.frc.tup.p4.services;
+
+import ar.edu.utn.frc.tup.p4.testsupport.SharedPostgresTestDatabase;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * A refactoring challenge without a rubric of its own reads the preset {@code <language>-refactoring}, so the real
+ * migrations must leave one for C# before the type can be switched on, with the weights that score refactoring.
+ * Skipped when Docker is not available, like the other PostgreSQL tests.
+ */
+@Testcontainers(disabledWithoutDocker = true)
+@SuppressWarnings("PMD.CommentSize")
+class CSharpRefactoringPresetMigrationPostgresTest {
+
+    private static final SharedPostgresTestDatabase POSTGRES =
+            SharedPostgresTestDatabase.forTestClass(CSharpRefactoringPresetMigrationPostgresTest.class);
+
+    private static final String MIGRATION = "db/migration/V206__csharp_refactoring_rubric_preset.sql";
+
+    private static final String PROFILES = "select count(*) from evaluation_profiles where name = 'csharp-refactoring'";
+
+    private static final String WEIGHTS = "select count(*) from profile_dimension_weights w join evaluation_profiles p"
+            + " on p.evaluation_profile_id = w.evaluation_profile_id where p.name = 'csharp-refactoring'";
+
+    private static DriverManagerDataSource dataSource;
+    private static JdbcTemplate jdbc;
+
+    @BeforeAll
+    static void migrateToTheLatest() {
+        dataSource = new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate();
+        jdbc = new JdbcTemplate(dataSource);
+    }
+
+    @Test
+    void theCSharpRefactoringPresetIsActiveAndScoresMaintainability() {
+        List<Map<String, Object>> profiles = jdbc.queryForList(
+                "select evaluation_profile_id, language, is_active, style_checks from evaluation_profiles"
+                        + " where name = 'csharp-refactoring' and owner_challenge_id is null");
+
+        assertThat(profiles).hasSize(1);
+        assertThat(profiles.get(0)).containsEntry("language", "CSHARP").containsEntry("is_active", true)
+                .containsEntry("style_checks", "NAMING,LONG_METHOD,DUPLICATE_LITERAL");
+        Map<String, Integer> weights = new HashMap<>();
+        jdbc.queryForList("select dimension, weight from profile_dimension_weights where evaluation_profile_id = ?",
+                profiles.get(0).get("evaluation_profile_id"))
+                .forEach(row -> weights.put((String) row.get("dimension"), ((Number) row.get("weight")).intValue()));
+        assertThat(weights).containsEntry("CORRECTNESS", 40).containsEntry("PERFORMANCE", 0)
+                .containsEntry("COMPLEXITY", 40).containsEntry("STYLE", 20);
+        assertThat(weights.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(100);
+    }
+
+    @Test
+    void runningTheMigrationAgainLeavesTheSamePresetAndWeights() throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            ScriptUtils.executeSqlScript(connection, new ClassPathResource(MIGRATION));
+        }
+
+        assertThat(count(PROFILES)).isEqualTo(1);
+        assertThat(count(WEIGHTS)).isEqualTo(4);
+    }
+
+    @Test
+    void theOtherCSharpPresetIsUntouched() {
+        assertThat(count("select count(*) from evaluation_profiles where name = 'csharp-correctness'")).isEqualTo(1);
+    }
+
+    private static int count(String sql) {
+        Integer value = jdbc.queryForObject(sql, Integer.class);
+        return value == null ? 0 : value;
+    }
+}

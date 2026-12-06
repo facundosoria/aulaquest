@@ -1,0 +1,27 @@
+<div
+  class="toolbar"
+  role="toolbar"
+  [attr.aria-label]="'community.richEditor.toolbar.label' | t"
+  (focusin)="onFocusin($event)"
+>
+  @for (item of items; track item.command) {
+    <generic-tooltip [text]="item.labelKey | t" position="top" appearance="surface">
+      <button
+        genericButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        [attr.data-cmd]="item.command"
+        [attr.aria-label]="item.labelKey | t"
+        [disabled]="disabled()"
+        (keydown)="onKeydown($event)"
+        (mousedown)="$event.preventDefault()"
+        (click)="run(item.command)"
+      >
+        <span aria-hidden="true" class="glyph" [class]="'glyph-' + item.command">
+          {{ item.glyph }}
+        </span>
+      </button>
+    </generic-tooltip>
+  }
+</div>

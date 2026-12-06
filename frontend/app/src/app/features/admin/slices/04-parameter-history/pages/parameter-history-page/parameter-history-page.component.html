@@ -1,0 +1,39 @@
+<section class="history-page">
+  <!-- The help sits beside the heading, never inside it, so the page keeps its own name. -->
+  <header class="page-title">
+    <div class="title-row">
+      <generic-title [level]="1">
+        @if (code(); as code) {
+          <generic-badge tone="secondary" size="sm">{{ code }}</generic-badge>
+        }
+        {{ 'admin.backoffice.parameters.history.title' | t: { name: displayName() } }}
+      </generic-title>
+      <app-help-hint [topic]="help.versionHistory" />
+    </div>
+    <generic-subtitle>{{ 'admin.backoffice.parameters.history.subtitle' | t }}</generic-subtitle>
+  </header>
+
+  @if (historyResource.isLoading() && !historyResource.hasValue()) {
+    <div class="loading-state" role="status" aria-busy="true">
+      <span class="tpi-sr-only">{{ 'admin.backoffice.parameters.history.loading' | t }}</span>
+      <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+    </div>
+  } @else if (errorMessage()) {
+    <generic-callout tone="danger" [title]="'admin.backoffice.parameters.history.errorTitle' | t">
+      {{ errorMessage() }}
+      <generic-button action variant="ghost" size="sm" (click)="reload()">
+        {{ 'admin.backoffice.parameters.history.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (versions().length === 0) {
+    <generic-empty-state
+      appearance="plain"
+      [title]="'admin.backoffice.parameters.history.emptyTitle' | t"
+      [description]="'admin.backoffice.parameters.history.emptyBody' | t: { name: displayName() }"
+    />
+  } @else {
+    <div class="versions-scroll">
+      <app-parameter-history-list [versions]="versions()" [parameterKey]="key()" />
+    </div>
+  }
+</section>

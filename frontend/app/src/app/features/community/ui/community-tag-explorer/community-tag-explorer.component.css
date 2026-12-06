@@ -1,0 +1,75 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Expanded long list: the tags scroll inside the card (like the forum list) so the cards below
+ * stay in place. Rows keep their height instead of being squeezed into the max height.
+ */
+.topics.is-scrollable {
+  align-content: flex-start;
+  max-height: 20rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.topics li {
+  max-inline-size: 100%;
+  min-width: 0;
+}
+
+/* Chips of one size: a long name is cut with an ellipsis, the full one is in the title. */
+.topic {
+  max-inline-size: 100%;
+}
+
+/* Full width under the tags, so it reads as the end of the list; the chevron points down to open. */
+.view-all {
+  justify-self: stretch;
+  justify-content: center;
+  gap: var(--space-1);
+  color: var(--tpi-text-secondary);
+}
+
+.view-all generic-icon {
+  transform: rotate(90deg);
+  transition: transform 150ms ease;
+}
+
+.view-all.is-expanded generic-icon {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-all generic-icon {
+    transition: none;
+  }
+}
+
+.topic-rank {
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-name {
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.topic-usage {
+  font-size: var(--fs-small);
+}

@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+
+<!DOCTYPE suppressions PUBLIC
+        "-//Puppy Crawl//DTD Suppressions 1.1//EN"
+        "http://www.puppycrawl.com/dtds/suppressions_1_1.dtd">
+
+<suppressions>
+    <suppress files="[\\/]target[\\/]" checks="." />
+    <suppress files="[\\/]build[\\/]" checks="." />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MagicNumber" />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MultipleStringLiterals" />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MissingJavadocMethod" />
+    <suppress files=".*[\\/]src[\\/](test)([^\\/]*)?[\\/]" checks="MissingJavadocType" />
+    <suppress files=".+Application\.java" checks="UncommentedMain" />
+    <!-- Constructor injection with eight collaborators (posts, answers, visibility, membership,
+         events, permissions, audit and revisions). Splitting AnswerService was ruled out: the
+         dependency count is the shape of the service, and a split would change wiring that
+         AnswerServiceTest pins. Narrowed to this file, so ParameterNumber still applies
+         everywhere else. -->
+    <suppress files="[\\/]posts[\\/]services[\\/]AnswerService\.java$" checks="ParameterNumber" />
+    <!-- Constructor injection with eight collaborators: the audit trail joins the report repository, guard,
+         permissions, target summaries and notifications, so a dismissal is audited in its own transaction.
+         Splitting the service was ruled out; narrowed to this file, so ParameterNumber still applies
+         everywhere else. -->
+    <suppress files="[\\/]moderation[\\/]services[\\/]ReportModerationService\.java$" checks="ParameterNumber" />
+    <!-- Constructor injection with several collaborators: the edit window, view counter and agent notes (D19)
+         add responsibilities to services that already had several. Splitting these five services was ruled
+         out: the dependency count is the shape of each service, and a split would change wiring
+         that their unit and integration tests pin. Narrowed to the five files, so ParameterNumber
+         still applies everywhere else. -->
+    <suppress files="[\\/]posts[\\/]services[\\/]PostService\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]services[\\/]PostEditService\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]services[\\/]CommentService\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]services[\\/]CommentEditService\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]cohorts[\\/]services[\\/]CohortModeratorService\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]attachments[\\/]services[\\/]AttachmentService\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]dtos[\\/]PostAttachmentResponse\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]dtos[\\/]PostAnswerResponse\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]dtos[\\/]PostCommentResponse\.java$" checks="ParameterNumber" />
+    <!-- Records that gained content_format keep the constructor they had, so that the positional
+         callers (about ninety tests and the raw SQL mappers) stay valid, the same pattern as
+         PostAnswerResponse above. The overload has as many parameters as the old canonical one;
+         narrowed to these four files, so ParameterNumber still applies everywhere else. -->
+    <suppress files="[\\/]posts[\\/]dtos[\\/]QuestionResponse\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]dtos[\\/]PostDetailResponse\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]posts[\\/]domain[\\/]PostInsertCommand\.java$" checks="ParameterNumber" />
+    <suppress files="[\\/]agentnotes[\\/]domain[\\/]AgentMention\.java$" checks="ParameterNumber" />
+
+</suppressions>

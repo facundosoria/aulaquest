@@ -1,0 +1,145 @@
+<generic-modal
+  [open]="open()"
+  [dismissable]="dismissable()"
+  (openChange)="onOpenChange($event)"
+  [title]="
+    (created() ? 'profile.agentAccess.created.title' : 'profile.agentAccess.dialog.title') | t
+  "
+  size="md"
+  [closeLabel]="'profile.agentAccess.dialog.close' | t"
+>
+  @if (error()) {
+    <generic-callout tone="danger" [title]="'profile.agentAccess.dialog.errorTitle' | t">
+      {{ error() }}
+    </generic-callout>
+  }
+
+  @if (created(); as token) {
+    <generic-callout tone="warning" [title]="'profile.agentAccess.created.warningTitle' | t">
+      {{ 'profile.agentAccess.created.warning' | t }}
+    </generic-callout>
+    <generic-text size="sm">
+      {{ 'profile.agentAccess.created.lead' | t: { name: token.name } }}
+    </generic-text>
+    <generic-code-block
+      [code]="token.token"
+      [copyFailedLabel]="'common.clipboard.copyFailed' | t"
+      (copied)="copied.set(true)"
+    />
+    <!-- The kit only swaps the button text on copy, which a screen reader may not announce. -->
+    <p class="copy-status tpi-sr-only" role="status">
+      @if (copied()) {
+        {{ 'profile.agentAccess.created.copied' | t }}
+      }
+    </p>
+    <generic-checkbox
+      [label]="'profile.agentAccess.created.saved' | t"
+      [checked]="saved()"
+      (checkedChange)="saved.set($event)"
+    />
+  } @else {
+    <form class="fields" (submit)="$event.preventDefault(); submit()">
+      <generic-text size="sm">{{ 'profile.agentAccess.dialog.lead' | t }}</generic-text>
+      <generic-input
+        type="text"
+        autocomplete="off"
+        [label]="'profile.agentAccess.dialog.name' | t"
+        [hint]="'profile.agentAccess.dialog.nameHint' | t"
+        [required]="true"
+        [maxlength]="nameMax"
+        [value]="name()"
+        [disabled]="busy()"
+        (valueChange)="name.set($event)"
+      />
+      <generic-input
+        type="text"
+        autocomplete="off"
+        [label]="'profile.agentAccess.dialog.client' | t"
+        [hint]="'profile.agentAccess.dialog.clientHint' | t"
+        [error]="clientIdValid() ? '' : ('profile.agentAccess.dialog.clientInvalid' | t)"
+        [required]="true"
+        [value]="clientId()"
+        [disabled]="busy()"
+        (valueChange)="clientId.set($event)"
+      />
+      <fieldset
+        class="scopes"
+        [attr.aria-describedby]="selected().length === 0 ? scopesErrorId : null"
+      >
+        <legend>{{ 'profile.agentAccess.dialog.scopes' | t }}</legend>
+        @for (scope of scopes; track scope) {
+          <generic-checkbox
+            [label]="'profile.agentAccess.scopes.' + scope + '.label' | t"
+            [description]="'profile.agentAccess.scopes.' + scope + '.description' | t"
+            [checked]="isSelected(scope)"
+            [disabled]="busy()"
+            (checkedChange)="toggle(scope, $event)"
+          />
+        }
+        <!-- Mounted all the time, so the polite region announces the error once it appears. -->
+        <p class="scopes-error" [id]="scopesErrorId" aria-live="polite">
+          @if (selected().length === 0) {
+            {{ 'profile.agentAccess.dialog.scopesRequired' | t }}
+          }
+        </p>
+      </fieldset>
+      <generic-input
+        type="number"
+        inputmode="numeric"
+        [label]="'profile.agentAccess.dialog.days' | t"
+        [hint]="'profile.agentAccess.dialog.daysHint' | t: { min: days.min, max: days.max }"
+        [error]="
+          daysValid()
+            ? ''
+            : ('profile.agentAccess.dialog.daysInvalid' | t: { min: days.min, max: days.max })
+        "
+        [required]="true"
+        [value]="expiresInDays()"
+        [disabled]="busy()"
+        (valueChange)="expiresInDays.set($event)"
+      />
+      <generic-input
+        type="password"
+        autocomplete="current-password"
+        [label]="'profile.agentAccess.dialog.password' | t"
+        [hint]="'profile.agentAccess.dialog.passwordHint' | t"
+        [required]="true"
+        [revealable]="true"
+        [revealLabel]="'profile.totp.reveal' | t"
+        [hideLabel]="'profile.totp.hide' | t"
+        [value]="password()"
+        [disabled]="busy()"
+        (valueChange)="password.set($event)"
+      />
+      @if (totpActive() !== false) {
+        <generic-input
+          type="text"
+          autocomplete="one-time-code"
+          [label]="'profile.agentAccess.dialog.code' | t"
+          [hint]="'profile.agentAccess.dialog.codeHint' | t"
+          [required]="totpActive() === true"
+          [value]="code()"
+          [disabled]="busy()"
+          (valueChange)="updateCode($event)"
+        />
+      }
+    </form>
+  }
+
+  <div footer class="actions">
+    @if (created()) {
+      <generic-button variant="primary" size="sm" [disabled]="!saved()" (click)="closed.emit()">
+        {{ 'profile.agentAccess.created.done' | t }}
+      </generic-button>
+    } @else {
+      <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="closed.emit()">
+        {{ 'profile.agentAccess.dialog.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" size="sm" [disabled]="!canSubmit()" (click)="submit()">
+        {{
+          (busy() ? 'profile.agentAccess.dialog.creating' : 'profile.agentAccess.dialog.create') | t
+        }}
+      </generic-button>
+    }
+  </div>
+</generic-modal>

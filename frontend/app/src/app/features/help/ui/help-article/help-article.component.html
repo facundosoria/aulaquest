@@ -1,0 +1,128 @@
+<app-help-hero>
+  <span class="pill">{{ guide().number }} · {{ guide().group.title }}</span>
+  <h1 #heading tabindex="-1">{{ guide().title }}</h1>
+  <p>
+    <strong>{{ 'helpCenter.manual.purpose' | t }}</strong>
+    {{ guide().purpose }}
+  </p>
+  <app-help-guide-art
+    art
+    class="guide-art"
+    [tone]="look().tone"
+    [icon]="look().icon"
+    [scheme]="look().scheme"
+  />
+</app-help-hero>
+<div class="layout">
+  <article class="guide">
+    @if (guide().location.length || screenPath() || locationSteps().length) {
+      <header class="intro">
+        @if (guide().location.length || screenPath()) {
+          <div class="location">
+            @if (guide().location.length) {
+              <div class="path">
+                <strong>{{ 'helpCenter.screen.location' | t }}</strong>
+                <ol class="segments">
+                  @for (segment of guide().location; track $index) {
+                    <li>{{ segment }}</li>
+                  }
+                </ol>
+              </div>
+            }
+            @if (screenPath(); as path) {
+              <a genericButton variant="secondary" size="sm" [routerLink]="path">
+                {{ 'helpCenter.manual.openScreen' | t }}
+              </a>
+            }
+          </div>
+        }
+        @if (locationSteps().length) {
+          <ol class="location-steps">
+            @for (step of locationSteps(); track $index) {
+              <li>
+                @if (step.richText; as rich) {
+                  <app-help-rich-text [text]="rich" />
+                } @else if (step.text) {
+                  <span>{{ step.text }}</span>
+                }
+                @if (step.image; as image) {
+                  <button
+                    genericButton
+                    variant="quiet"
+                    type="button"
+                    class="image"
+                    [attr.aria-label]="('helpSteps.viewLarge' | t) + ': ' + image.alt"
+                    (click)="openLocationImage(image, $event)"
+                    (keydown.enter)="openLocationImage(image, $event); $event.preventDefault()"
+                  >
+                    <app-help-step-image [image]="image" mode="full" />
+                  </button>
+                }
+              </li>
+            }
+          </ol>
+        }
+      </header>
+    }
+    @for (section of sections(); track section.id) {
+      <app-help-block
+        [block]="section.block"
+        [headingId]="section.id"
+        (imageOpened)="openViewer($event)"
+      />
+    }
+    <footer class="foot">
+      @if (guide().references.length) {
+        <section aria-labelledby="help-related">
+          <h2 id="help-related">{{ 'helpCenter.manual.related' | t }}</h2>
+          <ul class="related">
+            @for (reference of guide().references; track reference.number) {
+              <li>
+                <a
+                  genericButton
+                  variant="secondary"
+                  size="sm"
+                  [routerLink]="[]"
+                  [queryParams]="{ article: reference.number }"
+                  queryParamsHandling="merge"
+                >
+                  {{ reference.number }} · {{ reference.title }}
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <p class="source">
+        {{
+          'helpCenter.manual.source'
+            | t
+              : {
+                  audience: 'helpCenter.manual.audience.' + guide().manual.audience | t,
+                  number: guide().number,
+                }
+        }}
+      </p>
+    </footer>
+  </article>
+  <nav class="toc" [attr.aria-label]="'helpCenter.manual.index' | t">
+    <h2>{{ 'helpCenter.manual.index' | t }}</h2>
+    <ol>
+      @for (section of sections(); track section.id) {
+        <li>
+          <a [href]="'#' + section.id" (click)="jump($event, section.id)">
+            {{ 'helpCenter.manual.blocks.' + section.block.type | t }}
+          </a>
+        </li>
+      }
+    </ol>
+  </nav>
+</div>
+@if (viewerSteps().length) {
+  <app-help-step-viewer
+    [steps]="viewerSteps()"
+    [(index)]="viewerIndex"
+    [(open)]="viewerOpen"
+    (closed)="restoreFocus()"
+  />
+}

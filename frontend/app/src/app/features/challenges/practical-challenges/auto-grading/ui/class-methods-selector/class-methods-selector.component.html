@@ -1,0 +1,181 @@
+<div class="class-methods-selector">
+  @if (mode() === 'all' || mode() === 'class-only') {
+    @switch (treeStatus()) {
+      @case ('tree') {
+        <div class="field-with-help">
+          <div class="class-combobox-wrapper">
+            <span class="class-combobox-label tpi-req">
+              {{ 'autoGrading.cardUi.classFieldLabel' | t }}
+            </span>
+            <generic-combobox
+              data-testid="class-combobox"
+              [ariaLabel]="'autoGrading.cardUi.classFieldLabel' | t"
+              [searchable]="true"
+              [emptyLabel]="'autoGrading.cardUi.noClassesFound' | t"
+              [searchPlaceholder]="'autoGrading.cardUi.classPlaceholder' | t"
+              [options]="comboboxOptions()"
+              [value]="className()"
+              (valueChange)="onClassChange($event)"
+            />
+          </div>
+          <app-help-hint
+            class="field-help-slot"
+            appHelpHintBesideTitle=".class-combobox-label"
+            [topic]="help.classMethods"
+          />
+        </div>
+        <div class="field-message-line" aria-live="polite">
+          @if (shownClassError(); as err) {
+            <span class="class-methods-selector-error">{{ err }}</span>
+          }
+        </div>
+      }
+      @default {
+        @if (showManualNotice()) {
+          <generic-callout tone="warning" [live]="false">
+            {{ 'autoGrading.testTree.manualNotice' | t }}
+          </generic-callout>
+        }
+        <div class="field-with-help">
+          <generic-input
+            [label]="'autoGrading.testTree.classLabel' | t"
+            [hint]="classHint()"
+            [value]="className()"
+            [error]="shownClassError()"
+            [required]="true"
+            autocomplete="off"
+            (valueChange)="onClassChange($event)"
+            (focusout)="markTouched('className')"
+          />
+          <app-help-hint
+            class="field-help-slot"
+            appHelpHintBesideTitle="label"
+            [topic]="help.classMethods"
+          />
+        </div>
+        <!-- The input shows its error itself, through its [error]. -->
+      }
+    }
+  }
+
+  @if (mode() === 'all' || mode() === 'methods-only') {
+    @if (effectiveNotice()) {
+      <div class="methods-notice" role="status" aria-live="polite">
+        <generic-callout tone="info" [live]="true">
+          {{ effectiveNotice() }}
+        </generic-callout>
+      </div>
+    }
+
+    @switch (treeStatus()) {
+      @case ('tree') {
+        @if (selectsMethods()) {
+          @if (!className()) {
+            <p class="methods-empty-hint">
+              {{ 'autoGrading.cardUi.selectClassFirst' | t }}
+            </p>
+          } @else if (classMethods().length > 0 || goneMethods().length > 0) {
+            <fieldset
+              class="class-methods-selector-methods"
+              [attr.aria-describedby]="shownMethodsError() ? methodsErrorId : null"
+            >
+              <legend class="class-methods-selector-legend">
+                <span>{{ 'autoGrading.cardUi.methodsLegend' | t }}</span>
+                <span class="class-methods-selector-count">
+                  {{
+                    'autoGrading.cardUi.methodsCount'
+                      | t: { chosen: chosenCount(), total: classMethods().length }
+                  }}
+                </span>
+              </legend>
+
+              <div class="methods-tools">
+                <generic-button
+                  type="button"
+                  variant="quiet"
+                  size="sm"
+                  data-testid="select-all-methods"
+                  (click)="onSelectAll()"
+                >
+                  {{ 'autoGrading.cardUi.selectAll' | t }}
+                </generic-button>
+                <generic-button
+                  type="button"
+                  variant="quiet"
+                  size="sm"
+                  data-testid="select-none-methods"
+                  (click)="onSelectNone()"
+                >
+                  {{ 'autoGrading.cardUi.selectNone' | t }}
+                </generic-button>
+                @if (classMethods().length > methodSearchFrom) {
+                  <generic-search-field
+                    size="sm"
+                    data-testid="method-search"
+                    [placeholder]="'autoGrading.cardUi.searchMethodsPlaceholder' | t"
+                    [label]="'autoGrading.cardUi.searchMethodsLabel' | t"
+                    [value]="methodQuery()"
+                    (valueChange)="methodQuery.set($event)"
+                  />
+                }
+              </div>
+
+              <div class="methods-list">
+                @for (method of visibleMethods(); track method) {
+                  <generic-checkbox
+                    [label]="method"
+                    [description]="methodUsedDescription(method)"
+                    [checked]="chosenMethods().includes(method)"
+                    (checkedChange)="onMethodToggle(method, $event)"
+                  />
+                }
+                @for (method of visibleGoneMethods(); track method) {
+                  <generic-checkbox
+                    [label]="'autoGrading.testTree.methodGone' | t: { name: method }"
+                    [checked]="true"
+                    (checkedChange)="onMethodToggle(method, $event)"
+                  />
+                }
+              </div>
+
+              <div class="field-message-line" aria-live="polite">
+                @if (shownMethodsError(); as err) {
+                  <p role="status" class="class-methods-selector-error" [id]="methodsErrorId">
+                    {{ err }}
+                  </p>
+                }
+              </div>
+            </fieldset>
+          }
+        }
+      }
+      @default {
+        @if (selectsMethods()) {
+          @if (selectorKind() === 'vitest') {
+            <generic-textarea
+              [label]="'autoGrading.testTree.methodsLabel' | t"
+              [hint]="methodsHint()"
+              [value]="methodsText()"
+              [error]="shownMethodsError()"
+              [required]="true"
+              [rows]="3"
+              (valueChange)="onMethodsTyped($event)"
+              (focusout)="markTouched('methods')"
+            />
+          } @else {
+            <generic-input
+              [label]="'autoGrading.testTree.methodsLabel' | t"
+              [hint]="methodsHint()"
+              [value]="methodsText()"
+              [error]="shownMethodsError()"
+              [required]="true"
+              autocomplete="off"
+              (valueChange)="onMethodsTyped($event)"
+              (focusout)="markTouched('methods')"
+            />
+          }
+        }
+      }
+    }
+  }
+</div>

@@ -1,0 +1,130 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.help {
+  /* ui-kit#229 The diagnostics read as a terminal, as the commands of the launch panel. */
+  --terminal-bg: var(--text-primary);
+  --terminal-fg: var(--bg-surface);
+
+  display: grid;
+  gap: var(--space-4);
+}
+
+:host-context([data-theme='dark']) .help {
+  --terminal-bg: var(--bg-app);
+  --terminal-fg: var(--text-primary);
+}
+
+[data-topic='terminal'] generic-code-block {
+  --bg-surface-alt: var(--terminal-bg);
+  --text-primary: var(--terminal-fg);
+  --text-muted: color-mix(in srgb, var(--terminal-fg) 72%, var(--terminal-bg));
+  --border-subtle: color-mix(in srgb, var(--terminal-fg) 16%, var(--terminal-bg));
+}
+
+.help-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.help-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.help-lead {
+  margin: 0;
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+}
+
+/* Rows of one card. Each flush topic closes with a divider; the last one is pulled over the
+   border of the card so the bottom edge stays a single line. */
+.help-topics {
+  margin-bottom: calc(var(--border-width) * -1);
+  padding-inline: var(--space-3);
+}
+
+/* One category per topic, the same concept as on the rest of the launch screen: 2 (pink) the
+   terminal, 3 (lime) the computer, 1 (sky) the app, 4 (orange) what is recorded. The glyph mixes
+   the category toward the text color (45 %), as categories.md asks, and the title names the
+   topic, so the color only groups it. */
+.topic-glyph {
+  --topic-color: var(--category-2);
+
+  display: block;
+  width: 1.5rem;
+  color: color-mix(in srgb, var(--topic-color) 45%, var(--text-primary));
+}
+
+[data-topic='computer'] .topic-glyph {
+  --topic-color: var(--category-3);
+}
+
+[data-topic='app'] .topic-glyph {
+  --topic-color: var(--category-1);
+}
+
+[data-topic='records'] .topic-glyph {
+  --topic-color: var(--category-4);
+}
+
+.help-content {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-5) var(--space-7);
+  font-size: var(--fs-small);
+  line-height: 1.8;
+  color: var(--tpi-text-secondary);
+}
+
+.help-list {
+  display: grid;
+  margin: 0;
+}
+
+.help-list > div {
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--tpi-border);
+}
+
+.help-list > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.help-list dt {
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.help-list dd {
+  margin: var(--space-2) 0 0;
+  max-width: 65ch;
+}
+
+.help-requirements,
+.help-steps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+.help-requirements strong {
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.help-text {
+  margin: 0;
+  max-width: 65ch;
+}

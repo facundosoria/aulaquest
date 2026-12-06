@@ -1,0 +1,102 @@
+<!-- Where the last new analysis stands; the page focuses it once a request is registered. -->
+<div class="reanalysis-status" tabindex="-1" data-reanalysis-status>
+  @switch (status()) {
+    @case ('REQUESTED') {
+      <generic-callout
+        tone="info"
+        density="compact"
+        [live]="false"
+        [title]="'manualCorrection.reanalysis.requestedTitle' | t"
+      >
+        <p>{{ 'manualCorrection.reanalysis.requestedBody' | t }}</p>
+        @if (stalled()) {
+          <p>{{ 'manualCorrection.reanalysis.stalled' | t }}</p>
+          <generic-button
+            variant="secondary"
+            size="sm"
+            data-reanalysis-refresh
+            (click)="refreshed.emit()"
+          >
+            {{ 'manualCorrection.reanalysis.refresh' | t }}
+          </generic-button>
+        }
+      </generic-callout>
+    }
+    @case ('FAILED') {
+      <generic-callout tone="warning" density="compact">
+        <p>{{ 'manualCorrection.reanalysis.failed' | t }}</p>
+      </generic-callout>
+    }
+    @case ('NOT_APPLIED') {
+      <!-- Not a failure: the AI was not applied to this answer and the analysis did not count. -->
+      <generic-callout tone="info" density="compact">
+        <p>{{ 'manualCorrection.reanalysis.notApplied' | t }}</p>
+      </generic-callout>
+    }
+    @case ('COMPLETED') {
+      <p class="reanalysis-note">
+        {{
+          'manualCorrection.reanalysis.completed'
+            | t: { count: reanalysis()?.count ?? 0, max: reanalysis()?.max ?? 0 }
+        }}
+      </p>
+    }
+  }
+</div>
+
+@if (open() && requestable()) {
+  <div class="reanalysis-panel">
+    <generic-textarea
+      [label]="'manualCorrection.reanalysis.contextLabel' | t"
+      [hint]="'manualCorrection.reanalysis.contextHint' | t"
+      [placeholder]="'manualCorrection.reanalysis.contextPlaceholder' | t"
+      [countLabel]="'manualCorrection.reanalysis.contextCount' | t"
+      [value]="context()"
+      (valueChange)="contextChange.emit($event)"
+      [maxLength]="maxContextLength()"
+      [showCount]="true"
+      [disabled]="sending()"
+      [rows]="3"
+    />
+    <div class="reanalysis-actions">
+      <generic-button variant="ghost" size="sm" [disabled]="sending()" (click)="cancel()">
+        {{ 'manualCorrection.reanalysis.cancel' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        size="sm"
+        [disabled]="busy()"
+        data-reanalysis-submit
+        (click)="submitted.emit()"
+      >
+        {{
+          (sending() ? 'manualCorrection.reanalysis.sending' : 'manualCorrection.reanalysis.submit')
+            | t
+        }}
+      </generic-button>
+    </div>
+  </div>
+} @else if (requestable() && showRequest()) {
+  <div class="reanalysis-request">
+    <generic-button
+      variant="secondary"
+      size="sm"
+      data-reanalysis-request
+      [disabled]="busy()"
+      (click)="start()"
+    >
+      {{ 'manualCorrection.reanalysis.request' | t }}
+    </generic-button>
+  </div>
+} @else if (limitReached()) {
+  <p class="reanalysis-note">
+    {{ 'manualCorrection.reanalysis.limitReached' | t: { max: reanalysis()?.max ?? 0 } }}
+  </p>
+}
+
+<!-- A refused request stays told even when the queue, read again, hides the action. -->
+@if (error()) {
+  <generic-callout tone="danger" density="compact">
+    <p>{{ error() }}</p>
+  </generic-callout>
+}

@@ -1,0 +1,70 @@
+@if (expanded()) {
+  <generic-search-field
+    [(value)]="query"
+    [label]="'community.tagExplorer.search.label' | t"
+    [placeholder]="'community.tagExplorer.search.placeholder' | t"
+    [clearLabel]="'community.tagExplorer.search.clear' | t"
+  />
+}
+
+@if (expanded() && visible().length === 0) {
+  <generic-empty-state
+    [title]="'community.tagExplorer.empty.title' | t"
+    [description]="'community.tagExplorer.empty.description' | t"
+  />
+}
+
+<ol
+  class="topics"
+  role="list"
+  [id]="listId"
+  [class.is-scrollable]="expanded()"
+  [attr.aria-label]="heading()"
+>
+  @for (tag of visible(); track tag.id; let rank = $index) {
+    <li>
+      <!-- The interactive badge is the filter button, same chip and tone as the post cards. -->
+      <generic-badge
+        class="topic"
+        interactive
+        appearance="soft"
+        size="sm"
+        [tone]="tone(tag.name)"
+        [ariaLabel]="
+          'community.discovery.trending.tagAria' | t: { tag: tag.name, count: tag.usageCount }
+        "
+        [attr.title]="tag.name"
+        (click)="pick(tag)"
+      >
+        @if (ranked()) {
+          <span class="topic-rank" aria-hidden="true">{{ rank + 1 }}</span>
+        }
+        <span class="topic-name">#{{ tag.name }}</span>
+        <span class="topic-usage">
+          {{ 'community.discovery.trending.usage' | t: { count: tag.usageCount } }}
+        </span>
+      </generic-badge>
+    </li>
+  }
+</ol>
+
+@if (hasMore()) {
+  <button
+    genericButton
+    class="view-all"
+    [class.is-expanded]="expanded()"
+    variant="ghost"
+    size="sm"
+    type="button"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="listId"
+    (click)="toggle()"
+  >
+    @if (expanded()) {
+      {{ 'community.tagExplorer.viewLess' | t }}
+    } @else {
+      {{ 'community.tagExplorer.viewAll' | t: { count: tags().length } }}
+    }
+    <generic-icon name="chevron" [size]="14" aria-hidden="true" />
+  </button>
+}

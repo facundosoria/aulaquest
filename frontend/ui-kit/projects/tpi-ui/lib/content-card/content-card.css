@@ -1,0 +1,205 @@
+:host {
+  display: block;
+  position: relative;
+}
+
+/* No overflow: hidden here, it would clip the ⋮ menu; the band rounds its own corners. */
+generic-card {
+  display: block;
+  border-radius: var(--radius-card);
+  transition: box-shadow var(--duration-fast) ease;
+}
+
+:host(:hover) generic-card,
+:host(:focus-within) generic-card {
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--focus-glow);
+}
+
+/* Keeps a 5:3 proportion so a card is never a flat strip, however wide its grid cell is. The body
+   grows and pins the detail to the bottom; content that needs more room still makes it taller. */
+.inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 11.5rem;
+  aspect-ratio: 5 / 3;
+}
+
+.band {
+  height: 6px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+/* Cover: the item's colour as a soft tint under a thicker band, like the cover of a notebook. */
+:host(.has-cover) .band {
+  height: 10px;
+}
+
+/* The cover takes the height the card has left and the text sits at the foot, under it. The title
+   keeps two lines at most, so similar names ("Programación III" / "IV") still read apart. */
+.cover {
+  flex: 1 1 auto;
+  min-height: 4.5rem;
+  background: color-mix(in srgb, var(--cover-color) 16%, transparent);
+}
+
+:host(.has-cover) .body {
+  flex: 0 0 auto;
+  grid-template-rows: auto auto;
+}
+
+/* Always two lines tall, so every cover in a grid has the same height whatever the name's length. */
+:host(.has-cover) .title {
+  min-height: 2lh;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.body {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'main menu'
+    'detail detail';
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-title-2);
+  color: var(--tpi-text);
+}
+
+/* An inactive item: dimmed title. The status badge in [detail] is what states it. */
+:host(.is-muted) .title {
+  color: var(--tpi-text-secondary);
+}
+
+.subtitle {
+  margin: 0.25rem 0 0;
+  font-size: var(--fs-small, 0.875rem);
+  color: var(--tpi-text-secondary);
+}
+
+/* One or more badges sit side by side; a metric takes the whole width. */
+.detail {
+  grid-area: detail;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detail ::ng-deep > generic-progress {
+  flex: 1 1 100%;
+}
+
+.detail:empty {
+  display: none;
+}
+
+.menu {
+  grid-area: menu;
+  position: relative;
+  z-index: 1;
+}
+
+/* The ⋮ blends into the card until it is hovered or focused. */
+.menu ::ng-deep .tpi-btn-icon {
+  border-color: transparent;
+}
+
+.menu ::ng-deep .tpi-btn-icon:hover,
+.menu ::ng-deep .tpi-btn-icon:focus-visible,
+.menu ::ng-deep .tpi-btn-icon[aria-expanded='true'] {
+  border-color: var(--border-highlight);
+}
+
+.footer {
+  padding: 0 1.25rem 1.25rem;
+  position: relative;
+  z-index: 1;
+}
+
+.footer:empty {
+  display: none;
+}
+
+/* The link covers the whole card, so ⋮ and footer sit above it (z-index) and stay clickable. */
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* List view: band on the left edge, then title, detail and ⋮ on one line. */
+:host(.is-row) generic-card {
+  position: relative;
+}
+
+:host(.is-row) .inner {
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+:host(.is-row) .band {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  height: auto;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+
+:host(.is-row) .body {
+  grid-template-columns: 1fr minmax(8rem, 14rem) auto;
+  grid-template-rows: auto;
+  grid-template-areas: 'main detail menu';
+  align-items: center;
+  padding: 0.75rem 1rem 0.75rem 1.5rem;
+}
+
+:host(.is-row) .footer {
+  padding: 0 1rem 0.75rem 1.5rem;
+}
+
+:host(.is-row) .detail {
+  align-self: center;
+}
+
+/* Narrow screens: the row falls back to the card arrangement (detail under the title). */
+@media (max-width: 36rem) {
+  :host(.is-row) .body {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'main menu'
+      'detail detail';
+  }
+}

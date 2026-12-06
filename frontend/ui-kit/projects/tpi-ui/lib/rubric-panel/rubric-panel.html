@@ -1,0 +1,32 @@
+<div class="panel">
+  @for (criterion of criteria(); track criterion.id) {
+  <section class="criterion" [attr.aria-label]="criterion.label">
+    <h3>{{ criterion.label }}</h3>
+    <div class="levels" role="radiogroup" [attr.aria-label]="criterion.label + ' - niveles'">
+      @for (level of criterion.levels; track $index) {
+      <button
+        type="button"
+        role="radio"
+        class="level"
+        [class.selected]="isSelected(criterion, $index)"
+        [class.static]="readonly()"
+        [attr.aria-checked]="isSelected(criterion, $index)"
+        (click)="onLevelClick(criterion, $index)"
+      >
+        <span class="level-head"
+          ><b>{{ level.label }}</b
+          ><span class="tpi-badge tpi-badge-gold tpi-sm tpi-num">{{ level.points }} pts</span></span
+        >
+        @if (level.description) {
+        <span class="desc">{{ level.description }}</span>
+        }
+      </button>
+      }
+    </div>
+  </section>
+  }
+  <div class="total">
+    <span>{{ totalLabel() }}</span>
+    <b class="tpi-num">{{ totalPoints() }} {{ pointsUnit() }}</b>
+  </div>
+</div>

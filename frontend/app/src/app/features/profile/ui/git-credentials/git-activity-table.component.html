@@ -1,0 +1,56 @@
+@if (loading() && activities().length === 0) {
+  <div class="skeletons" aria-busy="true" aria-hidden="true">
+    <generic-skeleton variant="text" [lines]="4" />
+    <generic-skeleton variant="text" [lines]="4" />
+  </div>
+} @else if (error(); as message) {
+  <generic-callout tone="danger" [title]="'profile.gitCredentials.history.loadErrorTitle' | t">
+    <p>{{ message }}</p>
+    <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+      {{ 'profile.gitCredentials.feedback.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (activities().length === 0) {
+  <generic-empty-state
+    [title]="'profile.gitCredentials.history.emptyTitle' | t"
+    [description]="'profile.gitCredentials.history.emptyBody' | t"
+  />
+} @else {
+  <generic-table
+    rowKey="id"
+    [columns]="columns()"
+    [rows]="rows()"
+    [searchable]="false"
+    [pageSize]="pageSize()"
+    [caption]="'profile.gitCredentials.history.tableCaption' | t"
+  >
+    <ng-template genericTableCell="occurredAt" let-row>
+      {{ $any(row).occurredAt | localDateTime }}
+    </ng-template>
+    <ng-template genericTableCell="outcome" let-row>
+      {{ $any(row).outcomeLabel }}
+    </ng-template>
+  </generic-table>
+
+  @if (total() > pageSize() || pageSizeOptions().length > 0) {
+    <div class="pagination">
+      <generic-pagination
+        [page]="page()"
+        (pageChange)="pageChange.emit($event)"
+        (pageSizeChange)="pageSizeChange.emit($event)"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions()"
+        allowCustomPageSize
+        [total]="total()"
+        [noun]="'profile.gitCredentials.pagination.history' | t"
+        [showingLabel]="'common.pagination.showing' | t"
+        [ofLabel]="'common.pagination.of' | t"
+        [pageSizeLabel]="'common.pagination.pageSize' | t"
+        [navLabel]="'common.pagination.nav' | t"
+        [previousLabel]="'common.pagination.previous' | t"
+        [nextLabel]="'common.pagination.next' | t"
+        [pageLabel]="'common.pagination.page' | t"
+      />
+    </div>
+  }
+}

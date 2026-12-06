@@ -1,0 +1,355 @@
+<section class="use" [attr.aria-label]="'courses.aiSettings.personal.title' | t">
+  <p
+    class="state"
+    role="status"
+    [class.visually-hidden]="!!policySummary() || row().state === 'platform' || mineLive()"
+  >
+    {{ row().summary }}
+  </p>
+
+  @if (policySummary()) {
+    <p class="state">{{ policySummary() }}</p>
+  }
+  @if (policyFallback()) {
+    <p class="state">{{ policyFallback() }}</p>
+  }
+  @if (policyPending()) {
+    <p class="state">{{ policyPending() }}</p>
+  }
+
+  @if (row().failure) {
+    <generic-callout tone="warning" density="compact">
+      {{ row().failure }}
+    </generic-callout>
+  }
+
+  <div
+    class="opt"
+    [class.live]="
+      row().state === 'platform' && (!effectiveMode() || effectiveMode() === 'ORGANIZATION')
+    "
+  >
+    <div class="opt-head">
+      <h3 class="opt-title">
+        {{
+          (teacherKeyOnly()
+            ? 'courses.aiSettings.personal.teacherOnlyTitle'
+            : 'courses.aiSettings.personal.optPlatform'
+          ) | t
+        }}
+      </h3>
+      @if (row().state === 'platform' && (!effectiveMode() || effectiveMode() === 'ORGANIZATION')) {
+        <generic-badge tone="success" size="sm">
+          {{ 'courses.aiSettings.personal.inUse' | t }}
+        </generic-badge>
+      }
+    </div>
+    <!-- Only a teacher's key answers this mode: the organization model would not take over. -->
+    @if (teacherKeyOnly()) {
+      <p class="hint" data-part="teacher-only">
+        {{ 'courses.aiSettings.personal.teacherOnlyNoKey' | t }}
+      </p>
+    } @else {
+      <p class="model">
+        {{ platformModel() || ('courses.aiSettings.functions.setByAdmin' | t) }}
+      </p>
+    }
+    @if (row().state !== 'platform') {
+      @if (canDeactivate()) {
+        <div class="actions">
+          <generic-button
+            [variant]="showApply() ? 'secondary' : 'primary'"
+            size="sm"
+            [disabled]="busy()"
+            (click)="deactivate.emit()"
+          >
+            {{ (busy() ? 'courses.aiSettings.personal.stopping' : stopKey()) | t }}
+          </generic-button>
+        </div>
+        @if (teacherKeyOnly()) {
+          <p class="hint" data-part="stop-hint">
+            {{ 'courses.aiSettings.personal.stopTeacherOnlyHint' | t }}
+          </p>
+        }
+      } @else {
+        <p class="hint">{{ 'courses.aiSettings.personal.deactivate.ownerOrManagerOnly' | t }}</p>
+      }
+    }
+    @if (deactivationForbidden()) {
+      <generic-callout tone="danger" density="compact" role="alert">
+        {{
+          (row().use === 'generator'
+            ? 'courses.aiSettings.personal.deactivate.ownGeneratorOnly'
+            : 'courses.aiSettings.personal.deactivate.ownerOrManagerOnly'
+          ) | t
+        }}
+      </generic-callout>
+    }
+  </div>
+
+  <div class="opt" [class.live]="mineLive()">
+    <div class="opt-head">
+      <div class="opt-name">
+        <h3 class="opt-title">{{ 'courses.aiSettings.personal.optMine' | t }}</h3>
+        <app-help-hint
+          [title]="'courses.aiSettings.personal.optMine' | t"
+          [steps]="['courses.aiSettings.personal.uses.' + row().use + '.body' | t]"
+          placement="bottom"
+        />
+      </div>
+      @if (mineLive()) {
+        <generic-badge tone="success" size="sm">
+          {{ 'courses.aiSettings.personal.inUse' | t }}
+        </generic-badge>
+      }
+    </div>
+
+    @if (keysFailed()) {
+      <generic-callout
+        tone="danger"
+        density="compact"
+        [title]="'courses.aiSettings.personal.keysLoadError' | t"
+      >
+        <p>{{ 'courses.aiSettings.personal.keysLoadErrorBody' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="retryKeys.emit()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (!hasKeys()) {
+      <p class="hint">
+        {{ 'courses.aiSettings.personal.noKeys' | t }}
+      </p>
+    } @else if (modelsPending() && !hasModels()) {
+      <div
+        class="models-loading"
+        role="status"
+        aria-busy="true"
+        [attr.aria-label]="'courses.aiSettings.personal.modelsLoading' | t"
+      >
+        <span class="hint" aria-hidden="true">{{ 'courses.aiSettings.personal.model' | t }}</span>
+        <generic-skeleton variant="card" />
+      </div>
+    } @else if (hasModels()) {
+      <!-- Once a model is picked the placeholder is no longer an option: it would show a choice the panel ignores. -->
+      <generic-select
+        variant="listbox"
+        [label]="'courses.aiSettings.personal.model' | t"
+        [placeholder]="picked() ? '' : ('courses.aiSettings.personal.modelPlaceholder' | t)"
+        [options]="options()"
+        [disabled]="busy()"
+        [value]="picked()"
+        (valueChange)="$event && pick.emit($event)"
+      />
+    } @else {
+      <p class="hint">{{ noModelsKey() | t }}</p>
+    }
+
+    @if (!keysFailed() && rejectedKeys().length > 0) {
+      <generic-callout tone="warning" density="compact" data-part="rejected-keys">
+        {{ 'courses.aiSettings.personal.keyRejected' | t: { keys: rejectedKeys().join(', ') } }}
+      </generic-callout>
+    }
+
+    @if (fallback().length > 0) {
+      <generic-disclosure
+        class="fallback"
+        flush
+        density="compact"
+        [title]="'courses.aiSettings.personal.fallbackTitle' | t"
+      >
+        <ol class="chain">
+          @for (model of fallback(); track $index) {
+            <li>{{ model }}</li>
+          }
+        </ol>
+      </generic-disclosure>
+    }
+
+    @if (isEmbedding() && hasKeys() && hasModels()) {
+      <div class="embedding">
+        <p class="hint">{{ 'courses.aiSettings.personal.embeddingDimensions' | t }}</p>
+        @if (showApply()) {
+          @if (estimateFailed()) {
+            <generic-callout tone="warning" density="compact">
+              <p>{{ 'courses.aiSettings.personal.embeddingEstimateFailed' | t }}</p>
+              <generic-button action variant="ghost" size="sm" (click)="retryEstimate.emit()">
+                {{ 'common.actions.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          } @else if (estimate()) {
+            <generic-callout tone="info" density="compact" data-part="estimate">
+              <p>{{ estimateText() }}</p>
+              <p>{{ 'courses.aiSettings.personal.embeddingReindex' | t }}</p>
+              <p>{{ 'courses.aiSettings.personal.embeddingLexical' | t }}</p>
+            </generic-callout>
+          } @else if (estimateLoading()) {
+            <generic-skeleton variant="card" />
+          }
+        }
+        @if (dimensionError(); as dimensions) {
+          <generic-callout tone="danger" density="compact" role="alert" data-part="dimensions">
+            {{
+              'courses.aiSettings.personal.embeddingDimensionsMismatch'
+                | t: { actual: dimensions.actual, expected: dimensions.expected }
+            }}
+          </generic-callout>
+        }
+      </div>
+    }
+
+    @if (showApply()) {
+      <section class="terms" [attr.aria-label]="'courses.aiSettings.personal.terms.title' | t">
+        @if (termsFailed()) {
+          <generic-callout
+            tone="warning"
+            density="compact"
+            [title]="'courses.aiSettings.personal.terms.title' | t"
+          >
+            <p>{{ 'courses.aiSettings.personal.terms.loadError' | t }}</p>
+            <generic-button action variant="ghost" size="sm" (click)="retryTerms.emit()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else if (terms(); as current) {
+          <p class="hint">{{ 'courses.aiSettings.personal.terms.intro' | t }}</p>
+          <generic-disclosure
+            flush
+            density="compact"
+            [title]="'courses.aiSettings.personal.terms.read' | t"
+          >
+            <p class="hint">
+              {{ 'courses.aiSettings.personal.terms.version' | t: { version: current.version } }}
+              @if (publishedOn()) {
+                ·
+                {{ 'courses.aiSettings.personal.terms.publishedAt' | t: { date: publishedOn() } }}
+              }
+            </p>
+            <div
+              class="terms-text"
+              tabindex="0"
+              role="region"
+              [attr.aria-label]="'courses.aiSettings.personal.terms.title' | t"
+            >
+              {{ current.text }}
+            </div>
+          </generic-disclosure>
+          @if (alreadyAccepted()) {
+            <p class="hint">
+              {{
+                'courses.aiSettings.personal.terms.acceptedOn'
+                  | t: { version: current.version, date: acceptedOn() }
+              }}
+            </p>
+          } @else {
+            @if (olderAccepted()) {
+              <p class="hint">{{ 'courses.aiSettings.personal.terms.newerVersion' | t }}</p>
+            }
+            <generic-checkbox
+              [label]="'courses.aiSettings.personal.terms.accept' | t: { version: current.version }"
+              [disabled]="busy()"
+              [(checked)]="accepted"
+            />
+          }
+        }
+        @if (termsRequired()) {
+          <generic-callout tone="danger" density="compact" role="alert">
+            {{ 'courses.aiSettings.personal.terms.required' | t }}
+          </generic-callout>
+        }
+      </section>
+    }
+
+    @if (showCap()) {
+      <section class="cap" [attr.aria-label]="'courses.aiSettings.personal.studentCap.title' | t">
+        <div class="opt-name">
+          <h4 class="cap-title">{{ 'courses.aiSettings.personal.studentCap.title' | t }}</h4>
+          <app-help-hint
+            [title]="'courses.aiSettings.personal.studentCap.title' | t"
+            [steps]="['courses.aiSettings.personal.studentCap.help' | t]"
+            placement="bottom"
+          />
+        </div>
+        @if (ownsActivation()) {
+          <p class="hint">{{ savedCapText() }}</p>
+        }
+        <div class="cap-fields">
+          <generic-input
+            type="number"
+            [label]="'courses.aiSettings.personal.studentCap.amount' | t"
+            [min]="0"
+            [step]="0.01"
+            [disabled]="busy()"
+            [value]="capAmount()"
+            [error]="capInvalid() ? ('courses.aiSettings.personal.studentCap.invalid' | t) : ''"
+            (valueChange)="capAmount.set($event)"
+          />
+          <generic-select
+            variant="listbox"
+            [label]="'courses.aiSettings.personal.studentCap.period' | t"
+            [options]="periodOptions()"
+            [disabled]="busy()"
+            [value]="capPeriod()"
+            (valueChange)="$event && capPeriod.set($any($event))"
+          />
+        </div>
+        @if (ownsActivation()) {
+          <div class="actions">
+            <generic-button
+              variant="secondary"
+              size="sm"
+              [disabled]="!canSaveCap()"
+              (click)="saveCap()"
+            >
+              {{
+                (busy()
+                  ? 'courses.aiSettings.personal.studentCap.saving'
+                  : 'courses.aiSettings.personal.studentCap.save'
+                ) | t
+              }}
+            </generic-button>
+          </div>
+        }
+      </section>
+    }
+
+    <div class="actions">
+      @if (suspended()) {
+        <generic-button variant="secondary" size="sm" [disabled]="busy()" (click)="probe.emit()">
+          {{
+            (busy() ? 'courses.aiSettings.personal.probing' : 'courses.aiSettings.personal.probe')
+              | t
+          }}
+        </generic-button>
+      }
+      @if (showApply()) {
+        <generic-button
+          variant="primary"
+          size="sm"
+          [disabled]="busy() || !canApply()"
+          (click)="applyKey()"
+        >
+          {{
+            (busy()
+              ? 'courses.aiSettings.personal.using'
+              : mineLive()
+                ? 'courses.aiSettings.personal.changeModel'
+                : 'courses.aiSettings.personal.use'
+            ) | t
+          }}
+        </generic-button>
+      }
+    </div>
+  </div>
+</section>
+
+<generic-confirm-modal
+  [open]="confirmingReplace()"
+  [title]="'courses.aiSettings.personal.replace.title' | t"
+  [message]="'courses.aiSettings.personal.replace.body' | t"
+  [confirmLabel]="'courses.aiSettings.personal.replace.confirm' | t"
+  [cancelLabel]="'courses.aiSettings.personal.replace.cancel' | t"
+  [closeOnConfirm]="false"
+  destructive
+  (confirmed)="confirmReplace()"
+  (cancelled)="dismissReplace()"
+/>

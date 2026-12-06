@@ -1,0 +1,115 @@
+/* Every row has the same height and the table always holds a full page (header + 10 rows), so the
+   pagination below stays put on a short last page and a page of 10 fits a 1080p screen at 100 %
+   zoom. Keep in step with the page's loading skeleton and AUDIT_PAGE_SIZE. GenericTable has no
+   row height or minimum height input yet (kit gap K3), hence the three deep selectors below. */
+:host {
+  display: block;
+  min-width: 0;
+
+  --audit-row-height: 2.75rem;
+}
+
+/* ui-review: UI-004; TODO(ui-kit): GenericTable row height (K3). 'table' matches the kit's specificity. */
+:host ::ng-deep table td {
+  padding-block: var(--space-1);
+}
+
+/* ui-review: UI-004; TODO(ui-kit): GenericTable minimum height for a full page (K3). */
+:host ::ng-deep .tpi-table-wrap {
+  min-height: calc(11 * var(--audit-row-height) + 2px);
+}
+
+/* ui-review: UI-004; TODO(ui-kit): GenericTable row height (K3). */
+:host ::ng-deep table tr {
+  height: var(--audit-row-height);
+}
+
+/* One-line rows: the detail sits beside its main value, not under it. */
+.cell-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.cell-title {
+  font-weight: 600;
+}
+
+.view-change {
+  flex-shrink: 0;
+}
+
+.table-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.change {
+  overflow-wrap: anywhere;
+  color: var(--tpi-text-secondary);
+}
+
+.cell-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* Cards share one size whatever the number of entries: they wrap into new rows. */
+.audit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-card {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+}
+
+/* The event beside the day and time, wrapping under each other on a narrow card. */
+.card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.card-date,
+.card-line {
+  font-size: var(--fs-ui);
+  color: var(--tpi-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-subject {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-h2);
+  font-weight: 700;
+}
+
+/* The drawer exposes the full reason without adding a tab stop to every table row. */
+.reason {
+  display: -webkit-box;
+  max-width: 24rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

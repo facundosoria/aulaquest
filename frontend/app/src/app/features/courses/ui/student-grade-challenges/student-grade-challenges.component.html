@@ -1,0 +1,81 @@
+<div class="actions">
+  <generic-button
+    variant="secondary"
+    size="sm"
+    [disabled]="graded().length === 0"
+    (click)="open('graded')"
+  >
+    {{ 'dashboard.studentProgress.grade.drawer.gradedButton' | t: { count: graded().length } }}
+  </generic-button>
+  <generic-button
+    variant="secondary"
+    size="sm"
+    [disabled]="ungraded().length === 0"
+    (click)="open('ungraded')"
+  >
+    {{ 'dashboard.studentProgress.grade.drawer.ungradedButton' | t: { count: ungraded().length } }}
+  </generic-button>
+</div>
+
+<generic-drawer
+  [open]="isOpen()"
+  side="right"
+  size="md"
+  [title]="
+    (selected() === 'graded'
+      ? 'dashboard.studentProgress.grade.drawer.gradedTitle'
+      : 'dashboard.studentProgress.grade.drawer.ungradedTitle'
+    ) | t
+  "
+  [closeLabel]="'dashboard.studentProgress.grade.drawer.close' | t"
+  (closed)="close()"
+>
+  @if (shown().length > 0) {
+    <ul class="challenge-list">
+      @for (challenge of shown(); track challenge.challengeId) {
+        <li class="challenge">
+          <span class="challenge-title">
+            {{ challenge.title ?? ('dashboard.studentProgress.grade.untitled' | t) }}
+          </span>
+          <span class="challenge-score">
+            {{ challenge.countedScore ?? '—' }}
+          </span>
+          <generic-badge tone="neutral">
+            @switch (challenge.verdict) {
+              @case ('PASSED') {
+                {{ 'dashboard.studentProgress.grade.verdictPassed' | t }}
+              }
+              @case ('FAILED') {
+                {{ 'dashboard.studentProgress.grade.verdictFailed' | t }}
+              }
+              @case ('PENDING') {
+                {{ 'dashboard.studentProgress.grade.verdictPending' | t }}
+              }
+              @default {
+                @if (notDelivered(challenge)) {
+                  {{ 'dashboard.studentProgress.grade.verdictNotDelivered' | t }}
+                } @else {
+                  {{ 'dashboard.studentProgress.grade.verdictNone' | t }}
+                }
+              }
+            }
+          </generic-badge>
+          @if (challenge.pendingCorrection) {
+            <generic-badge tone="gold" size="sm">
+              {{ 'dashboard.studentProgress.grade.pendingCorrection' | t }}
+            </generic-badge>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <generic-empty-state
+      [description]="
+        (selected() === 'graded'
+          ? 'dashboard.studentProgress.grade.drawer.gradedEmpty'
+          : 'dashboard.studentProgress.grade.drawer.ungradedEmpty'
+        ) | t
+      "
+    />
+  }
+</generic-drawer>

@@ -1,0 +1,37 @@
+<generic-modal
+  size="md"
+  [open]="open()"
+  [title]="'calibrationFlow.run.cases.confirmTitle' | t"
+  [dismissable]="!busy()"
+  [closeLabel]="'calibrationFlow.run.cases.cancel' | t"
+  (openChange)="onOpenChange($event)"
+>
+  <div class="body">
+    <p>{{ 'calibrationFlow.run.cases.confirmBody' | t }}</p>
+    <ul class="differences">
+      @for (difference of differences(); track $index) {
+        <li>
+          {{
+            'calibrationFlow.run.cases.difference'
+              | t
+                : {
+                    n: difference.number ?? '—',
+                    dimension: difference.dimension,
+                    original: difference.original,
+                    proposed: difference.proposed,
+                    difference: difference.difference,
+                  }
+          }}
+        </li>
+      }
+    </ul>
+  </div>
+  <div class="footer">
+    <generic-button variant="ghost" [disabled]="busy()" (click)="cancelled.emit()">
+      {{ 'calibrationFlow.run.cases.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="busy()" (click)="confirm.emit()">
+      {{ 'calibrationFlow.run.cases.confirm' | t }}
+    </generic-button>
+  </div>
+</generic-modal>

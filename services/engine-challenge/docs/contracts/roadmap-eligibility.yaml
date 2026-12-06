@@ -1,0 +1,198 @@
+openapi: 3.0.3
+info:
+  title: Roadmap eligibility gate consumed by Challenge Engine
+  version: "1.5.1"
+  description: |
+    Eligibility decision called before Challenge Engine opens an attempt.
+    Successful responses use Roadmap's platform envelope.
+    1.1.0 adds the date_restricted and group_restricted reasons (issue #234).
+    1.2.0 adds the optional is_mandatory flag: whether the node is mandatory
+    in the course (G09-HU39). Absent means Roadmap does not report it, and the
+    engine falls back to the challenge version value.
+    1.3.0 adds the optional custom_parameters block: per-node challenge
+    parameters (issue #302). Absent means the node declares no overrides and
+    the engine keeps the challenge version settings. Every field inside is
+    individually optional; an empty allowed_item_types forbids every item,
+    which is the opposite of the version-level empty list.
+    1.5.0 declares custom_parameters.items_allowed (null inherit, false off,
+    true with a list replaces the version item rules on that node).
+    1.5.1: an exam node never gets items; the engine ignores items_allowed true
+    on an exam and disables items.
+    Challenge Engine forwards any reason as received, known or not.
+servers:
+  - url: https://api-gateway
+paths:
+  /api/roadmap/courses/{courseId}/students/{studentId}/nodes/{nodeId}/eligibility:
+    get:
+      summary: Evaluate whether a student may start a Roadmap node.
+      security:
+        - serviceToken: []
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Eligibility decision inside the Roadmap API envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EligibilityEnvelope'
+              example:
+                data:
+                  eligible: true
+                  reason: null
+                  is_mandatory: true
+                  custom_parameters:
+                    time_limit_minutes: 45
+                    allowed_retries: 2
+                    allowed_item_types: [SHIELD, BOOST_XP]
+                    is_exam: true
+                message: null
+                success: true
+                timestamp: "2026-09-28T00:00:00Z"
+        "401":
+          description: Missing or invalid service identity.
+        "403":
+          description: The Roadmap node is unavailable to the caller.
+        "404":
+          description: Course or node does not exist in Roadmap.
+        "503":
+          description: >-
+            The Roadmap service or the API Gateway itself is unavailable.
+            Unavailability of an upstream Roadmap dependency (Accounting or
+            Courses) is not a 503: it is reported as "200 OK" with
+            "eligible: false" and "reason: origin_unavailable".
+components:
+  securitySchemes:
+    serviceToken:
+      type: http
+      scheme: bearer
+      description: Service token with audience roadmap-service and registered scope roadmap.gate.read.
+  schemas:
+    EligibilityEnvelope:
+      type: object
+      required: [data, success, timestamp]
+      properties:
+        data:
+          $ref: '#/components/schemas/Eligibility'
+        message:
+          type: string
+          nullable: true
+        success:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
+    Eligibility:
+      type: object
+      required: [eligible, reason]
+      properties:
+        eligible:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+          enum:
+            - not_enrolled
+            - course_archived
+            - content_not_read
+            - prerequisite_pending
+            - unit_prerequisite_pending
+            - group_restricted
+            - date_restricted
+            - no_lives
+            - origin_unavailable
+            - challenge_unavailable
+        is_mandatory:
+          type: boolean
+          nullable: true
+          description: Whether the node is mandatory in the course (G09-HU39).
+            Absent while Roadmap does not report it; the engine then falls back
+            to the challenge version value.
+        custom_parameters:
+          $ref: '#/components/schemas/NodeCustomParameters'
+    NodeCustomParameters:
+      type: object
+      description: >-
+        Per-node challenge parameters the course configured in the roadmap
+        (issue #302). Server-to-server data: the engine applies it when the
+        attempt opens and freezes it on the attempt. Every field is optional
+        and an absent field means "no override".
+      properties:
+        time_limit_minutes:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: >-
+            Session time limit in minutes. The engine applies it only when it
+            is greater than zero; otherwise the challenge version value stays
+            in charge. The attempt expires_at becomes started_at plus this
+            value, and the version's on_time_limit action still decides what
+            happens when the limit is reached.
+        allowed_retries:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: >-
+            Retries allowed by the node for this challenge in this course.
+            Overrides the challenge version retries when reported.
+        allowed_item_types:
+          type: array
+          nullable: true
+          items:
+            type: string
+            enum: [ABSORB_FAILURE, XP_MULTIPLIER, COIN_MULTIPLIER, SHIELD, BOOST_XP, BOOST_COINS]
+          description: >-
+            Exact item types the node allows, in the platform authoring
+            vocabulary. Absent means the challenge version rules apply.
+            Unrecognized values are dropped. How the list is applied depends
+            on items_allowed: with items_allowed true and a non-empty list it
+            REPLACES the version's item rules (it may enable items the version
+            has off or locked, an intentional teacher override on that node,
+            never on an exam);
+            otherwise it is intersected with the version's own rules, so it
+            can only restrict more. An empty list forbids every item.
+        items_allowed:
+          type: boolean
+          nullable: true
+          description: >-
+            Explicit node switch for items. null or absent: inherit, the
+            version rules apply and allowed_item_types only narrows them.
+            false: items are disabled on this node (send an empty
+            allowed_item_types). true with a non-empty allowed_item_types: the
+            node list replaces the version's list and items are allowed even
+            if the version has them off; max_items_per_attempt is the
+            version's when it allows items, otherwise the engine ceiling (3).
+            true without a usable list does not widen anything. On an exam
+            node (is_exam, attempt_type EXAM) true is ignored and items are
+            disabled.
+        is_exam:
+          type: boolean
+          nullable: true
+          description: >-
+            Whether the node runs the challenge as an exam. The engine
+            withholds the attempt feedback until the session closes.
+        difficulty:
+          type: string
+          nullable: true
+          description: >-
+            Difficulty key configured for the node (issue #403), matching a
+            difficulty published by PAR-01 (e.g. easy, medium, hard, or a
+            custom difficulty). Absent or unrecognized keys leave the challenge
+            version difficulty in charge.

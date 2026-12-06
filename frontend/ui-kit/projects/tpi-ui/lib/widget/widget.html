@@ -1,0 +1,122 @@
+<generic-card fill stack [topAccent]="topAccent()">
+  @if (customizing()) {
+  <div class="widget-custom-bar">
+    @if (showGrip()) {
+    <button
+      type="button"
+      class="widget-grip is-custom-bar"
+      [attr.aria-label]="moveGripLabel()"
+      (keydown)="onGripKeydown($event)"
+    >
+      <generic-icon name="grip-vertical" [size]="14" aria-hidden="true" />
+      <span>Mover</span>
+    </button>
+    } @if (resizable() && effectiveLayouts().length) {
+    <div class="widget-control-stop" (pointerdown)="$event.stopPropagation()">
+      <generic-dropdown
+        variant="secondary"
+        size="sm"
+        align="right"
+        [label]="compactLayoutLabel()"
+        [menuLabel]="proportionMenuLabel()"
+        [items]="layoutDropdownItems()"
+        (itemSelect)="onSelect($event)"
+      />
+    </div>
+    }
+  </div>
+  }
+
+  <header class="widget-head" [class.is-reorderable]="reorderable()">
+    <div class="widget-head-main">
+      @if (icon(); as iconName) {
+      <span class="widget-icon" aria-hidden="true">
+        <generic-icon [name]="iconName" [size]="15" />
+      </span>
+      }
+      <div class="widget-titles">
+        @switch (headingLevel()) { @case (2) {
+        <h2 class="widget-title">{{ title() }}</h2>
+        } @case (4) {
+        <h4 class="widget-title">{{ title() }}</h4>
+        } @case (5) {
+        <h5 class="widget-title">{{ title() }}</h5>
+        } @case (6) {
+        <h6 class="widget-title">{{ title() }}</h6>
+        } @default {
+        <h3 class="widget-title">{{ title() }}</h3>
+        } } @if (subtitle()) {
+        <p class="widget-subtitle">{{ subtitle() }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="widget-actions">
+      @if (showAction() && actionLabel() && resolvedSpan().cols !== 1) { @if (actionHref(); as href)
+      {
+      <a
+        class="widget-action-link tpi-btn tpi-btn-quiet tpi-btn-sm"
+        [href]="href"
+        (pointerdown)="$event.stopPropagation()"
+        (click)="actionClicked.emit()"
+      >
+        <span>{{ actionLabel() }}</span>
+        <generic-icon name="arrow-right" [size]="14" aria-hidden="true" />
+      </a>
+      } @else {
+      <generic-button
+        size="sm"
+        variant="quiet"
+        icon="arrow-right"
+        iconPosition="end"
+        (pointerdown)="$event.stopPropagation()"
+        (click)="actionClicked.emit()"
+        >{{ actionLabel() }}</generic-button
+      >
+      } } @if (menuItems().length) {
+      <generic-dropdown
+        iconOnly
+        variant="quiet"
+        align="right"
+        [label]="text().menu(title())"
+        [items]="menuItems()"
+        (pointerdown)="$event.stopPropagation()"
+        (itemSelect)="onSelect($event)"
+      />
+      } @if (reorderable() && !customizing()) {
+      <button
+        type="button"
+        class="widget-grip"
+        [attr.aria-label]="moveGripLabel()"
+        (keydown)="onGripKeydown($event)"
+      >
+        <generic-icon name="grip-vertical" [size]="16" aria-hidden="true" />
+      </button>
+      }
+    </div>
+  </header>
+
+  <div
+    class="widget-body"
+    [class.is-scrollable]="scrollable()"
+    [attr.tabindex]="scrollable() ? 0 : null"
+    [attr.role]="scrollable() ? 'region' : null"
+    [attr.aria-label]="scrollable() ? title() : null"
+  >
+    <ng-content />
+  </div>
+</generic-card>
+
+@if (customizing() && resizable()) {
+<span class="widget-resize-handle" aria-hidden="true" (pointerdown)="onCornerResizeStart($event)">
+  <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+    <path
+      d="M5 13H13V5M9 13H13V9"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+</span>
+}

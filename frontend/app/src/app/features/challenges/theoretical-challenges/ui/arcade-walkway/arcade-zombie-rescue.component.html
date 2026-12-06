@@ -1,0 +1,108 @@
+<img
+  class="beacon"
+  [src]="beacon()"
+  alt=""
+  [style.width.px]="80 * pixel()"
+  [style.height.px]="96 * pixel()"
+/>
+@if (active()) {
+  <img
+    class="signal"
+    [src]="art + '/effects/signal_0' + (frame().effect + 1) + '.png'"
+    alt=""
+    [style.width.px]="48 * pixel()"
+    [style.height.px]="48 * pixel()"
+    [style.bottom.px]="80 * pixel()"
+  />
+  @if (elapsed() >= 500) {
+    <div
+      class="helicopter"
+      [style.left.px]="petOffset()"
+      [style.transform]="'translateX(' + helicopterX() + 'px)'"
+      [style.bottom.px]="cabin() - 12 * pixel()"
+      [style.width.px]="128 * pixel()"
+      [style.height.px]="((128 * 165) / 280) * pixel()"
+    >
+      <img class="helicopter-body" [src]="art + '/helicopter/helicopter_rotor_01.png'" alt="" />
+      <img
+        class="helicopter-rotor"
+        [src]="art + '/helicopter/helicopter_rotor_0' + (frame().rotor + 1) + '.png'"
+        alt=""
+      />
+    </div>
+    @if (frame().rope > 0 && frame().departure === 0) {
+      <div
+        class="rope"
+        [style.left.px]="petOffset() + attachment().x * petSize()"
+        [style.bottom.px]="hookY()"
+        [style.height.px]="ropeTop() - hookY()"
+        [style.width.px]="16 * pixel()"
+      >
+        <img
+          class="rope-body"
+          [src]="
+            art +
+            '/rope/rope_' +
+            (attachment().mode === 'hook'
+              ? 'hook'
+              : frame().rope < 0.35
+                ? 'short'
+                : frame().rope < 0.7
+                  ? 'medium'
+                  : 'long') +
+            '.png'
+          "
+          alt=""
+        />
+      </div>
+    }
+    @if (frame().rope > 0 && frame().lift < 1 && attachment().mode === 'beam') {
+      <img
+        class="extraction-light"
+        [src]="art + '/effects/spotlight_0' + (frame().effect + 1) + '.png'"
+        alt=""
+        [style.left.px]="petOffset()"
+        [style.bottom.px]="lift()"
+        [style.height.px]="hookY() - lift()"
+        [style.width.px]="petSize()"
+      />
+    }
+    <img
+      class="dust"
+      [src]="art + '/effects/dust_0' + (frame().effect + 1) + '.png'"
+      alt=""
+      [style.width.px]="64 * pixel()"
+      [style.height.px]="32 * pixel()"
+    />
+  }
+  @for (zombie of zombies(); track zombie.index) {
+    <span
+      class="zombie-shadow"
+      [style.left.px]="zombie.left"
+      [style.width.px]="zombie.width * 0.45"
+      [style.height.px]="pixel() * 3"
+    ></span>
+    <img
+      class="rescue-zombie"
+      [src]="zombie.image"
+      alt=""
+      [style.left.px]="zombie.left"
+      [style.width.px]="zombie.width"
+      [style.height.px]="zombie.height"
+      [style.bottom.px]="zombie.bottom"
+    />
+  }
+  @if (frame().lift < 1) {
+    <div
+      arcadeActor
+      class="rescued-pet"
+      [style.left.px]="petOffset()"
+      [mode]="'player'"
+      [facingLeft]="facingLeft()"
+      [spriteStyle]="sprite()"
+      [style.bottom.px]="lift()"
+      [style.--sprite]="petSize() + 'px'"
+      [style.--ground]="ground()"
+    ></div>
+  }
+}

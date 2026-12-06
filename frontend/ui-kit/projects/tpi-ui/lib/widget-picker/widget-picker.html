@@ -1,0 +1,61 @@
+@if (options().length === 0) {
+<generic-empty-state appearance="plain" [title]="text().empty" />
+} @else {
+<ul class="list">
+  @for (option of options(); track option.id) {
+  <li class="item" [class.is-open]="openId() === option.id">
+    <button
+      type="button"
+      class="head"
+      [attr.aria-expanded]="openId() === option.id"
+      [attr.aria-controls]="openId() === option.id ? panelId(option) : null"
+      (click)="toggle(option)"
+    >
+      <span class="texts">
+        <span class="title">{{ option.title }}</span>
+        @if (option.description) {
+        <span class="description">{{ option.description }}</span>
+        }
+      </span>
+      <generic-icon class="chevron" name="chevron" [size]="16" />
+    </button>
+    @if (openId() === option.id) {
+    <div class="panel" [id]="panelId(option)" role="group" [attr.aria-label]="option.title">
+      @if (sizesOf(option).length > 1) {
+      <generic-segmented
+        size="sm"
+        [label]="text().sizeGroup(option.title)"
+        [options]="sizeOptions(option)"
+        [value]="sizeOf(option)"
+        (valueChange)="setSize(option, $event)"
+      />
+      } @if (preview(); as template) {
+      <div
+        class="preview"
+        [class.is-draggable]="draggable()"
+        [attr.aria-hidden]="draggable() ? null : 'true'"
+        [attr.inert]="draggable() ? null : ''"
+        [attr.draggable]="draggable() ? 'true' : null"
+        [attr.data-size]="sizeOf(option)"
+        (dragstart)="onPreviewDragStart(option, $event)"
+      >
+        <div class="preview-inner" aria-hidden="true" inert>
+          <ng-container
+            [ngTemplateOutlet]="template"
+            [ngTemplateOutletContext]="{ $implicit: option, size: sizeOf(option) }"
+          />
+        </div>
+      </div>
+      }
+      <generic-button
+        size="sm"
+        [ariaLabel]="text().addFor(option.title, sizeLabel(sizeOf(option)))"
+        (click)="addOption(option)"
+        >{{ text().add }}</generic-button
+      >
+    </div>
+    }
+  </li>
+  }
+</ul>
+}

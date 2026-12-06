@@ -1,0 +1,63 @@
+@if (state() === 'error') {
+  @if (forbidden()) {
+    <app-error-state
+      [title]="'dashboards.course.summary.progress.forbidden.title' | t"
+      [description]="'dashboards.course.summary.progress.forbidden.description' | t"
+    />
+  } @else {
+    <app-error-state
+      [title]="'dashboards.course.summary.progress.error.title' | t"
+      [description]="'dashboards.course.summary.progress.error.description' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retry.emit()"
+    />
+  }
+} @else {
+  <app-cohort-summary-section
+    [attr.aria-busy]="state() === 'loading'"
+    icon="map"
+    [title]="'dashboards.course.summary.progress.title' | t"
+    [summary]="summary()"
+    [(open)]="open"
+  >
+    @if (stats(); as numbers) {
+      <div class="stats">
+        <generic-stat
+          [label]="'dashboards.course.summary.progress.averageProgress' | t"
+          [value]="numbers.progress.value"
+          [hint]="numbers.progress.hint"
+        />
+        <generic-stat
+          [label]="'dashboards.course.summary.progress.averageXp' | t"
+          [value]="numbers.xp.value"
+          [hint]="numbers.xp.hint"
+        />
+        <generic-stat
+          [label]="'dashboards.course.summary.progress.active' | t"
+          [value]="numbers.active.value"
+          [hint]="numbers.active.hint"
+        />
+      </div>
+      @if (numbers.note) {
+        <p class="note">{{ numbers.note }}</p>
+      }
+      <p class="note">{{ numbers.scope }}</p>
+      @if (generatedAt(); as updated) {
+        <p class="note updated">
+          {{ 'dashboards.course.summary.progress.updatedAt' | t: { date: updated } }}
+        </p>
+      }
+    } @else {
+      <div class="stats">
+        @for (stat of [0, 1, 2]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    }
+  </app-cohort-summary-section>
+  @if (state() === 'loading') {
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.progress.loading' | t }}
+    </span>
+  }
+}

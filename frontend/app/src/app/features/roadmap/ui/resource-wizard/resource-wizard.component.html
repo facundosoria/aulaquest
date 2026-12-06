@@ -1,0 +1,936 @@
+@if (!onPage()) {
+  <header class="wizard-head">
+    <div class="head-row">
+      <generic-button
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="back"
+        [disabled]="busy()"
+        [ariaLabel]="'resourceWizard.actions.cancel' | t"
+        (click)="cancel()"
+      >
+        &larr;
+      </generic-button>
+      <div class="titles">
+        @if (editing()) {
+          <h1>{{ 'resourceWizard.edit.title' | t }}</h1>
+          <p class="lead">{{ 'resourceWizard.edit.lead' | t }}</p>
+        } @else {
+          <h1>{{ 'resourceWizard.title' | t }}</h1>
+          <p class="lead">{{ 'resourceWizard.lead' | t }}</p>
+        }
+      </div>
+    </div>
+
+    <app-resource-wizard-steps
+      [steps]="steps"
+      [state]="state"
+      [busy]="busy()"
+      [editing]="editing()"
+      (stepSelected)="goTo($event)"
+    />
+  </header>
+}
+
+<section class="content" [attr.inert]="busy() ? '' : null" [attr.aria-busy]="busy()">
+  @switch (state.step()) {
+    @case (1) {
+      <div class="content-grid" [class.single]="editing()">
+        @if (!editing()) {
+          <aside
+            class="resource-list"
+            [class.open]="listOpen()"
+            [attr.aria-label]="'resourceWizard.list.label' | t"
+          >
+            <ng-template #statusLine let-status="status">
+              <span [class]="'item-status ' + status.tone">
+                <span class="st-mark" aria-hidden="true">
+                  @if (status.tone === 'ok') {
+                    <generic-icon name="check" [size]="10" />
+                  } @else if (status.tone === 'bad' || status.tone === 'err') {
+                    <generic-icon name="alert" [size]="10" />
+                  }
+                </span>
+                {{ status.text }}
+              </span>
+            </ng-template>
+
+            <generic-button
+              variant="ghost"
+              type="button"
+              class="list-toggle"
+              [ariaExpanded]="listOpen()"
+              (click)="toggleList()"
+            >
+              <span class="item-kind">
+                <generic-icon [name]="entryIcon(batch.active())" [size]="20" />
+              </span>
+              <span class="item-text">
+                <span class="item-name">{{ entryName(batch.active()) }}</span>
+                <span class="toggle-meta">
+                  {{ 'resourceWizard.editor.position' | t: { index: activePosition() } }}
+                  {{ 'resourceWizard.editor.of' | t: { total: batch.count() } }}
+                </span>
+                <ng-container
+                  *ngTemplateOutlet="statusLine; context: { status: entryStatus(batch.active()) }"
+                />
+              </span>
+              <span class="chev" aria-hidden="true"></span>
+            </generic-button>
+
+            <div class="list-body">
+              <div class="list-head">
+                <div>
+                  <h2>
+                    {{ 'resourceWizard.list.heading' | t }}
+                    <span class="total">
+                      {{
+                        'resourceWizard.list.count' | t: { count: batch.count(), max: maxResources }
+                      }}
+                    </span>
+                  </h2>
+                  <p class="small">{{ 'resourceWizard.list.order' | t }}</p>
+                </div>
+              </div>
+
+              <ol
+                class="items"
+                cdkDropList
+                cdkDropListLockAxis="y"
+                [cdkDropListData]="batch.items()"
+                (cdkDropListDropped)="dropResource($event)"
+              >
+                @for (entry of batch.items(); track entry.id) {
+                  @let status = entryStatus(entry);
+                  <li
+                    class="item"
+                    cdkDrag
+                    [cdkDragDisabled]="batch.count() < 2"
+                    [class.selected]="entry.id === batch.active().id"
+                    [attr.data-kind]="entry.state.draft().kind ?? 'unknown'"
+                  >
+                    <span
+                      class="item-handle"
+                      cdkDragHandle
+                      aria-hidden="true"
+                      [attr.title]="'resourceWizard.list.drag' | t"
+                    >
+                      <generic-icon name="grip-vertical" [size]="16" />
+                    </span>
+                    <div class="item-placeholder" *cdkDragPlaceholder></div>
+                    <button
+                      genericButton
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      class="item-pick"
+                      [attr.aria-current]="entry.id === batch.active().id ? 'true' : null"
+                      (click)="selectResource(entry.id)"
+                    >
+                      <span class="item-kind">
+                        <generic-icon [name]="entryIcon(entry)" [size]="20" />
+                      </span>
+                      <span class="item-text">
+                        <span
+                          class="item-name"
+                          [class.untitled]="!entry.state.draft().title.trim()"
+                        >
+                          {{ entryName(entry) }}
+                        </span>
+                        <ng-container *ngTemplateOutlet="statusLine; context: { status: status }" />
+                      </span>
+                    </button>
+                    @if (canRemove()) {
+                      <span class="item-actions">
+                        <generic-dropdown
+                          iconOnly
+                          [label]="'resourceWizard.list.actions' | t: { name: entryName(entry) }"
+                          [items]="rowMenu(entry)"
+                          (itemSelect)="onRowAction(entry, $event)"
+                        />
+                      </span>
+                    }
+                  </li>
+                }
+              </ol>
+
+              <p class="live" role="status" aria-live="polite">{{ moveAnnouncement() }}</p>
+
+              @if (batch.canAdd()) {
+                <button
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  type="button"
+                  class="addtab"
+                  (click)="addResource()"
+                >
+                  + {{ 'resourceWizard.list.add' | t }}
+                </button>
+              } @else {
+                <button
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  type="button"
+                  class="addtab"
+                  disabled
+                >
+                  + {{ 'resourceWizard.list.add' | t }}
+                </button>
+                <p class="small">{{ 'resourceWizard.list.full' | t: { max: maxResources } }}</p>
+              }
+            </div>
+          </aside>
+        }
+
+        <section class="editor" [attr.aria-label]="'resourceWizard.content.heading' | t">
+          <div class="editor-head">
+            <span class="head-icon" [attr.data-kind]="state.draft().kind" aria-hidden="true">
+              <generic-icon [name]="entryIcon(batch.active())" [size]="24" />
+            </span>
+            <div class="head-titles">
+              <h3 class="head-title">{{ headTitle(batch.active()) }}</h3>
+              @if (!editing()) {
+                <span class="small">
+                  {{ 'resourceWizard.editor.position' | t: { index: activePosition() } }}
+                  {{ 'resourceWizard.editor.of' | t: { total: batch.count() } }}
+                </span>
+              }
+            </div>
+            @if (!editing()) {
+              <div class="navs">
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  class="iconbtn"
+                  [disabled]="isFirstActive()"
+                  [attr.aria-label]="'resourceWizard.list.previous' | t"
+                  (click)="moveResource(-1)"
+                >
+                  ‹
+                </button>
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  class="iconbtn"
+                  [disabled]="isLastActive()"
+                  [attr.aria-label]="'resourceWizard.list.next' | t"
+                  (click)="moveResource(1)"
+                >
+                  ›
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (!editing()) {
+            <div class="label-row">
+              <span class="field-label">{{ 'resourceWizard.content.typeLabel' | t }}</span>
+              @if (issueFor('kind')) {
+                <p class="note err" role="alert">{{ 'resourceWizard.errors.kindMissing' | t }}</p>
+              } @else if (state.leftoverKinds().length > 0 && state.draft().kind) {
+                <p
+                  class="note kept"
+                  [attr.title]="'resourceWizard.content.kept' | t: { kinds: keptText() }"
+                >
+                  {{ 'resourceWizard.content.kept' | t: { kinds: keptText() } }}
+                </p>
+              }
+            </div>
+            <div
+              class="kind-row"
+              role="radiogroup"
+              [attr.aria-label]="'resourceWizard.content.typeLabel' | t"
+            >
+              @for (choice of kindChoices(); track choice.value) {
+                <button
+                  genericButton
+                  variant="secondary"
+                  type="button"
+                  role="radio"
+                  class="kind-card"
+                  [attr.data-value]="choice.value"
+                  [attr.aria-checked]="state.draft().kind === choice.value"
+                  [attr.tabindex]="kindTabStop() === choice.value ? 0 : -1"
+                  (click)="setKind(choice.value)"
+                  (keydown)="onRadioKeydown($event, kindValues, kindTabStop())"
+                >
+                  <span class="kind-icon" aria-hidden="true">
+                    <generic-icon [name]="choice.icon" [size]="20" />
+                  </span>
+                  <span class="kind-title">{{ choice.title }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="locked">
+              <strong>{{ editKindLabel() }}</strong>
+              · {{ 'resourceWizard.edit.locked' | t }}
+            </p>
+            @if (indexingNotice(); as notice) {
+              <app-content-indexing-notice [notice]="notice" />
+            }
+          }
+
+          <div class="fields">
+            <generic-input
+              [label]="'resourceWizard.content.titleLabel' | t"
+              [placeholder]="'resourceWizard.content.titlePlaceholder' | t"
+              [required]="true"
+              [hint]="renamed() ? ('resourceWizard.edit.renameHint' | t) : ''"
+              [value]="state.draft().title"
+              [error]="titleError()"
+              (valueChange)="state.patch({ title: $event })"
+            />
+            <generic-textarea
+              [label]="
+                ('resourceWizard.content.descriptionLabel' | t) +
+                ' ' +
+                ('resourceWizard.content.optional' | t)
+              "
+              [placeholder]="'resourceWizard.content.descriptionPlaceholder' | t"
+              [rows]="4"
+              [showCount]="true"
+              [maxLength]="descriptionMax"
+              [value]="state.draft().description"
+              [error]="descriptionError()"
+              (valueChange)="state.patch({ description: $event })"
+            />
+          </div>
+
+          <div class="separator"></div>
+
+          @switch (state.draft().kind) {
+            @case ('file') {
+              <h3>{{ 'resourceWizard.file.heading' | t }}</h3>
+              @if (editing() && !state.draft().file) {
+                <div class="file-card">
+                  <div class="file-main">
+                    <strong>{{ editOriginalTitle() }}</strong>
+                    <span class="small">{{ 'resourceWizard.edit.currentFile' | t }}</span>
+                  </div>
+                  <generic-button variant="secondary" size="sm" (click)="filePickerOpen.set(true)">
+                    {{ 'resourceWizard.file.replace' | t }}
+                  </generic-button>
+                </div>
+                <p class="hint">{{ 'resourceWizard.edit.replaceHint' | t }}</p>
+              } @else if (state.draft().file; as file) {
+                <div class="file-card">
+                  <span class="file-icon" aria-hidden="true">
+                    <generic-icon [name]="entryIcon(batch.active())" [size]="24" />
+                  </span>
+                  <div class="file-main">
+                    <strong>{{ file.name }}</strong>
+                    <span class="small">{{ fileSize(file) }}</span>
+                    @if (fileStatus()) {
+                      <span class="file-status" [class.ready]="activeUpload().kind === 'ready'">
+                        @if (activeUpload().kind === 'ready') {
+                          <generic-icon name="check" [size]="12" />
+                        }
+                        {{ fileStatus() }}
+                      </span>
+                    }
+                    @if (activeUpload().kind === 'uploading') {
+                      <div
+                        class="bar"
+                        role="progressbar"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        [attr.aria-valuenow]="uploadPercent()"
+                      >
+                        <i [style.width.%]="uploadPercent()"></i>
+                      </div>
+                    }
+                  </div>
+                  <generic-button variant="secondary" size="sm" (click)="filePickerOpen.set(true)">
+                    {{
+                      (editing() ? 'resourceWizard.file.replace' : 'resourceWizard.file.change') | t
+                    }}
+                  </generic-button>
+                  @if (!editing()) {
+                    <generic-button variant="ghost" size="sm" (click)="removeFile()">
+                      {{ 'resourceWizard.file.remove' | t }}
+                    </generic-button>
+                  }
+                </div>
+                @if (editing()) {
+                  <p class="hint">{{ 'resourceWizard.edit.replaceHint' | t }}</p>
+                }
+                @if (issueFor('file') === 'invalid') {
+                  <p class="err" role="alert">
+                    {{ 'resourceWizard.errors.fileInvalid' | t: { maxMb: resourceFileMaxMb } }}
+                  </p>
+                }
+              } @else {
+                <div class="file-empty" [class.bad]="issueFor('file')">
+                  <span class="drop-icon" aria-hidden="true">
+                    <generic-icon name="upload" [size]="28" />
+                  </span>
+                  <generic-button variant="secondary" (click)="filePickerOpen.set(true)">
+                    {{ 'resourceWizard.file.choose' | t }}
+                  </generic-button>
+                  <span class="small">
+                    {{ 'resourceWizard.file.hint' | t: { maxMb: resourceFileMaxMb } }}
+                  </span>
+                  @if (issueFor('file')) {
+                    <p class="err" role="alert">{{ 'resourceWizard.errors.fileMissing' | t }}</p>
+                  }
+                  @if (uploadFailure(); as reason) {
+                    <p class="err" role="alert">
+                      {{ 'resourceWizard.errors.uploadFailed' | t: { reason } }}
+                    </p>
+                  }
+                </div>
+              }
+            }
+            @case ('link') {
+              <generic-input
+                type="url"
+                [label]="'resourceWizard.link.label' | t"
+                [placeholder]="'resourceWizard.link.placeholder' | t"
+                [hint]="'resourceWizard.link.hint' | t"
+                [value]="state.draft().linkUrl"
+                [error]="linkError()"
+                (valueChange)="state.patch({ linkUrl: $event })"
+              />
+            }
+            @case ('video') {
+              <div class="video-grid">
+                <generic-input
+                  type="url"
+                  [label]="'resourceWizard.video.label' | t"
+                  [placeholder]="'resourceWizard.video.placeholder' | t"
+                  [hint]="'resourceWizard.video.hint' | t"
+                  [value]="state.draft().videoUrl"
+                  [error]="videoError()"
+                  (valueChange)="state.patch({ videoUrl: $event })"
+                />
+                <div class="video-frame">
+                  @if (trustedEmbed(); as embed) {
+                    <iframe
+                      class="yt-frame"
+                      [src]="embed"
+                      [title]="'resourceWizard.video.frameTitle' | t"
+                      allow="
+                        accelerometer;
+                        clipboard-write;
+                        encrypted-media;
+                        gyroscope;
+                        picture-in-picture;
+                      "
+                      referrerpolicy="strict-origin-when-cross-origin"
+                      allowfullscreen
+                    ></iframe>
+                  } @else if (state.draft().videoUrl.trim()) {
+                    <p class="empty bad">{{ 'resourceWizard.video.invalidPreview' | t }}</p>
+                  } @else {
+                    <p class="empty">{{ 'resourceWizard.video.emptyPreview' | t }}</p>
+                  }
+                </div>
+              </div>
+            }
+            @case ('text') {
+              <div class="text-head">
+                <div class="text-switches">
+                  <generic-segmented
+                    [label]="'resourceWizard.text.formatLabel' | t"
+                    [options]="formatOptions()"
+                    [value]="state.draft().textFormat"
+                    (valueChange)="setFormat($event)"
+                  />
+                  @if (state.draft().textFormat === 'interactive') {
+                    <p class="interactive-hint">{{ 'resourceWizard.text.interactiveHint' | t }}</p>
+                  }
+                  <generic-segmented
+                    [label]="'resourceWizard.text.viewLabel' | t"
+                    [options]="textViewOptions()"
+                    [value]="textView()"
+                    (valueChange)="setTextView($event)"
+                  />
+                </div>
+                <div class="text-actions">
+                  @if (state.draft().textFormat === 'markdown') {
+                    <generic-button
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="!canConvert()"
+                      (click)="convertToHtml()"
+                    >
+                      {{ 'resourceWizard.text.convert' | t }}
+                    </generic-button>
+                  }
+                  <generic-button
+                    variant="secondary"
+                    size="sm"
+                    (click)="importPickerOpen.set(true)"
+                  >
+                    {{ 'resourceWizard.text.import' | t }}
+                  </generic-button>
+                </div>
+              </div>
+
+              @if (state.pendingReplace(); as pending) {
+                <generic-callout
+                  tone="warning"
+                  [title]="'resourceWizard.text.replaceTitle.' + pending.label | t"
+                >
+                  {{ 'resourceWizard.text.replaceBody' | t }}
+                  <div class="callout-actions">
+                    <generic-button variant="ghost" size="sm" (click)="state.cancelReplace()">
+                      {{ 'resourceWizard.text.keepMine' | t }}
+                    </generic-button>
+                    <generic-button variant="primary" size="sm" (click)="confirmReplace()">
+                      {{ 'resourceWizard.text.replaceConfirm' | t }}
+                    </generic-button>
+                  </div>
+                </generic-callout>
+              }
+
+              <div class="text-editor" [attr.data-view]="textView()">
+                @if (textView() !== 'preview') {
+                  <div class="text-pane">
+                    <generic-textarea
+                      [label]="'resourceWizard.text.sourceLabel.' + state.draft().textFormat | t"
+                      [placeholder]="
+                        'resourceWizard.text.placeholder.' + state.draft().textFormat | t
+                      "
+                      [rows]="12"
+                      [value]="textValue(state.draft().textFormat)"
+                      [error]="issueFor('text') ? ('resourceWizard.errors.textMissing' | t) : ''"
+                      (valueChange)="onTextInput($event)"
+                    />
+                  </div>
+                }
+                @if (textView() !== 'code') {
+                  <div class="preview-box">
+                    <span class="label">{{ 'resourceWizard.text.previewLabel' | t }}</span>
+                    @if (state.draft().textFormat === 'html') {
+                      <div class="preview-scroll">
+                        <app-html-page-frame
+                          [document]="htmlPreviewDocument()"
+                          [label]="
+                            state.draft().title.trim() || ('resourceWizard.text.previewLabel' | t)
+                          "
+                        />
+                      </div>
+                    } @else if (state.draft().textFormat === 'interactive') {
+                      <iframe
+                        class="interactive-preview"
+                        sandbox="allow-scripts allow-modals"
+                        referrerpolicy="no-referrer"
+                        [title]="
+                          state.draft().title.trim() || ('resourceWizard.text.previewLabel' | t)
+                        "
+                        [srcdoc]="interactivePreviewDocument()"
+                      ></iframe>
+                    } @else {
+                      <div class="preview" [innerHTML]="textPreview()"></div>
+                    }
+                  </div>
+                }
+              </div>
+              @if (hasOtherFormatText()) {
+                <p class="hint">{{ 'resourceWizard.text.otherFormatKept' | t }}</p>
+              }
+            }
+            @default {
+              <div class="pick-hint">
+                <h3>{{ 'resourceWizard.content.pickFirstTitle' | t }}</h3>
+                <p class="small">{{ 'resourceWizard.content.pickFirstBody' | t }}</p>
+              </div>
+            }
+          }
+        </section>
+      </div>
+
+      <generic-file-modal
+        [(open)]="filePickerOpen"
+        [title]="'resourceWizard.file.pickerTitle' | t"
+        [subtitle]="'resourceWizard.file.pickerSubtitle' | t"
+        [dropzoneLabel]="'resourceWizard.file.dropzone' | t"
+        [dropzoneHint]="'resourceWizard.file.hint' | t: { maxMb: resourceFileMaxMb }"
+        [accept]="resourceFileAccept"
+        [multiple]="false"
+        [maxSizeMb]="resourceFileMaxMb"
+        (filesChange)="onResourceFilePicked($event)"
+      >
+        <generic-button footer variant="ghost" type="button" (click)="filePickerOpen.set(false)">
+          {{ 'resourceWizard.actions.cancel' | t }}
+        </generic-button>
+      </generic-file-modal>
+      <generic-file-modal
+        [(open)]="importPickerOpen"
+        [title]="'resourceWizard.text.importTitle' | t"
+        [subtitle]="'resourceWizard.text.importSubtitle' | t"
+        [dropzoneLabel]="'resourceWizard.text.importDropzone' | t"
+        [dropzoneHint]="'resourceWizard.text.importHint' | t"
+        [accept]="textImportAccept"
+        [multiple]="false"
+        (filesChange)="onTextImportPicked($event)"
+      >
+        <generic-button footer variant="ghost" type="button" (click)="importPickerOpen.set(false)">
+          {{ 'resourceWizard.actions.cancel' | t }}
+        </generic-button>
+      </generic-file-modal>
+    }
+
+    @case (2) {
+      <div class="split">
+        <div class="question-col">
+          <div class="eyebrow">{{ stepOf(2) }}</div>
+          <h2 class="question">{{ 'resourceWizard.availability.question' | t }}</h2>
+          <div class="scope">
+            <span class="scope-count" aria-hidden="true">{{ batch.count() }}</span>
+            <span>{{ scopeText() }}</span>
+          </div>
+
+          <div class="bulk-toolbar">
+            <generic-segmented
+              size="sm"
+              [label]="'resourceWizard.bulk.applyTo' | t"
+              [options]="bulkTargetOptions()"
+              [value]="bulkTargetMode()"
+              (valueChange)="setBulkTargetMode($event)"
+            />
+          </div>
+          <div
+            class="resource-settings-list"
+            [attr.aria-label]="'resourceWizard.bulk.resources' | t"
+          >
+            @for (entry of batch.items(); track entry.id) {
+              <div class="resource-settings-row" [class.active]="entry.id === batch.active().id">
+                <generic-checkbox
+                  [label]="entryName(entry)"
+                  [checked]="isBulkTarget(entry.id)"
+                  [disabled]="bulkTargetMode() === 'all'"
+                  (checkedChange)="toggleBulkSelection(entry.id, $event)"
+                />
+                <div class="inline-options" role="radiogroup">
+                  @for (choice of availabilityChoices(); track choice.value) {
+                    <generic-button
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      [class.selected]="entry.state.availability().kind === choice.value"
+                      (click)="pickRowAvailability(entry.id, choice.value)"
+                    >
+                      {{ choice.title }}
+                    </generic-button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="bulk-apply">
+            <p class="hint">{{ bulkSourceText() }}</p>
+            <generic-button
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="bulkTargets().size === 0"
+              (click)="applyAvailabilityToSelected()"
+            >
+              {{ bulkApplyLabel() }}
+            </generic-button>
+            <p class="bulk-applied" role="status">
+              @if (bulkApplied()?.step === 2) {
+                {{ bulkApplied()?.text }}
+              }
+            </p>
+          </div>
+
+          <!-- «Siempre» has no dates at all. «Desde una fecha» shows only Desde; «Durante un período» both. -->
+          @if (state.availability().kind !== 'always') {
+            <section class="datebox" aria-labelledby="resource-dates-title">
+              <h3 id="resource-dates-title" class="dates-title">
+                {{ 'resourceWizard.availability.datesTitle' | t }}
+              </h3>
+              <div class="date-fields">
+                <generic-date-field
+                  [label]="'resourceWizard.availability.fromLabel' | t"
+                  [placeholder]="'common.dateField.placeholder' | t"
+                  [pickerLabel]="'common.dateField.picker' | t"
+                  [previousMonthLabel]="'common.dateField.previousMonth' | t"
+                  [nextMonthLabel]="'common.dateField.nextMonth' | t"
+                  [invalidLabel]="'common.dateField.invalid' | t"
+                  [locale]="locale()"
+                  [value]="state.availability().from"
+                  (valueChange)="state.setAvailability({ from: $event })"
+                />
+                @if (state.availability().kind === 'range') {
+                  <generic-date-field
+                    [label]="'resourceWizard.availability.toLabel' | t"
+                    [placeholder]="'common.dateField.placeholder' | t"
+                    [pickerLabel]="'common.dateField.picker' | t"
+                    [previousMonthLabel]="'common.dateField.previousMonth' | t"
+                    [nextMonthLabel]="'common.dateField.nextMonth' | t"
+                    [invalidLabel]="'common.dateField.invalid' | t"
+                    [locale]="locale()"
+                    [min]="state.availability().from"
+                    [value]="state.availability().to"
+                    (valueChange)="state.setAvailability({ to: $event })"
+                  />
+                }
+              </div>
+              <div class="errslot">
+                @if (availabilityError(); as error) {
+                  <p class="err" role="alert">{{ error }}</p>
+                } @else {
+                  <p class="hint">{{ availabilitySummary() }}</p>
+                }
+              </div>
+            </section>
+          }
+        </div>
+
+        <ng-container *ngTemplateOutlet="resultPanel" />
+      </div>
+    }
+
+    @case (3) {
+      <div class="split">
+        <div class="question-col">
+          <div class="eyebrow">{{ stepOf(3) }}</div>
+          <h2 class="question">{{ 'resourceWizard.requirements.question' | t }}</h2>
+          <div class="scope">
+            <span class="scope-count" aria-hidden="true">{{ batch.count() }}</span>
+            <span>{{ scopeText() }}</span>
+          </div>
+
+          <div class="bulk-toolbar">
+            <generic-segmented
+              size="sm"
+              [label]="'resourceWizard.bulk.applyTo' | t"
+              [options]="bulkTargetOptions()"
+              [value]="bulkTargetMode()"
+              (valueChange)="setBulkTargetMode($event)"
+            />
+          </div>
+          <div
+            class="resource-settings-list"
+            [attr.aria-label]="'resourceWizard.bulk.resources' | t"
+          >
+            @for (entry of batch.items(); track entry.id) {
+              <div class="resource-settings-row" [class.active]="entry.id === batch.active().id">
+                <generic-checkbox
+                  [label]="entryName(entry)"
+                  [checked]="isBulkTarget(entry.id)"
+                  [disabled]="bulkTargetMode() === 'all'"
+                  (checkedChange)="toggleBulkSelection(entry.id, $event)"
+                />
+                <div class="inline-options" role="radiogroup">
+                  @for (choice of requirementChoices(); track choice.value) {
+                    <generic-button
+                      variant="ghost"
+                      size="sm"
+                      type="button"
+                      [class.selected]="entry.state.requirement().kind === choice.value"
+                      (click)="pickRowRequirement(entry.id, choice.value)"
+                    >
+                      {{ choice.title }}
+                    </generic-button>
+                  }
+                </div>
+              </div>
+              @if (entry.id === batch.active().id && entry.state.requirement().kind === 'pick') {
+                <div #requirementPicker class="picker" [class.bad]="!!requirementError()">
+                  <generic-search-field
+                    class="search"
+                    [label]="'resourceWizard.requirements.searchLabel' | t"
+                    [placeholder]="'resourceWizard.requirements.searchPlaceholder' | t"
+                    [value]="requirementSearch()"
+                    (valueChange)="onRequirementSearch($event)"
+                  />
+                  <div class="picklist">
+                    @for (group of visibleGroups(); track group.id) {
+                      <div class="pgroup">{{ group.unit }}</div>
+                      @for (option of group.options; track option.id) {
+                        <generic-checkbox
+                          [label]="option.title"
+                          [description]="option.disabledReason ?? ''"
+                          [disabled]="!!option.disabledReason"
+                          [checked]="isPicked(option.id)"
+                          (checkedChange)="togglePicked(option.id, $event)"
+                        />
+                      } @empty {
+                        <p class="small">{{ 'resourceWizard.requirements.noneHere' | t }}</p>
+                      }
+                    } @empty {
+                      <p class="small">{{ 'resourceWizard.requirements.noResults' | t }}</p>
+                    }
+                  </div>
+                  <p class="small">
+                    {{ pickedText() }} · {{ 'resourceWizard.requirements.laterNote' | t }}
+                  </p>
+                </div>
+                @if (requirementError(); as error) {
+                  <p class="err" role="alert">{{ error }}</p>
+                }
+              }
+            }
+          </div>
+
+          <div class="bulk-apply">
+            <p class="hint">{{ bulkSourceText() }}</p>
+            <generic-button
+              variant="ghost"
+              size="sm"
+              type="button"
+              [disabled]="bulkTargets().size === 0"
+              (click)="applyRequirementToSelected()"
+            >
+              {{ bulkApplyLabel() }}
+            </generic-button>
+            <p class="bulk-applied" role="status">
+              @if (bulkApplied()?.step === 3) {
+                {{ bulkApplied()?.text }}
+              }
+            </p>
+          </div>
+        </div>
+
+        <ng-container *ngTemplateOutlet="resultPanel" />
+      </div>
+    }
+  }
+</section>
+
+<footer class="footer">
+  @if (editing()) {
+    <generic-button variant="danger" [disabled]="busy()" (click)="deleteResource()">
+      {{ 'resourceWizard.edit.delete' | t }}
+    </generic-button>
+  } @else {
+    <generic-button variant="ghost" [disabled]="busy()" (click)="cancel()">
+      {{ 'resourceWizard.actions.cancel' | t }}
+    </generic-button>
+  }
+  <span class="spacer"></span>
+  @if (footMessage(); as message) {
+    <p class="foot-msg" role="alert">{{ message }}</p>
+  }
+  @if (editing()) {
+    <generic-button variant="ghost" [disabled]="busy()" (click)="cancel()">
+      {{ 'resourceWizard.actions.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="busy()" (click)="finish()">
+      {{ finishLabel() }}
+    </generic-button>
+  } @else {
+    <p class="progress" aria-live="polite">
+      @if (batch.count() === 1) {
+        <span>{{ 'resourceWizard.batch.readyOne' | t: { ready: readyCount() } }}</span>
+      } @else {
+        <span>
+          {{ 'resourceWizard.batch.readyCount' | t: { ready: readyCount(), total: batch.count() } }}
+        </span>
+      }
+      <span class="dots" aria-hidden="true">
+        @for (entry of batch.items(); track entry.id) {
+          <span class="dot" [class.ready]="entryStatus(entry).tone === 'ok'"></span>
+        }
+      </span>
+    </p>
+    <generic-button variant="secondary" [disabled]="busy() || state.step() === 1" (click)="back()">
+      {{ 'resourceWizard.actions.back' | t }}
+    </generic-button>
+    @if (state.step() < 3) {
+      <generic-button variant="primary" [disabled]="busy()" (click)="next()">
+        {{ 'resourceWizard.actions.next' | t }}
+      </generic-button>
+    } @else {
+      <generic-button
+        variant="primary"
+        [disabled]="busy() || uploadsPending()"
+        [attr.aria-disabled]="uploadsPending() ? 'true' : null"
+        (click)="finish()"
+      >
+        {{ finishLabel() }}
+      </generic-button>
+    }
+  }
+</footer>
+
+@if (leftoverTarget() !== null) {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'resourceWizard.leftovers.title' | t"
+    [message]="leftoverMessage()"
+    [confirmLabel]="'resourceWizard.leftovers.confirm' | t"
+    [cancelLabel]="'resourceWizard.leftovers.keep' | t"
+    [destructive]="true"
+    (confirmed)="confirmLeftovers()"
+    (cancelled)="cancelLeftovers()"
+  />
+}
+
+@if (removalTarget() !== null) {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'resourceWizard.remove.title' | t: { name: removalName() }"
+    [message]="'resourceWizard.remove.body' | t"
+    [confirmLabel]="'resourceWizard.remove.confirm' | t"
+    [cancelLabel]="'courses.common.cancel' | t"
+    [destructive]="true"
+    (confirmed)="confirmRemove()"
+    (cancelled)="removalTarget.set(null)"
+  />
+}
+
+<ng-template #resultPanel>
+  <aside class="result" [attr.aria-label]="'resourceWizard.panel.aria' | t: { unit: unitTitle() }">
+    <div class="result-head">
+      <h3>{{ 'resourceWizard.panel.title' | t: { unit: unitTitle() } }}</h3>
+      <p class="small">
+        {{ (editing() ? 'resourceWizard.edit.panelLegend' : 'resourceWizard.panel.legend') | t }}
+      </p>
+    </div>
+    <ul class="rows" #resultRows>
+      @for (row of editPanelRows(); track row.id) {
+        <li class="row" [class.mine]="row.mine">
+          <span class="row-icon" aria-hidden="true">
+            <generic-icon [name]="row.icon" [size]="16" />
+          </span>
+          <div class="row-main">
+            <span class="row-title">{{ row.title }}</span>
+            <span class="row-meta">
+              <span>{{ row.availability }}</span>
+              @if (row.requirement; as requirement) {
+                <span>{{ requirement }}</span>
+              }
+            </span>
+          </div>
+          @if (row.mine) {
+            <span class="tag-new">{{ 'resourceWizard.edit.editing' | t }}</span>
+          }
+        </li>
+      }
+      @for (row of newPanelRows(); track row.id) {
+        @if (!editing()) {
+          <li class="row mine">
+            <span class="row-icon" aria-hidden="true">
+              <generic-icon [name]="row.icon" [size]="16" />
+            </span>
+            <div class="row-main">
+              <span class="row-title">{{ row.title }}</span>
+              <span class="row-meta">
+                <span>{{ row.availability }}</span>
+                @if (row.requirement; as requirement) {
+                  <span>{{ requirement }}</span>
+                }
+              </span>
+            </div>
+            <span class="tag-new">{{ 'resourceWizard.panel.new' | t }}</span>
+          </li>
+        }
+      }
+    </ul>
+  </aside>
+</ng-template>

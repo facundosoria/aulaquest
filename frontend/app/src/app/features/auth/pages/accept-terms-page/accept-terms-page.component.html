@@ -1,0 +1,72 @@
+<div class="accept-terms">
+  <!-- Focusable so the keyboard reaches the same thing the mouse does: Enter or Space opens the terms. -->
+  <div
+    class="accept-terms-card"
+    tabindex="0"
+    role="group"
+    [attr.aria-label]="'auth.acceptTerms.cardLabel' | t"
+  >
+    <div class="card-head">
+      <generic-icon class="book" name="book" [size]="28" />
+      <app-language-switcher />
+    </div>
+    <generic-title [level]="1" class="title">{{ 'auth.acceptTerms.title' | t }}</generic-title>
+    <generic-callout class="notice" tone="info">{{ 'auth.acceptTerms.lead' | t }}</generic-callout>
+
+    <app-terms-acceptance
+      [role]="role()"
+      [showCheckbox]="false"
+      [summaryLabel]="acceptedBefore()"
+      (versionResolved)="onVersionResolved($event)"
+    >
+      <!-- The same choice as below, inside the drawer, so the text can be read and answered without closing it. -->
+      <div drawerActions class="drawer-actions">
+        <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="askToReject()">
+          {{ 'auth.acceptTerms.reject' | t }}
+        </generic-button>
+        <generic-button
+          variant="primary"
+          size="sm"
+          [disabled]="busy() || !termsVersion()"
+          (click)="accept()"
+        >
+          {{ 'auth.acceptTerms.accept' | t }}
+        </generic-button>
+      </div>
+    </app-terms-acceptance>
+
+    @if (errorMessage()) {
+      <generic-callout tone="danger">{{ errorMessage() }}</generic-callout>
+    }
+
+    <div class="actions">
+      <generic-button
+        variant="ghost"
+        size="lg"
+        [destructive]="true"
+        [disabled]="busy()"
+        (click)="rejectConfirmOpen.set(true)"
+      >
+        {{ 'auth.acceptTerms.reject' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        size="lg"
+        [disabled]="busy() || !termsVersion()"
+        (click)="accept()"
+      >
+        {{ 'auth.acceptTerms.accept' | t }}
+      </generic-button>
+    </div>
+  </div>
+</div>
+
+<generic-confirm-modal
+  [(open)]="rejectConfirmOpen"
+  [title]="'auth.acceptTerms.rejectConfirm.title' | t"
+  [message]="'auth.acceptTerms.rejectConfirm.text' | t"
+  [confirmLabel]="'auth.acceptTerms.rejectConfirm.confirm' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  destructive
+  (confirmed)="reject()"
+/>

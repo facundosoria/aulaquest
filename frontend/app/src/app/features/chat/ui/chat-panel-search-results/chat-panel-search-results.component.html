@@ -1,0 +1,59 @@
+<div class="search-panel">
+  <p class="search-count" aria-live="polite">
+    @if (!loading()) {
+      {{ 'chat.panel.search.count' | t: { count: results().length } }}
+    }
+  </p>
+
+  @if (loading()) {
+    <div class="loading" role="status">
+      <span class="visually-hidden">{{ 'chat.panel.loading' | t }}</span>
+      @for (row of skeletonRows; track row) {
+        <div class="skeleton-row" aria-hidden="true">
+          <generic-skeleton variant="avatar" />
+          <generic-skeleton variant="text" [lines]="2" />
+        </div>
+      }
+    </div>
+  } @else {
+    @if (results().length === 0) {
+      <generic-empty-state
+        [title]="'chat.panel.search.empty.title' | t"
+        [description]="'chat.panel.search.empty.description' | t"
+      />
+    } @else {
+      <ul class="search-list" role="list">
+        @for (result of results(); track result.userId) {
+          <li class="search-row">
+            <button
+              genericButton
+              type="button"
+              variant="quiet"
+              class="search-item"
+              [disabled]="busy()"
+              (click)="personSelect.emit(result)"
+            >
+              <generic-avatar size="md" [name]="result.name" aria-hidden="true" />
+              <span class="search-body">
+                <span class="search-top">
+                  <span
+                    class="search-name"
+                    [class.search-name-professor]="result.role === 'PROFESSOR'"
+                    [class.search-name-admin]="result.role === 'ADMIN'"
+                    [class.search-name-student]="result.role === 'STUDENT'"
+                  >
+                    {{ result.name }}
+                  </span>
+                  @if (roleLabelKey(result.role); as key) {
+                    <span class="visually-hidden">{{ key | t }}</span>
+                  }
+                </span>
+                <span class="search-hint">{{ hintKey(result) | t }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

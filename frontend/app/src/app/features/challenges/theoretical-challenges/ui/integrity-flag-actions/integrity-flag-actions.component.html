@@ -1,0 +1,64 @@
+<div
+  class="integrity-actions"
+  role="group"
+  [attr.aria-label]="groupLabel() ?? ('integrityResolution.actionsLabel' | t)"
+>
+  @if (canResolve()) {
+    @for (action of decisions(); track action) {
+      <button
+        genericButton
+        type="button"
+        [variant]="action === 'DISMISS' ? 'secondary' : 'danger'"
+        size="sm"
+        [disabled]="busy()"
+        [attr.aria-label]="
+          subject()
+            ? ('integrityResolution.actionOn'
+              | t: { action: (actionLabelKeys[action] | t), subject: subject() ?? '' })
+            : null
+        "
+        (click)="ask(action)"
+      >
+        {{ actionLabelKeys[action] | t }}
+      </button>
+    }
+  } @else {
+    <p class="integrity-resolved">{{ 'integrityResolution.alreadyResolved' | t }}</p>
+  }
+</div>
+
+@if (errorKey(); as key) {
+  <generic-callout class="integrity-failure" tone="danger">
+    <p>{{ key | t }}</p>
+  </generic-callout>
+}
+
+<generic-confirm-modal
+  [(open)]="open"
+  [title]="dialogTitleKey() | t"
+  [message]="dialogMessageKey() | t"
+  [confirmLabel]="'integrityResolution.dialog.confirm' | t"
+  [cancelLabel]="'integrityResolution.dialog.cancel' | t"
+  [destructive]="isAnnul()"
+  (confirmed)="onConfirm()"
+  (cancelled)="onCancel()"
+>
+  <generic-textarea
+    class="integrity-reason"
+    [label]="'integrityResolution.reason.label' | t"
+    [hint]="reasonHintKey() | t"
+    [error]="
+      reasonInvalid()
+        ? ('integrityResolution.reason.requiredError' | t)
+        : errorKey() === 'integrityResolution.errors.invalid'
+          ? ('integrityResolution.errors.invalid' | t)
+          : ''
+    "
+    [required]="isAnnul()"
+    [maxLength]="maxReasonLength"
+    [showCount]="true"
+    [rows]="3"
+    [value]="reason()"
+    (valueChange)="onReasonChange($event)"
+  />
+</generic-confirm-modal>

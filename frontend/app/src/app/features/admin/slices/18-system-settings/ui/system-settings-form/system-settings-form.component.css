@@ -1,0 +1,494 @@
+/* The layout follows the width the form gets, not the window's: the sidebar can take part of it. */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+/* minmax(0, 1fr): a long time zone or label wraps inside its column instead of widening the page
+   past a phone screen. */
+.settings-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/*
+ * Wide: the settings lead on the left and the preview with the actions supports on the right,
+ * fixed while the settings scroll. It stops under the app's top
+ * bar (56 px, sticky) with the same air the page keeps: 3rem + 2rem.
+ *
+ * The preview is last in the DOM so the keyboard reaches its actions after every field, but the
+ * grid areas keep it beside every group. A sticky item is bounded by its containing block, and a
+ * grid area is not one, so the preview sits inside a grid item stretched over both rows.
+ */
+@container (inline-size >= 60rem) {
+  .settings-form {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+    align-items: start;
+    column-gap: var(--space-7);
+  }
+
+  .groups:not(.groups-wide) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .summary-column {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: stretch;
+  }
+
+  /* Same width as the groups above, so the preview keeps the right column for itself. */
+  .groups-wide {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  /* No inner scroll: on a screen shorter than the panel, its buttons show once the page reaches the
+     end of the form. The confirmation opens in a drawer, never in here. */
+  .summary {
+    position: sticky;
+    top: calc(var(--space-7) + var(--space-6));
+  }
+}
+
+.summary-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Each row: what the setting is, then how it looks. The samples read as data. */
+.preview {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.preview-row {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.preview-row dt {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.preview-row dd {
+  margin: 0;
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+}
+
+.preview-sample {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each group is a card inside its fieldset, which only names the group for assistive technology. */
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.group-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Icon, heading with its help, and what the group is for. */
+.group-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.group-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--tpi-primary);
+  background: var(--tpi-bg);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.group-heading {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.group-description {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* The saved identity: the logo with the platform name, and the browser tab with the favicon. */
+.preview-brand {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--tpi-bg);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.preview-brand-id {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.preview-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 40px;
+}
+
+.preview-logo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.preview-brand-name {
+  font-weight: 600;
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+}
+
+.preview-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.preview-favicon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+}
+
+.preview-favicon img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.preview-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Logo and favicon side by side while the card is wide enough, stacked when it is not. */
+.logo-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-4) var(--space-6);
+}
+
+.logo-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.logo-fields .logo-field {
+  flex: 1 1 18rem;
+}
+
+/* Same box as the rail's brand: 120x40, the logo contained, never cropped. */
+.logo-preview {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 40px;
+  padding: var(--space-1) var(--space-2);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+}
+
+.logo-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* The organization name stands in for the logo: small, centered and cut at two lines so it never outgrows the 120x40 box. */
+.logo-placeholder {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: calc(var(--fs-small) * 0.8);
+  line-height: 1.15;
+  color: var(--tpi-text-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Both fields stretch to the same height and pin their actions to the bottom, so the two menu buttons align. */
+.logo-controls {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.favicon-default {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+
+.logo-label {
+  margin: 0;
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.logo-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.organization-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  max-width: 40rem;
+}
+
+.domains-wrapper {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.domain-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.domain-badge-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+.domain-text {
+  margin-inline-end: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.domain-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+
+.domain-remove-btn:hover,
+.domain-remove-btn:focus-visible {
+  opacity: 1;
+}
+
+/* The row's own width decides its layout, not the whole form's. */
+.add-domain {
+  container: add-domain / inline-size;
+}
+
+/*
+ * Input and button share one line and never wrap: below 24rem the row stacks them on purpose
+ * (see the container query), so the button can't land under the input next to an empty gap.
+ */
+.add-domain-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.add-domain-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
+ * An empty line drawn like the field label (same size, weight and 5px gap as the kit's
+ * .tpi-field), so the button starts exactly where the input does.
+ */
+.add-domain-submit {
+  display: flex;
+  flex-direction: column;
+
+  /* ui-review: UI-003; must equal the kit's literal 5px label gap in .tpi-field, which has no token. */
+  gap: 5px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.add-domain-submit::before {
+  content: '\00a0';
+}
+
+@container add-domain (width < 24rem) {
+  .add-domain-row {
+    flex-direction: column;
+  }
+
+  .add-domain-input {
+    flex-basis: auto;
+    align-self: stretch;
+  }
+
+  .add-domain-submit::before {
+    content: none;
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+  gap: var(--space-4) var(--space-5);
+}
+
+/* Three short numbers read better side by side, at a width that fits a number. */
+.fields-days {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  max-width: 40rem;
+}
+
+/* Side by side, a narrow column wraps a message into three lines: each field keeps that room, so
+   a hint turning into an error never pushes the actions. Stacked on a phone, the message fits in
+   one or two lines and the reserve would only leave gaps. */
+@media (width >= 48rem) {
+  .fields-days generic-input {
+    min-height: 8rem;
+  }
+}
+
+.group generic-callout {
+  max-width: 40rem;
+}
+
+/* The switch with what it does and who changed it last, read as one field. */
+.switch-field {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 40rem;
+}
+
+.switch-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* The actions close the preview: what is pending first, then the buttons that act on it. */
+.actions {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tpi-border);
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.actions-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.organization-git-organization {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.organization-git-organization generic-input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.organization-git-action {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.group[data-settings-group='organizationGit'] generic-callout,
+.organization-git-action .organization-hint {
+  width: 100%;
+  max-width: none;
+}

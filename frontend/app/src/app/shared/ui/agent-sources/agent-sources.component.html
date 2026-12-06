@@ -1,0 +1,89 @@
+@if (citations().length > 0) {
+  <div
+    class="agent-sources"
+    [class.is-open]="isOpen()"
+    [class.is-collapsible]="collapsibleExcerpts()"
+    (mouseenter)="onMouseEnter()"
+    (mouseleave)="onMouseLeave()"
+  >
+    <div class="agent-sources-trigger">
+      <generic-tooltip
+        [text]="'agent.sources.tooltip' | t"
+        position="bottom"
+        [disabled]="isOpen() || tooltipSuppressed()"
+      >
+        <button
+          #toggle
+          genericIconButton
+          type="button"
+          size="sm"
+          class="agent-sources-toggle"
+          [attr.aria-expanded]="isOpen()"
+          [attr.aria-label]="'agent.sources.toggleAria' | t"
+          [attr.aria-controls]="isOpen() ? contentId : null"
+          (click)="togglePin($event)"
+          (mouseleave)="releaseTooltip()"
+        >
+          <generic-icon
+            class="agent-sources-chevron"
+            [class.is-open]="isOpen()"
+            name="chevron"
+            [size]="14"
+          />
+        </button>
+      </generic-tooltip>
+    </div>
+
+    @if (isOpen()) {
+      <div [id]="contentId" class="agent-sources-content">
+        <ol class="sources">
+          @for (citation of citations(); track $index) {
+            <li class="source">
+              @if (collapsibleExcerpts()) {
+                <button
+                  genericButton
+                  variant="quiet"
+                  size="sm"
+                  type="button"
+                  class="source-toggle"
+                  [attr.aria-expanded]="isExpanded(sourceKeys()[$index])"
+                  [attr.aria-controls]="isExpanded(sourceKeys()[$index]) ? excerptId($index) : null"
+                  (click)="toggleSource(sourceKeys()[$index])"
+                >
+                  <span class="source-name">{{ citation.documentName }}</span>
+                  @if (citation.pageNumber) {
+                    <span class="source-page">
+                      {{ 'agent.sources.page' | t: { page: citation.pageNumber } }}
+                    </span>
+                  }
+                  <generic-icon
+                    class="source-chevron"
+                    [class.is-open]="isExpanded(sourceKeys()[$index])"
+                    name="chevron"
+                    [size]="12"
+                    aria-hidden="true"
+                  />
+                </button>
+                @if (isExpanded(sourceKeys()[$index])) {
+                  <blockquote class="source-excerpt" [id]="excerptId($index)">
+                    {{ citation.excerpt }}
+                  </blockquote>
+                }
+              } @else {
+                <div class="source-header">
+                  <span class="source-name">{{ citation.documentName }}</span>
+                  @if (citation.pageNumber) {
+                    <span class="source-page">
+                      {{ 'agent.sources.page' | t: { page: citation.pageNumber } }}
+                    </span>
+                  }
+                </div>
+                <blockquote class="source-excerpt">{{ citation.excerpt }}</blockquote>
+              }
+            </li>
+          }
+        </ol>
+      </div>
+    }
+  </div>
+}

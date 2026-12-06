@@ -1,0 +1,225 @@
+<generic-drawer
+  side="right"
+  size="lg"
+  [open]="open()"
+  (openChange)="requestOpen($event)"
+  [title]="detail()?.rubric ?? ''"
+  [subtitle]="detail()?.date ?? ''"
+  [closeLabel]="'calibrationFlow.history.closeDetail' | t"
+>
+  @if (detail(); as run) {
+    <div class="body">
+      <generic-badge size="sm" [tone]="tone[run.status]">
+        {{ 'calibrationFlow.history.status.' + run.status | t }}
+      </generic-badge>
+
+      <generic-callout
+        density="compact"
+        [tone]="run.status === 'notPassed' || run.status === 'serverFailed' ? 'warning' : 'info'"
+      >
+        {{ 'calibrationFlow.history.explain.' + run.status | t }}
+        @if (run.status === 'notPassed' || run.status === 'serverFailed') {
+          <br />
+          <strong>{{ 'calibrationFlow.history.previousStaysActive' | t }}</strong>
+        }
+      </generic-callout>
+
+      @if (metricsError()) {
+        <generic-callout tone="warning" density="compact">
+          {{ 'calibrationFlow.history.metricsError' | t }}
+          <generic-button variant="ghost" size="sm" (click)="retryMetrics.emit()">
+            {{ 'calibrationFlow.common.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+
+      @if (editsError(); as failure) {
+        <generic-callout tone="danger" density="compact">
+          <p>
+            {{
+              (failure.kind === 'launch'
+                ? 'calibrationFlow.scoreEditor.launchFailedAfterPublish'
+                : 'calibrationFlow.scoreEditor.publishFailed'
+              ) | t: { version: failure.version ?? '' }
+            }}
+            {{ failure.detail }}
+          </p>
+          @if (failure.kind === 'launch') {
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [disabled]="launchingEdits()"
+              (click)="retryLaunch.emit()"
+            >
+              {{ 'calibrationFlow.scoreEditor.retryLaunch' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      }
+
+      <generic-data-list [items]="facts()" [columns]="2" dense>
+        <ng-template genericDataValue="maxToPass" let-item>
+          <span class="with-help">
+            {{ item.value }}
+            <app-help-hint [topic]="help.maxToPass" />
+          </span>
+        </ng-template>
+        <ng-template genericDataValue="maxError" let-item>
+          <span class="with-help">
+            {{ item.value }}
+            <app-help-hint [topic]="help.maxError" />
+          </span>
+        </ng-template>
+      </generic-data-list>
+
+      @if (editing()) {
+        <app-score-editor
+          [rows]="editRows()"
+          [current]="accepted()"
+          [position]="editRun().n"
+          [total]="editRun().total"
+          (accepted)="acceptScores($event)"
+          (closed)="editorClosed()"
+          (kept)="keptEditing()"
+          (dirtyChange)="dirtyChange.emit($event)"
+        />
+      }
+
+      @if (run.status === 'running') {
+        <div class="running" role="status">
+          <generic-spinner [label]="'calibrationFlow.history.running' | t" />
+          <span>
+            {{ 'calibrationFlow.history.progress' | t: { n: run.progress ?? 0 } }}
+          </span>
+        </div>
+      }
+
+      @if (run.runs?.length) {
+        <section class="section" aria-labelledby="run-attempts-title">
+          <h3 id="run-attempts-title">
+            {{
+              (run.runs!.length > 1
+                ? 'calibrationFlow.history.runsTitle'
+                : 'calibrationFlow.history.runTitle'
+              ) | t: { n: run.runs!.length }
+            }}
+          </h3>
+          <ul class="attempts">
+            @for (attempt of run.runs; track attempt.id; let position = $index) {
+              <li class="attempt">
+                <span class="attempt-head">
+                  <strong>
+                    {{
+                      run.runs!.length > 1
+                        ? ('calibrationFlow.history.runLabel'
+                          | t: { n: position + 1, total: run.runs!.length })
+                        : ('calibrationFlow.history.runSingle' | t)
+                    }}
+                  </strong>
+                  <generic-badge size="sm" [tone]="tone[attempt.status]">
+                    {{ 'calibrationFlow.history.status.' + attempt.status | t }}
+                  </generic-badge>
+                </span>
+                <span class="attempt-numbers">
+                  <span>
+                    {{ 'calibrationFlow.history.difference' | t }}:
+                    <strong>{{ pointsOrPending(attempt.difference) }}</strong>
+                  </span>
+                  <span>
+                    {{ 'calibrationFlow.history.maxError' | t }}:
+                    <strong>{{ pointsOrPending(attempt.maxError) }}</strong>
+                  </span>
+                </span>
+                @if (attempt.effect; as effect) {
+                  <app-effect-summary [effect]="effect" />
+                }
+                @if (attempt.rows.length || attempt.byCriterion.length || attempt.team) {
+                  <generic-disclosure [title]="'calibrationFlow.history.attemptDetail' | t" flush>
+                    @if (attempt.rows.length) {
+                      <generic-table
+                        compact
+                        rowKey="id"
+                        [columns]="rowColumns()"
+                        [rows]="attemptRows(attempt)"
+                        [searchable]="false"
+                        [caption]="'calibrationFlow.history.attemptDetail' | t"
+                      >
+                        <ng-template genericTableCell="error" let-row>
+                          <generic-badge size="sm" [tone]="row['over'] ? 'danger' : 'success'">
+                            {{ row['error'] }}
+                          </generic-badge>
+                        </ng-template>
+                      </generic-table>
+                    } @else if (attempt.byCriterion.length) {
+                      <ul class="attempt-criteria">
+                        @for (item of attempt.byCriterion; track item.key) {
+                          <li>
+                            <span>{{ item.name }}</span>
+                            <span>{{ pointsText(item.points) }}</span>
+                          </li>
+                        }
+                      </ul>
+                      <p class="hint">{{ 'calibrationFlow.history.onlyByCriterion' | t }}</p>
+                    }
+                    @if (attempt.team; as team) {
+                      <app-team-cases [team]="team" />
+                    }
+                  </generic-disclosure>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <generic-disclosure [title]="'calibrationFlow.history.legendTitle' | t" flush>
+        <ul class="legend">
+          @for (status of statuses; track status) {
+            <li>
+              <strong>{{ 'calibrationFlow.history.status.' + status | t }}:</strong>
+              {{ 'calibrationFlow.history.legend.' + status | t }}
+            </li>
+          }
+        </ul>
+      </generic-disclosure>
+    </div>
+
+    <div class="footer">
+      @if (editable() && !editing() && acceptedCount() > 0) {
+        <span class="accepted" role="status">{{ acceptedText() }}</span>
+        <generic-button variant="ghost" [disabled]="launchingEdits()" (click)="openEditor()">
+          {{ 'calibrationFlow.scoreEditor.review' | t }}
+        </generic-button>
+      }
+      <generic-button variant="ghost" [disabled]="launchingEdits()" (click)="requestOpen(false)">
+        {{ 'calibrationFlow.common.close' | t }}
+      </generic-button>
+      @if (editable() && (editing() || acceptedCount() === 0)) {
+        <generic-button variant="primary" [disabled]="!editReady()" (click)="openEditor()">
+          {{ 'calibrationFlow.scoreEditor.modify' | t }}
+        </generic-button>
+      }
+      @if (editable() && !editing() && acceptedCount() > 0) {
+        <generic-button variant="primary" [disabled]="launchingEdits()" (click)="launchAccepted()">
+          {{
+            (launchingEdits()
+              ? 'calibrationFlow.scoreEditor.launching'
+              : 'calibrationFlow.scoreEditor.launch'
+            ) | t
+          }}
+        </generic-button>
+      }
+      @if ((run.status === 'serverFailed' || run.status === 'cancelled') && canRelaunch()) {
+        <generic-button variant="primary" [disabled]="relaunching()" (click)="relaunch.emit()">
+          {{ 'calibrationFlow.history.relaunch' | t }}
+        </generic-button>
+      }
+    </div>
+    @if (editable() && editNote()) {
+      <p class="hint not-yet">{{ editNote() }}</p>
+    }
+    @if (run.status === 'passed' && activateNote()) {
+      <p class="hint not-yet">{{ activateNote() }}</p>
+    }
+  }
+</generic-drawer>

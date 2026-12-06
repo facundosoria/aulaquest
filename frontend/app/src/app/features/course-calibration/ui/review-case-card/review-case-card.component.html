@@ -1,0 +1,95 @@
+<generic-card padding="md" class="card" [class.doubtful]="doubtful()">
+  <article [attr.aria-labelledby]="'case-title-' + number()">
+    <header class="head">
+      <h4 [id]="'case-title-' + number()">
+        {{ 'calibrationFlow.review.caseTitle' | t: { n: number() } }}
+      </h4>
+      @if (unstable()) {
+        <generic-badge tone="gold" size="sm">
+          {{ 'calibrationFlow.review.unstable' | t }}
+        </generic-badge>
+      }
+      @if (doubtful()) {
+        <generic-badge tone="gold" size="sm">
+          {{ 'calibrationFlow.review.doubtful' | t }}
+        </generic-badge>
+      }
+    </header>
+
+    <generic-disclosure [title]="'calibrationFlow.review.conversation' | t" flush>
+      <ol class="chat" [attr.aria-label]="'calibrationFlow.review.conversation' | t">
+        @for (message of transcript(); track message.position) {
+          <li [class.tutor]="message.role === 'TUTOR'">
+            <strong>{{ 'calibrationFlow.review.role.' + message.role | t }}</strong>
+            <span>{{ message.content }}</span>
+          </li>
+        }
+      </ol>
+    </generic-disclosure>
+
+    <ul
+      class="scores"
+      [attr.aria-label]="'calibrationFlow.review.scoresCaption' | t: { n: number() }"
+    >
+      @for (row of rows(); track row.key) {
+        <li [class.doubtful-row]="row.doubtful">
+          <strong class="dimension">{{ row.name }}</strong>
+          <dl class="values">
+            <div>
+              <dt>
+                {{
+                  (item().rehearsal_team
+                    ? 'calibrationFlow.review.team.requested'
+                    : 'calibrationFlow.review.reference'
+                  ) | t
+                }}
+              </dt>
+              <dd>
+                {{ row.reference ?? '—' }}
+                @if (row.level) {
+                  <generic-badge size="sm" tone="neutral">
+                    {{ 'calibrationFlow.review.level.' + row.level | t }}
+                  </generic-badge>
+                }
+                <span class="origin">{{ row.sourceKey | t }}</span>
+              </dd>
+            </div>
+            @if (item().rehearsal_team?.has_differences && row.teamOutcome) {
+              <div>
+                <dt>{{ 'calibrationFlow.review.team.label' | t }}</dt>
+                <dd>
+                  {{ 'calibrationFlow.review.team.' + row.teamOutcome | t }}
+                  @if (row.teamChosen) {
+                    · {{ 'calibrationFlow.review.team.' + row.teamChosen | t }}
+                  }
+                  @if (row.teamFinal !== null) {
+                    ({{ row.teamFinal }})
+                  }
+                  @if (row.teamRule) {
+                    · {{ 'calibrationFlow.team.byRule' | t: { rule: row.teamRule } }}
+                  }
+                </dd>
+              </div>
+            } @else if (!item().rehearsal_team && hasRehearsal()) {
+              <div>
+                <dt>{{ 'calibrationFlow.review.rehearsal' | t }}</dt>
+                <dd>
+                  {{ row.rehearsal ?? '—' }}
+                  @if (row.doubtful) {
+                    <generic-badge tone="gold" size="sm">
+                      {{ 'calibrationFlow.review.bigGap' | t }}
+                    </generic-badge>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+        </li>
+      }
+    </ul>
+    @if (!item().rehearsal_team && hasRehearsal()) {
+      <p class="hint">{{ 'calibrationFlow.review.rehearsalHint' | t }}</p>
+    }
+    <!-- The actions that fix a score (edit, accept the model's, retry) arrive with the corrections. -->
+  </article>
+</generic-card>

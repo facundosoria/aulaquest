@@ -1,0 +1,59 @@
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* The host decides the size and the typography (rail or top bar); the link only fills it. */
+.brand-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-control);
+}
+
+/* A fixed height (the host's) reserves the logo's box before the image arrives (no CLS). */
+.brand-logo {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 100%;
+  height: var(--brand-logo-max-height, 100%);
+  max-height: var(--brand-logo-max-height, 100%);
+  width: auto;
+  object-fit: contain;
+}
+
+.brand-text {
+  min-width: 0;
+  overflow: hidden;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The app shell rail is 96px wide: the logo stays small and the name, which no longer fits beside
+   it, stays only as the link's aria-label. */
+:host-context(generic-app-shell) {
+  --brand-logo-max-height: 2.5rem;
+
+  max-width: 4rem;
+}
+
+:host-context(generic-app-shell) .brand-text.has-logo {
+  display: none;
+}
+
+@media (width <= 820px) {
+  :host-context(.topbar) .brand-text.has-logo {
+    display: none;
+  }
+}

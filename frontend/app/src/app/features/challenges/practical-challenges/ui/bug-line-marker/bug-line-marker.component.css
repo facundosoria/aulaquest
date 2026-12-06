@@ -1,0 +1,119 @@
+:host {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Always-visible usage hint above the code, so marking a block is discoverable before any click. */
+.mouse-hint {
+  flex: none;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.code {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Only the gutter layout: the look, the focus ring and the states come from genericButton. */
+.number {
+  flex: none;
+  justify-content: flex-end;
+  width: 3.5rem;
+  font-family: inherit;
+}
+
+/* The number of a marked line takes the color of the mark. */
+.row-marked .number {
+  font-weight: 700;
+  color: color-mix(in srgb, var(--accent-gold) 85%, var(--tpi-text));
+}
+
+/*
+ * While the marks can change, the whole line takes the click: the number stretches its hit area
+ * over the row, and stays the only control for the keyboard and screen readers.
+ */
+:host(.interactive) .code {
+  user-select: none;
+}
+
+:host(.interactive) .row {
+  position: relative;
+}
+
+:host(.interactive) .number {
+  touch-action: manipulation;
+}
+
+:host(.interactive) .number::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* The press offset of the kit would make the number the containing block and shrink the hit area. */
+:host(.interactive) .code .number:active {
+  transform: none;
+}
+
+:host(.interactive) .row:hover {
+  background-color: color-mix(in srgb, var(--tpi-text) 6%, transparent);
+}
+
+:host(.interactive) .row-marked:hover {
+  background-color: color-mix(in srgb, var(--tpi-warning) 24%, transparent);
+}
+
+/* The open block: a layer over the row, so a line already marked keeps showing its mark. */
+.row-preview {
+  border-inline-start-color: var(--accent-primary-text);
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--accent-primary-text) 14%, transparent),
+    color-mix(in srgb, var(--accent-primary-text) 14%, transparent)
+  );
+}
+
+.row-start {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--accent-primary-text) 24%, transparent),
+    color-mix(in srgb, var(--accent-primary-text) 24%, transparent)
+  );
+}
+
+.tag-start {
+  border-color: var(--accent-primary-text);
+  background: color-mix(in srgb, var(--accent-primary-text) 18%, var(--editor-background));
+}
+
+/*
+ * While a block is open its notice sits at the bottom right of the code, where short code leaves
+ * room; the extra bottom space lets the last lines of long code scroll above it.
+ */
+.code-pending {
+  padding-bottom: calc(var(--space-7) + var(--space-6));
+}
+
+.pending {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-4);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  max-width: calc(100% - var(--space-6));
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--accent-primary-text);
+  border-radius: var(--radius-card);
+  font-size: var(--fs-small);
+  color: var(--tpi-text);
+  background: var(--tpi-surface);
+  box-shadow: var(--shadow-card);
+}

@@ -1,0 +1,132 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.chest-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21.25rem;
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+@media (width <= 61.25rem) {
+  .chest-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-card {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.form-wrapper {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.pane {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* The pane takes the focus on each step change (tabindex="-1"): visible only for the keyboard. */
+.pane:focus {
+  outline: none;
+}
+
+.pane:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 3px;
+}
+
+.callout-text {
+  margin: 0;
+}
+
+/* Takes the focus after a failure or a reload (tabindex="-1"): visible only for the keyboard. */
+.save-feedback:focus {
+  outline: none;
+}
+
+.save-feedback:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 3px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--tpi-border);
+}
+
+.actions-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* Same shell as the offer and goal editors: the stepper runs edge to edge across the top of the
+   card, the step has the card's padding and the buttons sit on a footer under a line. */
+.form-wrapper > :not(generic-stepper, .actions, .tpi-sr-only) {
+  margin-inline: var(--space-5);
+}
+
+.form-wrapper > .actions {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The single layout (side panel): no card, no stepper and no side preview. The sections stack on
+   one screen and the actions stay pinned at the bottom of the panel while the content scrolls. */
+.chest-single {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: calc(var(--editor-fill, 100dvh - 6rem) - 2.2rem);
+}
+
+.single-pane {
+  padding: var(--space-1) 0;
+}
+
+.single-sections {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.single-sections generic-disclosure {
+  display: block;
+}
+
+/* Pinned to the very bottom of the panel: it reaches down through the panel's own bottom padding
+   (`--editor-pad-bottom`), so the form never shows under it while it scrolls. */
+.single-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--editor-pad-bottom, 0px));
+  z-index: 1;
+  margin-top: auto;
+  margin-bottom: calc(-1 * var(--editor-pad-bottom, 0px));
+  padding: var(--space-2) 0 calc(var(--space-2) + var(--editor-pad-bottom, 0px));
+  border-top: 1px solid var(--tpi-border);
+  background: var(--bg-surface);
+}
+
+.warnings-list {
+  margin: var(--space-1) 0 0 var(--space-3);
+  padding: 0;
+  font-size: var(--fs-small);
+
+  /* A long prize name inside a warning wraps instead of overflowing the callout. */
+  overflow-wrap: anywhere;
+}

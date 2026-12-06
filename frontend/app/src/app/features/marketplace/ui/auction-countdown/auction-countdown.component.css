@@ -1,0 +1,115 @@
+:host {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.countdown {
+  --time-tone: var(--tpi-success);
+
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--time-tone) 10%, var(--tpi-surface));
+  border: var(--border-width) solid color-mix(in srgb, var(--time-tone) 40%, var(--tpi-border));
+  border-radius: var(--radius-control);
+}
+
+[data-tone='gold'] {
+  --time-tone: var(--tpi-warning);
+}
+
+[data-tone='danger'] {
+  --time-tone: var(--tpi-danger);
+}
+
+.clock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.label,
+.phase {
+  color: var(--tpi-text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+}
+
+.phase {
+  color: var(--time-tone);
+}
+
+.time-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--time-tone);
+  background: var(--tpi-surface);
+  border: var(--border-width) solid var(--time-tone);
+  border-radius: var(--radius-control);
+  font-family: var(--font-ui);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Compact strip (auction cards): time on the left, phase on the right, the bar under both. The
+   "Termina en" caption stays for screen readers only; the clock icon says it. */
+.countdown[data-compact] {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  grid-template-areas:
+    'time phase'
+    'bar bar';
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.countdown[data-compact] .clock-row {
+  display: contents;
+}
+
+.countdown[data-compact] .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.countdown[data-compact] .time-value {
+  grid-area: time;
+  padding: 0;
+  font-size: var(--fs-ui);
+  background: none;
+  border: 0;
+}
+
+.countdown[data-compact] .phase {
+  grid-area: phase;
+  justify-self: end;
+  text-align: end;
+}
+
+.countdown[data-compact] generic-progress {
+  grid-area: bar;
+}
+
+/* The last stretch: the clock blinks, slow and soft; the phase text says it in words. */
+@media (prefers-reduced-motion: no-preference) {
+  .countdown[data-tone='danger'] .time-value generic-icon {
+    animation: auction-clock-blink 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes auction-clock-blink {
+  50% {
+    opacity: 0.25;
+  }
+}

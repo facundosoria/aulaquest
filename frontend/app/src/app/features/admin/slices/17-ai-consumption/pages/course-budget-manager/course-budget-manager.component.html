@@ -1,0 +1,208 @@
+@if (cohortId()) {
+  <generic-section-card
+    [title]="'admin.aiConsumption.credits.budget.title' | t"
+    [headingLevel]="2"
+    [attr.aria-busy]="budgetLoading() || budgetBusy()"
+  >
+    <div class="block">
+      <span class="tpi-sr-only" role="status">
+        @if (budgetLoading()) {
+          {{ 'admin.aiConsumption.credits.budget.loading' | t }}
+        }
+      </span>
+      @if (budgetLoading() && !budgetReady() && !budgetProblem()) {
+        <div class="stats" aria-hidden="true">
+          <generic-skeleton variant="card" />
+          <generic-skeleton variant="card" />
+        </div>
+      }
+      @if (budgetProblem()) {
+        <app-error-state
+          [title]="'admin.aiConsumption.credits.budget.readError' | t"
+          [description]="'admin.aiConsumption.credits.budget.readFailed' | t"
+          [retryLabel]="'common.actions.retry' | t"
+          [retryDisabled]="budgetBusy()"
+          (retry)="reloadBudget()"
+        />
+      } @else if (budgetReady()) {
+        @if (!budgetPool()?.configured) {
+          @if (budgetEditorOpen()) {
+            <p class="meta" role="status">
+              {{ 'admin.aiConsumption.credits.budget.notConfiguredNote' | t }}
+            </p>
+          } @else if (!lockedByContributions()) {
+            <generic-empty-state
+              [title]="'admin.aiConsumption.credits.budget.notConfigured' | t"
+              [description]="'admin.aiConsumption.credits.budget.notConfiguredDescription' | t"
+            >
+              @if (canManage()) {
+                <generic-button
+                  action
+                  size="sm"
+                  variant="primary"
+                  [disabled]="!budgetWritable() || budgetBusy() || budgetLoading()"
+                  (click)="openBudgetEditor()"
+                  data-budget-action
+                >
+                  {{ 'admin.aiConsumption.credits.budget.configure' | t }}
+                </generic-button>
+              }
+            </generic-empty-state>
+          }
+        } @else {
+          <p class="lead">{{ lead() }}</p>
+          <div class="stats">
+            @for (figure of figures(); track figure.key) {
+              <generic-stat appearance="plain" [label]="figure.label" [value]="figure.value" />
+            }
+          </div>
+        }
+        @if (!budgetEditorOpen() && canManage()) {
+          @if (lockedByContributions()) {
+            @if (budgetNotice() !== 'contributionsManaged') {
+              <generic-callout
+                tone="info"
+                [title]="'admin.aiConsumption.credits.budget.managedByContributions' | t"
+              />
+            }
+          } @else {
+            @if (budgetPool()?.configured) {
+              <div class="toolbar">
+                <generic-button
+                  size="sm"
+                  variant="primary"
+                  [disabled]="!budgetWritable() || budgetBusy() || budgetLoading()"
+                  (click)="openBudgetEditor()"
+                  data-budget-action
+                >
+                  {{ 'admin.aiConsumption.credits.budget.modify' | t }}
+                </generic-button>
+              </div>
+            }
+            @if (!courseLabel()) {
+              <p class="meta">{{ 'admin.aiConsumption.credits.budget.courseUnavailable' | t }}</p>
+            }
+          }
+        }
+      }
+      @if (budgetNotice()) {
+        <generic-callout
+          [tone]="budgetPhase() === 'reconciling' ? 'info' : 'warning'"
+          [title]="budgetMessage()"
+        />
+      }
+      <!-- When the read failed, the error state already offers the same check as its retry. -->
+      @if (budgetPhase() === 'uncertain' && !budgetProblem()) {
+        <generic-button variant="ghost" size="sm" (click)="reloadBudget()">
+          {{ 'admin.aiConsumption.credits.budget.checkResult' | t }}
+        </generic-button>
+      }
+      @if (budgetEditorOpen()) {
+        <app-course-budget-editor
+          [initialCredits]="budgetInitialCredits()"
+          [configured]="!!budgetPool()?.configured"
+          [locked]="budgetLocked()"
+          [allocated]="budgetPool()?.allocated?.credits ?? null"
+          [market]="marketTotal()"
+          [minimum]="minimumCredits()"
+          (dirtyChange)="budgetDirty.set($event)"
+          (reviewed)="reviewBudget($event)"
+          (cancelled)="cancelBudgetEditor()"
+        />
+      }
+    </div>
+  </generic-section-card>
+
+  @if (canEnableSales() && budgetReady() && budgetPool()?.configured) {
+    <generic-section-card
+      [title]="'admin.aiConsumption.credits.sales.title' | t"
+      [headingLevel]="2"
+    >
+      <div class="block" data-market-sales>
+        @if (salesEnabled() === true) {
+          <div class="sales-state">
+            <generic-badge tone="success" appearance="soft" size="sm">
+              {{ 'admin.aiConsumption.credits.sales.enabled' | t }}
+            </generic-badge>
+            <p class="meta">{{ 'admin.aiConsumption.credits.sales.enabledDescription' | t }}</p>
+          </div>
+        } @else {
+          <p>{{ 'admin.aiConsumption.credits.sales.description' | t }}</p>
+          <p class="meta" data-sales-irreversible>
+            {{ 'admin.aiConsumption.credits.sales.irreversibleHint' | t }}
+          </p>
+          <div class="toolbar">
+            <generic-button
+              size="sm"
+              variant="primary"
+              [disabled]="salesBusy()"
+              (click)="salesConfirmOpen.set(true)"
+              data-enable-sales
+            >
+              {{ 'admin.aiConsumption.credits.sales.enable' | t }}
+            </generic-button>
+          </div>
+        }
+      </div>
+    </generic-section-card>
+  }
+}
+
+<generic-confirm-modal
+  [open]="budgetPhase() === 'confirming' || budgetPhase() === 'saving'"
+  [title]="
+    (budgetChange()?.previousVersion === 0
+      ? 'admin.aiConsumption.credits.budget.configure'
+      : 'admin.aiConsumption.credits.budget.modify'
+    ) | t
+  "
+  [confirmLabel]="
+    (budgetPhase() === 'saving'
+      ? 'common.actions.saving'
+      : 'admin.aiConsumption.credits.budget.confirm'
+    ) | t
+  "
+  [cancelLabel]="'common.actions.cancel' | t"
+  [closeOnConfirm]="false"
+  [confirmDisabled]="budgetPhase() === 'saving' || !budgetWritable()"
+  [cancelDisabled]="budgetPhase() === 'saving'"
+  (confirmed)="confirmBudgetChange()"
+  (cancelled)="cancelBudgetConfirmation()"
+>
+  <generic-data-list [items]="budgetConfirmation()" [columns]="1" />
+  <!-- The total replaces the current one: said again where the change is confirmed. -->
+  <p class="meta">{{ 'admin.aiConsumption.credits.budget.totalHint' | t }}</p>
+</generic-confirm-modal>
+
+<generic-confirm-modal
+  [(open)]="salesConfirmOpen"
+  [title]="'admin.aiConsumption.credits.sales.confirmTitle' | t"
+  [message]="'admin.aiConsumption.credits.sales.confirmMessage' | t"
+  [confirmLabel]="
+    (salesBusy()
+      ? 'admin.aiConsumption.credits.sales.enabling'
+      : 'admin.aiConsumption.credits.sales.confirm'
+    ) | t
+  "
+  [cancelLabel]="'common.actions.cancel' | t"
+  [destructive]="true"
+  [closeOnConfirm]="false"
+  [confirmDisabled]="salesBusy()"
+  [cancelDisabled]="salesBusy()"
+  (confirmed)="enableSales()"
+>
+  <p class="irreversible" data-sales-irreversible>
+    <strong>{{ 'admin.aiConsumption.credits.sales.confirmIrreversible' | t }}</strong>
+  </p>
+</generic-confirm-modal>
+
+<generic-confirm-modal
+  [open]="budgetDiscardOpen()"
+  [title]="'admin.aiConsumption.credits.budget.discardTitle' | t"
+  [message]="'admin.aiConsumption.credits.budget.discardMessage' | t"
+  [confirmLabel]="'admin.aiConsumption.credits.budget.discard' | t"
+  [cancelLabel]="'admin.aiConsumption.credits.budget.keepEditing' | t"
+  [destructive]="true"
+  (confirmed)="decideBudgetDiscard(true)"
+  (cancelled)="decideBudgetDiscard(false)"
+/>

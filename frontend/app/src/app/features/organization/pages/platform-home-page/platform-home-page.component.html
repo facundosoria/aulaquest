@@ -1,0 +1,154 @@
+<!-- ui-review: `title` here is the input of the component, not the native attribute. -->
+<app-page [title]="'organization.platform.title' | t">
+  @if (!canRead()) {
+    <generic-empty-state
+      [title]="'organization.platform.readDeniedTitle' | t"
+      [description]="'organization.platform.readDeniedDescription' | t"
+    />
+  } @else if (page.error(); as error) {
+    @if (errorKind(error) === 'forbidden') {
+      <generic-callout tone="warning" [title]="'organization.platform.forbiddenTitle' | t">
+        {{ 'organization.platform.forbiddenDescription' | t }}
+      </generic-callout>
+    } @else {
+      <generic-empty-state
+        [title]="
+          (errorKind(error) === 'notFound'
+            ? 'organization.platform.listNotFoundTitle'
+            : 'organization.platform.listErrorTitle'
+          ) | t
+        "
+        [description]="'organization.platform.listErrorDescription' | t"
+      >
+        <generic-button action variant="ghost" size="sm" (click)="retry()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-empty-state>
+    }
+  } @else if (!page.hasValue()) {
+    <div class="loading" role="status" aria-busy="true">
+      <span class="visually-hidden">{{ 'organization.platform.loading' | t }}</span>
+      <generic-skeleton variant="text" aria-hidden="true" />
+      <generic-skeleton variant="text" aria-hidden="true" />
+    </div>
+  } @else {
+    @if (incomplete()) {
+      <generic-callout tone="warning" [title]="'organization.platform.incompleteTitle' | t">
+        {{ incompleteDescription() }}
+      </generic-callout>
+    }
+    @if (attention().groups.length > 0) {
+      <app-organization-attention-list
+        [groups]="attention().groups"
+        [canEditBrand]="canEditBrand()"
+      />
+    }
+    <div class="toolbar" role="search">
+      <generic-search-field
+        class="toolbar-search"
+        [label]="'organization.platform.filters.search' | t"
+        [placeholder]="'organization.platform.table.search' | t"
+        [clearLabel]="'organization.platform.filters.clearSearch' | t"
+        [(value)]="query"
+      />
+      <generic-filter-chips
+        class="toolbar-filter"
+        [label]="'organization.platform.filters.status' | t"
+        [multiple]="true"
+        [options]="statusOptions()"
+        [value]="statusFilter()"
+        (valueChange)="statusFilter.set($event)"
+      />
+      @if (canCreate()) {
+        <a
+          class="toolbar-new"
+          genericButton
+          variant="primary"
+          routerLink="/platform/organizations/new"
+        >
+          {{ 'organization.platform.createAction' | t }}
+        </a>
+      }
+    </div>
+    @if (rows().length === 0) {
+      <generic-empty-state
+        [title]="
+          (hasFilters()
+            ? 'organization.platform.filters.noResultsTitle'
+            : 'organization.platform.emptyTitle'
+          ) | t
+        "
+        [description]="
+          hasFilters() ? ('organization.platform.filters.noResultsDescription' | t) : ''
+        "
+      >
+        @if (hasFilters()) {
+          <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+            {{ 'common.actions.clearFilters' | t }}
+          </generic-button>
+        }
+      </generic-empty-state>
+    } @else {
+      <generic-table
+        [columns]="columns()"
+        [rows]="rows()"
+        [searchable]="false"
+        [(pageSize)]="pageSize"
+        [pageSizeOptions]="pageSizeOptions"
+        allowCustomPageSize
+        [rowKey]="'id'"
+        [emptyMessage]="'organization.platform.emptyTitle' | t"
+        [caption]="'organization.platform.listLabel' | t"
+      >
+        <ng-template genericTableCell="name" let-row>
+          <span class="org-cell">
+            @if (organizationFromRow(row); as organization) {
+              <generic-avatar
+                size="sm"
+                [name]="brandName(organization)"
+                [src]="logoSrc(organization)"
+              />
+            }
+            <span class="org-name">
+              <strong>{{ row['name'] }}</strong>
+              <code class="org-slug">{{ row['slug'] }}</code>
+            </span>
+          </span>
+        </ng-template>
+        <ng-template genericTableCell="status" let-row>
+          <generic-badge [tone]="row['active'] ? 'success' : 'neutral'">
+            {{ row['status'] }}
+          </generic-badge>
+        </ng-template>
+        <ng-template genericTableCell="createdAt" let-row>
+          {{ row['createdAt'] | localDateTime }}
+        </ng-template>
+        <ng-template genericTableCell="actions" let-row>
+          @if (organizationFromRow(row); as organization) {
+            <generic-dropdown
+              [iconOnly]="true"
+              [label]="menuLabel(organization)"
+              [menuLabel]="menuLabel(organization)"
+              [items]="menuItems(organization)"
+              align="right"
+              (itemSelect)="runMenu(organization, $event)"
+            />
+          }
+        </ng-template>
+      </generic-table>
+    }
+  }
+
+  @if (suspendConfirmationOpen()) {
+    <generic-confirm-modal
+      [(open)]="suspendConfirmationOpen"
+      [title]="suspendTitle()"
+      [message]="'organization.platform.suspendConfirmDescription' | t"
+      [confirmLabel]="'organization.platform.confirmSuspend' | t"
+      [cancelLabel]="'common.actions.cancel' | t"
+      [destructive]="true"
+      [closeOnConfirm]="false"
+      (confirmed)="confirmSuspend()"
+    />
+  }
+</app-page>

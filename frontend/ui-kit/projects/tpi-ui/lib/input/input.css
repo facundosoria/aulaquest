@@ -1,0 +1,344 @@
+:host {
+  display: block;
+}
+
+:host(.is-borderless) .tpi-control:not([aria-invalid='true']),
+:host(.is-borderless) .control-slot.has-affix:not(:has(.tpi-control[aria-invalid='true'])) {
+  border-color: transparent;
+  background: transparent;
+}
+
+:host(.is-borderless) .tpi-control:not([aria-invalid='true']):hover,
+:host(.is-borderless) .tpi-control:not([aria-invalid='true']):focus-visible,
+:host(.is-borderless) .control-slot.has-affix:not(:has(.tpi-control[aria-invalid='true'])):hover,
+:host(.is-borderless)
+  .control-slot.has-affix:not(:has(.tpi-control[aria-invalid='true'])):has(
+    .tpi-control:focus-visible
+  ) {
+  border-color: transparent;
+  background: transparent;
+}
+
+:host(.is-centered) .tpi-control {
+  text-align: center;
+}
+
+/* Inline: the field flows on a line of text or code (a blank in a snippet). It takes the
+   surrounding font at a compact height; the hint and error are visually hidden in the template
+   but still describe the control. 24px keeps the target size of WCAG 2.5.8. */
+:host(.is-inline) {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+:host(.is-inline) .tpi-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5ch;
+  font-size: inherit;
+}
+
+:host(.is-inline) .tpi-control,
+:host(.is-inline) .control-slot.has-affix {
+  --control-height: auto;
+  --control-padding-x: 0.5ch;
+  min-height: 24px;
+}
+
+:host(.is-inline) .tpi-control {
+  padding-block: 1px;
+  font-size: inherit;
+  line-height: 1.4;
+}
+
+.control-slot {
+  position: relative;
+  display: flex;
+}
+
+/* Keeps the typed value clear of the toggle. Mirrors .tpi-control's own 12px padding. */
+.control-slot.has-reveal .tpi-control {
+  padding-right: 40px;
+}
+
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.reveal:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.reveal:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* The toggle sits on top of the control, so its ring is inset to stay visible. */
+.reveal:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+  border-radius: var(--radius-control);
+}
+
+.reveal svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* With a prefix or unit the slot draws the control's box, so the affixes sit inside the border and
+   the focus ring wraps all of them. The box values are the shared --control-* tokens declared
+   with .tpi-control in kit.css. */
+.control-slot.has-affix {
+  align-items: center;
+  gap: 6px;
+  height: var(--control-height);
+  padding: 0 var(--control-padding-x);
+  border-radius: var(--control-radius);
+  border: var(--control-border);
+  background: var(--control-bg);
+  /* Clicks on the affixes and the padding are forwarded to the control (see onSlotClick). */
+  cursor: text;
+}
+
+.control-slot.has-affix:hover {
+  border-color: var(--control-border-color-hover);
+}
+
+.control-slot.has-affix:has(.tpi-control:focus-visible) {
+  border-color: var(--control-border-color-hover);
+  box-shadow: var(--control-ring);
+}
+
+.control-slot.has-affix:has(.tpi-control[aria-invalid='true']) {
+  border-color: var(--control-border-color-invalid);
+}
+
+.control-slot.has-affix:has(.tpi-control:disabled) {
+  opacity: var(--control-disabled-opacity);
+  cursor: not-allowed;
+  border-color: var(--border-subtle);
+}
+
+/* The slot owns the border, ring and dimming now; the native control only holds the text. */
+.control-slot.has-affix .tpi-control,
+.control-slot.has-affix.has-reveal .tpi-control {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.control-slot.has-affix .tpi-control:disabled,
+.control-slot.has-affix .reveal:disabled {
+  opacity: 1;
+}
+
+.affix {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--fs-ui);
+  white-space: nowrap;
+}
+
+/* Inside the box the toggle flows after the unit instead of overlapping it. */
+.control-slot.has-affix .reveal {
+  position: static;
+  width: 28px;
+  margin-right: -8px;
+}
+
+/* Width in characters (chars, or an inline field fitting its value). Boxes are border-box, so
+   the padding and border are added to the text width. */
+:host(.has-chars) .tpi-control {
+  width: calc(var(--tpi-chars) * 1ch + 2 * var(--control-padding-x) + 2 * var(--border-width));
+  max-width: 100%;
+}
+
+:host(.has-chars) .control-slot.has-reveal .tpi-control {
+  width: calc(var(--tpi-chars) * 1ch + var(--control-padding-x) + 40px + 2 * var(--border-width));
+}
+
+:host(.is-inline.has-chars) .tpi-control {
+  width: calc(var(--tpi-chars) * 1ch + 2 * var(--control-padding-x) + 2 * var(--border-width));
+}
+
+:host(.is-inline.has-chars) .control-slot.has-reveal .tpi-control {
+  width: calc(var(--tpi-chars) * 1ch + var(--control-padding-x) + 40px + 2 * var(--border-width));
+}
+
+/* Inline, the native spin buttons would take the caret's spare character and clip the number;
+   in a block field the − and + buttons replace them. */
+:host(.is-inline) .tpi-control[type='number'],
+.stepper-row .tpi-control {
+  appearance: textfield;
+}
+
+:host(.is-inline) .tpi-control[type='number']::-webkit-inner-spin-button,
+:host(.is-inline) .tpi-control[type='number']::-webkit-outer-spin-button,
+.stepper-row .tpi-control::-webkit-inner-spin-button,
+.stepper-row .tpi-control::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+:host(.has-chars) .control-slot.has-affix {
+  width: fit-content;
+  max-width: 100%;
+}
+
+:host(.has-chars) .control-slot.has-affix .tpi-control {
+  flex: none;
+  width: calc(var(--tpi-chars) * 1ch);
+}
+
+:host(.is-inline) .control-slot.has-affix {
+  gap: 0.25ch;
+}
+
+:host(.is-inline) .affix {
+  font-size: inherit;
+}
+
+/* − and + are round buttons beside the box, like the pager's arrows; the number is centred. */
+.stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper-row .control-slot {
+  flex: 1;
+  min-width: 0;
+}
+
+:host(.has-chars) .stepper-row .control-slot {
+  flex: none;
+}
+
+.stepper-row .tpi-control {
+  text-align: center;
+}
+
+.tpi-input-stepper {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+/* Same shape as the pager buttons: round in the sober appearance, the control radius otherwise. */
+:host-context([data-appearance='sober']) .tpi-input-stepper {
+  border-radius: 50%;
+}
+
+.tpi-input-stepper:hover:not(:disabled) {
+  border-color: var(--control-border-color-hover);
+  background: var(--bg-surface-alt);
+}
+
+.tpi-input-stepper:active:not(:disabled) {
+  transform: translateY(var(--press-y));
+}
+
+.tpi-input-stepper:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Quick amounts: a row of small chips under a number field (+10, +50, Todo). */
+.quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-amount {
+  min-height: 32px;
+  padding: 0 12px;
+  border: var(--border-width) solid var(--border-control);
+  border-radius: 999px;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.quick-amount:hover:not(:disabled) {
+  border-color: var(--border-highlight);
+  background: var(--bg-surface-alt);
+}
+
+.quick-amount:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.quick-amount:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* The coin sits inside the box after the value, like a unit. */
+.affix.coin {
+  display: inline-flex;
+}
+
+/* Large: the centred amount of a bid or a contribution (64px box and 42px figures in the design).
+   Sizes follow the field's width, so on a narrow screen a long amount, the coin and − and + still
+   fit. Override --tpi-input-lg-height or --tpi-input-lg-font-size to change them. */
+:host(.is-lg) {
+  container-type: inline-size;
+}
+
+:host(.is-lg) .tpi-control,
+:host(.is-lg) .control-slot.has-affix,
+:host(.is-lg) .tpi-input-stepper {
+  --control-height: var(--tpi-input-lg-height, clamp(44px, 20cqi, 64px));
+}
+
+:host(.is-lg) .tpi-control {
+  font-size: var(--tpi-input-lg-font-size, clamp(1.25rem, 11.5cqi, 2.625rem));
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Same height as the box, so − and + line up with the amount. */
+:host(.is-lg) .tpi-input-stepper {
+  width: var(--control-height);
+  height: var(--control-height);
+}

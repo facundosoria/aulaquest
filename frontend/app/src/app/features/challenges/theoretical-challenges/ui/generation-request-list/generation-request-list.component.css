@@ -1,0 +1,111 @@
+.requests {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* All the cards measure the same; a long failure scrolls inside the card. */
+.requests.cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+  grid-auto-rows: 12rem;
+}
+
+.date,
+.failure {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+.requests.cards .failure {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.requests.cards .failure:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: -2px;
+}
+
+.request {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--tpi-border);
+  border-radius: 0.5rem;
+}
+
+.request.followed {
+  border-color: var(--tpi-primary);
+}
+
+/* The request just sent slides in and its ring blooms and fades: nothing is left once it ends. */
+.request.just-created {
+  animation: request-in 1.6s ease-out;
+}
+
+@keyframes request-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px);
+    box-shadow: 0 0 0 2px var(--tpi-primary);
+  }
+
+  30% {
+    opacity: 1;
+    transform: none;
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--tpi-primary) 40%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .request.just-created {
+    animation: none;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.title {
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.reference,
+.material {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reference {
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.material {
+  color: var(--tpi-text-secondary);
+}
+
+/* Pinned to the bottom, so the actions of a row of cards line up. */
+.actions {
+  margin-block-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

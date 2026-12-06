@@ -1,0 +1,31 @@
+<div class="tpi-stacked-bar-root" role="group" [attr.aria-label]="computedAriaLabel()">
+  <div class="tpi-stacked-bar-track-wrap">
+    <div class="tpi-stacked-bar-track">
+      @for (seg of displaySegments(); track seg.id) {
+      <div
+        class="tpi-stacked-bar-segment"
+        [class.is-done]="seg.state === 'done'"
+        [class.is-pending]="seg.state === 'pending'"
+        [class.is-failed]="seg.state === 'failed'"
+        [style.width.%]="seg.widthPercent"
+        [style.--seg-color]="seg.color"
+        [attr.title]="seg.label + ': ' + seg.value"
+        tabindex="0"
+        role="button"
+        [attr.aria-label]="seg.label + ': ' + seg.value"
+        (click)="onSegmentClick(seg.id)"
+        (keydown.enter)="onSegmentClick(seg.id)"
+        (keydown.space)="$event.preventDefault(); onSegmentClick(seg.id)"
+      ></div>
+      }
+    </div>
+    @if (marker(); as m) {
+    <div class="tpi-stacked-bar-marker" [style.left.%]="markerPercent()" aria-hidden="true">
+      <div class="tpi-stacked-bar-marker-line"></div>
+      @if (m.label) {
+      <div class="tpi-stacked-bar-marker-label">{{ m.label }}</div>
+      }
+    </div>
+    }
+  </div>
+</div>

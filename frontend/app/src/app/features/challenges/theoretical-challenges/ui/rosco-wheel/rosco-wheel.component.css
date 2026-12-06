@@ -1,0 +1,193 @@
+:host {
+  /* The sand gold of the current letter; the kit has no token for it. */
+  --rosco-gold: #c4ae78;
+
+  display: block;
+}
+
+.rosco-wheel-wrapper {
+  position: relative;
+  width: 400px;
+  height: 400px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.orbital-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rosco-letter-node {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-family: monospace;
+  font-size: 14px;
+  border: 1px solid var(--tpi-border, #3a3b3e);
+  background: var(--tpi-surface, #1e1f21);
+  color: var(--tpi-text, #e4e2dc);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.18s ease;
+}
+
+.rosco-letter-node:hover:not(:disabled) {
+  transform: scale(1.1);
+  filter: brightness(1.2);
+}
+
+.rosco-letter-node.is-pending {
+  background: var(--tpi-primary, #6a92a3);
+  color: #141516;
+  font-weight: 800;
+}
+
+.rosco-letter-node.is-answered {
+  background: #2a323d;
+  color: var(--tpi-text-secondary, #8f918e);
+  opacity: 0.8;
+  border-color: var(--tpi-border, #3a3b3e);
+}
+
+.rosco-letter-node.is-passed {
+  background: var(--tpi-warning, #c47a68);
+  color: #141516;
+  font-weight: 800;
+}
+
+.rosco-letter-node.is-disabled {
+  background: var(--tpi-surface, #18191b);
+  color: var(--tpi-text-secondary, #8f918e);
+  opacity: 0.4;
+}
+
+.rosco-letter-node.is-current {
+  background: var(--rosco-gold);
+  color: #141516;
+  font-weight: 900;
+  box-shadow:
+    0 0 0 4px rgb(196 174 120 / 50%),
+    0 0 16px rgb(196 174 120 / 80%);
+  transform: scale(1.22);
+  z-index: 10;
+  animation: pulse-node 1.1s infinite;
+}
+
+@keyframes pulse-node {
+  0%,
+  100% {
+    transform: scale(1.22);
+    box-shadow:
+      0 0 0 4px rgb(196 174 120 / 50%),
+      0 0 16px rgb(196 174 120 / 80%);
+  }
+
+  50% {
+    transform: scale(1.3);
+    box-shadow:
+      0 0 0 8px rgb(196 174 120 / 20%),
+      0 0 24px rgb(196 174 120 / 90%);
+  }
+}
+
+.rosco-centerpiece {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 195px;
+  height: 195px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(30 34 40 / 96%) 0%, rgb(16 18 21 / 98%) 100%);
+  border: 2px dashed rgb(196 174 120 / 45%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 0 28px rgb(0 0 0 / 90%),
+    0 0 24px rgb(196 174 120 / 22%);
+  pointer-events: none;
+  z-index: 5;
+  user-select: none;
+}
+
+.rosco-centerpiece.radar-mode {
+  background: radial-gradient(circle, rgb(20 23 28 / 40%) 0%, rgb(12 14 17 / 75%) 100%);
+  border: 1.5px dashed rgb(106 146 163 / 25%);
+  box-shadow: none;
+}
+
+.center-letter {
+  font-size: 4rem;
+  line-height: 1;
+  font-weight: 900;
+  color: var(--rosco-gold);
+  font-family: monospace;
+  text-shadow: 0 0 24px rgb(196 174 120 / 75%);
+}
+
+.center-mode-badge {
+  margin-top: 0.35rem;
+  font-size: 9px;
+  font-family: monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  background: rgb(106 146 163 / 15%);
+  border: 1px solid rgb(106 146 163 / 35%);
+  color: var(--tpi-primary, #6a92a3);
+  text-transform: uppercase;
+}
+
+.radar-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.35;
+}
+
+.radar-label {
+  font-size: 9px;
+  font-family: monospace;
+  font-weight: 700;
+  color: var(--tpi-primary, #6a92a3);
+  margin-top: 0.25rem;
+  letter-spacing: 0.05em;
+}
+
+@media (height <= 850px) {
+  .rosco-wheel-wrapper {
+    transform: scale(0.9);
+    transform-origin: center center;
+  }
+}
+
+@media (height <= 740px) {
+  .rosco-wheel-wrapper {
+    transform: scale(0.8);
+    transform-origin: center center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rosco-letter-node {
+    animation: none;
+    transition: none;
+  }
+}

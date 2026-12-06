@@ -1,0 +1,132 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.header {
+  container: profile-header / inline-size;
+  overflow: hidden;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+/* The accent colour sits under the image, so a slow or broken banner never flashes grey first. */
+.banner {
+  position: relative;
+  block-size: 7rem;
+  background: color-mix(in srgb, var(--accent-primary) 16%, var(--bg-surface));
+}
+
+.banner-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.banner-action {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+}
+
+.identity {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+/* The photo overlaps the banner by half its height, as in the design. */
+.photo {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: -4.5rem;
+}
+
+/* Surface ring that separates the photo from the banner; same corners as generic-avatar. */
+.photo generic-avatar {
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 4px var(--bg-surface);
+}
+
+:host-context([data-appearance='sober']) .photo generic-avatar {
+  border-radius: 50%;
+}
+
+.data {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.name-row,
+.description-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-inline-size: 0;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.email {
+  overflow: hidden;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description,
+.member-since {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.description {
+  font-size: var(--fs-body);
+  /* Keep the paragraphs the user wrote in the bio. */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.member-since {
+  font-size: var(--fs-small);
+}
+
+/* The placeholder must not read as a real description. */
+.description.empty {
+  font-style: italic;
+}
+
+.tabs {
+  display: block;
+  padding-block-start: var(--space-1);
+  border-block-start: var(--border-width) solid var(--border-subtle);
+}
+
+/* Keyed to the header's own width, so it also stacks inside a narrow panel on desktop. */
+@container profile-header (max-width: 40rem) {
+  .identity {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .name-row,
+  .description-row {
+    justify-content: center;
+  }
+}

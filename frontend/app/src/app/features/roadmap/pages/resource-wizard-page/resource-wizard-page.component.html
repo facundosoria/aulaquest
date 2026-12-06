@@ -1,0 +1,56 @@
+<app-page
+  [title]="(edit ? 'resourceWizard.edit.title' : 'resourceWizard.newTitle') | t"
+  [subtitle]="(edit ? 'resourceWizard.edit.lead' : 'resourceWizard.lead') | t"
+  [backLink]="backLink()"
+  [backLabel]="'challengeNodeCreate.backToCourse' | t"
+>
+  <!-- The steps sit beside the title, like the other pages that create something. -->
+  @if (wizardView(); as view) {
+    <app-resource-wizard-steps
+      actions
+      [steps]="view.steps"
+      [state]="view.state"
+      [busy]="view.busy()"
+      [editing]="!!edit"
+      (stepSelected)="view.goTo($event)"
+    />
+  }
+  @if (loading()) {
+    <app-form-skeleton layout="form" [label]="'challengeNodeCreate.loading' | t" />
+  } @else if (!canWrite()) {
+    <generic-callout tone="info" [title]="'challengeNodeCreate.readOnlyTitle' | t">
+      <p>{{ 'challengeNodeCreate.readOnly' | t }}</p>
+    </generic-callout>
+  } @else if (unitMissing()) {
+    <generic-callout tone="danger" [title]="'challengeNodeCreate.errors.unitMissingTitle' | t">
+      <p>{{ 'challengeNodeCreate.errors.unitMissing' | t }}</p>
+    </generic-callout>
+  } @else if (unit(); as un) {
+    <div #body class="rwp-body" [style.height.px]="fitHeight()">
+      <app-resource-wizard-host
+        [onPage]="true"
+        [unitId]="un.id"
+        [courseSectionId]="courseSectionId()"
+        [unitRows]="unitRows"
+        [edit]="edit"
+        (finished)="onFinished()"
+        (progressed)="store.loadMaterials()"
+        (closed)="onClosed()"
+        (deleteRequested)="onDeleteRequested()"
+      />
+    </div>
+  }
+</app-page>
+
+@if (pendingNavigation()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'resourceWizard.leave.title' | t"
+    [message]="'resourceWizard.leave.body' | t"
+    [confirmLabel]="'resourceWizard.leave.confirm' | t"
+    [cancelLabel]="'courses.common.cancel' | t"
+    (confirmed)="confirmLeave()"
+    (cancelled)="cancelLeave()"
+  />
+}

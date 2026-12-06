@@ -1,0 +1,92 @@
+<section class="page" aria-labelledby="organization-domains-title">
+  @if (!canRead()) {
+    <h1 id="organization-domains-title" class="visually-hidden">
+      {{ 'organization.domains.title' | t }}
+    </h1>
+    <generic-empty-state
+      [title]="'organization.domains.deniedTitle' | t"
+      [description]="'organization.domains.deniedDescription' | t"
+    />
+  } @else if (organizationDomains.error()) {
+    <h1 id="organization-domains-title" class="visually-hidden">
+      {{ 'organization.domains.title' | t }}
+    </h1>
+    <generic-empty-state
+      [title]="'organization.domains.errorTitle' | t"
+      [description]="'organization.domains.errorDescription' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (!organizationDomains.hasValue()) {
+    <div class="loading" role="status" aria-busy="true">
+      <span class="visually-hidden">{{ 'organization.domains.loading' | t }}</span>
+      <generic-skeleton variant="title" aria-hidden="true" />
+      <generic-skeleton variant="text" [lines]="2" aria-hidden="true" />
+    </div>
+  } @else {
+    <section class="policy" aria-labelledby="organization-domains-title">
+      <div class="heading">
+        <h1 id="organization-domains-title">{{ 'organization.domains.allowedTitle' | t }}</h1>
+        <app-help-hint
+          [title]="'organization.domains.allowedTitle' | t"
+          [steps]="['organization.domains.policyDescription' | t]"
+        />
+        <generic-badge [tone]="domains().length > 0 ? 'primary' : 'neutral'">
+          {{
+            domains().length > 0
+              ? ('organization.domains.statusRestricted' | t: { count: domains().length })
+              : ('organization.domains.statusOpen' | t)
+          }}
+        </generic-badge>
+      </div>
+
+      @if (canWrite()) {
+        <form class="add" (submit)="submit($event)">
+          <div class="field">
+            <generic-input
+              class="add-input"
+              name="allowedEmailDomains"
+              [label]="'organization.domains.inputLabel' | t"
+              [placeholder]="'organization.domains.inputPlaceholder' | t"
+              [value]="domainInput()"
+              (valueChange)="domainInput.set($event)"
+              [error]="shows('allowedEmailDomains') ? domainInputError() : ''"
+              (focusout)="touch('allowedEmailDomains')"
+              [disabled]="saving()"
+            />
+            <app-help-hint
+              class="hint"
+              appHelpHintBesideTitle="label"
+              [title]="'organization.domains.inputLabel' | t"
+              [steps]="['organization.domains.inputHint' | t]"
+            />
+          </div>
+          <generic-button
+            type="submit"
+            variant="primary"
+            [disabled]="saving() || !domainInput().trim()"
+          >
+            {{ 'organization.domains.addShort' | t }}
+          </generic-button>
+        </form>
+      }
+
+      @if (domains().length > 0) {
+        <app-allowed-domain-list
+          [domains]="domains()"
+          [listLabel]="'organization.domains.allowedTitle' | t"
+          [editable]="canWrite()"
+          [disabled]="saving()"
+          (removed)="removeDomain($event)"
+        />
+        @if (!canWrite()) {
+          <p class="meta">{{ 'organization.domains.readOnly' | t }}</p>
+        }
+      } @else {
+        <p class="meta">{{ 'organization.domains.unrestrictedDescription' | t }}</p>
+      }
+    </section>
+  }
+</section>

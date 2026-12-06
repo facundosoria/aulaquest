@@ -1,0 +1,24 @@
+@if (mode() === 'npc') {
+  <span
+    class="bubble"
+    [class.answered]="answered()"
+    [class.correct]="outcome() === 'correct'"
+    [class.partial]="outcome() === 'partial'"
+    [class.incorrect]="outcome() === 'incorrect'"
+    [class.penalized]="outcome() === 'penalized'"
+    [class.pop]="pop()"
+    [attr.role]="outcomeLabel() ? 'img' : null"
+    [attr.aria-label]="outcomeLabel()"
+    [attr.aria-hidden]="outcomeLabel() ? null : 'true'"
+  >
+    {{ bubbleMark() }}
+  </span>
+  <div
+    class="sprite"
+    [style]="spriteStyle()"
+    [style.animation-play-state]="animated() ? 'running' : 'paused'"
+  ></div>
+} @else {
+  <div class="sprite" [class.facing-left]="facingLeft()" [style]="spriteStyle()"></div>
+  <ng-content />
+}

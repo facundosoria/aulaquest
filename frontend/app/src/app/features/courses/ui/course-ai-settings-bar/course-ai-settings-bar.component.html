@@ -1,0 +1,64 @@
+<div class="choices">
+  <div class="choice">
+    <span class="choice-label" id="ai-bar-authoring">
+      {{ 'courses.settings.authoringSwitch' | t }}
+    </span>
+    <generic-segmented
+      size="sm"
+      [label]="'courses.settings.authoringSwitch' | t"
+      [options]="authoringOptions()"
+      [value]="authoringEnabled() ? 'yes' : 'no'"
+      (valueChange)="setAuthoring($event)"
+    />
+  </div>
+  <div class="choice choice-ai">
+    <span class="choice-label" id="ai-bar-ai">{{ 'courses.settings.aiBar.aiLabel' | t }}</span>
+    <generic-segmented
+      size="sm"
+      [label]="'courses.settings.aiBar.aiLabel' | t"
+      [options]="aiOptions()"
+      [value]="aiEnabled() ? 'yes' : 'no'"
+      (valueChange)="setAi($event)"
+    />
+  </div>
+  @if (aiEnabled() && pending()) {
+    <span class="pending" role="status">{{ 'courses.settings.aiBar.pending' | t }}</span>
+  }
+</div>
+
+@if (readOnlyReason()) {
+  <p class="read-only">{{ readOnlyReason() }}</p>
+}
+
+@if (error()) {
+  <generic-callout tone="danger" [title]="'courses.settings.saveBar.errorTitle' | t">
+    {{ error() }}
+  </generic-callout>
+}
+
+<span class="tpi-sr-only" aria-live="polite">
+  @if (saved() && !dirty()) {
+    {{ 'courses.settings.saveBar.saved' | t }}
+  }
+</span>
+
+@if (dirty() && !readOnlyReason()) {
+  <div class="save-bar" role="region" [attr.aria-label]="'courses.settings.aiBar.unsaved' | t">
+    <span class="save-text">
+      <generic-badge tone="gold" size="sm">
+        {{ 'courses.settings.aiBar.unsaved' | t }}
+      </generic-badge>
+      {{ dirtyText() }}
+    </span>
+    <span class="save-actions">
+      <generic-button variant="ghost" destructive [disabled]="saving()" (click)="discard.emit()">
+        {{ 'courses.settingsForm.discard' | t }}
+      </generic-button>
+      <generic-button variant="primary" [disabled]="locked()" (click)="save.emit()">
+        {{ (saving() ? 'courses.common.saving' : 'courses.settingsForm.saveChanges') | t }}
+      </generic-button>
+    </span>
+  </div>
+} @else if (saved()) {
+  <p class="saved" aria-hidden="true">{{ 'courses.settings.saveBar.saved' | t }}</p>
+}

@@ -1,0 +1,181 @@
+@if (view() === 'summary') {
+  <article
+    class="cohort-card tile-card tpi-card tpi-studs summary-card"
+    [class.status-active]="cohort().status === 'ACTIVE'"
+    [class.status-draft]="cohort().status === 'DRAFT'"
+    [class.status-archived]="cohort().status === 'ARCHIVED'"
+    [class.has-color]="!!color()"
+    [style.--cohort-color]="color() | visionColor"
+    tabindex="0"
+    role="article"
+    [attr.aria-labelledby]="'cohort-title-' + cohort().id"
+    (click)="onCardClick($event)"
+    (keydown.enter)="onCardEnter($event)"
+  >
+    <header class="tile-head">
+      <div class="header-main">
+        <h2 class="course-name" [id]="'cohort-title-' + cohort().id">
+          @if (color()) {
+            <span
+              class="color-mark"
+              [style.background]="color() | visionColor"
+              aria-hidden="true"
+            ></span>
+          }
+          {{ displayName() }}
+        </h2>
+      </div>
+      <generic-badge
+        [tone]="statusInfo().tone"
+        appearance="solid"
+        size="sm"
+        [attr.aria-label]="'courses.card.statusAria' | t: { status: statusInfo().label | t }"
+      >
+        <span class="badge-content">
+          <generic-icon [name]="statusInfo().icon" [size]="14" />
+          <span class="badge-text">{{ statusInfo().label | t }}</span>
+        </span>
+      </generic-badge>
+    </header>
+
+    <div class="tile-body summary-body">
+      @if (shortDescription()) {
+        <p class="course-description cohort-short-desc">{{ shortDescription() }}</p>
+      }
+      <ng-content select="[dashboard-body]" />
+    </div>
+
+    <footer class="tile-foot summary-foot">
+      <ng-content select="[dashboard-actions]" />
+    </footer>
+  </article>
+} @else if (view() === 'list') {
+  <article
+    class="cohort-card cohort-card-row tile-card tpi-card"
+    [class.status-active]="cohort().status === 'ACTIVE'"
+    [class.status-draft]="cohort().status === 'DRAFT'"
+    [class.status-archived]="cohort().status === 'ARCHIVED'"
+    [class.has-color]="!!color()"
+    [style.--accent-primary-fill]="(color() | visionColor) ?? 'var(--tpi-primary)'"
+    [style.--cohort-color]="color() | visionColor"
+    tabindex="0"
+    role="article"
+    [attr.aria-labelledby]="'cohort-title-' + cohort().id"
+    (click)="onCardClick($event)"
+    (keydown.enter)="onCardEnter($event)"
+  >
+    <div class="row-head">
+      <div class="row-main">
+        <div class="row-title-line">
+          <h2 class="course-name" [id]="'cohort-title-' + cohort().id">
+            @if (color()) {
+              <span
+                class="color-mark"
+                [style.background]="color() | visionColor"
+                aria-hidden="true"
+              ></span>
+            }
+            {{ displayName() }}
+          </h2>
+          <div class="status-badge-container">
+            <generic-badge
+              [tone]="statusInfo().tone"
+              appearance="soft"
+              size="sm"
+              [attr.aria-label]="'courses.card.statusAria' | t: { status: statusInfo().label | t }"
+            >
+              <span class="badge-content">
+                <generic-icon [name]="statusInfo().icon" [size]="14" />
+                <span class="badge-text">{{ statusInfo().label | t }}</span>
+              </span>
+            </generic-badge>
+          </div>
+        </div>
+
+        @if (period()) {
+          <p class="dates">{{ period() }}</p>
+        }
+
+        @if (shortDescription()) {
+          <p class="course-description cohort-short-desc">{{ shortDescription() }}</p>
+        }
+      </div>
+
+      <div class="row-head-side">
+        @if (!canMutate()) {
+          <div class="row-action">
+            <span class="read-only-indicator">{{ 'courses.card.readOnly' | t }}</span>
+          </div>
+        }
+        <generic-icon name="chevron" [size]="16" class="row-chevron" />
+      </div>
+    </div>
+  </article>
+} @else {
+  <article
+    class="cohort-card tile-card tpi-card tpi-studs"
+    [class.status-active]="cohort().status === 'ACTIVE'"
+    [class.status-draft]="cohort().status === 'DRAFT'"
+    [class.status-archived]="cohort().status === 'ARCHIVED'"
+    [class.has-color]="!!color()"
+    [style.--cohort-color]="color() | visionColor"
+    tabindex="0"
+    role="article"
+    [attr.aria-labelledby]="'cohort-title-' + cohort().id"
+    (click)="onCardClick($event)"
+    (keydown.enter)="onCardEnter($event)"
+  >
+    <header class="tile-head">
+      <div class="header-main">
+        <h2 class="course-name" [id]="'cohort-title-' + cohort().id">
+          @if (color()) {
+            <span
+              class="color-mark"
+              [style.background]="color() | visionColor"
+              aria-hidden="true"
+            ></span>
+          }
+          {{ displayName() }}
+        </h2>
+      </div>
+
+      <generic-badge
+        [tone]="statusInfo().tone"
+        appearance="solid"
+        size="sm"
+        [attr.aria-label]="'courses.card.statusAria' | t: { status: statusInfo().label | t }"
+      >
+        <span class="badge-content">
+          <generic-icon [name]="statusInfo().icon" [size]="14" />
+          <span class="badge-text">{{ statusInfo().label | t }}</span>
+        </span>
+      </generic-badge>
+    </header>
+
+    <div class="tile-body">
+      @if (shortDescription()) {
+        <p class="course-description cohort-short-desc">{{ shortDescription() }}</p>
+      }
+    </div>
+
+    @if (showClone()) {
+      <footer class="tile-foot">
+        <div class="actions">
+          <div class="actions-end">
+            <generic-button variant="ghost" size="sm" type="button" (click)="onCloneCohort()">
+              {{ 'courses.card.clone' | t }}
+            </generic-button>
+          </div>
+        </div>
+      </footer>
+    } @else if (!canMutate()) {
+      <footer class="tile-foot">
+        <div class="actions">
+          <div class="actions-end">
+            <span class="read-only-indicator">{{ 'courses.card.readOnly' | t }}</span>
+          </div>
+        </div>
+      </footer>
+    }
+  </article>
+}

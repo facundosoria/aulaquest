@@ -1,0 +1,90 @@
+@if (resultsVisibilityRetired()) {
+  <generic-callout
+    data-results-visibility-retired
+    tone="warning"
+    [title]="'challengeSettings.visibility.retiredAfterClose.title' | t"
+  >
+    {{ 'challengeSettings.visibility.retiredAfterClose.description' | t }}
+  </generic-callout>
+}
+<generic-card padding="sm" data-settings-group="attempt">
+  <div class="settings-grid">
+    <div class="field-with-help">
+      <generic-input
+        type="number"
+        inputmode="numeric"
+        [min]="1"
+        [max]="10080"
+        [step]="1"
+        [label]="'challengeSettings.window.timeLimitMinutes' | t"
+        [placeholder]="'challengeSettings.placeholders.timeLimitMinutes' | t"
+        [value]="numberValue('timeLimitMinutes')"
+        (valueChange)="setInteger('timeLimitMinutes', $event)"
+        [error]="errorFor('timeLimitMinutes')"
+        [disabled]="disabled()"
+      />
+      <app-field-help class="field-help-slot" field="timeLimitMinutes" />
+    </div>
+    <div class="field-with-help">
+      <generic-select
+        [label]="'challengeSettings.window.onTimeLimit' | t"
+        [options]="options().onTimeLimit"
+        [value]="settings().onTimeLimit ?? ''"
+        (valueChange)="setTimeLimitAction($any($event))"
+        [disabled]="isTimeLimitDisabled()"
+        [class.control-disabled]="isTimeLimitDisabled()"
+      />
+      <app-field-help class="field-help-slot" field="onTimeLimit" />
+    </div>
+    <div class="field-with-help">
+      <generic-select
+        [label]="'challengeSettings.grading.gradingMode' | t"
+        [hint]="standards().gradingMode"
+        [options]="options().gradingMode"
+        [value]="settings().gradingMode"
+        (valueChange)="setGradingMode($any($event))"
+        [disabled]="disabled()"
+      />
+      <app-field-help class="field-help-slot" field="gradingMode" />
+    </div>
+    <div class="field-with-help settings-checkbox">
+      <generic-checkbox
+        [label]="'challengeSettings.items.itemsAllowed' | t"
+        [checked]="settings().itemsAllowed"
+        (checkedChange)="setBoolean('itemsAllowed', $event)"
+        [error]="itemsError()"
+        [disabled]="disabled()"
+      />
+      <app-field-help class="field-help-slot" field="itemsAllowed" />
+    </div>
+  </div>
+</generic-card>
+
+<generic-card padding="sm" data-settings-group="scoring">
+  <div class="settings-grid">
+    <ng-content select="[settingsScoringLead]" />
+    <div class="field-with-help">
+      <generic-select
+        [label]="'challengeSettings.grading.scoreRounding' | t"
+        [hint]="standards().scoreRounding"
+        [options]="options().scoreRounding"
+        [value]="settings().scoreRounding"
+        (valueChange)="setScoreRounding($any($event))"
+        [disabled]="disabled()"
+      />
+      <app-field-help class="field-help-slot" field="scoreRounding" />
+    </div>
+    @if (type() === 'THEORETICAL') {
+      <div class="field-with-help" data-settings-field="correctionRelease">
+        <generic-select
+          [label]="'challengeCreate.rules.correctionReleaseLabel' | t"
+          [options]="options().correctionRelease"
+          [value]="settings().correctionRelease ?? 'ON_PASS'"
+          (valueChange)="setCorrectionRelease($event)"
+          [disabled]="disabled()"
+        />
+        <app-field-help class="field-help-slot" field="correctionRelease" />
+      </div>
+    }
+  </div>
+</generic-card>

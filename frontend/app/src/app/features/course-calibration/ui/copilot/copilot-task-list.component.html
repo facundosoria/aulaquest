@@ -1,0 +1,92 @@
+<div class="scroll">
+  <ol class="tasks">
+    @for (task of tasks(); track task.stage; let i = $index) {
+      @if (task.state === 'current') {
+        <li class="task is-current" aria-current="step">
+          <div class="head">
+            <span class="ic" aria-hidden="true">{{ i + 1 }}</span>
+            <span class="title">
+              <b>{{ 'calibrationCopilot.stages.' + stageKey[task.stage] | t }}</b>
+              <span class="pill info">{{ 'calibrationCopilot.taskState.current' | t }}</span>
+            </span>
+          </div>
+          <div class="body">
+            <p class="lead">{{ 'calibrationCopilot.taskLead.' + stageKey[task.stage] | t }}</p>
+            <ul class="check">
+              @for (item of checklist(); track item.code) {
+                <li [class.is-ok]="item.done">
+                  <span class="box" aria-hidden="true">{{ item.done ? '✓' : '' }}</span>
+                  <span>
+                    {{ 'calibrationCopilot.checklist.' + item.code | t }}
+                    <span class="state">
+                      {{
+                        (item.done
+                          ? 'calibrationCopilot.taskState.done'
+                          : 'calibrationCopilot.taskState.pending'
+                        ) | t
+                      }}
+                    </span>
+                  </span>
+                </li>
+              }
+            </ul>
+            @if (items(); as view) {
+              <app-copilot-draft-items
+                [view]="view"
+                [saving]="saving()"
+                (itemEvent)="itemEvent.emit($event)"
+              />
+            }
+            <p class="tip">
+              <generic-icon class="tip-icon" name="info" [size]="16" aria-hidden="true" />
+              <span>{{ 'calibrationCopilot.taskTip.' + stageKey[task.stage] | t }}</span>
+            </p>
+          </div>
+        </li>
+      } @else if (task.state === 'done') {
+        <li class="task is-done">
+          <span class="ic" aria-hidden="true">✓</span>
+          <span class="title">
+            <b>{{ 'calibrationCopilot.stages.' + stageKey[task.stage] | t }}</b>
+            <span class="why">{{ summaries()[task.stage] ?? '' }}</span>
+          </span>
+          <span class="pill good">{{ 'calibrationCopilot.taskState.done' | t }}</span>
+        </li>
+      } @else {
+        <li class="task is-pending">
+          <span class="ic" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="title">
+            <b>{{ 'calibrationCopilot.stages.' + stageKey[task.stage] | t }}</b>
+          </span>
+          <span class="pill">{{ 'calibrationCopilot.taskState.pending' | t }}</span>
+        </li>
+      }
+    }
+  </ol>
+</div>
+
+<footer class="foot">
+  <button
+    genericButton
+    variant="secondary"
+    type="button"
+    [disabled]="!canBack()"
+    (click)="back.emit()"
+  >
+    {{ 'calibrationCopilot.actions.back' | t }}
+  </button>
+  <span class="hint" role="status">
+    @if (missingKey(); as key) {
+      {{ key | t }}
+    }
+  </span>
+  <button
+    genericButton
+    variant="primary"
+    type="button"
+    [disabled]="!complete()"
+    (click)="next.emit()"
+  >
+    {{ 'calibrationCopilot.actions.continue' | t }}
+  </button>
+</footer>

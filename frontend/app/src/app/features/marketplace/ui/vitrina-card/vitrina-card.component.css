@@ -1,0 +1,329 @@
+:host {
+  display: block;
+}
+
+.vit-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+/* The whole card is the title link (see `.vit-name a::after`): hover shows it as one target. */
+.vit-card.is-list:hover {
+  border-color: var(--accent-primary-fill);
+}
+
+.vit-head {
+  display: grid;
+
+  /* The badges keep their own track at the top right, whatever the length of the name. */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.vit-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.vit-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.vit-name {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.3;
+
+  /* Two lines tall even for a short name, so the blocks below line up across a row. */
+  min-height: 2.6em;
+}
+
+/* The tooltip host must not be the containing block of the stretched link below: the card is.
+   Its bubble then opens above the card. */
+.vit-name generic-tooltip {
+  position: static;
+}
+
+.vit-name a,
+.vit-title-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Stretched link: one tab stop and one click target for the whole card, no `(click)` on a div. */
+.vit-name a::after,
+.vit-stretched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+/* Keep the stretched CTA out of its own positioning context so `::after` spans the whole card. */
+.vit-card .vit-stretched {
+  position: static;
+}
+
+.vit-stretched:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.vit-name a:focus-visible {
+  outline: none;
+}
+
+.vit-name a:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.vit-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--accent-gold);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.vit-stock-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Key figure: right under the name, in the accent color. */
+.vit-stock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--accent-primary-text);
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.vit-paused {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
+/* One secondary line for the context: period, progress, role, last update. */
+.vit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.vit-meta span + span::before {
+  content: '·' / '';
+  margin-inline-end: var(--space-1);
+}
+
+.vit-cta {
+  display: flex;
+  justify-content: flex-end;
+
+  /* Anchored to the bottom right of the card: the same spot on every card of a row. */
+  margin-top: auto;
+}
+
+.vit-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent-primary-text);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+}
+
+.vit-action generic-icon {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.vit-card:hover .vit-action,
+.vit-card:focus-within .vit-action {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.vit-card:hover .vit-action generic-icon {
+  transform: translateX(var(--space-1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vit-card,
+  .vit-action generic-icon {
+    transition: none;
+  }
+
+  .vit-card:hover .vit-action generic-icon {
+    transform: none;
+  }
+}
+
+/*
+ * Cards view: the look of the kit course card on /courses (GenericCourseCard). Tinted with the
+ * course color (the theme accent when it has none), no border, the card shadow and a focus glow
+ * on hover. Its styles live inside the kit component, so the values are repeated here.
+ */
+.vit-card.is-cards {
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  background-color: color-mix(
+    in srgb,
+    var(--cohort-color, var(--accent-primary-fill)) 16%,
+    var(--bg-surface)
+  );
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.vit-card.is-cards:hover,
+.vit-card.is-cards:focus-within {
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 3px var(--focus-glow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vit-card.is-cards {
+    transition: box-shadow var(--duration-fast) ease;
+  }
+}
+
+.is-cards .vit-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.is-cards .vit-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-title-3);
+  font-weight: 600;
+}
+
+.is-cards .vit-name generic-tooltip {
+  min-width: 0;
+}
+
+.is-cards .vit-tags {
+  flex: none;
+}
+
+.is-cards .vit-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.is-cards .vit-stock {
+  font-size: var(--fs-ui);
+}
+
+/* Context lines under the key figure: period, course progress, role and last update. */
+.is-cards .vit-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.vit-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  margin: 0;
+}
+
+.vit-line span + span::before {
+  content: '·' / '';
+  margin-inline-end: var(--space-1);
+}
+
+.vit-line-icon {
+  color: var(--tpi-text-secondary);
+}
+
+/* The action sits at the bottom of every card, so it lines up across a row. */
+.vit-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+@media (width >= 821px) {
+  .vit-card.is-list {
+    display: grid;
+
+    /* Fixed CTA track: an auto one changes width per label and misaligns the columns across rows. */
+    grid-template-columns: minmax(0, 1.3fr) minmax(14rem, 1fr) 11.5rem;
+    grid-template-areas: 'head stock cta' 'meta stock cta';
+    align-items: center;
+    gap: var(--space-1) var(--space-5);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .is-list .vit-head {
+    grid-area: head;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .is-list .vit-name {
+    min-height: 0;
+  }
+
+  .is-list .vit-tags {
+    justify-content: flex-start;
+  }
+
+  .is-list .vit-meta {
+    grid-area: meta;
+  }
+
+  .is-list .vit-stock-slot {
+    grid-area: stock;
+  }
+
+  .is-list .vit-cta {
+    grid-area: cta;
+    justify-self: end;
+    margin: 0;
+  }
+}

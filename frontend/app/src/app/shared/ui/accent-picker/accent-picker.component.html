@@ -1,0 +1,107 @@
+<div class="picker">
+  <div class="cols">
+    <!-- Left: the recommended palettes with the preview under them. Right: the free colour. -->
+    <div class="main-col">
+      <div class="col palettes-col">
+        <div class="block-title">{{ 'profile.appearance.palettes' | t }}</div>
+        <div class="palettes" role="group" [attr.aria-label]="'profile.appearance.palettes' | t">
+          @for (preset of presets; track preset.id) {
+            <button
+              type="button"
+              class="palette"
+              [attr.aria-pressed]="isPreset(preset.hex)"
+              (click)="pickPreset(preset.hex)"
+            >
+              <span class="swatch" [style.background]="preset.hex"></span>
+              <span class="palette-name">{{ preset.labelKey | t }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="col preview-col">
+        <div class="block-title">{{ 'profile.appearance.preview' | t }}</div>
+        <div class="zones">
+          <div class="zone">
+            <span class="zone-btn" [style.background]="shown()" [style.color]="onCurrent()">
+              {{ 'profile.appearance.save' | t }}
+            </span>
+            <span class="zone-name">{{ 'profile.appearance.zoneButton' | t }}</span>
+          </div>
+          <div class="zone">
+            <span class="zone-sidebar" [style.--zone-accent]="shown()">
+              {{ 'profile.appearance.zoneSidebarItem' | t }}
+            </span>
+            <span class="zone-name">{{ 'profile.appearance.zoneSidebar' | t }}</span>
+          </div>
+          <div class="zone">
+            <span class="zone-focus" [style.--zone-accent]="shown()">
+              {{ 'profile.appearance.zoneFocusField' | t }}
+            </span>
+            <span class="zone-name">{{ 'profile.appearance.zoneFocus' | t }}</span>
+          </div>
+          <div class="zone">
+            <span class="zone-code" [style.background]="shown()"></span>
+            <span class="zone-hex">{{ shown().toUpperCase() }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col free-col">
+      <generic-color-field
+        class="color-field"
+        [label]="'profile.appearance.freePicker' | t"
+        [swatchLabel]="'profile.appearance.eyedropper' | t"
+        [value]="'#' + hexDraft()"
+        [error]="hexValid() ? '' : ('profile.appearance.hexInvalid' | t)"
+        (valueChange)="onHexText($event)"
+      />
+      <div class="spectrum-wrap">
+        <div
+          class="spectrum"
+          role="slider"
+          tabindex="0"
+          [attr.aria-label]="'profile.appearance.spectrum' | t"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="saturationPercent()"
+          [attr.aria-valuetext]="current().toUpperCase()"
+          [style.background-color]="spectrumBackground()"
+          (pointerdown)="onSpectrumDown($event)"
+          (pointermove)="onSpectrumMove($event)"
+          (keydown)="onSpectrumKey($event)"
+        >
+          <span
+            class="handle"
+            aria-hidden="true"
+            [style.left.%]="hsv().s * 100"
+            [style.top.%]="(1 - hsv().v) * 100"
+          ></span>
+        </div>
+
+        <input
+          type="range"
+          class="hue"
+          min="0"
+          max="360"
+          [value]="hsv().h"
+          [attr.aria-label]="'profile.appearance.hue' | t"
+          [attr.aria-valuetext]="hueDegrees() + '°'"
+          (input)="onHue($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <generic-button variant="quiet" (click)="reset()">
+      {{ 'profile.appearance.reset' | t }}
+    </generic-button>
+    @if (showSave()) {
+      <generic-button variant="primary" [disabled]="!hexValid()" (click)="save()">
+        {{ 'profile.appearance.save' | t }}
+      </generic-button>
+    }
+  </div>
+</div>

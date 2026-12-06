@@ -1,0 +1,193 @@
+/* Adapt the existing five-step layout to the shared UI Kit tokens. */
+:root[data-appearance] {
+  --bg: var(--bg-app);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-surface-alt);
+  --fg: var(--text-primary);
+  --text: var(--text-primary);
+  --text-secondary: var(--text-muted);
+  --muted: var(--text-muted);
+  --divider: var(--border-subtle);
+  --border: var(--text-muted);
+  --focus: var(--accent-link, var(--accent-primary));
+  --accent-link: var(--accent-primary-text, var(--accent-primary));
+  --accent: var(--accent-primary-fill, var(--accent-primary));
+  --accent-hover: var(--accent-primary-fill, var(--accent-primary));
+  --accent-active: var(--accent-primary-fill, var(--accent-primary));
+  --accent-ink: var(--on-accent-primary);
+  --code-bg: var(--bg-surface-alt);
+  --ok: var(--accent-success);
+  --warn: var(--accent-gold);
+  --bad: var(--accent-danger);
+  --info: var(--accent-secondary);
+  --ok-bg: var(--badge-success-bg);
+  --warn-bg: var(--badge-warning-bg);
+  --bad-bg: var(--badge-danger-bg);
+  --info-bg: var(--badge-bg);
+  --text-danger: var(--badge-danger-text);
+  --fail: var(--badge-danger-text);
+  --skip: var(--text-muted);
+  --on-status: var(--bg-app);
+  --radius-1: var(--radius-control);
+  --radius-2: var(--radius-card);
+  --radius-3: var(--radius-card);
+  --font: var(--font-body), system-ui, sans-serif;
+}
+
+.appearance-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+/* UI Kit's GenericIconButton and GenericSegmented (sm), scoped to this vanilla renderer. */
+.appearance-controls .tpi-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.appearance-controls .tpi-icon-btn:hover {
+  background: var(--bg-surface-alt);
+}
+
+.appearance-controls svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.appearance-controls .tpi-seg {
+  display: flex;
+  height: 36px;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  flex: none;
+}
+
+.appearance-controls .tpi-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0 8px;
+  height: 100%;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appearance-controls .tpi-seg button[aria-pressed='true'] {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+.lang-info {
+  position: relative;
+  display: inline-flex;
+}
+
+.lang-info[hidden] {
+  display: none;
+}
+
+/*
+ * The information icon next to the language selector: only the circle with the "i", no box. Its colour follows
+ * the mode: violet in Arcade (the same in the light and the dark theme), slate in Sober dark, teal in Sober light.
+ */
+.appearance-controls .lang-info__button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+}
+
+.appearance-controls .lang-info__button:hover {
+  background: transparent;
+}
+
+/* The circle is as big as the glyph of the theme button (about 15px), so the two read as the same size. */
+.appearance-controls .lang-info__button svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+
+:root[data-appearance='sober'][data-theme='light'] .appearance-controls .lang-info__button {
+  color: #0f766e;
+}
+
+:root[data-appearance='arcade'] .appearance-controls .lang-info__button {
+  color: #7c3aed;
+}
+
+/* Says when the code editor changes language: on hover and on keyboard focus, and it stays out of the way otherwise. */
+.lang-info__tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 30;
+  width: 280px;
+  padding: 10px 12px;
+  transform: translateX(-50%);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lang-info__button:hover + .lang-info__tip,
+.lang-info__button:focus-visible + .lang-info__tip {
+  visibility: visible;
+  opacity: 1;
+}
+
+.appearance-controls .tpi-icon-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.appearance-controls .tpi-seg button:focus-visible {
+  outline: 3px solid var(--focus-glow);
+  outline-offset: -3px;
+}
+
+:root[data-appearance='arcade'] h1,
+:root[data-appearance='arcade'] h2,
+:root[data-appearance='arcade'] .btn,
+:root[data-appearance='arcade'] .stepper {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+
+:root[data-appearance='arcade'] .step-card {
+  box-shadow: var(--shadow-card);
+}

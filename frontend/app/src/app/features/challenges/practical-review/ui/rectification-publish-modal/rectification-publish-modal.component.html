@@ -1,0 +1,87 @@
+<generic-modal
+  size="md"
+  [open]="open()"
+  [title]="'practicalReview.code.review.rectification.publishTitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+  (closed)="close()"
+>
+  <div class="body">
+    <p class="intro">{{ 'practicalReview.code.review.rectification.publishBody' | t }}</p>
+    @if (aiIntro(); as intro) {
+      <p class="intro">{{ intro }}</p>
+    }
+    @if (summary().length > 0) {
+      <ul class="summary">
+        @for (line of summary(); track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    }
+
+    @if (linksDraftComments()) {
+      <generic-callout tone="warning" density="compact">
+        {{ 'practicalReview.resultBreakdown.editor.draftCommentLinksWarning' | t }}
+      </generic-callout>
+    }
+
+    @if (hasScoreEdits()) {
+      <generic-textarea
+        [label]="'practicalReview.code.review.rectification.reasonLabel' | t"
+        [hint]="'practicalReview.outcome.gradeCorrection.reasonHint' | t"
+        [rows]="3"
+        [required]="true"
+        [value]="reason()"
+        [error]="
+          reasonError() ? ('practicalReview.code.review.rectification.reasonRequired' | t) : ''
+        "
+        (valueChange)="setReason($event)"
+      />
+      @if (minimumsFailed()) {
+        <div class="minimums">
+          <generic-callout tone="warning" density="compact">
+            {{ 'practicalReview.code.review.grade.minimums.failedNotice' | t }}
+          </generic-callout>
+          <generic-checkbox
+            [label]="'practicalReview.code.review.grade.minimums.waiveLabel' | t"
+            [checked]="waiverChecked()"
+            (checkedChange)="waiverChecked.set($event)"
+          />
+          @if (waiverChecked()) {
+            <generic-callout tone="info" density="compact">
+              {{ 'practicalReview.code.review.grade.minimums.waiveNotice' | t }}
+            </generic-callout>
+          }
+        </div>
+      }
+    }
+  </div>
+  <div footer class="actions">
+    <generic-button variant="ghost" (click)="close()">
+      {{ 'practicalReview.code.review.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="!canConfirm()" (click)="confirm()">
+      {{ 'practicalReview.code.review.rectification.publishAction' | t }}
+    </generic-button>
+  </div>
+</generic-modal>
+
+<generic-confirm-modal
+  destructive
+  [open]="confirming() === 'waiver'"
+  [title]="'practicalReview.code.review.grade.minimums.confirmTitle' | t"
+  [message]="'practicalReview.code.review.grade.minimums.confirmMessage' | t"
+  [confirmLabel]="'practicalReview.code.review.grade.minimums.confirmAction' | t"
+  [cancelLabel]="'practicalReview.code.review.cancel' | t"
+  (confirmed)="onConfirmed()"
+  (cancelled)="onConfirmCancelled()"
+/>
+<generic-confirm-modal
+  destructive
+  [open]="confirming() === 'belowMinimum'"
+  [title]="'practicalReview.code.review.rectification.belowMinimumTitle' | t"
+  [message]="'practicalReview.code.review.rectification.belowMinimumMessage' | t"
+  [confirmLabel]="'practicalReview.code.review.rectification.belowMinimumConfirm' | t"
+  [cancelLabel]="'practicalReview.code.review.cancel' | t"
+  (confirmed)="onConfirmed()"
+  (cancelled)="onConfirmCancelled()"
+/>

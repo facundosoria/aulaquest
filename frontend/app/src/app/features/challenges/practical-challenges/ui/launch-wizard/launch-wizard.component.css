@@ -1,0 +1,760 @@
+:host {
+  --wz-side: 270px;
+  --wz-ink: color-mix(in srgb, var(--bg-app) 15%, black);
+  --wz-fs-title: 26px;
+  --wz-fs-tiny: 11px;
+  --wz-retro-10: 10px;
+  --wz-retro-9: 9px;
+  --wz-retro-8: 8px;
+  --wz-retro-7: 7px;
+  --wz-retro-6: 6px;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- Layout: header, then the stages and the summary filling the height ---------- */
+.wz {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--wz-side);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 73.75rem;
+  min-height: 31rem;
+  margin-inline: auto;
+}
+
+.wz-head {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) var(--wz-side);
+  gap: 12px;
+  align-items: end;
+}
+
+.wz-titles {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wz-titlerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.wz-h1 {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--wz-fs-title);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+  view-transition-name: challenge-title;
+}
+
+.wz-head-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.wz-head-btns.has-sound {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+.sound-muted {
+  opacity: 0.65;
+}
+
+.wz-main {
+  position: relative;
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  view-transition-name: challenge-main;
+}
+
+.wz-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wz-side {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  view-transition-name: challenge-side;
+}
+
+.small {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.retro {
+  margin: 0;
+  font-family: var(--font-retro);
+  font-size: var(--wz-retro-10);
+  line-height: 1.7;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+/* ---------- Thin bar of the repository ---------- */
+.forge {
+  display: block;
+  flex: none;
+  padding: 0 24px;
+}
+
+/* ---------- Stage ---------- */
+.wp {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.wp-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 24px 2px;
+}
+
+.wp-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+.wp-head-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wp-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wp-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden auto;
+  padding: 12px 24px 16px;
+}
+
+.wp-body.s2 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.statement-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 8rem;
+}
+
+.wp.framed .wp-head {
+  padding: 0;
+}
+
+.wp-body.framed {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+
+  --feather: 1.75rem;
+
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      var(--tpi-text) var(--feather),
+      var(--tpi-text) calc(100% - var(--feather)),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      var(--tpi-text) var(--feather),
+      var(--tpi-text) calc(100% - var(--feather)),
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+.wp-body.framed .assignment,
+.wp-body.framed app-challenge-description,
+.wp-body.framed app-challenge-description ::ng-deep .challenge-description-html {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.wp-body.framed app-challenge-description ::ng-deep .challenge-description-html > :first-child {
+  flex: 1 0 auto;
+}
+
+/* ---------- Stage 2: Band 1 (full-width single-line command strip) ---------- */
+.cmd-band {
+  flex: none;
+  min-width: 0;
+}
+
+.cmd-pending {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 10px 14px;
+  border: 2px dashed var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface-alt);
+}
+
+.cmd-pending-title {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+/* ---------- Stage 2: Instructions above the pairing code and game ---------- */
+.pair-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  min-height: 0;
+  min-width: 0;
+}
+
+.sym-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 176px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface-alt);
+}
+
+.instructions-card {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 0;
+}
+
+.instructions-card > :first-child {
+  grid-column: 1 / -1;
+}
+
+.sym-card.code-accent {
+  border-left: 3px solid var(--accent-gold);
+  background: var(--bg-app);
+}
+
+.sym-card.code-accent-empty {
+  border-left-color: var(--border-subtle);
+}
+
+.codebox-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.cb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cb-code {
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: var(--accent-gold);
+}
+
+.cb-code-empty {
+  color: var(--text-muted);
+}
+
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.gen-wait,
+.gen-only {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.gen-wait {
+  color: var(--badge-warning-text);
+}
+
+.gen-only {
+  color: var(--badge-success-text);
+}
+
+.pre-gen {
+  overflow-wrap: anywhere;
+}
+
+.n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--accent-primary);
+  font-family: var(--font-retro);
+  font-size: var(--wz-retro-8);
+  color: var(--accent-primary);
+}
+
+.s3-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+.s3-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.instructions-card .s3-steps {
+  flex-flow: row wrap;
+  column-gap: 18px;
+}
+
+.instructions-card .card-foot {
+  justify-content: flex-end;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* ---------- Stage 2: Band 3 (centered Bug Guard) ---------- */
+.s3-pending {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.waiting {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 170px;
+  padding: 12px 16px;
+  border: 2px dashed var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 10px,
+    color-mix(in srgb, var(--accent-primary) 3%, transparent) 10px 20px
+  );
+  text-align: center;
+}
+
+.waiting-game {
+  min-height: 16rem;
+}
+
+.waiting-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.waiting-head app-launch-pixels {
+  flex: none;
+  margin: 0;
+}
+
+.bug-guard {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 140px;
+}
+
+/* ---------- Requirements & Help drawers ---------- */
+.drawer-reqs,
+.drawer-help {
+  display: grid;
+  gap: 16px;
+}
+
+.s2-sec {
+  display: grid;
+  gap: 10px;
+}
+
+.s2-sec h3 {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-h3);
+  color: var(--text-primary);
+}
+
+.req {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.req li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface-alt);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+.req generic-icon {
+  margin-top: 2px;
+  color: var(--accent-primary);
+}
+
+.req-links {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: var(--fs-small);
+}
+
+.req-links a {
+  color: var(--accent-primary);
+}
+
+/* ---------- Summary sidebar ---------- */
+.side {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.side-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dl-mini {
+  line-height: 1.3;
+  text-align: right;
+}
+
+.dl-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-body);
+  font-size: var(--wz-fs-tiny);
+  color: var(--text-muted);
+}
+
+.dl-row generic-icon {
+  color: var(--accent-gold);
+}
+
+.dl-row b {
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  color: var(--text-primary);
+}
+
+.dl-mini small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: var(--wz-fs-tiny);
+  color: var(--text-muted);
+}
+
+.facts {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.facts dt {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.facts dd {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.repo-phrase {
+  flex: none;
+  min-height: 34px;
+  margin: -2px 0 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  line-height: 1.3;
+  color: var(--accent-gold);
+}
+
+.repo-phrase.slow {
+  color: var(--badge-warning-text);
+}
+
+.repo-phrase.done {
+  color: var(--badge-success-text);
+}
+
+.sep {
+  flex: none;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.side-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.helpers {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.side-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.wz-nav {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
+}
+
+.side-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+.wz.opening .wz-steps,
+.wz.opening .wz-nav {
+  display: none;
+}
+
+/* Single-line scrollable command bar in Stage 2 Band 1 */
+.wp-body generic-code-block {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmd-single-line ::ng-deep .tpi-code-block pre {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+/* ---------- Narrow screens ---------- */
+@media (width <= 960px) {
+  .wz,
+  .wz-head {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+  }
+
+  .wz-head-btns {
+    grid-column: 1;
+  }
+
+  .wz-side {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .pair-layout {
+    flex: none;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .instructions-card {
+    grid-template-columns: 1fr;
+  }
+
+  .instructions-card .card-foot {
+    justify-content: flex-start;
+  }
+
+  .waiting-game {
+    min-height: 20rem;
+  }
+}
+
+@media (height <= 820px) {
+  .repo-phrase {
+    display: none;
+  }
+
+  .dl-mini small {
+    display: none;
+  }
+}

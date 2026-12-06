@@ -1,0 +1,295 @@
+<generic-page-loading
+  [title]="'notifications.loading' | t"
+  [level]="2"
+  [loading]="preferencesResource.isLoading() && !preferences()"
+/>
+@if (preferencesResource.isLoading() && !preferences()) {
+  <!-- The page loading above covers the first load and a retry after a failure. -->
+} @else if (preferencesResource.error() && !preferences()) {
+  <generic-callout tone="danger" [title]="'notifications.channels.loadError' | t">
+    <generic-button
+      action
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="preferencesResource.reload()"
+    >
+      {{ 'common.actions.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else {
+  <div class="channels">
+    <section
+      class="integration-grid"
+      [attr.aria-label]="'notifications.personalPreferences.channelsAriaLabel' | t"
+    >
+      <!-- Telegram -->
+      <article
+        class="integration-card integration-card--compact"
+        [class.is-linked]="isTelegramLinked()"
+      >
+        <div class="integration-row">
+          <div class="integration-main integration-main-compact">
+            <span class="integration-icon integration-icon-telegram" aria-hidden="true">
+              <app-telegram-mark />
+            </span>
+            <div class="integration-info">
+              <p class="integration-eyebrow">
+                {{ 'notifications.personalPreferences.telegram.title' | t }}
+              </p>
+              <h3 class="integration-name">{{ 'notifications.channels.telegramName' | t }}</h3>
+              <p class="integration-status" [class.is-on]="isTelegramLinked()">
+                <span class="status-dot" aria-hidden="true"></span>
+                @if (isTelegramLinked()) {
+                  {{ 'notifications.personalPreferences.telegram.linked' | t }}
+                } @else {
+                  {{ 'notifications.personalPreferences.telegram.unlinked' | t }}
+                }
+              </p>
+            </div>
+          </div>
+          <div class="integration-action integration-action-end">
+            @if (isTelegramLinked()) {
+              <generic-button
+                variant="ghost"
+                size="sm"
+                type="button"
+                (click)="askUnlink('telegram')"
+              >
+                {{ 'notifications.personalPreferences.telegram.unlink' | t }}
+              </generic-button>
+            } @else {
+              <generic-button
+                variant="secondary"
+                size="sm"
+                type="button"
+                [disabled]="isGeneratingTelegramCode()"
+                (click)="onGenerateTelegramCode()"
+              >
+                @if (isGeneratingTelegramCode()) {
+                  {{ 'notifications.personalPreferences.telegram.generating' | t }}
+                } @else {
+                  {{ 'notifications.personalPreferences.telegram.bind' | t }}
+                }
+              </generic-button>
+            }
+          </div>
+        </div>
+
+        @if (telegramDeepLink()) {
+          <div class="integration-extra">
+            <generic-callout
+              tone="info"
+              [title]="'notifications.personalPreferences.telegram.title' | t"
+            >
+              <p>{{ 'notifications.personalPreferences.telegram.codeHelp' | t }}</p>
+              @if (telegramExpiresAt(); as expiresAt) {
+                <p class="integration-detail">
+                  {{
+                    'notifications.personalPreferences.telegram.expires'
+                      | t: { time: formatExpiresAt(expiresAt) }
+                  }}
+                </p>
+              }
+              @if (telegramOpenHref(); as href) {
+                <a genericButton variant="primary" size="sm" [href]="href">
+                  <generic-icon name="link" [size]="16" />
+                  {{ 'notifications.personalPreferences.telegram.openBot' | t }}
+                </a>
+              } @else {
+                <p>{{ 'notifications.personalPreferences.telegram.botMissing' | t }}</p>
+              }
+            </generic-callout>
+          </div>
+        }
+      </article>
+
+      <article
+        class="integration-card integration-card--compact"
+        [class.is-linked]="isSoundEnabled()"
+      >
+        <div class="integration-row integration-row-sound">
+          <div class="integration-main integration-main-compact">
+            <span class="integration-icon integration-icon-sound" aria-hidden="true">
+              <generic-icon name="bell" [size]="24" />
+            </span>
+            <div class="integration-info">
+              <h3 class="integration-name">{{ 'notifications.preferences.sound.eyebrow' | t }}</h3>
+            </div>
+          </div>
+          <div class="sound-control">
+            <generic-switch
+              [disabled]="webPreferencesFailed()"
+              [label]="'notifications.preferences.sound.title' | t"
+              [hint]="
+                (isSoundEnabled()
+                  ? 'notifications.preferences.sound.enabled'
+                  : 'notifications.preferences.sound.disabled'
+                ) | t
+              "
+              [checked]="isSoundEnabled()"
+              (checkedChange)="setSoundEnabled($event)"
+            />
+            <generic-slider
+              class="sound-volume"
+              [label]="'notifications.preferences.sound.volumeLabel' | t"
+              [min]="0"
+              [max]="100"
+              [step]="5"
+              [value]="volume()"
+              [valueText]="volumeText()"
+              [showValue]="true"
+              (valueChange)="setVolume($event)"
+            />
+            <p class="sound-volume-hint">{{ 'notifications.preferences.sound.volumeHint' | t }}</p>
+          </div>
+        </div>
+        @if (webPreferencesFailed()) {
+          <generic-callout class="web-preferences-failed" tone="danger" density="compact">
+            <p>{{ 'notifications.preferences.sound.loadFailed' | t }}</p>
+            <generic-button
+              action
+              variant="ghost"
+              size="sm"
+              type="button"
+              (click)="loadWebPreferences()"
+            >
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        }
+      </article>
+    </section>
+
+    <section class="prefs" aria-labelledby="prefs-title">
+      <div class="prefs-heading">
+        <div class="prefs-heading-text">
+          <h2 id="prefs-title" class="prefs-title">
+            {{ 'notifications.channels.matrixTitle' | t }}
+          </h2>
+        </div>
+        <div class="prefs-heading-side">
+          <generic-button variant="ghost" size="sm" type="button" (click)="guideOpen.set(true)">
+            <generic-icon name="book" [size]="16" />
+            {{ 'notifications.guide.openButton' | t }}
+          </generic-button>
+        </div>
+      </div>
+
+      <div
+        class="prefs-table"
+        role="table"
+        [attr.aria-label]="'notifications.channels.matrixTitle' | t"
+      >
+        <div class="prefs-row prefs-head" role="row">
+          <span role="columnheader">
+            {{ 'notifications.personalPreferences.matrix.categoryHeader' | t }}
+          </span>
+          <span role="columnheader">
+            {{ 'notifications.personalPreferences.matrix.webHeader' | t }}
+          </span>
+          <span role="columnheader">
+            {{ 'notifications.personalPreferences.matrix.telegramHeader' | t }}
+          </span>
+        </div>
+        @for (category of categories(); track category; let index = $index) {
+          <div class="prefs-row" role="row">
+            <span class="prefs-category" role="rowheader">
+              <span
+                class="category-dot"
+                [style.background]="categoryAccent(category)"
+                aria-hidden="true"
+              ></span>
+              <span class="category-text">
+                <span class="category-name">
+                  {{ categoryLabel(category) }}
+                  @if (category !== 'CHAT') {
+                    <app-notification-mute [category]="category" />
+                  }
+                </span>
+                <span class="category-hint">{{ categoryHint(category) }}</span>
+              </span>
+            </span>
+            <span class="prefs-cell prefs-always" role="cell">
+              <span class="status-dot is-on" aria-hidden="true"></span>
+              @if (category === 'CHAT') {
+                {{ 'notifications.personalPreferences.matrix.webInChat' | t }}
+              } @else {
+                {{ 'notifications.personalPreferences.matrix.webAlwaysActive' | t }}
+              }
+            </span>
+            <span class="prefs-cell" role="cell">
+              <generic-switch
+                [label]="'notifications.channels.telegramShort' | t"
+                [checked]="isSelected('telegram', category)"
+                [disabled]="!isTelegramLinked()"
+                (checkedChange)="setCategory('telegram', category, $event)"
+              />
+            </span>
+          </div>
+        }
+      </div>
+      @if (!isTelegramLinked()) {
+        <p class="prefs-note">{{ 'notifications.channels.linkToChoose' | t }}</p>
+      }
+    </section>
+
+    @if (isDirty()) {
+      <div class="save-bar" role="region" [attr.aria-label]="'notifications.channels.unsaved' | t">
+        <span class="save-bar-text">{{ 'notifications.channels.unsaved' | t }}</span>
+        <div class="save-bar-actions">
+          <generic-button
+            variant="ghost"
+            size="sm"
+            type="button"
+            [disabled]="isSaving()"
+            (click)="discardConfirmOpen.set(true)"
+          >
+            {{ 'notifications.channels.discard' | t }}
+          </generic-button>
+          <generic-button
+            variant="primary"
+            size="sm"
+            type="button"
+            [disabled]="isSaving()"
+            (click)="onSavePreferences()"
+          >
+            <generic-icon name="check" [size]="16" />
+            @if (isSaving()) {
+              {{ 'notifications.personalPreferences.saving' | t }}
+            } @else {
+              {{ 'notifications.personalPreferences.save' | t }}
+            }
+          </generic-button>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+<app-notification-guide-drawer
+  [(open)]="guideOpen"
+  topic="channels"
+  [forProfessor]="forProfessor()"
+/>
+
+<generic-confirm-modal
+  [(open)]="discardConfirmOpen"
+  [title]="'notifications.channels.discardConfirm.title' | t"
+  [message]="'notifications.channels.discardConfirm.body' | t"
+  [confirmLabel]="'notifications.channels.discardConfirm.confirm' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  destructive
+  (confirmed)="discardChanges()"
+/>
+
+<generic-confirm-modal
+  [(open)]="unlinkConfirmOpen"
+  [title]="unlinkModalTitle()"
+  [message]="unlinkModalMessage()"
+  [confirmLabel]="'notifications.personalPreferences.confirmUnlink' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  destructive
+  (confirmed)="onConfirmUnlink()"
+  (cancelled)="onCancelUnlink()"
+/>

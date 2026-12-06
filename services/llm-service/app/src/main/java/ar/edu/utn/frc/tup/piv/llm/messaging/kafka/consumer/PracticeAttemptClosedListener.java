@@ -1,0 +1,263 @@
+package ar.edu.utn.frc.tup.piv.llm.messaging.kafka.consumer;
+
+import ar.edu.utn.frc.tup.piv.llm.application.service.AttemptEvaluationGuard;
+import ar.edu.utn.frc.tup.piv.llm.application.service.AttemptEvaluationService;
+import ar.edu.utn.frc.tup.piv.llm.application.service.AttemptEvaluationService.ClosedAttempt;
+import ar.edu.utn.frc.tup.piv.llm.configuration.IdentityHeaders;
+import ar.edu.utn.frc.tup.piv.llm.configuration.OrganizationScopeContext;
+import ar.edu.utn.frc.tup.piv.llm.configuration.TraceContext;
+import ar.edu.utn.frc.tup.piv.llm.messaging.kafka.EventEnvelope;
+import ar.edu.utn.frc.tup.piv.llm.messaging.kafka.KafkaTopics;
+import ar.edu.utn.frc.tup.piv.llm.messaging.kafka.consumer.AttemptClosedRejectionNotifier.RejectedMessage;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.Headers;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Consumidor idempotente (LLM-EP01-H07) de {@code ATTEMPT_CLOSED} en {@code
+ * llm.events}, publicado por practice-service (Tema 05). Los demás eventType
+ * del tópico (incluidos los propios) se ignoran sin reservar. Aplica CA2-CA4
+ * (dedupe, {@code event_dead_letter} y {@code ATTEMPT_CLOSED_REJECTED}) y
+ * dispara la evaluación sin mantener una transacción durante la IA. */
+@Component
+@ConditionalOnProperty(prefix = "llm.kafka", name = "enabled", havingValue = "true")
+public class PracticeAttemptClosedListener {
+
+  /** Logger de esta clase. */
+  private static final Logger LOG = LoggerFactory.getLogger(PracticeAttemptClosedListener.class);
+  /** Grupo consumidor propio (contratos-kafka v2 §9: `tema-XX-service-group`). */
+  static final String CONSUMER_GROUP = "tema-07-llm-service-group";
+  /** Valor de `eventType` que dispara la evaluación del intento. */
+  static final String ATTEMPT_CLOSED = "ATTEMPT_CLOSED";
+
+  /** Deduplicación del lado consumidor. */
+  private final KafkaConsumedEventsRepository consumedEvents;
+  /** Deja en dead-letter los avisos inválidos y anuncia el rechazo a Tema 05. */
+  private final AttemptClosedRejectionNotifier rejections;
+  /** Servicio que dispara la evaluación del intento cerrado. */
+  private final AttemptEvaluationService evaluation;
+  /** Usado para parsear el envelope del evento recibido. */
+  private final ObjectMapper mapper;
+  /** Deja en la cola de reintentos el intento cuya evaluación falla sin esperarlo. */
+  private final AttemptEvaluationGuard guard;
+  /** Solo las compuertas locales y la marca de consumo usan transacciones cortas. */
+  private final TransactionTemplate transactions;
+  /** Registra la organización dueña del curso que declara el evento. */
+  private final EventCourseOwnership ownership;
+  /** Scope de organización instalado durante el procesamiento del evento. */
+  private final OrganizationScopeContext organizationScope;
+
+  PracticeAttemptClosedListener(
+      InboundEventGate gateParam,
+      AttemptClosedRejectionNotifier rejectionsParam,
+      AttemptEvaluationService evaluationParam,
+      ObjectMapper mapperParam,
+      AttemptEvaluationGuard guardParam,
+      PlatformTransactionManager manager) {
+    this.consumedEvents = gateParam.consumedEvents();
+    this.rejections = rejectionsParam;
+    this.evaluation = evaluationParam;
+    this.mapper = mapperParam;
+    this.guard = guardParam;
+    this.transactions = new TransactionTemplate(manager);
+    this.ownership = gateParam.ownership();
+    this.organizationScope = gateParam.organizationScope();
+  }
+
+  /** Valida, dedupe y procesa un evento de {@code llm.events}: otro
+   * eventType se ignora; un {@code ATTEMPT_CLOSED} (o un evento sin eventType)
+   * mal formado va a dead-letter; uno válido dispara la evaluación.
+   * @param rawValue cuerpo crudo del mensaje Kafka (el envelope serializado)
+   * @param key clave del mensaje Kafka, si viene informada
+   * @param headers headers del mensaje, con traceparent y X-Request-Id */
+  @KafkaListener(topics = KafkaTopics.LLM_EVENTS, groupId = CONSUMER_GROUP)
+  public void onMessage(
+      @Payload String rawValue,
+      @Header(value = "kafka_receivedMessageKey", required = false) String key,
+      // Map y no dos @Header Object: a un parámetro Object Spring Kafka le
+      // inyecta el
+      // ConsumerRecord entero. Los valores llegan como String o byte[] según el
+      // mapper.
+      @Headers Map<String, Object> headers) {
+    Correlation correlation =
+        new Correlation(
+            text(headers.get(IdentityHeaders.TRACEPARENT)),
+            text(headers.get(IdentityHeaders.REQUEST_ID)), text(headers.get(EventEnvelope.ORGANIZATION_FIELD)));
+    String previousRequest = MDC.get(TraceContext.REQUEST_ID_MDC_KEY);
+    String previousTrace = MDC.get(TraceContext.TRACEPARENT_MDC_KEY);
+    // Correlación en el MDC desde el inicio: los rechazos se loguean con su
+    // X-Request-Id y los SCORE_* que encole KafkaEventProducer la heredan.
+    // Un header mal formado no entra al log.
+    if (TraceContext.isValidRequestId(correlation.requestId())) {
+      MDC.put(TraceContext.REQUEST_ID_MDC_KEY, correlation.requestId());
+    }
+    if (TraceContext.isValidTraceparent(correlation.traceparent())) {
+      MDC.put(TraceContext.TRACEPARENT_MDC_KEY, correlation.traceparent());
+    }
+    try {
+      process(rawValue, key, correlation);
+    } finally {
+      TraceContext.restoreMdc(TraceContext.REQUEST_ID_MDC_KEY, previousRequest);
+      TraceContext.restoreMdc(TraceContext.TRACEPARENT_MDC_KEY, previousTrace);
+    }
+  }
+
+  private void process(String rawValue, String key, Correlation correlation) {
+    JsonNode envelope;
+    try {
+      envelope = mapper.readTree(rawValue);
+    } catch (Exception malformed) {
+      // Motivo fijo: el mensaje de Jackson puede citar un tramo del aviso.
+      rejections.reject(
+          new RejectedMessage(key, rawValue, null),
+          AttemptClosedRejection.MALFORMED_JSON,
+          "JSON malformado");
+      return;
+    }
+
+    String eventType = envelope.path("event_type").asText(null);
+    if (eventType != null && !ATTEMPT_CLOSED.equals(eventType)) {
+      LOG.debug("Evento de otro tipo ignorado [eventType={}]", eventType);
+      return;
+    }
+
+    RejectedMessage message = new RejectedMessage(key, rawValue, envelope);
+    String organizationRejection = EnvelopeValidation.organizationRejection(envelope, correlation.organization());
+    if (organizationRejection != null) {
+      rejections.reject(message, AttemptClosedRejection.INVALID_PAYLOAD, organizationRejection);
+      return;
+    }
+    UUID eventId = AttemptClosedEnvelope.eventId(envelope);
+    AttemptClosedEnvelope.Rejected rejected = AttemptClosedEnvelope.rejection(
+        envelope, eventId, correlation.traceparent(), correlation.requestId());
+    if (rejected != null) {
+      // Antes de reservar: si el bus lo reentrega, el rechazo se anuncia de
+      // nuevo.
+      rejections.reject(message, rejected.code(), rejected.deadLetterReason());
+      return;
+    }
+
+    if (consumedEvents.wasConsumed(eventId)) {
+      LOG.info("Evento duplicado ignorado [eventId={}, eventType={}]", eventId, eventType);
+      return;
+    }
+
+    ClosedAttempt attempt = closedAttempt(envelope);
+    UUID organizationId = null;
+    String invalid = attempt == null
+        ? "ATTEMPT_CLOSED sin attempt_id, course_cohort_id, learner_id o transcript válidos"
+        : null;
+    if (attempt != null) {
+      try {
+        organizationId = ownership.claim(envelope, attempt.courseCohortId());
+      } catch (EventCourseOwnership.MissingOrganizationException missing) {
+        invalid = "ATTEMPT_CLOSED " + missing.getMessage();
+      }
+    }
+    if (invalid != null) {
+      String reason = invalid;
+      transactions.executeWithoutResult(status -> {
+        rejections.reject(message, AttemptClosedRejection.INVALID_PAYLOAD, reason);
+        consumedEvents.tryReserve(eventId, KafkaTopics.LLM_EVENTS, eventType, CONSUMER_GROUP);
+      });
+      return;
+    }
+    try (var ignored = organizationScope.bindOrganization(organizationId)) {
+      guard.run(attempt, () -> evaluate(attempt, eventId, eventType));
+      // El resultado y su outbox ya son durables. Una caída antes de esta marca
+      // reentrega el evento, pero el claim/resultado existente impide otra
+      // inferencia.
+      transactions.executeWithoutResult(status ->
+          consumedEvents.tryReserve(eventId, KafkaTopics.LLM_EVENTS, eventType, CONSUMER_GROUP));
+    }
+  }
+
+  private void evaluate(ClosedAttempt attempt, UUID eventId, String eventType) {
+    evaluation.evaluate(attempt);
+    LOG.info(
+        "Evento procesado [eventId={}, eventType={}, attemptId={}]",
+        eventId,
+        eventType,
+        attempt.attemptId());
+  }
+
+  /** @param header valor de un header Kafka tal como lo entrega el mapper
+   * @return el valor como texto UTF-8, o null */
+  private static String text(Object header) {
+    if (header instanceof byte[] bytes) {
+      return new String(bytes, StandardCharsets.UTF_8);
+    }
+    return header == null ? null : header.toString();
+  }
+
+  /** @param envelope sobre del evento {@code ATTEMPT_CLOSED}; su timestamp es
+   *     el momento del cierre
+   * @return el intento cerrado, o null */
+  private static ClosedAttempt closedAttempt(JsonNode envelope) {
+    JsonNode payload = envelope.path("payload");
+    try {
+      JsonNode transcript = payload.path("transcript");
+      if (!transcript.isArray()) {
+        return null;
+      }
+      return new ClosedAttempt(
+          uuid(payload, "attempt_id"),
+          uuid(payload, "course_cohort_id"),
+          uuid(payload, "learner_id"),
+          uuidOrNull(payload, "challenge_id"),
+          transcript,
+          closedAt(envelope));
+    } catch (IllegalArgumentException notUuid) {
+      return null;
+    }
+  }
+
+  /** @param envelope sobre del evento
+   * @return el momento del cierre (timestamp del sobre, ya validado como
+   *     ISO-8601 UTC), o null si no se puede leer */
+  private static java.time.Instant closedAt(JsonNode envelope) {
+    try {
+      return java.time.Instant.parse(envelope.path("timestamp").asText(""));
+    } catch (java.time.format.DateTimeParseException unreadable) {
+      return null;
+    }
+  }
+
+  private static UUID uuid(JsonNode payload, String field) {
+    return UUID.fromString(payload.path(field).asText(""));
+  }
+
+  /** @param payload nodo payload del evento
+   * @param field nombre del campo a leer
+   * @return el UUID del campo, o null si el campo falta o no es un UUID válido */
+  private static UUID uuidOrNull(JsonNode payload, String field) {
+    String text = payload.path(field).asText(null);
+    if (text == null || text.isBlank()) {
+      return null;
+    }
+    try {
+      return UUID.fromString(text);
+    } catch (IllegalArgumentException notUuid) {
+      LOG.warn("{} no es un UUID válido en el evento [valor={}]", field, text);
+      return null;
+    }
+  }
+
+  /** Correlación recibida en los headers del evento.
+   * @param traceparent header W3C {@code traceparent}
+   * @param requestId header {@code X-Request-Id}
+   * @param organization transported organization */
+  private record Correlation(String traceparent, String requestId, String organization) { }
+}

@@ -1,0 +1,137 @@
+<div class="hero-search" role="search" [attr.aria-label]="'community.hero.search.landmark' | t">
+  <!-- One bordered control: the field on the left, the two selects at the right edge. They wrap
+       below the field inside the same container when there is no room. -->
+  <div class="search-bar">
+    <generic-search-field
+      class="search-field"
+      [(value)]="searchText"
+      [label]="'community.feed.search.label' | t"
+      [placeholder]="'community.feed.search.placeholder' | t"
+      [clearLabel]="'community.feed.search.clear' | t"
+    />
+    <generic-select
+      class="bar-select"
+      labelHidden
+      [label]="'community.hero.search.filters.forum' | t"
+      [options]="forumOptions()"
+      [value]="forumId() ?? ''"
+      (valueChange)="onForum($event)"
+    />
+    <generic-select
+      class="bar-select"
+      labelHidden
+      [label]="'community.hero.search.filters.status' | t"
+      [options]="statusOptions()"
+      [value]="status()"
+      (valueChange)="onStatus($event)"
+    />
+  </div>
+
+  <div class="suggestions-slot">
+    @if (topTags().length > 0 || recentSearches().length > 0) {
+      <div class="suggestions">
+        @if (topTags().length > 0) {
+          <div class="chip-group">
+            <p class="chip-label" id="hero-top-tags">
+              {{ 'community.hero.search.suggestions.tags' | t }}
+            </p>
+            <ul class="chips" role="list" aria-labelledby="hero-top-tags">
+              @for (item of topTags(); track item.name) {
+                <li>
+                  <button
+                    genericButton
+                    [variant]="isPressed(item.name) ? 'secondary' : 'quiet'"
+                    size="sm"
+                    type="button"
+                    [class.is-selected]="isPressed(item.name)"
+                    [attr.aria-label]="
+                      'community.hero.search.suggestions.tagAria' | t: { tag: item.name }
+                    "
+                    [attr.aria-pressed]="isPressed(item.name)"
+                    [disabled]="tagLimitReached() && !isPressed(item.name)"
+                    (click)="tagSelected.emit(item.name)"
+                  >
+                    @if (isPressed(item.name)) {
+                      <generic-icon name="check" [size]="12" aria-hidden="true" />
+                    }
+                    <span>#{{ item.name }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (recentSearches().length > 0) {
+          <div class="chip-group">
+            <p class="chip-label" id="hero-recent-searches">
+              {{ 'community.hero.search.suggestions.recent' | t }}
+            </p>
+            <ul class="chips" role="list" aria-labelledby="hero-recent-searches">
+              @for (term of recentSearches(); track term) {
+                <li>
+                  <button
+                    genericButton
+                    variant="quiet"
+                    size="sm"
+                    type="button"
+                    [attr.aria-label]="'community.hero.search.suggestions.recentAria' | t: { term }"
+                    (click)="searchPicked.emit(term)"
+                  >
+                    <generic-icon name="clock" [size]="12" aria-hidden="true" />
+                    <span>{{ term }}</span>
+                  </button>
+                </li>
+              }
+              <li>
+                <button
+                  genericButton
+                  variant="link"
+                  size="sm"
+                  type="button"
+                  (click)="recentsCleared.emit()"
+                >
+                  {{ 'community.hero.search.suggestions.clearRecent' | t }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  @if (filters().length > 0) {
+    <div class="active">
+      <p class="chip-label" id="hero-active-filters">
+        {{ 'community.hero.search.active.title' | t }}
+      </p>
+      <ul class="chips" role="list" aria-labelledby="hero-active-filters">
+        @for (filter of filters(); track filter.kind + ':' + filter.value) {
+          <li>
+            <button
+              genericButton
+              variant="secondary"
+              size="sm"
+              type="button"
+              [attr.aria-label]="
+                'community.hero.search.active.remove' | t: { filter: chipLabel(filter) }
+              "
+              (click)="removeFilter(filter)"
+            >
+              <span>{{ chipLabel(filter) }}</span>
+              <generic-icon name="close" [size]="12" aria-hidden="true" />
+            </button>
+          </li>
+        }
+        <li>
+          <button genericButton variant="ghost" size="sm" type="button" (click)="clearFilters()">
+            {{ 'community.hero.search.active.clear' | t }}
+          </button>
+        </li>
+      </ul>
+    </div>
+  }
+
+  <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+</div>

@@ -1,0 +1,249 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.attempt {
+  display: grid;
+  gap: var(--page-gap, var(--space-5));
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.titles {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-primary-text);
+}
+
+.head-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* Same columns and gap as .layout: the stepper ends where the editor ends, the hint sits over the side column. */
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.flow generic-stepper {
+  min-width: 0;
+}
+
+.flow-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.editor {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.code-view {
+  min-height: 24rem;
+  max-height: 70vh;
+}
+
+.side {
+  position: sticky;
+  top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.hint,
+.tip {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.7;
+  color: var(--tpi-text-secondary);
+}
+
+.tip {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The last item of a list already closes it with its bottom border: no second divider right after. */
+.panel:has(> .items:last-child) + .tip,
+.items + .settings {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--tpi-text);
+}
+
+.actions-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+}
+
+.save-state {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.actions,
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.summary p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.summary-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font-family: var(--font-mono);
+}
+
+.summary-warning {
+  color: var(--tpi-text-secondary);
+}
+
+/* Reading mode: the side column takes the whole width above the code. */
+.layout-reading,
+.layout-focus,
+.flow-reading {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.layout-reading .side {
+  position: static;
+  grid-row: 1;
+}
+
+.layout-reading .editor {
+  grid-row: 2;
+}
+
+.layout-focus .code-view {
+  min-height: 70vh;
+  max-height: none;
+}
+
+@media (width <= 40rem) {
+  .layout,
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a narrow screen the statement comes first, then the code. */
+  .side {
+    position: static;
+    order: -1;
+  }
+
+  .code-view {
+    min-height: 18rem;
+  }
+}

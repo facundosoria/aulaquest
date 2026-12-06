@@ -1,0 +1,80 @@
+<div class="final-status-card">
+  @if (loading()) {
+    <div class="loading-state" role="status">
+      <generic-spinner size="sm" />
+      <span>{{ 'courses.finalStatus.loading' | t }}</span>
+    </div>
+  } @else if (loadError()) {
+    <generic-callout tone="danger" [title]="'courses.finalStatus.loadErrorTitle' | t">
+      <p>{{ loadError() }}</p>
+      <generic-button variant="secondary" size="sm" (click)="retry.emit()">
+        {{ 'courses.common.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (total() === 0) {
+    <p class="note">{{ 'courses.finalStatus.empty' | t }}</p>
+  } @else {
+    <p class="summary" role="status">
+      @if (missing() === 0) {
+        {{ allSetKey() | t }}
+      } @else {
+        {{ missingKey() | t: { missing: missing(), total: total() } }}
+      }
+    </p>
+
+    @if (missing() > 1) {
+      <div class="bulk">
+        <span class="bulk-label">{{ 'courses.finalStatus.bulkLabel' | t }}</span>
+        <generic-select
+          class="bulk-select"
+          size="md"
+          [label]="'courses.finalStatus.bulkLabel' | t"
+          labelHidden
+          [options]="statusOptions()"
+          [placeholder]="'courses.finalStatus.bulkPlaceholder' | t"
+          [value]="bulkStatus()"
+          [disabled]="saving()"
+          (valueChange)="bulkStatus.set($event)"
+        />
+        <generic-button
+          variant="secondary"
+          size="sm"
+          [disabled]="fillDisabled()"
+          (click)="fillMissing()"
+        >
+          {{ 'courses.finalStatus.bulkApply' | t }}
+        </generic-button>
+      </div>
+    }
+
+    <ul class="students" [attr.aria-label]="'courses.finalStatus.listAria' | t">
+      @for (row of rows(); track row.id) {
+        <li class="student">
+          <div class="identity">
+            <span class="name">{{ row.name }}</span>
+            @if (row.detail) {
+              <span class="detail">{{ row.detail }}</span>
+            }
+          </div>
+          <generic-select
+            class="status"
+            size="md"
+            [label]="row.label"
+            labelHidden
+            [options]="statusOptions()"
+            [placeholder]="row.value ? '' : ('courses.finalStatus.notSet' | t)"
+            [value]="row.value"
+            [disabled]="saving()"
+            (valueChange)="choose(row.id, $event)"
+          />
+        </li>
+      }
+    </ul>
+
+    @if (saveError()) {
+      <generic-callout tone="danger" [title]="'courses.finalStatus.saveErrorTitle' | t">
+        <p>{{ saveError() }}</p>
+      </generic-callout>
+    }
+  }
+</div>

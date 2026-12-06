@@ -1,0 +1,107 @@
+:host {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+/* The narrow start padding makes room for the level ring; without it the name needs the same
+   padding as the end, or it runs into the rounded edge. */
+.pill:not(:has(.level)) {
+  padding-inline-start: var(--space-3);
+}
+
+.pill:hover {
+  background: var(--bg-surface-alt);
+}
+
+.pill[aria-expanded='true'] {
+  border-color: var(--accent-primary);
+}
+
+.pill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.level {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 1.75rem;
+  min-block-size: 1.75rem;
+  padding-inline: var(--space-1);
+  border: var(--border-width) solid var(--accent-primary);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+}
+
+.name {
+  overflow: hidden;
+  /*
+   * Optional cap: the full name shows by default. A consumer can set `--course-pill-name-max` on the
+   * element or any ancestor (it is not declared on :host, so it inherits), and the name is then cut.
+   */
+  max-inline-size: var(--course-pill-name-max, none);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--border-width) solid var(--border-subtle);
+  font-weight: 700;
+}
+
+.lives {
+  color: var(--urgent);
+}
+
+.lives .tpi-num {
+  color: var(--text-primary);
+}
+
+.lives.empty {
+  color: var(--text-muted);
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+  transform: rotate(90deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.pill[aria-expanded='true'] .chevron {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .chevron {
+    transition: none;
+  }
+}

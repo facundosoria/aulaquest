@@ -1,0 +1,106 @@
+:host(.sea) {
+  position: absolute;
+  bottom: 0;
+  height: var(--floor);
+  background-image: var(--sea-top), linear-gradient(var(--pit-top), var(--pit-bottom));
+  background-repeat: repeat-x, no-repeat;
+  background-size:
+    calc(var(--px) * 96) calc(var(--px) * 128),
+    100% 100%;
+  image-rendering: pixelated;
+  animation: sea-waves 1s steps(4) infinite;
+}
+
+:host(.sea)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--px) * 9);
+  height: calc(var(--px) * 16);
+  background: var(--sea-sparkle) left top / calc(var(--px) * 300) calc(var(--px) * 64) repeat-x;
+  animation: sea-glints 1.4s steps(4) infinite;
+}
+
+@keyframes sea-waves {
+  to {
+    background-position:
+      0 calc(var(--px) * -128),
+      0 0;
+  }
+}
+
+@keyframes sea-glints {
+  to {
+    background-position-y: calc(var(--px) * -64);
+  }
+}
+
+:host(.pier) {
+  position: absolute;
+  bottom: calc(var(--floor) - 3cqh);
+  height: 3cqh;
+  background-repeat: repeat-x;
+  background-position: left top;
+  image-rendering: pixelated;
+}
+
+:host(.platform) {
+  position: absolute;
+  bottom: 0;
+  background-repeat: repeat-y, repeat-y, repeat;
+  background-position:
+    left top,
+    right top,
+    left top;
+  image-rendering: pixelated;
+}
+
+/* Stretch the subsurface to the platform height without horizontal seams. */
+:host(.platform.lunar-platform) {
+  background-repeat: repeat-x;
+}
+
+/* Continue the original ground texture below its surface, without repeating the neon edge. */
+:host(.platform.cyberpunk-platform) {
+  background-repeat: repeat;
+  background-position: left calc(var(--px) * 35);
+}
+
+:host(.platform.cyberpunk-platform)::before,
+:host(.platform.cyberpunk-platform)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--px) * 2);
+  background-size: auto calc(var(--px) * 32);
+  background-repeat: repeat-y;
+  pointer-events: none;
+}
+
+:host(.platform.cyberpunk-platform)::before {
+  left: 0;
+  background-image: url('/assets/theoretical-challenges/arcade/cyberpunk/props/platform-left.png');
+}
+
+:host(.platform.cyberpunk-platform)::after {
+  right: 0;
+  background-image: url('/assets/theoretical-challenges/arcade/cyberpunk/props/platform-right.png');
+  background-position: right top;
+}
+
+:host(.ladder) {
+  position: absolute;
+  transform: translateX(-50%);
+  background-repeat: repeat-y;
+  background-position: left top;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.sea),
+  :host(.sea)::after {
+    animation: none;
+  }
+}

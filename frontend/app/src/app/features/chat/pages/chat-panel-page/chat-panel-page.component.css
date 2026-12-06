@@ -1,0 +1,527 @@
+/* Fills the box the host gives the panel, so the list scrolls inside it instead of growing. */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+/* The hosted conversation takes the whole body and scrolls its own feed. */
+.panel-conversation {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* The two pages are plain hosts: let them stretch so the view inside can fill the panel. */
+.panel-conversation > app-direct-conversation-page,
+.panel-conversation > app-course-channel-page {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panel-tools-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The search takes the row; teachers get the broadcast megaphone at its end. */
+.panel-search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panel-search {
+  display: block;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+/* Individuales, Grupales and Solicitudes on the left; "Nuevo grupo" (+) at the far right. */
+.panel-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.panel-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Unselected tabs and the tool buttons keep a border, as in the team mock. */
+.panel-outlined[aria-pressed='false'],
+.panel-outlined:not([aria-pressed]) {
+  border: var(--border-width) solid var(--border-subtle);
+}
+
+/*
+ * Compact, so the three tabs and the + fit on one line. The tabs share the row, so they end where
+ * the search ends and the + sits right under the megaphone.
+ */
+.panel-tab,
+.panel-new-group-button {
+  height: 2rem;
+  min-height: 2rem;
+}
+
+/*
+ * Each tab sits in a slot so its count can hang on the top-right corner, as a small red bubble
+ * that does not take room from the label (the bubble pins itself to the nearest positioned box).
+ */
+.panel-tab-slot {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.panel-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.panel-tab ::ng-deep .tpi-btn {
+  width: 100%;
+  height: 2rem;
+  min-height: 2rem;
+  justify-content: center;
+  padding-inline: var(--space-2);
+}
+
+.panel-new-group-button,
+.panel-tool {
+  width: 2rem;
+  flex: 0 0 2rem;
+  padding: 0;
+  color: var(--tpi-text-secondary);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
+}
+
+.panel-tool:hover:not(:disabled) {
+  border-color: var(--tpi-text-secondary);
+  background: var(--bg-surface-alt);
+  color: var(--tpi-text);
+}
+
+.panel-tool:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-tool {
+    transition: none;
+  }
+
+  .panel-tool:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.expanded-back-icon {
+  transform: rotate(180deg);
+}
+
+.expanded-difusion-plain ::ng-deep .tpi-control,
+.expanded-difusion-plain ::ng-deep .tpi-combobox-trigger,
+.expanded-difusion-plain ::ng-deep textarea,
+.expanded-difusion-send,
+.expanded-difusion-send ::ng-deep .tpi-icon-btn {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.panel-unread {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  text-align: center;
+}
+
+/* ── Expanded full-screen overlay ── */
+
+dialog.chat-expanded-overlay {
+  display: none;
+}
+
+dialog.chat-expanded-overlay[open] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  max-height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  background: var(--tpi-bg);
+  overflow: visible;
+  font-family: var(--font-ui);
+}
+
+dialog.chat-expanded-overlay[open]::backdrop {
+  background: transparent;
+}
+
+/* Menus (reply, report) are moved into the dialog. They must sit above the columns
+   and let clicks through everywhere except the open menu.
+   The confirm lives in the dialog so the top layer does not cover it. It must not
+   take a grid column, and it must not catch clicks while it is closed. */
+.difusion-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.difusion-confirm ::ng-deep .overlay {
+  pointer-events: auto;
+}
+
+dialog.chat-expanded-overlay > .cdk-overlay-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+dialog.chat-expanded-overlay[open].chat-expanded-overlay-difusion {
+  grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px);
+}
+
+/* Sidebar */
+.chat-expanded-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border-right: 1px solid var(--tpi-border);
+  background: var(--tpi-surface);
+}
+
+.expanded-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  gap: var(--space-2);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+dialog.chat-expanded-overlay.chat-expanded-overlay-difusion .expanded-header {
+  border-bottom: 0;
+}
+
+.expanded-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.expanded-eyebrow {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--tpi-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.expanded-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.expanded-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  flex-shrink: 0;
+}
+
+.expanded-list {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Same side inset as the tabs above, so Recibidas and SPAM share their edges. */
+.expanded-list app-chat-panel-requests {
+  display: block;
+  padding-inline: var(--space-4);
+}
+
+.expanded-list app-chat-panel-requests ::ng-deep .requests {
+  padding-inline: 0;
+}
+
+/* Right panel */
+.chat-expanded-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.expanded-conversation {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.expanded-conversation > app-direct-conversation-page,
+.expanded-conversation > app-course-channel-page {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.expanded-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2rem;
+}
+
+/* Difusión history sidebar */
+.expanded-difusion-list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) 0;
+}
+
+.expanded-difusion-history-header {
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.expanded-difusion-history-empty-sidebar {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-ui);
+  color: var(--tpi-text-secondary);
+}
+
+.expanded-difusion-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.expanded-difusion-history-item:hover {
+  background: var(--tpi-border);
+}
+
+.expanded-difusion-history-item-active {
+  background: color-mix(in srgb, var(--tpi-primary) 10%, transparent);
+}
+
+.expanded-difusion-history-item-name {
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--tpi-text);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.expanded-difusion-history-item-text {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.expanded-difusion-history-item-meta {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  opacity: 0.7;
+}
+
+/* Difusión compose panel (right side) */
+.expanded-difusion-compose {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.expanded-difusion-compose-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--tpi-border);
+  flex-shrink: 0;
+}
+
+.expanded-difusion-broadcast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tpi-primary) 15%, transparent);
+  color: var(--tpi-primary);
+}
+
+.expanded-difusion-compose-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.expanded-difusion-compose-subtitle {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* Recipients panel: fills the space between header and compose area */
+.expanded-difusion-recipients-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.expanded-difusion-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--tpi-border);
+  flex-shrink: 0;
+}
+
+.expanded-difusion-filter-label {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--tpi-text-secondary);
+}
+
+.expanded-difusion-filter-select {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--fs-ui);
+  font-family: inherit;
+  color: var(--tpi-text);
+  background: var(--tpi-bg);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.expanded-difusion-filter-select:focus {
+  border-color: var(--tpi-primary);
+}
+
+.expanded-difusion-select-all,
+.expanded-difusion-clear-all {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+  white-space: nowrap;
+}
+
+.expanded-difusion-select-all {
+  color: var(--tpi-primary);
+  border-color: var(--tpi-primary);
+}
+
+.expanded-difusion-select-all:hover {
+  background: color-mix(in srgb, var(--tpi-primary) 10%, transparent);
+}
+
+.expanded-difusion-clear-all {
+  color: var(--tpi-text-secondary);
+}
+
+.expanded-difusion-clear-all:hover {
+  background: var(--tpi-border);
+}
+
+.expanded-difusion-recipient-list {
+  flex: 1 1 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+
+.expanded-difusion-recipient-empty {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-ui);
+  color: var(--tpi-text-secondary);
+}
+
+.expanded-difusion-recipient-item {
+  padding: 0;
+}
+
+.expanded-difusion-recipient-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.expanded-difusion-recipient-label:hover {
+  background: var(--tpi-border);
+}

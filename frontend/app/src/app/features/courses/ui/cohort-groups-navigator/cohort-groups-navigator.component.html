@@ -1,0 +1,51 @@
+<nav class="navigator" aria-labelledby="cohort-groups-navigator-title">
+  <h3 id="cohort-groups-navigator-title" class="navigator-title">
+    {{ 'courses.groups.navigatorTitle' | t }}
+  </h3>
+
+  <generic-search-field
+    size="sm"
+    [label]="'courses.groups.filterLabel' | t"
+    [placeholder]="'courses.groups.filterPlaceholder' | t"
+    [clearLabel]="'courses.groups.filterClear' | t"
+    [value]="filter()"
+    (valueChange)="filter.set($event)"
+  />
+
+  @if (visibleGroups().length > 0) {
+    <ul class="group-items">
+      @for (group of visibleGroups(); track group.id) {
+        @let selected = group.id === selectedGroupId();
+        @let count = countOf(group.id);
+        <li>
+          <button
+            genericButton
+            type="button"
+            variant="quiet"
+            size="sm"
+            block
+            class="group-item"
+            [class.is-selected]="selected"
+            [attr.aria-current]="selected ? 'true' : null"
+            (click)="select(group.id)"
+          >
+            <span class="group-name">{{ group.name }}</span>
+            @if (count !== undefined) {
+              <span class="group-count">
+                <span aria-hidden="true">{{ count }}</span>
+                <span class="tpi-sr-only">
+                  {{
+                    (count === 1 ? 'courses.groups.memberCountOne' : 'courses.groups.memberCount')
+                      | t: { count: count }
+                  }}
+                </span>
+              </span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="no-match" role="status">{{ 'courses.groups.filterEmpty' | t }}</p>
+  }
+</nav>

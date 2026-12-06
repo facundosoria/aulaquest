@@ -1,0 +1,198 @@
+<section class="grades" aria-labelledby="grades-heading">
+  <header class="page-header">
+    <div class="title-row">
+      <h2 class="page-title" id="grades-heading">{{ 'courses.grades.heading' | t }}</h2>
+      <generic-tooltip [text]="helpText()" position="right">
+        <button
+          type="button"
+          genericButton
+          variant="quiet"
+          size="sm"
+          iconOnly
+          class="help-trigger"
+          [attr.aria-label]="'courses.grades.helpAria' | t"
+        >
+          <generic-status-icon tone="info" [size]="18" />
+        </button>
+      </generic-tooltip>
+    </div>
+  </header>
+
+  <!-- Outside the gradebook states: a course without challenges still needs it to be archived. -->
+  <app-final-status-section [openOnArrival]="finalStatus() === 'open'" />
+
+  <p class="visually-hidden" aria-live="polite">{{ liveStatus() }}</p>
+
+  @switch (view()) {
+    @case ('loading') {
+      <div class="skeletons" aria-busy="true">
+        <generic-skeleton variant="title" aria-hidden="true" />
+        <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+      </div>
+    }
+    @case ('error') {
+      <app-error-state
+        [title]="'courses.grades.states.errorTitle' | t"
+        [description]="'courses.grades.states.errorDescription' | t"
+        [retryLabel]="'courses.grades.states.retry' | t"
+        (retry)="retry()"
+      />
+    }
+    @case ('noChallenges') {
+      <generic-empty-state
+        [title]="'courses.grades.states.noChallengesTitle' | t"
+        [description]="'courses.grades.states.noChallengesDescription' | t"
+      />
+    }
+    @case ('noStudents') {
+      <generic-empty-state
+        [title]="'courses.grades.states.noStudentsTitle' | t"
+        [description]="'courses.grades.states.noStudentsDescription' | t"
+      />
+    }
+    @default {
+      <app-cohort-grades-toolbar
+        [groupOptions]="groupOptions()"
+        [challengeOptions]="challengeOptions()"
+        [(search)]="search"
+        [groupId]="groupId()"
+        (groupIdChange)="setGroupId($event)"
+        [challengeId]="challengeFilter()"
+        [(viewMode)]="viewMode"
+        [canExport]="canExport()"
+        [exporting]="exporting()"
+        [recalculationLink]="recalculationLink()"
+        (challengeChange)="setChallengeFilter($event)"
+        (exportRequested)="exportCsv()"
+      />
+
+      @if (isPageError()) {
+        <generic-callout tone="danger" [title]="'courses.grades.states.pageErrorTitle' | t">
+          <p>{{ 'courses.grades.states.pageErrorDescription' | t }}</p>
+          <generic-button variant="secondary" size="sm" (click)="retry()">
+            {{ 'courses.grades.states.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+
+      <div class="results" #results tabindex="-1" [attr.aria-busy]="isRefreshing()">
+        @if (view() === 'filtered') {
+          <div class="state">
+            <generic-empty-state
+              [title]="'courses.grades.states.filteredTitle' | t"
+              [description]="'courses.grades.states.filteredDescription' | t"
+            />
+            <generic-button variant="secondary" (click)="clearFilters()">
+              {{ 'courses.grades.states.clearFilters' | t }}
+            </generic-button>
+          </div>
+        } @else {
+          <div class="grade-table-view" [class.is-selected]="viewMode() === 'list'">
+            <app-cohort-grades-table
+              [columns]="shownColumns()"
+              [singleChallengeFiltered]="isChallengeFiltered()"
+              [rows]="shownRows()"
+              [approvalThreshold]="approvalThreshold()"
+              [selectedStudentId]="selectedStudentId()"
+              (selectionChange)="selectStudent($event)"
+            />
+          </div>
+          <div class="grade-card-view" [class.is-selected]="viewMode() === 'cards'">
+            <app-cohort-grades-cards
+              [rows]="shownRows()"
+              [singleChallengeFiltered]="isChallengeFiltered()"
+              [challengeCount]="shownColumns().length"
+              [approvalThreshold]="approvalThreshold()"
+              (selectionChange)="selectStudent($event)"
+            />
+          </div>
+        }
+      </div>
+
+      @if (totalElements() > pageSizeOptions[0]) {
+        <div class="pagination">
+          <generic-pagination
+            appAnnouncePagination
+            [page]="page()"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            (pageChange)="onPageChange($event)"
+            (pageSizeChange)="onPageSizeChange($event)"
+            [total]="totalElements()"
+            [noun]="'courses.grades.pagination.noun' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [navLabel]="'courses.grades.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+          />
+        </div>
+      }
+
+      <generic-drawer
+        side="right"
+        size="xl"
+        [open]="selectedStudentId() !== null"
+        [title]="selectedStudent()?.student?.fullName ?? ''"
+        [subtitle]="selectedStudentSubtitle()"
+        [closeLabel]="'courses.grades.breakdown.close' | t"
+        (closed)="selectStudent(null)"
+      >
+        <div class="drawer-nav">
+          <generic-button
+            type="button"
+            variant="quiet"
+            size="sm"
+            iconOnly
+            [disabled]="!hasPreviousStudent()"
+            [ariaLabel]="'courses.grades.drawer.previousStudent' | t"
+            (click)="selectPreviousStudent()"
+          >
+            <generic-icon name="arrow-left" [size]="18" aria-hidden="true" />
+          </generic-button>
+          <p class="drawer-counter" aria-live="polite">{{ selectedStudentPosition() }}</p>
+          <generic-button
+            type="button"
+            variant="quiet"
+            size="sm"
+            iconOnly
+            [disabled]="!hasNextStudent()"
+            [ariaLabel]="'courses.grades.drawer.nextStudent' | t"
+            (click)="selectNextStudent()"
+          >
+            <generic-icon name="arrow-right" [size]="18" aria-hidden="true" />
+          </generic-button>
+        </div>
+
+        <app-cohort-grade-breakdown
+          [filterable]="true"
+          [showRewards]="true"
+          [latestFirst]="true"
+          [compact]="true"
+          [state]="breakdownState()"
+          [breakdown]="breakdownData()"
+          [columns]="columns()"
+          [cohortId]="cohortId()"
+          [canCorrectTheory]="canCorrectTheory()"
+          [canAnnulAttempts]="canAnnulAttempts()"
+          [expandedChallengeId]="challengeFilter() || null"
+          (retry)="retryBreakdown()"
+          (annulAttempt)="openAnnulAttempt($event)"
+        />
+      </generic-drawer>
+    }
+  }
+
+  @if (annulTarget(); as target) {
+    <app-attempt-annulment-modal
+      [target]="target"
+      [submitting]="annulSaving()"
+      [requestError]="annulError()"
+      (confirmed)="confirmAnnulAttempt($event)"
+      (cancelled)="closeAnnulAttempt()"
+    />
+  }
+</section>

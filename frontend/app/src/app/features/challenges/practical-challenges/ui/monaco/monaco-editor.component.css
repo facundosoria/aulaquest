@@ -1,0 +1,118 @@
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tab-focus-announcement {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 1;
+  margin: 0;
+  pointer-events: none;
+}
+
+.tab-focus-status {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+}
+
+.monaco-host {
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * Monaco stacks its scrollbars (z-index 11) and overlays inside the editor, but nothing in it
+ * starts a stacking context, so they paint over a sticky bar of the page that covers the editor
+ * (the slider showed through the actions bar). Isolating the code area keeps them inside the
+ * editor; the overflowing widgets (suggestions, hovers) live outside it and still float on top.
+ * ui-review: UI-004; the DOM belongs to Monaco (third party), not to a kit component. */
+:host ::ng-deep .monaco-editor .overflow-guard {
+  isolation: isolate;
+}
+
+.selection-menu {
+  padding: var(--space-1);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--tpi-text) 20%, transparent);
+}
+
+:host ::ng-deep .monaco-highlight {
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tpi-primary) 22%, transparent);
+}
+
+:host ::ng-deep .monaco-line-mark {
+  background: color-mix(in srgb, var(--tpi-warning) 16%, transparent);
+}
+
+:host ::ng-deep .monaco-line-mark-gutter {
+  border-left: 4px solid var(--tpi-warning);
+}
+
+:host ::ng-deep .monaco-line-mark.tone-success {
+  background: color-mix(in srgb, var(--tpi-success) 16%, transparent);
+}
+
+:host ::ng-deep .monaco-line-mark-gutter.tone-success {
+  border-left-color: var(--tpi-success);
+}
+
+:host ::ng-deep .monaco-line-mark.tone-danger {
+  background: color-mix(in srgb, var(--tpi-danger) 16%, transparent);
+}
+
+:host ::ng-deep .monaco-line-mark-gutter.tone-danger {
+  border-left-color: var(--tpi-danger);
+}
+
+:host ::ng-deep .monaco-line-pending {
+  background: color-mix(in srgb, var(--tpi-primary) 16%, transparent);
+}
+
+/* The line whose number the pointer is over: lighter than a pending or a marked line. */
+:host ::ng-deep .monaco-line-hover {
+  background: color-mix(in srgb, var(--tpi-primary) 12%, transparent);
+}
+
+:host ::ng-deep .monaco-line-hover-gutter {
+  border-left: 4px solid color-mix(in srgb, var(--tpi-primary) 70%, transparent);
+}
+
+/* Size and line height come from the editor font, so the tag zooms with the code. */
+:host ::ng-deep .monaco-line-mark-label {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tpi-warning) 30%, var(--tpi-surface));
+  color: var(--tpi-text);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ui-review: UI-004; a tag with an explanation takes the pointer, so its tooltip opens on hover. */
+:host ::ng-deep .monaco-line-mark-label.has-detail {
+  pointer-events: auto;
+  cursor: help;
+}
+
+:host ::ng-deep .monaco-line-mark-label.tone-success {
+  background: color-mix(in srgb, var(--tpi-success) 30%, var(--tpi-surface));
+}
+
+:host ::ng-deep .monaco-line-mark-label.tone-danger {
+  background: color-mix(in srgb, var(--tpi-danger) 30%, var(--tpi-surface));
+}
+
+:host(.pick-lines) ::ng-deep .monaco-editor .margin-view-overlays .line-numbers {
+  cursor: pointer;
+}

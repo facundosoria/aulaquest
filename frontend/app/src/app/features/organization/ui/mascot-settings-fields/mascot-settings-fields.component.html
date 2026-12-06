@@ -1,0 +1,43 @@
+<div class="fields">
+  <div class="kind-row">
+    <generic-select
+      class="kind"
+      [label]="'mascot.settings.kind' | t"
+      [options]="options()"
+      [value]="value().mascot"
+      [disabled]="disabled()"
+      (valueChange)="pick($event)"
+    />
+    @if (showHint()) {
+      <app-help-hint [title]="'mascot.settings.title' | t" [steps]="['mascot.settings.hint' | t]" />
+    }
+  </div>
+
+  <fieldset class="places">
+    <legend>{{ 'mascot.settings.places' | t }}</legend>
+    <generic-checkbox
+      [label]="'mascot.settings.onSignIn' | t"
+      [checked]="value().onSignIn"
+      [disabled]="disabled() || !enabled()"
+      (checkedChange)="setPlace('onSignIn', $event)"
+    />
+    <generic-checkbox
+      [label]="'mascot.settings.forStudents' | t"
+      [checked]="value().forStudents"
+      [disabled]="disabled() || !enabled()"
+      (checkedChange)="setPlace('forStudents', $event)"
+    />
+    <generic-checkbox
+      [label]="'mascot.settings.forStaff' | t"
+      [checked]="value().forStaff"
+      [disabled]="disabled() || !enabled()"
+      (checkedChange)="setPlace('forStaff', $event)"
+    />
+  </fieldset>
+
+  @if (preview(); as drawn) {
+    <div class="preview" aria-hidden="true">
+      <generic-mascot [kind]="drawn" inline />
+    </div>
+  }
+</div>

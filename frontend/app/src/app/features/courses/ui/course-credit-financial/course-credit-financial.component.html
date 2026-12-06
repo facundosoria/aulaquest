@@ -1,0 +1,108 @@
+<!-- ui-kit#265: use visible sections until disclosure chevron hit targets and nested states are fixed. -->
+<section [attr.aria-label]="'courseAiCredits.financial.title' | t">
+  @if (mode() !== 'details') {
+    <h3>{{ 'courseAiCredits.layout.balanceTitle' | t }}</h3>
+    <p>{{ 'courseAiCredits.layout.balanceHint' | t }}</p>
+    <div class="metrics">
+      @for (key of primaryKeys; track key) {
+        <generic-stat
+          [label]="'aiCredits.balance.' + key | t"
+          [value]="credits(balance()[key].credits)"
+          [hint]="'courseAiCredits.layout.' + key + 'Hint' | t"
+        />
+      }
+    </div>
+    @if (hasValue(balance().reserved.exactCredits)) {
+      <p>
+        {{
+          'courseAiCredits.layout.held' | t: { amount: credits(balance().reserved.exactCredits) }
+        }}
+      </p>
+    }
+    @if (
+      hasValue(balance().debt.exactCredits) || hasValue(balance().commitmentShortfall.exactCredits)
+    ) {
+      <generic-callout tone="warning" [title]="'aiCredits.debt.title' | t">
+        <p>{{ 'aiCredits.debt.description' | t }}</p>
+        <div class="metrics">
+          <app-credit-amount [label]="'aiCredits.balance.debt' | t" [amount]="balance().debt" />
+          <app-credit-amount
+            [label]="'aiCredits.balance.commitmentShortfall' | t"
+            [amount]="balance().commitmentShortfall"
+          />
+        </div>
+      </generic-callout>
+    }
+    @if (
+      quality().pendingAttempts > 0 ||
+      quality().hasEstimatedSettlements ||
+      quality().hasPartialSettlements
+    ) {
+      <generic-callout tone="info" [title]="'aiCredits.financialQuality.title' | t">
+        <p>{{ 'aiCredits.financialQuality.pending' | t: { count: quality().pendingAttempts } }}</p>
+        @if (quality().hasEstimatedSettlements) {
+          <p>{{ 'aiCredits.financialQuality.estimated' | t }}</p>
+        }
+        @if (quality().hasPartialSettlements) {
+          <p>{{ 'aiCredits.financialQuality.partial' | t }}</p>
+        }
+      </generic-callout>
+    }
+  }
+  @if (mode() !== 'summary') {
+    <generic-tabs #detailTabsControl [tabs]="detailTabs()" [(activeId)]="detailTab" />
+    <section
+      role="tabpanel"
+      [id]="detailTabsControl.panelId('balance')"
+      [attr.aria-labelledby]="detailTabsControl.tabId('balance')"
+      [hidden]="detailTab() !== 'balance'"
+      tabindex="0"
+    >
+      <generic-section-card
+        [title]="'courseAiCredits.layout.exactBalance' | t"
+        [description]="'courseAiCredits.layout.exactHint' | t"
+      >
+        <div class="disclosure-content">
+          <p>{{ 'courseAiCredits.financial.current' | t }}</p>
+          @if (aggregate()) {
+            <p>{{ 'courseAiCredits.financial.aggregate' | t }}</p>
+          }
+          <div class="metrics">
+            @for (key of balanceKeys; track key) {
+              <app-credit-amount
+                [label]="'aiCredits.balance.' + key | t"
+                [amount]="balance()[key]"
+              />
+            }
+          </div>
+        </div>
+      </generic-section-card>
+    </section>
+    <section
+      role="tabpanel"
+      [id]="detailTabsControl.panelId('movements')"
+      [attr.aria-labelledby]="detailTabsControl.tabId('movements')"
+      [hidden]="detailTab() !== 'movements'"
+      tabindex="0"
+    >
+      <generic-section-card
+        [title]="'aiCredits.breakdown.title' | t"
+        [description]="'aiCredits.breakdown.description' | t"
+      >
+        <div class="disclosure-content">
+          <div class="metrics">
+            @for (key of totalKeys; track key) {
+              <app-credit-amount
+                [label]="'aiCredits.breakdown.' + key | t"
+                [amount]="totals()[key]"
+              />
+            }
+          </div>
+          @if (!quality().adjustmentBreakdownAvailable) {
+            <p>{{ 'aiCredits.breakdown.unavailable' | t }}</p>
+          }
+        </div>
+      </generic-section-card>
+    </section>
+  }
+</section>

@@ -1,0 +1,35 @@
+@if (current(); as course) {
+  <div class="course-pill">
+    <!-- ui-kit#550: Remove [appCompactPillCoins] and switch to [compactCoins]="true" once @2026-p4-fe/ui > 0.21.0 releases. -->
+    <generic-course-pill
+      [courseName]="course.name"
+      [level]="level()"
+      [lives]="lives()"
+      [coins]="coins()"
+      [appCompactPillCoins]="coins()"
+      [expanded]="open()"
+      controls="course-pill-menu"
+      [locale]="i18n.locale()"
+      [labels]="labels()"
+      (menuToggle)="toggle()"
+    />
+    @if (open()) {
+      <ul class="menu" id="course-pill-menu" [attr.aria-label]="'courseSwitcher.label' | t">
+        @for (option of courses(); track option.id) {
+          <li>
+            <button
+              genericButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              [attr.aria-current]="option.id === course.id ? 'true' : null"
+              (click)="pick(option.id)"
+            >
+              {{ option.name }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}

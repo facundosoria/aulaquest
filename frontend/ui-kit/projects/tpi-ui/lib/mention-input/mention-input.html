@@ -1,0 +1,72 @@
+<div class="tpi-field">
+  @if (label()) {
+  <label [attr.for]="fieldId">{{ label() }}</label>
+  }
+  <div class="wrap">
+    @if (multiline()) {
+    <textarea
+      #multi
+      class="tpi-control"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-haspopup="listbox"
+      [id]="fieldId"
+      [rows]="rows()"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [attr.aria-label]="!label() && ariaLabel() ? ariaLabel() : null"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listId : null"
+      [attr.aria-activedescendant]="open() ? optionId(shownIndex()) : null"
+      [value]="value()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (keyup)="onCaretMove($event)"
+      (click)="onCaretMove($event)"
+    ></textarea>
+    } @else {
+    <input
+      #single
+      class="tpi-control"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-haspopup="listbox"
+      [id]="fieldId"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [attr.aria-label]="!label() && ariaLabel() ? ariaLabel() : null"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listId : null"
+      [attr.aria-activedescendant]="open() ? optionId(shownIndex()) : null"
+      [value]="value()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (keyup)="onCaretMove($event)"
+      (click)="onCaretMove($event)"
+    />
+    } @if (open()) {
+    <ul class="options" role="listbox" [id]="listId" [attr.aria-label]="listLabel() || null">
+      @for (option of options(); track option.value; let i = $index) {
+      <li
+        class="option"
+        role="option"
+        [id]="optionId(i)"
+        [class.active]="i === shownIndex()"
+        [attr.aria-selected]="i === shownIndex()"
+        (mousedown)="$event.preventDefault()"
+        (click)="pick(option)"
+      >
+        <span class="option-label">{{ option.label }}</span>
+        @if (option.meta) {
+        <span class="option-meta">{{ option.meta }}</span>
+        }
+      </li>
+      }
+    </ul>
+    }
+  </div>
+  <span class="tpi-sr-only" role="status" aria-live="polite">{{ status() }}</span>
+</div>

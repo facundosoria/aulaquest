@@ -1,0 +1,325 @@
+.legal-terms {
+  display: grid;
+  gap: var(--page-gap);
+}
+
+/* The title and the actions share a row, on one baseline (the text of the buttons on the line
+   of the title); the lead goes under both. */
+.page-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.title-row h1 {
+  margin: 0;
+}
+
+.head-actions {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* A collapsible with its help button laid over the header, right after the title. */
+.with-hint {
+  position: relative;
+}
+
+.hint {
+  position: absolute;
+  visibility: hidden;
+  margin-left: var(--space-1);
+}
+
+/*
+ * Columns shared by every row (subgrid): each one is as wide as its widest content and no wider,
+ * so the tag, the code and the summary stay lined up from row to row without dead space between.
+ */
+.versions {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Drafts have no version to show: tag, summary and actions. */
+.versions.draft-list {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+/*
+ * Columns, not a flowing row: status tag, version code, summary and actions each keep their own
+ * track, so the version and its summary start at the same x in every row, in both lists, whatever
+ * the width of the tag, the code or the buttons beside them.
+ */
+.version-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  padding: var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.version-row > generic-badge {
+  justify-self: start;
+}
+
+.version-code {
+  font-weight: 600;
+}
+
+.summary {
+  color: var(--tpi-text-secondary);
+}
+
+/* When a draft was created or last edited: the way to tell drafts with the same summary apart. */
+.summary .when {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+  opacity: 0.8;
+}
+
+/* The draft that was just created or edited. */
+.version-row.highlighted {
+  border-color: var(--tpi-primary);
+  background: color-mix(in srgb, var(--tpi-primary) 10%, transparent);
+}
+
+/* Narrow screens: tag and code share the first line, summary and actions go below. */
+@media (width <= 48rem) {
+  .versions,
+  .versions.draft-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .version-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-column: auto;
+    gap: var(--space-3);
+  }
+
+  .summary,
+  .row-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.row-actions {
+  display: flex;
+  justify-self: end;
+  gap: var(--space-2);
+}
+
+.editor {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+/* One locale picker for the whole editor, top-right next to the draft's own title. */
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.editor-header h2 {
+  margin: 0;
+}
+
+.field {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field generic-select {
+  min-width: 0;
+}
+
+/* The button that opens what the picked draft says, under the picker that only dates it. */
+.read-changes {
+  justify-self: start;
+}
+
+.draft-summary {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.55;
+}
+
+.locale-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.locale-missing {
+  margin: 0;
+  color: var(--tpi-warning);
+  font-size: var(--fs-micro);
+}
+
+.scheduled-info {
+  margin: var(--space-1) 0 0;
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+/*
+ * The fixed "v" prefix is rendered as a ::before on the kit's own input box
+ * (.control-slot), not as a sibling element flexed alongside the whole
+ * labelled field - that broke at larger zoom levels, because centering
+ * against the *whole* generic-input (label + input + wrapping hint, whose
+ * height varies with zoom/width) drifts away from the input's own box as
+ * soon as the hint wraps to a different number of lines. Anchoring directly
+ * to .control-slot ties "v" to the actual input, at any zoom or line count.
+ */
+.version-code-field ::ng-deep .control-slot {
+  position: relative;
+}
+
+.version-code-field ::ng-deep .control-slot::before {
+  content: 'v';
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+  pointer-events: none;
+}
+
+.version-code-field ::ng-deep .tpi-control {
+  padding-left: 1.75rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/*
+ * The head of the big drawers: title on the left, controls on the right. It stands in for the
+ * kit's own title row so the language (and role) picker sits beside the close button instead
+ * of taking a line of its own. The right padding keeps it clear of that button.
+ */
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-height: 2rem;
+}
+
+/*
+ * The kit's drawer body is a column with its own gap, which stacked on the header's margin and put
+ * a gap between the title and what it introduces. One column of our own sets the spacing instead.
+ */
+.drawer-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+/*
+ * The kit pins its cross to the panel, so it stays on screen over the text while the body scrolls.
+ * Each header carries its own cross instead, at its top right: it scrolls away with the content
+ * (the footer keeps its own way to close), and Esc and the backdrop still close the drawer.
+ */
+.admin-drawer ::ng-deep .close {
+  display: none;
+}
+
+.drawer-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+}
+
+.drawer-subtitle {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+}
+
+.drawer-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/*
+ * The header above and the footer below stay in place; the text is the one thing that scrolls, in
+ * a box of its own that takes whatever height is left.
+ */
+.reading-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  line-height: 1.55;
+}
+
+.reading-summary-block {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.reading-summary-title {
+  margin: 0 0 var(--space-1);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.reading-summary {
+  margin: 0;
+}
+
+/* "All together" reading: each role's text under its own heading, one after the other. */
+.reading-role + .reading-role {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--tpi-border);
+}
+
+/* The editor lists its sections as rows; each one opens a big drawer. */
+.sections {
+  margin: var(--space-3) 0;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}

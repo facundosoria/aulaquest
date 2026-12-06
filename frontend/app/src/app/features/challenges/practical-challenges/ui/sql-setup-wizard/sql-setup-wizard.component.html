@@ -1,0 +1,307 @@
+<header class="heading">
+  <div class="titles">
+    <p class="eyebrow">{{ 'sqlSetup.eyebrow' | t }}</p>
+    <generic-title [level]="1">{{ 'sqlSetup.title' | t }}</generic-title>
+    <p class="lead">{{ 'sqlSetup.lead' | t }}</p>
+  </div>
+  <generic-button variant="secondary" size="md" (click)="previewOpen.set(true)">
+    <generic-icon name="eye" [size]="16" />
+    {{ 'sqlSetup.preview.open' | t }}
+  </generic-button>
+</header>
+
+<div class="layout">
+  <nav class="side" [attr.aria-label]="'sqlSetup.steps.label' | t">
+    <!-- TODO(ui-kit#263): GenericStepper once it shows the one-line description of each step. -->
+    <ol class="steps">
+      @for (item of steps(); track item.id; let index = $index) {
+        <li>
+          <generic-list-item
+            clickable
+            [active]="index === step()"
+            [title]="item.label"
+            [meta]="item.hint"
+            (itemClick)="goTo(index)"
+          >
+            <span leading class="step-number" [class.current]="index === step()">
+              {{ index + 1 }}
+            </span>
+          </generic-list-item>
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <div class="content">
+    <generic-card padding="none">
+      <section class="step" aria-labelledby="sql-setup-step-title">
+        <header class="card-head">
+          <div class="card-titles">
+            <p class="eyebrow">
+              {{ 'sqlSetup.position' | t: { current: step() + 1, total: totalSteps } }}
+            </p>
+            <generic-title id="sql-setup-step-title" [level]="2" tabindex="-1">
+              {{ 'sqlSetup.' + stepId() + '.title' | t }}
+            </generic-title>
+            <p class="card-description">{{ 'sqlSetup.' + stepId() + '.description' | t }}</p>
+          </div>
+          @if (stepId() === 'statement') {
+            <generic-badge class="card-badge" tone="success" size="sm">
+              {{ 'sqlSetup.badges.student' | t }}
+            </generic-badge>
+          } @else if (stepId() === 'grading') {
+            <generic-badge class="card-badge" tone="gold" size="sm">
+              {{ 'sqlSetup.badges.teacher' | t }}
+            </generic-badge>
+          }
+        </header>
+
+        <div class="card-body">
+          @if (saveError()) {
+            <generic-callout tone="danger" [title]="'sqlSetup.review.saveFailed' | t">
+              <p>{{ saveError() }}</p>
+            </generic-callout>
+          }
+
+          @switch (stepId()) {
+            @case ('statement') {
+              <div class="field">
+                <generic-input
+                  [label]="'sqlSetup.fields.title' | t"
+                  [hint]="'sqlSetup.fields.titleHint' | t"
+                  [maxlength]="titleMaxLength"
+                  [required]="true"
+                  [error]="fieldError('title')"
+                  [value]="exerciseName()"
+                  (valueChange)="exerciseNameChange.emit($event)"
+                />
+              </div>
+
+              <div class="field with-badge">
+                <generic-badge class="field-badge" tone="success" size="sm">
+                  {{ 'sqlSetup.badges.student' | t }}
+                </generic-badge>
+                <generic-textarea
+                  [label]="'sqlSetup.fields.statement' | t"
+                  [hint]="'sqlSetup.fields.statementHint' | t"
+                  [placeholder]="'sqlSetup.fields.statementPlaceholder' | t"
+                  [rows]="8"
+                  [required]="true"
+                  [error]="fieldError('statement')"
+                  [value]="statement()"
+                  (valueChange)="statementChange.emit($event)"
+                />
+              </div>
+
+              <!-- The options share the width of the card in equal columns and stack on a phone. -->
+              <div class="field">
+                <generic-radio-group
+                  class="radio-columns"
+                  name="sql-kind"
+                  [orientation]="narrow() ? 'vertical' : 'horizontal'"
+                  [label]="'sqlSetup.kind.label' | t"
+                  [options]="kindOptions()"
+                  [value]="keyDraft().kind"
+                  (valueChange)="setKind($event)"
+                />
+                <p class="hint">{{ 'sqlSetup.kind.engine' | t }}</p>
+              </div>
+
+              <generic-disclosure [title]="'sqlSetup.starter.title' | t" [(open)]="starterOpen">
+                <span disclosureBadges class="optional">{{ 'sqlSetup.optional' | t }}</span>
+                <div class="disclosure-body">
+                  <p class="hint">{{ 'sqlSetup.starter.body' | t }}</p>
+                  <app-sql-code-field
+                    audience="student"
+                    [label]="'sqlSetup.starter.title' | t"
+                    [labelHidden]="true"
+                    [fileName]="'sqlSetup.starter.file' | t"
+                    [value]="starter()"
+                    [height]="{ min: 120, max: 320 }"
+                    (valueChange)="starterChange.emit($event)"
+                  />
+                </div>
+              </generic-disclosure>
+            }
+
+            @case ('data') {
+              <div class="field">
+                <app-sql-code-field
+                  audience="student"
+                  [label]="'sqlSetup.fields.schema' | t"
+                  [fileName]="'sqlSetup.fields.schemaFile' | t"
+                  [note]="'sqlSetup.fields.schemaNote' | t"
+                  [history]="true"
+                  [value]="keyDraft().schema"
+                  [error]="fieldError('schema')"
+                  [hint]="
+                    (keyDraft().kind === 'DDL'
+                      ? 'sqlSetup.validation.ddlSchemaHint'
+                      : 'sqlSetup.fields.schemaHint'
+                    ) | t
+                  "
+                  (valueChange)="patch({ schema: $event })"
+                />
+              </div>
+
+              <!-- Data changes (INSERT…) and table definitions (CREATE…) start from the schema alone. -->
+              @if (datasetsAsked()) {
+                <hr class="divider" />
+
+                <div class="subheading">
+                  <generic-title [level]="2">{{ 'sqlSetup.datasets.title' | t }}</generic-title>
+                  <p class="hint">{{ 'sqlSetup.datasets.hint' | t }}</p>
+                </div>
+
+                <div class="field">
+                  <app-sql-code-field
+                    [label]="'sqlSetup.datasets.visible' | t"
+                    [fileName]="'sqlSetup.datasets.file' | t"
+                    [history]="true"
+                    [value]="visibleSeed()"
+                    [error]="fieldError('datasets')"
+                    [height]="{ min: 160, max: 420 }"
+                    (valueChange)="patchDataset(0, { seed: $event })"
+                  />
+                </div>
+              }
+            }
+
+            @case ('grading') {
+              <div class="field">
+                <app-sql-code-field
+                  audience="teacher"
+                  [label]="'sqlSetup.fields.reference' | t"
+                  [fileName]="'sqlSetup.fields.referenceFile' | t"
+                  [note]="'sqlSetup.fields.referenceNote' | t"
+                  [value]="keyDraft().reference"
+                  [error]="fieldError('reference')"
+                  [hint]="'sqlSetup.fields.referenceHint' | t"
+                  (valueChange)="patch({ reference: $event })"
+                />
+              </div>
+
+              @if (verifyAsked()) {
+                <div class="field">
+                  <app-sql-code-field
+                    audience="teacher"
+                    [label]="'sqlSetup.fields.verify' | t"
+                    [fileName]="'sqlSetup.fields.verifyFile' | t"
+                    [value]="keyDraft().verifyQuery"
+                    [error]="fieldError('verifyQuery')"
+                    [hint]="'sqlSetup.fields.verifyHint' | t"
+                    [height]="{ min: 120, max: 320 }"
+                    (valueChange)="patch({ verifyQuery: $event })"
+                  />
+                </div>
+              }
+
+              <hr class="divider" />
+
+              <section class="compare" aria-labelledby="sql-setup-compare-title">
+                <generic-title id="sql-setup-compare-title" [level]="3">
+                  {{ 'sqlSetup.compare.title' | t }}
+                </generic-title>
+                <div class="setting">
+                  <generic-switch
+                    [label]="'sqlSetup.compare.ordered' | t"
+                    [hint]="'sqlSetup.compare.orderedHint' | t"
+                    [checked]="keyDraft().ordered"
+                    (checkedChange)="patch({ ordered: $event })"
+                  />
+                </div>
+                <!-- As in the mock: what it decides on the left, the select on the right. -->
+                <div class="setting">
+                  <div class="setting-text">
+                    <span class="setting-label">{{ 'sqlSetup.compare.columns' | t }}</span>
+                    <span class="hint">{{ 'sqlSetup.compare.columnsHint' | t }}</span>
+                  </div>
+                  <generic-select
+                    class="setting-control"
+                    [label]="'sqlSetup.compare.columns' | t"
+                    [labelHidden]="true"
+                    [options]="columnNameOptions()"
+                    [value]="keyDraft().columnNames"
+                    (valueChange)="setColumnNames($event)"
+                  />
+                </div>
+              </section>
+            }
+          }
+        </div>
+      </section>
+
+      @if (isLastStep() && validationIssues().length > 0) {
+        <generic-callout tone="warning" [title]="'sqlSetup.validation.title' | t">
+          <ul>
+            @for (issue of validationIssues(); track $index) {
+              <li>{{ issue.key | t }}</li>
+            }
+          </ul>
+        </generic-callout>
+      }
+      <footer class="card-foot">
+        <p class="position">
+          {{ 'sqlSetup.footer' | t: { current: step() + 1, total: totalSteps, name: stepName() } }}
+        </p>
+        <div class="foot-actions">
+          @if (step() > 0) {
+            <generic-button variant="secondary" size="md" (click)="back()">
+              <generic-icon name="arrow-left" [size]="16" />
+              {{ 'sqlSetup.back' | t }}
+            </generic-button>
+          }
+          <generic-button
+            variant="primary"
+            size="md"
+            [disabled]="isLastStep() && (saving() || validationIssues().length > 0)"
+            (click)="next()"
+          >
+            {{ nextLabel() }}
+            @if (!isLastStep()) {
+              <generic-icon name="arrow-right" [size]="16" />
+            }
+          </generic-button>
+        </div>
+      </footer>
+    </generic-card>
+  </div>
+</div>
+
+<!-- ui-review: read-only preview of the student view, a modal as in the mock; its code blocks need the lg width. -->
+<generic-modal
+  size="lg"
+  [(open)]="previewOpen"
+  [title]="previewTitle()"
+  [subtitle]="'sqlSetup.preview.eyebrow' | t"
+  [closeLabel]="'sqlSetup.preview.close' | t"
+>
+  <div class="preview">
+    @if (statement().trim()) {
+      <app-markdown-viewer [source]="statement()" />
+    } @else {
+      <p class="hint">{{ 'sqlSetup.preview.noStatement' | t }}</p>
+    }
+    <generic-title [level]="3">{{ 'sqlSetup.preview.schema' | t }}</generic-title>
+    @if (keyDraft().schema.trim()) {
+      <generic-code-block
+        language="sql"
+        [code]="keyDraft().schema"
+        [filename]="'sqlSetup.fields.schemaFile' | t"
+      />
+    } @else {
+      <p class="hint">{{ 'sqlSetup.preview.noSchema' | t }}</p>
+    }
+    <generic-title [level]="3">{{ 'sqlSetup.preview.starter' | t }}</generic-title>
+    @if (starter().trim()) {
+      <generic-code-block
+        language="sql"
+        [code]="starter()"
+        [filename]="'sqlSetup.starter.file' | t"
+      />
+    } @else {
+      <p class="hint">{{ 'sqlSetup.preview.emptyStarter' | t }}</p>
+    }
+    <p class="hint">{{ 'sqlSetup.preview.solutionHidden' | t }}</p>
+  </div>
+</generic-modal>

@@ -1,0 +1,59 @@
+{
+  "name": "tpi-practical-challenge-desktop",
+  "version": "1.2.0",
+  "private": true,
+  "description": "TPI Assessment App: Electron desktop client for practical challenges.",
+  "type": "module",
+  "engines": {
+    "node": ">=24",
+    "npm": ">=11"
+  },
+  "workspaces": [
+    "packages/*",
+    "agent",
+    "apps/*",
+    "tools/fake-guest"
+  ],
+  "scripts": {
+    "dev": "npm run agent:build && npm run dev -w @tpi/desktop",
+    "dev:vm": "TPI_RUNTIME=vm npm run agent:build && TPI_RUNTIME=vm npm run dev -w @tpi/desktop",
+    "build": "npm run build --workspaces --if-present",
+    "agent:build": "node agent/build.mjs",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p mock-server/tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "ide:build": "npm run agent:build && docker build --platform=linux/amd64 --tag tpi-ide:dev images/ide",
+    "egress:build": "docker build --platform=linux/amd64 --tag tpi-egress-proxy:dev images/egress-proxy",
+    "editor-gateway:build": "docker build --platform=linux/amd64 --tag tpi-editor-gateway:dev images/editor-gateway",
+    "demo:egress": "esbuild apps/desktop/scripts/demo-egress.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-egress.mjs --log-level=warning && node out/demo/demo-egress.mjs",
+    "demo:runner": "esbuild apps/desktop/scripts/demo-runner.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-runner.mjs --log-level=warning && node out/demo/demo-runner.mjs",
+    "demo:ide-egress": "esbuild apps/desktop/scripts/demo-ide-egress.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-ide-egress.mjs --log-level=warning && node out/demo/demo-ide-egress.mjs",
+    "demo:cleanup": "esbuild apps/desktop/scripts/demo-cleanup.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-cleanup.mjs --log-level=warning && node out/demo/demo-cleanup.mjs",
+    "demo:pairing": "esbuild apps/desktop/scripts/demo-pairing.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-pairing.mjs --log-level=warning && node out/demo/demo-pairing.mjs",
+    "demo:submit": "esbuild apps/desktop/scripts/demo-submit.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-submit.mjs --log-level=warning && node out/demo/demo-submit.mjs",
+    "demo:setup": "esbuild apps/desktop/scripts/demo-setup.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-setup.mjs --log-level=warning && node out/demo/demo-setup.mjs",
+    "demo:repository": "esbuild apps/desktop/scripts/demo-repository.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/demo-repository.mjs --log-level=warning && node out/demo/demo-repository.mjs",
+    "dev:link": "esbuild apps/desktop/scripts/register-linux-protocol.ts --bundle --platform=node --format=esm --tsconfig=apps/desktop/tsconfig.json --outfile=out/demo/register-linux-protocol.mjs --log-level=warning && node out/demo/register-linux-protocol.mjs",
+    "mock:server": "esbuild mock-server/src/main.ts --bundle --platform=node --format=esm --tsconfig=mock-server/tsconfig.json --outfile=out/mock/mock-server.mjs --log-level=warning && node out/mock/mock-server.mjs",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "build:packaged": "npm run build:packaged -w @tpi/desktop",
+    "build:vm": "TPI_RUNTIME=vm npm run build -w @tpi/desktop"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.4",
+    "@vitest/coverage-v8": "5.0.3",
+    "esbuild": "0.25.12",
+    "eslint": "10.12.0",
+    "fast-check": "4.10.2",
+    "globals": "17.13.0",
+    "isomorphic-git": "1.42.5",
+    "jsdom": "^30.1.3",
+    "prettier": "3.9.9",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.0",
+    "vitest": "5.0.3"
+  }
+}

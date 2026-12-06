@@ -1,0 +1,167 @@
+<!-- The shell already has the main landmark: the page is a section of it. -->
+<section class="setup" aria-labelledby="setup-title">
+  <header class="setup-head">
+    <div class="setup-heading">
+      <h1 id="setup-title">{{ 'roadmapSetup.title' | t }}</h1>
+      <p>{{ 'roadmapSetup.lead' | t }}</p>
+    </div>
+    <a
+      class="setup-back"
+      genericButton
+      variant="secondary"
+      [routerLink]="['/roadmap/teacher/course', id(), 'roadmaps']"
+    >
+      {{ 'roadmapSetup.back' | t }}
+    </a>
+  </header>
+  @if (loadFailed()) {
+    <app-error-state
+      [title]="'roadmapSetup.loadErrorTitle' | t"
+      [description]="'roadmapSetup.loadErrorBody' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retryLoad()"
+    />
+  } @else if (!ready()) {
+    <div aria-busy="true"><generic-spinner size="sm" [label]="'common.states.loading' | t" /></div>
+  } @else if (creationBlocked()) {
+    <generic-callout tone="warning" [title]="'roadmapSetup.multipleBlockedTitle' | t">
+      <p>{{ 'courseRoadmaps.errors.multipleNotAllowed' | t }}</p>
+      <a
+        action
+        genericButton
+        variant="secondary"
+        [routerLink]="['/roadmap/teacher/course', id(), 'roadmaps']"
+      >
+        {{ 'roadmapSetup.settingsLink' | t }}
+      </a>
+    </generic-callout>
+  } @else {
+    @if (groupList().length === 0) {
+      <generic-empty-state
+        [title]="'roadmapSetup.noGroupsTitle' | t"
+        [description]="'roadmapSetup.noGroupsBody' | t"
+      >
+        <a action genericButton variant="secondary" [routerLink]="['/courses', id(), 'groups']">
+          {{ 'roadmapSetup.groupsLink' | t }}
+        </a>
+      </generic-empty-state>
+    }
+    @if (existing().length === 0) {
+      <generic-segmented
+        [label]="'roadmapSetup.modeLabel' | t"
+        [options]="[
+          { value: 'shared', label: 'roadmapSetup.shared' | t },
+          { value: 'groups', label: 'roadmapSetup.perGroup' | t },
+        ]"
+        [value]="mode()"
+        (valueChange)="setMode($event)"
+      />
+    } @else {
+      <p>{{ 'roadmapSetup.adding' | t }}</p>
+    }
+    @for (draft of drafts(); track $index; let i = $index) {
+      <section class="draft" [attr.aria-labelledby]="'draft-' + i">
+        <h2 [id]="'draft-' + i">
+          {{
+            (i === 0 && !existing().length ? 'roadmapSetup.primary' : 'roadmapSetup.roadmap') | t
+          }}
+          {{ i + 1 }}
+        </h2>
+        <generic-input
+          class="draft-name"
+          [label]="'roadmapSetup.name' | t"
+          [required]="true"
+          [maxlength]="nameMax"
+          [error]="nameErrors()[i] ?? ''"
+          [value]="draft.name"
+          (valueChange)="update(i, $event)"
+        />
+        @if (canRemove(draft) || i === drafts().length - 1) {
+          <div class="actions">
+            @if (canRemove(draft)) {
+              <generic-button
+                variant="ghost"
+                [disabled]="saving()"
+                [ariaLabel]="'roadmapSetup.removeAria' | t: { n: i + 1 }"
+                (click)="remove(i)"
+              >
+                {{ 'roadmapSetup.remove' | t }}
+              </generic-button>
+            }
+            @if (i === drafts().length - 1) {
+              @if (canAdd()) {
+                <generic-button variant="secondary" [disabled]="saving()" (click)="add()">
+                  {{ 'roadmapSetup.add' | t }}
+                </generic-button>
+              }
+              <generic-button
+                variant="primary"
+                [disabled]="saving() || uncovered().length > 0"
+                (click)="askConfirm()"
+              >
+                {{ (saving() ? 'roadmapSetup.saving' : 'roadmapSetup.confirm') | t }}
+              </generic-button>
+            }
+          </div>
+        }
+        @if (groupList().length) {
+          <fieldset>
+            <legend>{{ 'roadmapSetup.assignment' | t }}</legend>
+            <generic-checkbox
+              [label]="'roadmapSetup.allGroups' | t"
+              [checked]="draft.all"
+              (checkedChange)="toggleAll(i, $event)"
+            />
+            @for (group of groupList(); track group.id) {
+              <generic-checkbox
+                [label]="group.name"
+                [checked]="draft.groupIds.includes(group.id)"
+                [disabled]="draft.all"
+                (checkedChange)="toggle(i, group.id, $event)"
+              />
+            }
+          </fieldset>
+        }
+      </section>
+    }
+    @if (uncovered().length) {
+      <generic-callout tone="warning" [title]="'roadmapSetup.uncoveredTitle' | t">
+        <ul>
+          @for (group of uncovered(); track group.id) {
+            <li>{{ group.name }}</li>
+          }
+        </ul>
+      </generic-callout>
+    }
+    @if (failure()) {
+      <generic-callout tone="danger" [title]="'roadmapSetup.failure' | t">
+        @if (failureMessage()) {
+          <p>{{ failureMessage() }}</p>
+        }
+        <ul>
+          @for (draft of drafts(); track $index) {
+            <li>
+              {{ draft.name }}:
+              {{
+                (draft.assigned
+                  ? 'roadmapSetup.done'
+                  : draft.created
+                    ? 'roadmapSetup.pendingAssignment'
+                    : 'roadmapSetup.pendingCreate'
+                ) | t
+              }}
+            </li>
+          }
+        </ul>
+      </generic-callout>
+    }
+  }
+</section>
+<generic-confirm-modal
+  [(open)]="confirmOpen"
+  [title]="'roadmapSetup.confirmTitle' | t"
+  [message]="'roadmapSetup.confirmMessage' | t"
+  [confirmLabel]="'roadmapSetup.confirm' | t"
+  [cancelLabel]="'courseRoadmaps.cancel' | t"
+  (confirmed)="save()"
+/>

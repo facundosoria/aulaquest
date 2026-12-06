@@ -1,0 +1,63 @@
+<div class="rosco-wheel-wrapper">
+  <svg class="orbital-guide" viewBox="0 0 400 400" aria-hidden="true">
+    <circle
+      cx="200"
+      cy="200"
+      r="165"
+      fill="none"
+      stroke="rgba(106, 146, 163, 0.22)"
+      stroke-width="1.5"
+      stroke-dasharray="4 6"
+    />
+  </svg>
+
+  @for (node of nodes(); track node.letter; let index = $index) {
+    <button
+      type="button"
+      class="rosco-letter-node"
+      [class.is-current]="node.isCurrent"
+      [class.is-pending]="node.status === 'PENDING' && node.enabled"
+      [class.is-answered]="node.status === 'ANSWERED'"
+      [class.is-passed]="node.status === 'PASSED'"
+      [class.is-disabled]="!node.enabled"
+      [style.left.px]="node.x"
+      [style.top.px]="node.y"
+      [disabled]="isTeacher() ? false : !node.enabled"
+      [attr.aria-label]="node.ariaLabel"
+      (click)="onNodeClick(index)"
+    >
+      {{ node.letter }}
+    </button>
+  }
+
+  <div
+    class="rosco-centerpiece"
+    [class.radar-mode]="centerFormat() === 'radar-flotante'"
+    aria-live="polite"
+  >
+    @if (centerFormat() === 'hud-torneo') {
+      <span class="center-letter">{{ currentLetter()?.letter ?? '—' }}</span>
+      <span class="center-mode-badge">{{ modeLabel() }}</span>
+    } @else {
+      <div class="radar-content">
+        <svg
+          class="radar-icon"
+          width="36"
+          height="36"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="m4.93 4.93 4.24 4.24" />
+          <path d="m14.83 9.17 4.24-4.24" />
+          <path d="m14.83 14.83 4.24 4.24" />
+          <path d="m9.17 14.83-4.24 4.24" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span class="radar-label">RADAR · G04</span>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+echo 'channel=virtio-serial protocol=ndjson streams=sys,control,runner,lsp,fs,git'
+CHANNEL='/dev/virtio-ports/tpi-control'
+if [ ! -e "$CHANNEL" ]; then
+  for candidate in /dev/vport*; do
+    if [ -e "$candidate" ]; then CHANNEL="$candidate"; break; fi
+  done
+fi
+if [ ! -e "$CHANNEL" ]; then CHANNEL='/dev/stdin'; fi
+if [ "$CHANNEL" = '/dev/stdin' ]; then
+  while IFS= read -r line; do
+    case "$line" in *ping*) echo '{"v":1,"s":"sys","t":"pong"}' ;; *) echo '{"v":1,"s":"sys","t":"error","error":"unknown-request"}' ;; esac
+  done
+else
+  # A virtio-serial read returns EOF while the host side is not connected, and this runs as PID 1:
+  # reopen the port after every EOF instead of exiting, which would panic the kernel.
+  while :; do
+    exec 3<> "$CHANNEL"
+    while IFS= read -r line <&3; do
+      case "$line" in *ping*) echo '{"v":1,"s":"sys","t":"pong"}' >&3 ;; *) echo '{"v":1,"s":"sys","t":"error","error":"unknown-request"}' >&3 ;; esac
+    done
+    exec 3<&-
+    sleep 0.2
+  done
+fi

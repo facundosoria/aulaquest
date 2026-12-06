@@ -1,0 +1,613 @@
+.inline-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.inline-editor-body {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  flex: 1 1 auto;
+  padding: var(--space-3);
+}
+
+/* ---------------------------------------------------------------- icon field */
+
+/*
+ * One compact line inside «Información general»: the current icon and a select with the catalogue.
+ * The preview is the 3D render the map already uses, so it never depends on an emoji font. It sits
+ * right under the description, with barely any gap, so it does not push the rest of the form down.
+ */
+.icon-field {
+  display: grid;
+  gap: 0;
+  margin-top: var(--space-1);
+  min-width: 0;
+}
+
+/* The label lines up with the other fields; the preview only pushes the control, never the text. */
+.icon-label {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.icon-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.icon-preview {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+}
+
+.icon-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 18rem;
+}
+
+/* The fixed icon of a recovery node: the reason is a hint, never a disabled control without one. */
+.icon-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.field {
+  display: block;
+  margin-top: var(--space-3);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+/* Node panels: two columns when the drawer is wide enough, one on a narrow screen (320 px). */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.form-grid > * {
+  min-width: 0;
+}
+
+/* The window is a pair the teacher reads together: always two columns, one on a narrow screen. */
+.window-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/*
+ * Kit fields are custom elements: a grid item keeps its intrinsic width unless the host is told it
+ * may shrink, and a long label would then push the control past its column.
+ */
+.window-grid > * {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Both bounds read the same: the kit field stacks its date and time in this narrow column. */
+.window-grid generic-date-time-field ::ng-deep .parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.window-grid generic-date-time-field ::ng-deep .parts > * {
+  width: 100%;
+}
+
+.window-grid > generic-select,
+.window-grid > generic-input,
+.window-grid > generic-date-time-field {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (width <= 34rem) {
+  .window-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.editor-panel {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+/* The rule of the node: the candidates above, the picked rule below, both full width. */
+.rule-panel {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+/* Opening, finishing and dropping the selection sit above the list, where the mode is read. */
+.rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.rule-cancel {
+  justify-self: start;
+}
+
+.field-full {
+  grid-column: 1 / -1;
+  margin-top: var(--space-3);
+}
+
+/* Zoomed text wraps inside its column instead of pushing the field off the drawer. */
+.field-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  opacity: 0.7;
+  overflow-wrap: anywhere;
+}
+
+/* Scope of the panel: one notice at the top, above the tabs. */
+.scope-callout {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.create-challenge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.color-input {
+  width: 3rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+
+.color-value {
+  font-family: var(--font-ui);
+  font-size: var(--fs-micro);
+  opacity: 0.7;
+}
+
+.editor-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--tpi-surface) 60%, transparent);
+}
+
+.editor-section legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--tpi-primary);
+}
+
+.rules-section > legend {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+}
+
+/* The search column: the title of the list sits right over the search, as its label. */
+.challenge-search-col {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.list-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+
+/* The action to create a challenge with its (i): one line, no box around it. */
+.new-challenge {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: var(--space-2);
+}
+
+.help-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tpi-text-secondary);
+  cursor: help;
+}
+
+.help-icon:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.challenge-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+@media (width >= 40rem) {
+  /* The search takes what the create action leaves; the action sits level with the field. */
+  .challenge-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+/*
+ * The picker: one card per challenge, with a radio marker, its meta and its state. The list has no
+ * frame of its own — the rows are the cards — so the text never sits against a border, and the
+ * little padding left over is only the room a focus ring needs inside the scroll box.
+ */
+.challenge-list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 26rem;
+  margin-top: var(--space-3);
+  padding: 2px;
+  overflow-y: auto;
+}
+
+.list-empty {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  text-align: center;
+}
+
+.radio-dot {
+  flex: 0 0 auto;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid var(--border-subtle);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.challenge-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.challenge-option:hover {
+  background: var(--bg-surface-alt, var(--bg-surface));
+}
+
+.challenge-option.selected {
+  /* The state never relies on colour alone: the badge and `aria-selected` say it too. */
+  border-color: var(--accent-primary-fill);
+  box-shadow: inset 0 0 0 1px var(--accent-primary-fill);
+}
+
+.challenge-option.selected .radio-dot {
+  border-color: var(--accent-primary-fill);
+  box-shadow: inset 0 0 0 3px var(--bg-surface);
+  background: var(--accent-primary-fill);
+}
+
+.challenge-option:focus-visible {
+  outline: 2px solid var(--accent-primary-fill);
+  outline-offset: 2px;
+}
+
+.challenge-option-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.challenge-option-meta {
+  font-size: var(--fs-small);
+  line-height: 1.3;
+  color: var(--tpi-text-secondary);
+}
+
+.item-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* The name of a challenge row reads one step above its meta line, as in the mockup. */
+.picker-item-name {
+  font-size: var(--fs-body);
+  line-height: 1.3;
+}
+
+.item-badge {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.rules-field {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.rules-field legend {
+  padding: 0 var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) calc(var(--space-4) + var(--space-1));
+}
+
+/* Saving is blocked by a field of another tab: the reason travels with the action. */
+.blocking-error {
+  margin: 0 auto 0 0;
+  font-size: var(--fs-micro);
+  color: var(--tpi-danger);
+}
+
+/* A resource was published (editor hosted on a page): confirmed in the action bar. */
+.published-note {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+@media (width >= 640px) {
+  .field-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.archived-notice,
+.created-notice {
+  display: block;
+  margin-bottom: var(--tpi-space-3);
+}
+
+.linked-mark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-micro);
+  color: var(--tpi-success);
+}
+
+.linked-mark:empty {
+  display: none;
+}
+
+/*
+ * ui-kit#240: GenericOptionCards has no compact horizontal option-card variant. Keep all choices
+ * visible in the editor drawer without clipping their copy; the kit should own this once it does.
+ */
+.material-source-picker {
+  min-width: 0;
+}
+
+.material-source ::ng-deep .tpi-tpl-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.material-source ::ng-deep .tpi-tpl-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-3);
+  text-align: start;
+}
+
+.material-source ::ng-deep .tpi-tpl-card .ic {
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+
+.material-source ::ng-deep .tpi-tpl-name,
+.material-source ::ng-deep .tpi-tpl-blurb,
+.material-source ::ng-deep .tpi-tpl-reason {
+  grid-column: 2;
+}
+
+.material-source ::ng-deep .tpi-tpl-blurb,
+.material-source ::ng-deep .tpi-tpl-reason {
+  margin: 0;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2px dashed var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  text-align: center;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.dropzone.is-dragging {
+  border-color: var(--tpi-primary);
+  background: var(--bg-surface);
+}
+
+.dropzone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dropzone-icon {
+  color: var(--tpi-text-secondary);
+}
+
+.dropzone-prompt {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.file-picker-content,
+.external-resource-form,
+.uploaded-resources {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.selected-file,
+.uploaded-resources h3,
+.uploaded-resources ul,
+.uploaded-resources li {
+  margin: 0;
+}
+
+.selected-file {
+  overflow-wrap: anywhere;
+}
+
+.selected-file strong {
+  color: var(--tpi-primary);
+}
+
+.uploading-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.uploaded-resources {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.uploaded-resources h3 {
+  font-size: var(--fs-small);
+}
+
+.material-source-heading {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.uploaded-resources ul {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.uploaded-resources li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+}
+
+.uploaded-resources li span {
+  color: var(--tpi-text-secondary);
+}
+
+/* The row's actions stay together at the right end, one beside the other. */
+.row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0;
+}
+
+/* The format selector keeps its own space above the code editor instead of touching it. */
+.html-editor-card > generic-segmented {
+  margin-block-end: var(--space-3);
+}
+
+/* In an exam the picker is inert: it stays in place, dimmed, so it does not look editable. */
+app-allowed-items-picker.is-off {
+  opacity: 0.5;
+}

@@ -1,0 +1,48 @@
+<section class="review" aria-labelledby="inline-completion-review-title">
+  <div class="review-heading">
+    <generic-title id="inline-completion-review-title" [level]="3">
+      {{ 'practicalReview.inline.title' | t }}
+    </generic-title>
+    <generic-text [muted]="true" size="sm">
+      {{ 'practicalReview.inline.completion.hint' | t }}
+    </generic-text>
+  </div>
+  <generic-text>
+    {{
+      'practicalReview.inline.completion.summary'
+        | t: { right: rightCount(), total: blanks().length }
+    }}
+  </generic-text>
+  <!-- Each blank keeps its place in the code; nothing between the tags, so the code is not spaced out. -->
+  <pre
+    class="code"
+  ><code>@for (segment of segments(); track $index) {@if (segment.blank; as blank) {<generic-tooltip
+    class="blank"
+    position="top"
+    [text]="
+      blank.correct
+        ? ('practicalReview.inline.completion.right' | t)
+        : ('practicalReview.inline.completion.wrong' | t: { expected: blank.expected })
+    "
+  ><generic-badge
+    interactive
+    size="sm"
+    appearance="soft"
+    [tone]="blank.correct ? 'success' : 'danger'"
+    [ariaLabel]="
+      blank.correct
+        ? ('practicalReview.inline.completion.blankRight'
+          | t: { n: blank.number, answer: blank.answer ?? ('practicalReview.inline.completion.empty' | t) })
+        : ('practicalReview.inline.completion.blankWrong'
+          | t
+            : {
+                n: blank.number,
+                answer: blank.answer ?? ('practicalReview.inline.completion.empty' | t),
+                expected: blank.expected,
+              })
+    "
+  ><generic-icon [name]="blank.correct ? 'check' : 'close'" [size]="14" /><span
+    class="blank-answer"
+    [class.blank-empty]="blank.answer === null"
+  >{{ blank.answer ?? ('practicalReview.inline.completion.empty' | t) }}</span></generic-badge></generic-tooltip>} @else {<span>{{ segment.text }}</span>}}</code></pre>
+</section>

@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* Title (left) and tabs (centered) on one row. The side columns are equal and the right one stays
+   empty, so the tabs sit at the center of the container whatever the width of the title. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.eyebrow {
+  grid-column: 1;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tabs {
+  grid-column: 2;
+  justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Tablet: one column, the tabs drop to their own row under the title, centered. */
+@media (width <= 64rem) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .eyebrow,
+  .tabs {
+    grid-column: 1;
+  }
+
+  .tabs {
+    overflow-x: auto;
+  }
+}
+
+/* Phone: the tabs fill the row and scroll sideways instead of overflowing. */
+@media (width <= 40rem) {
+  .tabs {
+    justify-self: stretch;
+  }
+}

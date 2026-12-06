@@ -1,0 +1,589 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.goal-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.form-section {
+  padding: var(--space-5) var(--space-5) var(--space-2);
+}
+
+.pane {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: goal-step-enter 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pane-title {
+  width: 100%;
+  padding: 0;
+  margin: 0 0 var(--space-4);
+  color: var(--tpi-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-lead);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.is-single .pane-title {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+:host-context([data-appearance='sober']) .pane-title {
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.nested-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background-color: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+}
+
+.fields-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.closes-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.closes-legend {
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.closes-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.reachability-warning {
+  grid-column: 1 / -1;
+}
+
+.divider {
+  height: 1px;
+  background-color: var(--tpi-border);
+  margin: var(--space-2) 0;
+}
+
+.help-text {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.control-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.pane:focus-visible {
+  outline: var(--focus-ring-width) solid var(--tpi-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@keyframes goal-step-enter {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane {
+    animation: none;
+  }
+}
+
+/* The reward's fields two to a row, every control as wide as the next and the whole block no
+   wider than a readable width, with the card beside them, built up live as the professor sets the
+   item up. */
+.reward-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+/* The reward card takes the whole height of the fields beside it, so no empty band is left under
+   it or to its right. */
+.reward-card-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reward-card-col > * {
+  flex: 1;
+}
+
+/* The icon tile sits in the box's top corner, beside the source choice (as in the offer form). */
+.nested-fields.has-aside {
+  position: relative;
+}
+
+.fields-aside {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
+/* Leaves room for the 4rem icon tile plus a gap. */
+.has-aside > .control-group {
+  padding-right: calc(var(--space-7) + var(--space-5));
+}
+
+@media (width <= 61.25rem) {
+  .reward-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.form-section[hidden],
+.review-actions[hidden] {
+  display: none;
+}
+
+.contribution-fields,
+.policy-fields {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (width >= 60rem) {
+  .data-pane,
+  .contributions-pane {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .data-pane generic-textarea {
+    grid-column: 1 / -1;
+  }
+
+  .contributions-pane .divider {
+    display: none;
+  }
+
+  .policy-fields {
+    padding-inline-start: var(--space-4);
+    border-inline-start: var(--border-width) solid var(--tpi-border);
+  }
+}
+
+.customization {
+  grid-column: 1 / -1;
+}
+
+.customization-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (width <= 40rem) {
+  .customization-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A long word breaks inside the card, so it grows instead of clipping it. */
+.reward-preview {
+  display: block;
+  height: 100%;
+}
+
+.reward-price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+
+.reward-price dt {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.reward-price dd {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+/* A field whose title explains it in a tooltip: the title sits right above the control. */
+.field-container,
+.tip-field {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+}
+
+/* What the reward does, one line per setting, inside the preview card. */
+.reward-lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.reward-lines div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.reward-lines dt {
+  color: var(--tpi-text-secondary);
+}
+
+.reward-lines dt::after {
+  content: ':';
+}
+
+.reward-lines dd {
+  margin: 0;
+  color: var(--tpi-text);
+}
+
+.preview-empty {
+  margin: 0;
+  padding: var(--space-5);
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  border: 1px dashed var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+}
+
+/* Two equal columns: the source choice, the item picker and the description take a whole row. */
+.reward-layout .nested-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+  align-items: start;
+}
+
+.reward-layout .nested-fields > .control-group,
+.reward-layout .nested-fields > .wide,
+.reward-layout .nested-fields > generic-textarea,
+.reward-layout .nested-fields > generic-callout {
+  grid-column: 1 / -1;
+}
+
+@media (width <= 40rem) {
+  .reward-layout .nested-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Failure policy: a small title, then both options on one line with a small "i" after each. */
+.policy-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.policy-choice {
+  position: relative;
+}
+
+/* The same grid as the kit's equal radios (12rem columns, 24px apart): each cell skips the dot
+   (20px plus a 10px gap), then an invisible copy of the label, then the button. */
+.policy-tips {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  column-gap: 24px;
+  pointer-events: none;
+}
+
+.policy-tip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-inline-start: 30px;
+  font-size: var(--fs-ui);
+  line-height: 22px;
+}
+
+.policy-tip-text {
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.policy-tip-button {
+  pointer-events: auto;
+  min-inline-size: 0;
+  height: auto;
+  margin-inline-start: var(--space-1);
+  padding: 2px;
+}
+
+/* Beside the policy column the contribution column is narrow: the minimum and the maximum go one
+   under the other, so their long labels never run into each other. */
+.contributions-pane .fields-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Both columns share the rows of the pane: mode and its note | the failure policy (two rows), then
+   the first amount | the closing date, so the date starts on the same line as the first amount. */
+@media (width >= 60rem) {
+  .contributions-pane {
+    grid-template-rows: repeat(4, auto);
+  }
+
+  .contribution-fields,
+  .policy-fields {
+    grid-row: 1 / span 4;
+    grid-template-rows: subgrid;
+  }
+
+  .contributions-pane .fields-row {
+    display: contents;
+  }
+
+  .policy-fields > .control-group {
+    grid-row: span 2;
+  }
+}
+
+/* The single layout (side panel): no card, stepper or review. Data, benefit and contributions
+   stack on one screen and the actions stay pinned at the bottom of the panel. */
+.goal-form.is-single {
+  min-height: calc(var(--editor-fill, 100dvh - 6rem) - 2.2rem);
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.is-single .form-section {
+  padding: 0 0 var(--space-3);
+}
+
+.is-single .form-section + .form-section:not([hidden]) {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.is-single .pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  animation: none;
+}
+
+.is-single .data-pane {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.is-single .data-pane generic-textarea,
+.is-single .data-pane > .control-group {
+  grid-column: 1 / -1;
+}
+
+.is-single .contribution-fields,
+.is-single .policy-fields {
+  grid-row: auto;
+  grid-template-rows: none;
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+
+.is-single .contributions-pane .fields-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.is-single .policy-fields > .control-group {
+  grid-row: auto;
+}
+
+.is-single .divider {
+  display: none;
+}
+
+.is-single .nested-fields {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.is-single .reward-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+/* Pinned to the very bottom of the panel: it reaches down through the panel's own bottom padding
+   (`--editor-pad-bottom`), so the form never shows under it while it scrolls. */
+.is-single > .actions {
+  position: sticky;
+  bottom: calc(-1 * var(--editor-pad-bottom, 0px));
+  z-index: 1;
+  margin-top: auto;
+  margin-bottom: calc(-1 * var(--editor-pad-bottom, 0px));
+  padding: var(--space-2) 0 calc(var(--space-2) + var(--editor-pad-bottom, 0px));
+  background: var(--bg-surface);
+}
+
+/* The reward offers as a short list that scrolls on its own, so the form never grows with it. */
+.is-single .offer-list {
+  display: block;
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+.reward-summary,
+.student-view-card,
+.image-card {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+}
+
+.reward-summary-text,
+.student-view-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.reward-summary-text strong,
+.student-view-text strong {
+  font-size: var(--fs-ui);
+  color: var(--tpi-text);
+}
+
+.extras-body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.builder {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.builder-back {
+  justify-self: start;
+}
+
+.reward-layout .nested-fields > .reward-summary {
+  grid-column: 1 / -1;
+}
+
+/* Benefit type and reward source side by side: the reward block gives its children to the pane. */
+.is-single .benefit-pane {
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.is-single .benefit-pane .reward-layout,
+.is-single .benefit-pane .reward-layout .nested-fields {
+  display: contents;
+}
+
+.is-single .benefit-pane > *,
+.is-single .benefit-pane .nested-fields > * {
+  grid-column: 1 / -1;
+}
+
+.is-single .benefit-pane > .control-group {
+  grid-column: 1;
+}
+
+.is-single .benefit-pane .nested-fields > .control-group {
+  grid-column: 2;
+  justify-self: start;
+}
+
+/* On a phone both choices do not fit side by side: the source goes under the benefit type. */
+@media (width <= 40rem) {
+  .is-single .benefit-pane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .is-single .benefit-pane > .control-group,
+  .is-single .benefit-pane .nested-fields > .control-group {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,157 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.cs-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  width: 100%;
+  min-width: 0;
+}
+
+.cs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  min-height: 32px;
+}
+
+.cs-title {
+  margin: 0;
+  color: var(--text);
+}
+
+.cs-viewport {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.cs-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: var(--z-sticky);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--btn-border, var(--line));
+  border-radius: var(--radius-pill, 999px);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.cs-nav-prev {
+  left: -44px;
+}
+
+.cs-nav-next {
+  right: -44px;
+}
+
+.cs-nav-btn:hover:not(:disabled) {
+  background: var(--bg);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.cs-nav-btn.is-hidden,
+.cs-nav-btn:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cs-nav-btn:focus-visible,
+.cs-track:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Desktop default (<= 3 courses): 3 wide equal columns, 16px gap. */
+.cs-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4, 16px);
+  width: 100%;
+  min-width: 0;
+}
+
+/* Carousel (> 3 courses): 3 wide visible cards, advances 1 card at a time, no visible scrollbar. */
+.cs-track.is-carousel {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-4, 16px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+}
+
+.cs-track.is-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+:host ::ng-deep .cs-track.is-carousel > * {
+  flex: 0 0 calc((100% - 2 * var(--space-4, 16px)) / 3);
+  scroll-snap-align: start;
+  min-width: 0;
+}
+
+/* Tablet (< 960px): 2 wide equal columns (carousel shows 2 visible cards). */
+@container (max-width: 959px) {
+  .cs-track:not(.is-carousel) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :host ::ng-deep .cs-track.is-carousel > * {
+    flex: 0 0 calc((100% - var(--space-4, 16px)) / 2);
+  }
+}
+
+/* Mobile (< 640px): horizontal carousel with 1.2 cards visible, same 200px height. */
+@container (max-width: 639px) {
+  .cs-track {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-4, 16px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding: 2px 0 4px;
+  }
+
+  .cs-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  :host ::ng-deep .cs-track > * {
+    flex: 0 0 calc(83.333% - 13px);
+    scroll-snap-align: start;
+    min-width: 0;
+  }
+
+  .cs-nav-prev {
+    left: 6px;
+  }
+
+  .cs-nav-next {
+    right: 6px;
+  }
+}

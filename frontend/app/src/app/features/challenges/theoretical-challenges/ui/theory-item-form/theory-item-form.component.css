@@ -1,0 +1,259 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* One column by default: the wrappers do not exist for the layout. */
+.item-form-lead,
+.item-form-answer {
+  display: contents;
+}
+
+/* Question editor: statement on the left, answer on the right, each scrolling on its own if long. */
+:host(.columns) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+
+  /* One explicit row for the two columns; what the page trails after them gets its own auto row. */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.25rem;
+  height: 100%;
+  min-height: 0;
+}
+
+:host(.columns) .item-form-lead,
+:host(.columns) .item-form-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/*
+ * A thin line splits the question from its answer, instead of a box around each part. The room
+ * of the scrollbar is always kept, so the rows do not narrow when the answer starts to scroll,
+ * and a row brought into view never hides under the heading or the rules.
+ */
+:host(.columns) .item-form-answer {
+  padding-left: 1.25rem;
+  border-left: var(--border-width) solid var(--border-subtle);
+  scrollbar-gutter: stable;
+  scroll-padding-block: 3.5rem 4.5rem;
+}
+
+@media (width <= 64rem) {
+  :host(.columns) {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  :host(.columns) .item-form-lead,
+  :host(.columns) .item-form-answer {
+    overflow-y: visible;
+  }
+}
+
+/*
+ * Steps of an open question the AI corrects: each step shows only its own part. The wrappers do
+ * not exist for the layout, and the parts of the other steps stay rendered, so nothing is lost.
+ */
+.step-question {
+  display: contents;
+}
+
+/* Step 4: the penalties and the back's problem about all of them, one under the other. */
+.step-penalties {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* In steps, each step shows less: a tighter gap keeps the first one without a scroll. */
+:host([data-step]) {
+  gap: var(--space-4);
+}
+
+:host([data-step='1']) .step-ai,
+:host([data-step='4']) .step-ai,
+:host([data-step='1']) .step-penalties,
+:host([data-step='2']) .step-penalties,
+:host([data-step='3']) .step-penalties,
+:host([data-step='2']) .item-form-lead,
+:host([data-step='3']) .item-form-lead,
+:host([data-step='4']) .item-form-lead,
+:host([data-step='2']) .step-question,
+:host([data-step='3']) .step-question,
+:host([data-step='4']) .step-question,
+:host([data-step='2']) .open-section > legend,
+:host([data-step='3']) .open-section > legend,
+:host([data-step='4']) .open-section > legend {
+  display: none;
+}
+
+/* Code under the statement: monospace, and the indentation the professor typed is kept. */
+.code-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.code-toolbar generic-select {
+  flex: 0 1 12rem;
+}
+
+.code-source ::ng-deep textarea {
+  font-family: var(--font-mono, ui-monospace, 'Cascadia Code', Consolas, monospace);
+  font-size: var(--fs-ui);
+  white-space: pre;
+  tab-size: 4;
+}
+
+/* Open answer made by hand: the statement is the prompt, so one line says so instead of a field. */
+.open-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+/* Short answer comparison rule: explains case, accent, and edge whitespace behavior. */
+.answer-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* Open answer: what the student has to do and the rubric share the height of the column. */
+.open-field {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.open-field ::ng-deep .tpi-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Element and kit class: the kit makes its textarea resizable with a rule as specific as ours. */
+.open-field ::ng-deep textarea.tpi-control {
+  flex: 1;
+  resize: none;
+}
+
+/* Two columns: the statement grows into the free height of its column, never past it. */
+:host(.columns) .statement-section {
+  flex: 1;
+
+  /* Never shorter than three lines: below that, the column scrolls instead of cutting it. */
+  min-height: 10.5rem;
+  overflow: hidden;
+}
+
+/* HU122: the statement takes all the height of its column, down to the foot of the card. */
+:host(.columns) .statement-input {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:host(.columns) .statement-input ::ng-deep .tpi-field {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:host(.columns) .statement-input ::ng-deep textarea {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+}
+
+/* True or false: the kit's radio group, two equal neutral options in the flow under the heading. */
+.tf-choices {
+  display: block;
+  padding-block: var(--space-2);
+}
+
+/* The penalty is a grading rule, not an answer: a quiet line under the choices, left-aligned. */
+.tf-penalty {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* HU122: numeric, the number and its margin of error side by side, big in the middle. */
+.numeric-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.numeric-hero ::ng-deep input {
+  height: 3.5rem;
+  font-size: var(--fs-title-2);
+  text-align: center;
+}
+
+.numeric-plus-minus {
+  padding-bottom: var(--space-3);
+  font-size: var(--fs-title-1);
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+/* Calculated: the variables in rows, the formula fixed at the foot. */
+.calc-variable-row {
+  align-items: flex-end;
+}
+
+/* Only the first variable names the columns; the others keep their names for readers only. */
+.calc-variable-row + .calc-variable-row ::ng-deep .tpi-field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.calc-variable-row .row-rank,
+.calc-variable-row .remove-row {
+  margin-bottom: var(--space-1);
+}
+
+.calc-variable-row > generic-input,
+.calc-variable-row > generic-select {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.calc-formula {
+  flex: none;
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+
+:host(.columns) .calc-formula {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg-surface);
+}
+
+.calc-formula-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+
+/* Under the statement, left aligned: it opens the code block in its place. */
+.add-code {
+  align-self: flex-start;
+}

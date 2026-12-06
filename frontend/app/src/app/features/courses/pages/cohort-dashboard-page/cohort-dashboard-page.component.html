@@ -1,0 +1,131 @@
+<section class="dashboard" aria-labelledby="cohort-dashboard-title">
+  <app-course-tab-header
+    headingId="cohort-dashboard-title"
+    [heading]="'courses.routes.dashboard.title' | t"
+    [description]="'courses.routes.dashboard.description' | t"
+  >
+    <app-help-hint titleExtra [topic]="help.dashboardSummary" />
+  </app-course-tab-header>
+  <app-cohort-dashboard-filters
+    [filters]="filters.draft()"
+    [today]="filters.today"
+    [defaults]="filters.defaults()"
+    [applied]="filters.period()"
+    [appliedStudentName]="filters.student()?.name ?? null"
+    [students]="filters.students()"
+    [studentsState]="filters.roster.state()"
+    [studentsForbidden]="filters.roster.forbidden()"
+    [progressLink]="filters.progressLink()"
+    [studentNotFound]="filters.studentNotFound()"
+    [upcomingStart]="filters.upcomingStart()"
+    (filtersChange)="filters.change($event)"
+    (retryStudents)="filters.roster.reload()"
+  />
+  <div class="sections">
+    <p class="scope-note">
+      @if (filters.student(); as student) {
+        {{ 'dashboards.course.summary.filters.cohortOnlyStudent' | t: { name: student.name } }}
+      } @else {
+        {{ 'dashboards.course.summary.filters.cohortOnly' | t }}
+      }
+    </p>
+    <app-cohort-courses-summary
+      [state]="courses.state()"
+      [summary]="courses.data()"
+      [forbidden]="courses.forbidden()"
+      (retry)="courses.reload()"
+    />
+    <app-cohort-progress-summary
+      [state]="progress.state()"
+      [progress]="progress.data()"
+      [forbidden]="progress.forbidden()"
+      (retry)="progress.reload()"
+    />
+    @if (filters.student(); as student) {
+      @if (filters.canReadAttendance()) {
+        <app-cohort-student-attendance
+          [state]="filters.attendance.state()"
+          [studentName]="student.name"
+          [attendance]="filters.attendance.data()"
+          [forbidden]="filters.attendance.forbidden()"
+          (retry)="filters.attendance.reload()"
+        />
+      }
+    }
+    <app-cohort-xp-timeline
+      [state]="xpTimeline.state()"
+      [timeline]="xpTimeline.data()"
+      [forbidden]="xpTimeline.forbidden()"
+      [student]="filters.student()?.name ?? null"
+      (retry)="xpTimeline.reload()"
+    />
+    <!-- Each of these asks its own permission: it is offered only to who holds it. -->
+    @if (canReadRisk()) {
+      <app-cohort-risk-summary
+        [state]="risk.state()"
+        [risk]="risk.data()"
+        [forbidden]="risk.forbidden()"
+        (retry)="risk.reload()"
+      />
+    }
+    @if (canReadAi()) {
+      <app-cohort-ai-summary
+        [state]="aiSummary.state()"
+        [aiSummary]="aiSummary.data()"
+        [forbidden]="aiSummary.forbidden()"
+        (retry)="aiSummary.reload()"
+      />
+    }
+    @if (canReadSurvey()) {
+      <app-cohort-survey-summary
+        [state]="survey.state()"
+        [survey]="survey.data()"
+        [cohortId]="cohortId()"
+        [forbidden]="survey.forbidden()"
+        (retry)="survey.reload()"
+      />
+    }
+    @if (canReadSurveyComments()) {
+      <app-cohort-survey-comments
+        [state]="surveyComments.state()"
+        [pages]="surveyComments.pages()"
+        [seed]="cohortId() ?? ''"
+        [forbidden]="surveyComments.forbidden()"
+        [hasMore]="surveyComments.hasMore()"
+        [loadingMore]="surveyComments.loadingMore()"
+        [moreFailed]="surveyComments.moreFailed()"
+        (retry)="surveyComments.reload()"
+        (loadMore)="surveyComments.loadMore()"
+      />
+    }
+    @if (canReadCommunity()) {
+      <app-cohort-community-summary
+        [state]="community.state()"
+        [stats]="community.data()"
+        [forbidden]="community.forbidden()"
+        [notProvisioned]="communityNotProvisioned()"
+        [cohortId]="cohortId()"
+        (retry)="community.reload()"
+      />
+    }
+    @if (canReadGrades()) {
+      <app-cohort-grades-summary
+        [state]="grades.state()"
+        [summary]="grades.data()?.summary"
+        [gradebook]="grades.data()?.gradebook ?? null"
+        [gradesLink]="gradesLink()"
+        [forbidden]="grades.forbidden()"
+        (retry)="grades.reload()"
+      />
+    }
+    @if (canReadPractical()) {
+      <app-cohort-practical-summary
+        [state]="practical.state()"
+        [summary]="practical.data()"
+        [titles]="challengeTitles()"
+        [forbidden]="practical.forbidden()"
+        (retry)="practical.reload()"
+      />
+    }
+  </div>
+</section>

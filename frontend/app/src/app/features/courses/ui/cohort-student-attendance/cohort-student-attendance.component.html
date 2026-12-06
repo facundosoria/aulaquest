@@ -1,0 +1,55 @@
+@if (state() === 'error') {
+  @if (forbidden()) {
+    <app-error-state
+      [title]="'dashboards.course.summary.studentAttendance.forbidden.title' | t"
+      [description]="'dashboards.course.summary.studentAttendance.forbidden.description' | t"
+    />
+  } @else {
+    <app-error-state
+      [title]="'dashboards.course.summary.studentAttendance.error.title' | t"
+      [description]="'dashboards.course.summary.studentAttendance.error.description' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retry.emit()"
+    />
+  }
+} @else {
+  <app-cohort-summary-section
+    [attr.aria-busy]="state() === 'loading'"
+    icon="check"
+    [title]="title()"
+    [summary]="summary()"
+    [(open)]="open"
+  >
+    @if (state() === 'ready' && attendance() === null) {
+      <p class="note">{{ 'dashboards.course.summary.studentAttendance.notInRoster' | t }}</p>
+    } @else if (state() === 'ready' && attendance()) {
+      <div class="stats">
+        <generic-stat
+          [label]="'dashboards.course.summary.studentAttendance.percent' | t"
+          [value]="percent()"
+          [hint]="
+            attendance()?.total === 0
+              ? ('dashboards.course.summary.studentAttendance.noClassesHint' | t)
+              : ''
+          "
+        />
+        <generic-stat
+          [label]="'dashboards.course.summary.studentAttendance.present' | t"
+          [value]="presentValue()"
+        />
+      </div>
+      <p class="note">{{ periodText() }}</p>
+    } @else {
+      <div class="stats">
+        @for (stat of [0, 1]; track stat) {
+          <generic-skeleton />
+        }
+      </div>
+    }
+  </app-cohort-summary-section>
+  @if (state() === 'loading') {
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.studentAttendance.loading' | t }}
+    </span>
+  }
+}

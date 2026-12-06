@@ -1,0 +1,388 @@
+/* stylelint-disable no-descending-specificity -- Rules of different scenes never match the same board; the order is the one the walkway's stylesheet had. */
+
+/* ui-kit#321: the approved scene palette skins existing institutional controls. */
+:host(.question-dialog.art[data-scene='SPACE']),
+:host(.question-dialog.art[data-scene='MEADOW']) {
+  box-sizing: border-box;
+  left: 50%;
+  right: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  gap: 0.75rem;
+  color: var(--walk-ink);
+  text-shadow: none;
+  background: none;
+  border: 0;
+  border-image: none;
+  box-shadow: none;
+  transform: translateX(-50%);
+  animation: none;
+  isolation: isolate;
+  overflow: visible;
+  image-rendering: pixelated;
+}
+
+:host(.question-dialog.art[data-scene='SPACE']) {
+  --space-metal: #674777; /* ui-kit#321 */
+  --space-metal-edge: #a181b4; /* ui-kit#321 */
+  --space-metal-dark: #291e3d; /* ui-kit#321 */
+  --space-cyan: #36ddeb; /* ui-kit#321 */
+  --long-question-padding: 72px 32px 32px;
+  --long-question-portrait-size: 64px;
+  --long-question-portrait-padding: 8px;
+
+  position: absolute;
+  top: max(8cqh, 6.5rem);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(64rem, 94cqw);
+  max-height: calc(100cqh - max(8cqh, 6.5rem) - 3.5rem);
+  padding: 72px 32px 32px;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art[data-scene='SPACE']) {
+    --long-question-padding: 80px 24px 24px;
+
+    grid-template-columns: minmax(0, 1fr);
+    padding: 80px 24px 24px;
+  }
+}
+
+/* ui-kit#321: scene artwork composes the existing accessible controls. */
+:host(.question-dialog.art[data-scene='MEADOW']) {
+  --sign-ink: var(--walk-ink);
+
+  top: 108px;
+  width: min(68rem, 94cqw);
+  max-height: calc(100cqh - 168px);
+  padding: 64px 64px 56px;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art[data-scene='MEADOW']) {
+    width: 96cqw;
+    padding: 52px 46px 48px;
+  }
+}
+
+/* The verdict of the review, only for screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dialog-body app-theory-question-answer {
+  justify-self: stretch;
+}
+
+/*
+ * The question panel takes the height the scene has under its controls and above the HUD, so a
+ * long statement and long options are read in the same panel instead of in a short box. Short
+ * questions stay compact: the height is the content's. Only the question scrolls, and "Seguir
+ * caminando" stays in sight under it. `.dialog` comes from the walkway, which places the box.
+ */
+:host(.dialog.question-dialog) {
+  /* Lower than the other panels: the ribbon of the sign sticks out over its top edge. */
+  top: max(8cqh, 7rem);
+  max-height: calc(100cqh - max(8cqh, 7rem) - 4rem);
+
+  /* Only the body scrolls, so the ribbon is not cut. */
+  overflow: visible;
+  align-items: stretch;
+  border-color: var(--sign-edge, var(--walk-ink));
+
+  /* On a wide scene the lines stay at a width that is easy to read, and the panel stays centered. */
+  max-width: 64rem;
+  margin-inline: auto;
+
+  /* The body takes the panel's height, not its content's, so it is the body that scrolls. */
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+/* A long question or one with code: about half of the screen, as the design allows. */
+:host(.question-dialog.wide) {
+  max-width: 82rem;
+}
+
+/* The scene's own art: the frame of its sign (no fill, so the reading surface stays flat). */
+:host(.question-dialog.art) {
+  background-clip: padding-box;
+  border: calc(var(--px) * 4.5) solid transparent;
+
+  /* The frame at 3/8 of the sign's size (each art pixel is 3/8 of a scene pixel). */
+  border-image: var(--sign-art-board) 12 / calc(var(--px) * 4.5) round;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.skip-warning {
+  flex: 1 1 18rem;
+  margin: 0;
+  color: var(--sign-ink);
+}
+
+/* A narrow scene (a phone) has no room for the portrait: the question takes all the width. */
+@container (max-width: 40rem) {
+  :host(.dialog.question-dialog) {
+    grid-template-columns: minmax(0, 1fr);
+    left: 1.5cqh;
+    right: 1.5cqh;
+  }
+}
+
+/* The plaques of the city, the desert, the cemetery and the snow: a wider board, lower down. */
+:host(.question-dialog.art[data-scene='CYBERPUNK']),
+:host(.question-dialog.art[data-scene='DESERT']),
+:host(.question-dialog.art[data-scene='CEMETERY']),
+:host(.question-dialog.art[data-scene='SNOW']) {
+  top: max(10cqh, 9rem);
+  max-width: 53rem;
+  max-height: calc(100cqh - max(10cqh, 9rem) - 4rem);
+}
+
+:host(.question-dialog.art[data-scene='CYBERPUNK']),
+:host(.question-dialog.art[data-scene='CEMETERY']),
+:host(.question-dialog.art[data-scene='SNOW']) {
+  padding: 1.75rem 1.25rem 1.25rem;
+  gap: 1rem 1.5rem;
+}
+
+:host(.question-dialog.art[data-scene='CYBERPUNK']) {
+  background: var(--sign-board);
+  border: 40px solid transparent;
+  border-image: var(--sign-art-board) 48 fill / 1 round;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art[data-scene='CYBERPUNK']) {
+    border-width: 28px;
+    padding: 1.75rem 0.5rem 0.75rem;
+    column-gap: 1rem;
+  }
+}
+
+/* Egyptian panels keep their carved edges intact while the reading area grows. */
+:host(.question-dialog.art[data-scene='DESERT']) {
+  --desert-frame-pixel: 1.25px;
+
+  /* Short questions keep a compact footer; longer content grows up to the scene limit. */
+  min-height: 0;
+  padding: 2rem 1.5rem 1.5rem;
+  gap: 1rem 2rem;
+  color: var(--walk-ink);
+
+  /* One scale for every source pixel: corners must not be flattened horizontally.
+     Tile the vertical strips instead of stretching the inscriptions to panel height. */
+  border-width: calc(28 * var(--desert-frame-pixel)) calc(40 * var(--desert-frame-pixel))
+    calc(20 * var(--desert-frame-pixel));
+  border-image-source: var(--sign-art-board);
+  border-image-slice: 28 40 20 40 fill;
+  border-image-width: 1;
+  border-image-repeat: stretch round;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art[data-scene='DESERT']) {
+    --desert-frame-pixel: 1px;
+
+    padding: 1.75rem 0.75rem 1rem;
+    gap: 1rem;
+  }
+}
+
+/* The Victorian plaque is one proportional image: its central skull never stretches. */
+:host(.question-dialog.art[data-scene='CEMETERY']) {
+  background: var(--sign-board);
+  background-clip: padding-box;
+  border-width: 60px 36px 30px;
+  border-image: var(--sign-art-board) 80 48 40 48 fill / 1 stretch round;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art[data-scene='CEMETERY']) {
+    padding: 1.5rem 0.5rem 0.75rem;
+    border-width: 45px 27px 22.5px;
+  }
+}
+
+:host(.question-dialog.art[data-scene='SNOW']) {
+  background-color: var(--sign-board);
+  border-width: 48px 39px 25px;
+  border-image: var(--sign-art-board) 48 39 25 39 fill / 1 round;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art[data-scene='SNOW']) {
+    padding: 1.75rem 0.5rem 0.75rem;
+    border-width: 36px 29.25px 18.75px;
+  }
+}
+
+/* On a short scene the four plaques climb and keep their reading area. */
+@container (max-height: 34rem) {
+  :host(.question-dialog.art[data-scene='CYBERPUNK']),
+  :host(.question-dialog.art[data-scene='DESERT']),
+  :host(.question-dialog.art[data-scene='CEMETERY']),
+  :host(.question-dialog.art[data-scene='SNOW']) {
+    top: 8rem;
+    max-height: calc(100cqh - 11.5rem);
+    padding-block: 1.25rem 0.5rem;
+    row-gap: 0.5rem;
+  }
+
+  :host(.question-dialog.art[data-scene='DESERT']) {
+    min-height: 0;
+  }
+}
+
+/* Native-size modular artwork follows the content; only the reading body scrolls. */
+:host(.question-dialog.art[data-scene='PIRATE_ISLAND']) {
+  inset: 108px auto auto 50%;
+  box-sizing: border-box;
+  width: min(64rem, 94cqw);
+  height: auto;
+  max-width: none;
+  max-height: calc(100cqh - 172px);
+  padding: 56px 48px 48px;
+  gap: 0.75rem;
+  background: none;
+  border: 0;
+  border-image: none;
+  transform: translateX(-50%);
+  isolation: isolate;
+  overflow: visible;
+}
+
+:host(.question-dialog.art[data-scene='PIRATE_ISLAND'])::before,
+:host(.question-dialog.art[data-scene='PIRATE_ISLAND'])::after {
+  content: none;
+}
+
+/* Japan's roof and lanterns keep the complete panel's original 4:3 proportion. */
+:host(.question-dialog.art[data-scene='JAPAN']) {
+  --japan-width: min(72rem, 98cqw, (100cqh + 2rem) * 4 / 3);
+
+  inset: -1rem auto auto 50%;
+  box-sizing: border-box;
+  width: var(--japan-width);
+  height: calc(var(--japan-width) * 3 / 4);
+  max-width: none;
+  max-height: none;
+  padding: calc(var(--japan-width) * 0.245) calc(var(--japan-width) * 0.105)
+    calc(var(--japan-width) * 0.145);
+  gap: 0.5rem 0.75rem;
+  color: var(--walk-ink);
+  background: var(--sign-art-board) center / contain no-repeat;
+  border: 0;
+  border-image: none;
+  transform: translateX(-50%);
+}
+
+/* Long questions keep the complete artwork and grow from the same upper anchor. */
+:host(.question-dialog.art.wide[data-scene='JAPAN']) {
+  --japan-width: min(84.24rem, 98cqw, (100cqh + 6rem) * 1.44);
+
+  top: -3rem;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art[data-scene='MEADOW']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Fixed-size decorations retain their own safe content margins. */
+:host(.question-dialog.wide[data-scene='MEADOW']) {
+  --long-question-padding: 64px 64px 56px;
+}
+
+:host(.question-dialog.wide[data-scene='PIRATE_ISLAND']) {
+  --long-question-top: 108px;
+  --long-question-padding: 56px 48px 48px;
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.wide[data-scene='MEADOW']) {
+    --long-question-padding: 52px 46px 48px;
+  }
+}
+
+/* Shared long-content layout, using the approved desert reading space.
+ * Japan already has a larger proportional layout above; its artwork must stay 4:3. */
+:host(.question-dialog.wide[data-scene]:not([data-scene='JAPAN'])) {
+  box-sizing: border-box;
+  top: var(--long-question-top, max(8cqh, 6.5rem));
+  left: 50%;
+  right: auto;
+  width: min(76rem, 94cqw);
+  max-width: none;
+  max-height: calc(100cqh - var(--long-question-top, max(8cqh, 6.5rem)) - 3.5rem);
+  margin-inline: 0;
+  padding: var(--long-question-padding, 1.5rem 1rem 1rem);
+  gap: 0.75rem 1rem;
+  transform: translateX(-50%);
+}
+
+/* The left plate is painted into the artwork. Replace just that region when no skip action
+ * exists, preserving the original roof, frame and right submit slot pixel for pixel. */
+:host(.question-dialog.art.wide[data-scene='JAPAN']):not(
+    .review,
+    :has(> .dialog-actions .skip, > .dialog-actions .skip-back)
+  )::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  top: 79.1%;
+  width: 16.7%;
+  height: 6.6%;
+  background: url('/assets/theoretical-challenges/arcade/japan/shrine/ui/question_panel_no_skip.png')
+    calc(var(--japan-width) * -0.1) calc(var(--japan-width) * -0.75 * 0.791) / var(--japan-width)
+    calc(var(--japan-width) * 0.75) no-repeat;
+  pointer-events: none;
+}
+
+.japan-art-preload {
+  display: none;
+}
+
+/* Short questions assemble unchanged roof/footer crops around a content-sized reading area.
+   Only the plain column band repeats; lanterns, portrait and button plates keep their proportions. */
+:host(.question-dialog.art.japan-compact[data-scene='JAPAN']) {
+  --japan-width: min(68rem, 96cqw, (100cqh - 3.5rem) * 2);
+
+  top: 0;
+  isolation: isolate;
+  height: auto;
+  max-height: calc(100cqh - 3.5rem);
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  column-gap: calc(var(--japan-width) * 0.017);
+  padding: calc(var(--japan-width) * 0.245) calc(var(--japan-width) * 0.108)
+    calc(var(--japan-width) * 150 / 1448 + 0.75rem) calc(var(--japan-width) * 0.105);
+  background: none;
+}
+
+:host(.japan-compact[data-scene='JAPAN']):not(
+    .review,
+    :has(> .dialog-actions .skip, > .dialog-actions .skip-back)
+  )
+  .japan-compact-footer {
+  background-image: url('/assets/theoretical-challenges/arcade/japan/shrine/ui/question_panel_no_skip.png');
+}
+
+@container (max-width: 40rem) {
+  :host(.question-dialog.art.japan-compact[data-scene='JAPAN']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

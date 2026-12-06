@@ -1,0 +1,111 @@
+<section class="refactoring" aria-labelledby="refactoring-evidence-title">
+  <generic-title id="refactoring-evidence-title" [level]="2">
+    {{ 'practicalReview.refactoring.title' | t }}
+  </generic-title>
+  <p class="muted">{{ 'practicalReview.refactoring.scope' | t }}</p>
+
+  @if (loading()) {
+    <generic-skeleton variant="text" [lines]="3" />
+  } @else if (error()) {
+    <generic-callout tone="warning" [title]="'practicalReview.refactoring.error.title' | t">
+      {{ 'practicalReview.refactoring.error.body' | t }}
+      <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+        {{ 'practicalReview.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (evidence(); as data) {
+    <div class="gates">
+      <section class="gate" aria-labelledby="refactoring-behavior-title">
+        <h3 id="refactoring-behavior-title" class="gate-title">
+          {{ 'practicalReview.refactoring.behavior.title' | t }}
+        </h3>
+        @if (data.behavior) {
+          <generic-badge [tone]="behaviorTone()">
+            {{ behaviorTextKey() | t }}
+          </generic-badge>
+          @if (behaviorTests(); as tests) {
+            <p class="muted">{{ tests }}</p>
+          }
+        } @else {
+          <generic-text size="sm" [muted]="true">
+            {{ 'practicalReview.refactoring.behavior.unavailable' | t }}
+          </generic-text>
+        }
+      </section>
+
+      <section class="gate" aria-labelledby="refactoring-maintainability-title">
+        <h3 id="refactoring-maintainability-title" class="gate-title">
+          {{ 'practicalReview.refactoring.maintainability.title' | t }}
+        </h3>
+        @if (data.maintainability) {
+          <generic-badge [tone]="maintainabilityTone()">
+            {{ maintainabilityLabelKey() | t }}
+          </generic-badge>
+        } @else {
+          <generic-text size="sm" [muted]="true">
+            {{ 'practicalReview.refactoring.maintainability.unavailable' | t }}
+          </generic-text>
+        }
+      </section>
+    </div>
+
+    @if (data.hasMetrics) {
+      <section class="metrics" aria-labelledby="refactoring-metrics-title">
+        <h3 id="refactoring-metrics-title" class="metrics-title">
+          {{ 'practicalReview.refactoring.metrics.title' | t }}
+        </h3>
+        <div class="metrics-grid">
+          <section class="metrics-column" aria-labelledby="refactoring-baseline-metrics">
+            <h4 id="refactoring-baseline-metrics" class="metrics-column-title">
+              {{ 'practicalReview.refactoring.metrics.baseline' | t }}
+            </h4>
+            <generic-data-list
+              [items]="baselineItems()"
+              [columns]="1"
+              data-testid="refactoring-baseline-metrics"
+            />
+          </section>
+
+          <section class="metrics-column" aria-labelledby="refactoring-submitted-metrics">
+            <h4 id="refactoring-submitted-metrics" class="metrics-column-title">
+              {{ 'practicalReview.refactoring.metrics.submitted' | t }}
+            </h4>
+            <generic-data-list
+              [items]="submittedItems()"
+              [columns]="1"
+              data-testid="refactoring-submitted-metrics"
+            />
+          </section>
+
+          <section class="metrics-column" aria-labelledby="refactoring-delta-metrics">
+            <h4 id="refactoring-delta-metrics" class="metrics-column-title">
+              {{ 'practicalReview.refactoring.metrics.delta' | t }}
+            </h4>
+            <generic-data-list
+              [items]="deltaItems()"
+              [columns]="1"
+              data-testid="refactoring-delta-metrics"
+            />
+          </section>
+        </div>
+      </section>
+    } @else {
+      <generic-text size="sm" [muted]="true" data-testid="refactoring-metrics-empty">
+        {{ 'practicalReview.refactoring.metrics.empty' | t }}
+      </generic-text>
+    }
+
+    @if (showAudit() && auditItems().length > 0) {
+      <section class="audit" aria-labelledby="refactoring-audit-title">
+        <h3 id="refactoring-audit-title" class="audit-title">
+          {{ 'practicalReview.refactoring.audit.title' | t }}
+        </h3>
+        <generic-data-list [items]="auditItems()" [columns]="2" data-testid="refactoring-audit" />
+      </section>
+    }
+  } @else {
+    <generic-text size="sm" [muted]="true" data-testid="refactoring-evidence-empty">
+      {{ 'practicalReview.refactoring.noEvidence' | t }}
+    </generic-text>
+  }
+</section>

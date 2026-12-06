@@ -1,0 +1,311 @@
+:host {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The step fills the height the editor gives it: the grid takes what the head, the bar and the
+   pager leave (US-14145 CA3, no page scroll at 1366×768). */
+.step-prizes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* The step says what to do; its "i" explains the rules (help-hint: beside the text, never inside). */
+.title-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.step-intro {
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.full-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-warning);
+}
+
+.step-error:focus {
+  outline: none;
+}
+
+.step-error:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* Coins prize: the coin, what it is, and the amount with its button, in one row that wraps. */
+.coins-card,
+.xp-card {
+  flex: none;
+}
+
+.coins-prize {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.coins-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.coins-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.coins-desc {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.coins-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.coins-amount {
+  width: 14rem;
+  max-width: 100%;
+}
+
+/* The button lines up with the field, under its label; the hint and the error grow below. The
+   offset is one line of the label (the kit's .tpi-field: --fs-small, the inherited line height)
+   plus the kit's 5px field gap, so it follows a larger text size. Every card's button has the same
+   width, in em so it follows the text size, wide enough for the longest label ("Adicionar moedas"):
+   the forms match, so the coins and XP fields line up one under the other. */
+.coins-add generic-button {
+  min-width: 12em;
+  font-size: var(--fs-small);
+  margin-top: calc(1lh + 5px);
+}
+
+.added-prizes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) 0 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.added-prize-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.added-prize-row .prize-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+}
+
+/* The frame of the shop takes the height the head, the coins and the XP leave; the grid fills the rest. */
+app-manage-market-frame {
+  flex: 1;
+  min-height: 0;
+}
+
+.offer-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The list shows one offer per row, at its own height, as the shop does. */
+.offer-grid.is-list {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  align-content: start;
+}
+
+.offer {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+
+  /* The art follows the card's own width, as in the catalog card. */
+  container-type: inline-size;
+}
+
+/* The kit card fills its host, so the cell carries the grid row's height. */
+generic-offer-card {
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* While the first page of a search loads, each placeholder takes the cell of the card it stands
+   for, so the grid keeps its size when the cards arrive. */
+.offer-placeholder generic-skeleton {
+  display: block;
+  height: 100%;
+}
+
+/* The server lists only the offers that can be a prize; this says why some are missing. */
+.excluded-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+/* A picked offer: a frame of the primary colour around the card, not only a colour change, so the
+   choice also reads without colour (the button says "Quitar"). */
+.offer.is-selected {
+  border-radius: var(--radius-card);
+  outline: 3px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.art-icon {
+  --offer-art-size: 40px;
+}
+
+.pager {
+  display: block;
+  flex: none;
+}
+
+@media (width <= 61.25rem) {
+  .offer-grid:not(.is-list) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+  }
+}
+
+@media (width <= 40rem) {
+  .offer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The compact row of a side panel: art, name and kind, price and the action on one line. */
+.pick-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-md);
+  background: var(--tpi-surface);
+}
+
+.pick-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.pick-name {
+  overflow: hidden;
+  font-weight: var(--fw-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-meta {
+  overflow: hidden;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-price {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--fw-semibold);
+}
+
+/* The prizes of a frozen chest, to read only: one block per rarity, from Legendary to Common. */
+.frozen-prizes {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.frozen-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.frozen-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.frozen-share {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.frozen-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frozen-prize {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+}
+
+/* A long prize name is cut on one line; the probability always stays in view. */
+.frozen-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.frozen-probability {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}

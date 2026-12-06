@@ -1,0 +1,151 @@
+<div class="toolbar">
+  <generic-search-field
+    class="search"
+    [label]="'organization.permissions.browser.searchLabel' | t"
+    [placeholder]="'organization.permissions.browser.searchPlaceholder' | t"
+    [clearLabel]="'organization.permissions.clearPermissionSearch' | t"
+    [value]="query()"
+    (valueChange)="query.set($event)"
+  />
+  <button
+    genericButton
+    type="button"
+    variant="ghost"
+    [attr.aria-pressed]="showCodes()"
+    (click)="showCodes.set(!showCodes())"
+  >
+    {{
+      (showCodes()
+        ? 'organization.permissions.browser.hideCodes'
+        : 'organization.permissions.browser.showCodes'
+      ) | t
+    }}
+  </button>
+</div>
+
+<div class="split">
+  <nav class="areas" [attr.aria-label]="'organization.permissions.browser.areas' | t">
+    @for (area of areas(); track area.key) {
+      <button
+        genericButton
+        type="button"
+        variant="quiet"
+        class="area"
+        [attr.aria-current]="!searching() && currentArea().key === area.key ? 'true' : null"
+        [class.zero]="searching() && area.hits.length === 0"
+        (click)="chooseArea(area.key)"
+      >
+        <span class="area-name">{{ area.label }}</span>
+        <span class="area-count">
+          @if (editable()) {
+            {{ area.selectedCount }}/{{ area.items.length }}
+          } @else if (searching()) {
+            {{ area.hits.length }}/{{ area.items.length }}
+          } @else {
+            {{ area.items.length }}
+          }
+        </span>
+      </button>
+    }
+  </nav>
+
+  <div class="panel">
+    @if (searching()) {
+      @for (group of resultGroups(); track group.key) {
+        <section class="group">
+          <h3>{{ group.label }} · {{ group.hits.length }}</h3>
+          <ul class="list">
+            @for (item of group.hits; track item.code) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: item }" />
+            }
+          </ul>
+        </section>
+      } @empty {
+        <generic-empty-state
+          [title]="'organization.permissions.noPermissionSearchResultsTitle' | t"
+          [description]="'organization.permissions.noPermissionSearchResults' | t"
+        />
+      }
+    } @else if (currentArea(); as area) {
+      <div class="panel-head">
+        <div>
+          <h2>{{ area.label }}</h2>
+          <p class="meta">
+            @if (editable()) {
+              {{
+                'organization.permissions.browser.areaActive'
+                  | t: { count: area.selectedCount, total: area.items.length }
+              }}
+            } @else {
+              {{ 'organization.permissions.browser.areaCount' | t: { count: area.items.length } }}
+            }
+          </p>
+        </div>
+        @if (editable() && bulk()) {
+          <div class="bulk">
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [disabled]="disabled()"
+              (click)="toggleAll(area, true)"
+            >
+              {{ 'organization.permissions.browser.selectAll' | t }}
+            </generic-button>
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [disabled]="disabled()"
+              (click)="toggleAll(area, false)"
+            >
+              {{ 'organization.permissions.browser.clearAll' | t }}
+            </generic-button>
+          </div>
+        }
+      </div>
+      <ul class="list">
+        @for (item of area.items; track item.code) {
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: item }" />
+        }
+      </ul>
+    }
+  </div>
+</div>
+
+<ng-template #row let-item>
+  <li class="perm">
+    <span class="perm-main">
+      @if (editable()) {
+        <generic-checkbox
+          [label]="item.label"
+          [checked]="isChecked(item.code)"
+          [disabled]="disabled() || item.locked"
+          (checkedChange)="toggled.emit({ code: item.code, checked: $event })"
+        />
+      } @else {
+        <span class="perm-label">{{ item.label }}</span>
+      }
+      @if (hasHint(item)) {
+        <app-help-hint
+          [title]="item.label"
+          [steps]="[item.description]"
+          [buttonLabel]="
+            'organization.permissions.browser.whatItAllows' | t: { permission: item.label }
+          "
+        />
+      }
+    </span>
+    @if (item.exception) {
+      <span class="perm-exception">
+        <generic-badge tone="gold">{{ item.exception }}</generic-badge>
+        @if (editable() && !disabled()) {
+          <generic-button variant="quiet" size="sm" (click)="exceptionCleared.emit(item.code)">
+            {{ 'organization.permissions.resetDirectPermission' | t }}
+          </generic-button>
+        }
+      </span>
+    }
+    @if (showCodes()) {
+      <code class="perm-code">{{ item.code }}</code>
+    }
+  </li>
+</ng-template>

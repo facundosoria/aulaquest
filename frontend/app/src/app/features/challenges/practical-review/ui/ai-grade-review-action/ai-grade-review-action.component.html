@@ -1,0 +1,268 @@
+@if (visible()) {
+  <section
+    class="review"
+    [attr.aria-label]="'practicalReview.aiGradeReview.title' | t"
+    data-testid="ai-grade-review"
+  >
+    @if (readFailed()) {
+      <generic-callout
+        tone="danger"
+        density="compact"
+        role="alert"
+        data-testid="ai-grade-review-read-failed"
+      >
+        {{ 'practicalReview.aiGradeReview.readFailed' | t }}
+      </generic-callout>
+      <div class="actions">
+        <generic-button variant="secondary" (click)="retryRead()">
+          {{ 'practicalReview.aiGradeReview.readRetry' | t }}
+        </generic-button>
+      </div>
+    } @else if (result(); as done) {
+      <generic-callout
+        [tone]="done === 'released' ? 'info' : 'success'"
+        density="compact"
+        role="status"
+      >
+        {{ 'practicalReview.aiGradeReview.done.' + done | t }}
+      </generic-callout>
+      @if (done !== 'released') {
+        <app-teacher-rule-proposal [courseId]="courseId()" [attemptId]="attemptId()" />
+      }
+    } @else {
+      <header class="head">
+        <h3 class="title">{{ 'practicalReview.aiGradeReview.title' | t }}</h3>
+        <generic-badge tone="gold">{{ 'practicalReview.aiGradeReview.badge' | t }}</generic-badge>
+      </header>
+      <p class="lead">{{ 'practicalReview.aiGradeReview.lead' | t }}</p>
+      @if (uncalibrated()) {
+        <generic-callout tone="info" density="compact" role="status">
+          {{ 'practicalReview.aiGradeReview.uncalibrated' | t }}
+        </generic-callout>
+      }
+      @if (dueText(); as due) {
+        <p class="muted">{{ due }}</p>
+      }
+
+      @if (aiScore() !== null) {
+        <p class="ai-score">
+          {{ 'practicalReview.aiGradeReview.aiScore' | t }}:
+          <strong class="num">{{ aiScore() }} / 100</strong>
+        </p>
+      }
+
+      @if (disagreeing().length > 0) {
+        <p class="disagree">
+          {{ 'practicalReview.aiGradeReview.disagreeing' | t }}:
+          @for (label of disagreeing(); track label) {
+            <generic-badge tone="danger">{{ label }}</generic-badge>
+          }
+        </p>
+      }
+
+      @if (repetitions().length > 0) {
+        <section class="block" aria-labelledby="ai-review-reps">
+          <h4 id="ai-review-reps" class="subtitle">
+            {{ 'practicalReview.aiGradeReview.repetitions' | t }}
+          </h4>
+          <ol class="reps">
+            @for (repetition of repetitions(); track repetition.number) {
+              <li>
+                <strong>
+                  {{
+                    'practicalReview.aiGradeReview.repetition' | t: { number: repetition.number }
+                  }}
+                </strong>
+                @if (repetition.score !== null) {
+                  <span class="num">{{ repetition.score }}</span>
+                }
+                <span class="muted">
+                  @for (line of repetition.lines; track line.label; let last = $last) {
+                    {{ line.label }} {{ line.score }}{{ last ? '' : ' · ' }}
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+
+      @if (team().length > 0) {
+        <section class="block" aria-labelledby="ai-review-team">
+          <h4 id="ai-review-team" class="subtitle">
+            {{ 'practicalReview.aiGradeReview.team.title' | t }}
+          </h4>
+          @for (dimension of team(); track dimension.key) {
+            <article class="dimension" [class.dimension-disagree]="dimension.disagreeing">
+              <h5 class="dimension-name">
+                {{ dimension.label }}
+                @if (dimension.disagreeing) {
+                  <generic-badge tone="danger">
+                    {{ 'practicalReview.aiGradeReview.team.differ' | t }}
+                  </generic-badge>
+                }
+              </h5>
+              <div class="members">
+                @if (dimension.a; as member) {
+                  <div class="member">
+                    <strong>{{ 'practicalReview.aiGradeReview.team.a' | t }}</strong>
+                    @if (member.level) {
+                      <span>
+                        {{
+                          'practicalReview.aiGradeReview.team.level'
+                            | t: { level: levelText(member.level) }
+                        }}
+                      </span>
+                    }
+                    @if (member.score !== null) {
+                      <span class="num">{{ member.score }}</span>
+                    }
+                    @if (member.quote) {
+                      <blockquote class="quote">{{ member.quote }}</blockquote>
+                    } @else {
+                      <span class="muted">
+                        {{ 'practicalReview.aiGradeReview.team.noQuote' | t }}
+                      </span>
+                    }
+                  </div>
+                }
+                @if (dimension.b; as member) {
+                  <div class="member">
+                    <strong>{{ 'practicalReview.aiGradeReview.team.b' | t }}</strong>
+                    @if (member.level) {
+                      <span>
+                        {{
+                          'practicalReview.aiGradeReview.team.level'
+                            | t: { level: levelText(member.level) }
+                        }}
+                      </span>
+                    }
+                    @if (member.score !== null) {
+                      <span class="num">{{ member.score }}</span>
+                    }
+                    @if (member.quote) {
+                      <blockquote class="quote">{{ member.quote }}</blockquote>
+                    } @else {
+                      <span class="muted">
+                        {{ 'practicalReview.aiGradeReview.team.noQuote' | t }}
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+              @if (dimension.arbiter; as arbiter) {
+                <div class="arbiter">
+                  <strong>{{ 'practicalReview.aiGradeReview.team.arbiter' | t }}</strong>
+                  <span>{{ decisionText(arbiter.decision) }}</span>
+                  @if (arbiter.rule) {
+                    <p>{{ 'practicalReview.aiGradeReview.team.rule' | t }}</p>
+                  }
+                  @if (arbiter.reason) {
+                    <p>
+                      {{
+                        'practicalReview.aiGradeReview.team.reason' | t: { reason: arbiter.reason }
+                      }}
+                    </p>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </section>
+      }
+
+      @if (failure(); as kind) {
+        <div role="alert">
+          <generic-callout [tone]="kind === 'released' ? 'info' : 'danger'" density="compact">
+            {{ 'practicalReview.aiGradeReview.errors.' + kind | t }}
+          </generic-callout>
+        </div>
+      }
+
+      @if (correcting()) {
+        <form class="form" (submit)="$event.preventDefault(); sendCorrection()" novalidate>
+          <h4 class="subtitle">{{ 'practicalReview.aiGradeReview.correct.title' | t }}</h4>
+          @for (row of rows(); track row.key) {
+            <div class="row">
+              <generic-input
+                inputmode="numeric"
+                autocomplete="off"
+                [label]="row.label"
+                [hint]="'practicalReview.aiGradeReview.correct.aiGave' | t: { score: row.ai }"
+                [value]="row.typed"
+                [error]="scoreError(row)"
+                [disabled]="sending()"
+                (valueChange)="setScore(row.key, $event)"
+              />
+              @if (row.delta !== null && row.delta !== 0) {
+                <span class="delta" [class.delta-large]="row.large" role="status">
+                  {{
+                    'practicalReview.aiGradeReview.correct.delta' | t: { delta: signed(row.delta) }
+                  }}
+                </span>
+              }
+              @if (row.large) {
+                <generic-checkbox
+                  [label]="
+                    'practicalReview.aiGradeReview.correct.confirmLarge'
+                      | t: { points: row.delta ?? 0 }
+                  "
+                  [checked]="isConfirmed(row.key)"
+                  [disabled]="sending()"
+                  (checkedChange)="confirmChange(row.key, $event)"
+                />
+              }
+            </div>
+          }
+          @if (total() !== null) {
+            <p class="total" role="status">
+              {{ 'practicalReview.aiGradeReview.correct.total' | t }}:
+              <strong class="num">{{ total() }} / 100</strong>
+              @if (totalDeltaText(); as delta) {
+                <span class="muted">
+                  {{ 'practicalReview.aiGradeReview.correct.delta' | t: { delta } }}
+                </span>
+              }
+            </p>
+          }
+          <generic-textarea
+            [label]="'practicalReview.aiGradeReview.correct.reasonLabel' | t"
+            [hint]="'practicalReview.aiGradeReview.correct.reasonHint' | t"
+            [rows]="3"
+            [value]="reason()"
+            [error]="reasonError()"
+            [disabled]="sending()"
+            (valueChange)="reason.set($event)"
+          />
+          <div class="actions">
+            <generic-button variant="ghost" [disabled]="sending()" (click)="cancelCorrecting()">
+              {{ 'practicalReview.aiGradeReview.correct.back' | t }}
+            </generic-button>
+            <generic-button variant="primary" [disabled]="!canSend()" (click)="sendCorrection()">
+              {{
+                (sending()
+                  ? 'practicalReview.aiGradeReview.sending'
+                  : 'practicalReview.aiGradeReview.correct.send'
+                ) | t
+              }}
+            </generic-button>
+          </div>
+        </form>
+      } @else {
+        <div class="actions">
+          <generic-button variant="secondary" [disabled]="sending()" (click)="startCorrecting()">
+            {{ 'practicalReview.aiGradeReview.correctAction' | t }}
+          </generic-button>
+          <generic-button variant="primary" [disabled]="sending()" (click)="confirm()">
+            {{
+              (sending()
+                ? 'practicalReview.aiGradeReview.sending'
+                : 'practicalReview.aiGradeReview.confirmAction'
+              ) | t
+            }}
+          </generic-button>
+        </div>
+      }
+    }
+  </section>
+}

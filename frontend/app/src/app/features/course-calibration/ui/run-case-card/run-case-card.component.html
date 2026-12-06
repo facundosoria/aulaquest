@@ -1,0 +1,118 @@
+<generic-card padding="md" class="card" [class.unstable]="unstable()">
+  <article [attr.aria-labelledby]="'run-case-title-' + number()">
+    <header class="head">
+      <h4 [id]="'run-case-title-' + number()">
+        {{ 'calibrationFlow.review.caseTitle' | t: { n: number() } }}
+      </h4>
+      @if (unstable()) {
+        <generic-badge tone="gold" size="sm">
+          {{ 'calibrationFlow.run.cases.unstableBadge' | t }}
+        </generic-badge>
+      }
+      @if (!hasModel()) {
+        <generic-badge tone="danger" size="sm">
+          {{ 'calibrationFlow.run.cases.notEvaluated' | t }}
+        </generic-badge>
+      }
+    </header>
+
+    @if (unstable()) {
+      <p class="warning" role="note">{{ 'calibrationFlow.run.cases.unstableHint' | t }}</p>
+    }
+
+    @if (transcript().length > 0) {
+      <details class="conversation">
+        <summary>{{ 'calibrationFlow.run.cases.conversation' | t }}</summary>
+        <ol class="chat">
+          @for (message of transcript(); track message.position) {
+            <li [class.tutor]="message.role === 'TUTOR'">
+              <strong>{{ 'calibrationFlow.review.role.' + message.role | t }}</strong>
+              <span>{{ message.content }}</span>
+            </li>
+          }
+        </ol>
+      </details>
+    }
+
+    <ul
+      class="scores"
+      [attr.aria-label]="'calibrationFlow.review.scoresCaption' | t: { n: number() }"
+    >
+      @for (row of rows(); track row.key) {
+        <li>
+          <strong class="dimension">{{ row.name }}</strong>
+          <dl class="values">
+            <div>
+              <dt>{{ 'calibrationFlow.review.reference' | t }}</dt>
+              <dd>
+                @if (editing()) {
+                  <generic-input
+                    type="number"
+                    [stepper]="false"
+                    inputmode="numeric"
+                    labelHidden
+                    [label]="'calibrationFlow.run.cases.editLabel' | t: { name: row.name }"
+                    [min]="0"
+                    [max]="100"
+                    [step]="1"
+                    [disabled]="busy()"
+                    [value]="textOf(row.key)"
+                    [error]="invalid(row.key) ? ('calibrationFlow.run.cases.invalidScore' | t) : ''"
+                    (valueChange)="typeScore.emit({ key: row.key, value: $event })"
+                  />
+                } @else {
+                  {{ row.reference ?? '—' }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'calibrationFlow.run.cases.model' | t }}</dt>
+              <dd>{{ row.model ?? '—' }}</dd>
+            </div>
+            @if (row.gap !== null) {
+              <div>
+                <dt>{{ 'calibrationFlow.run.cases.gap' | t }}</dt>
+                <dd>{{ row.gap }}</dd>
+              </div>
+            }
+          </dl>
+        </li>
+      }
+    </ul>
+
+    @if (canWrite()) {
+      <div class="actions">
+        @if (editing()) {
+          <generic-button variant="ghost" size="sm" [disabled]="busy()" (click)="cancelEdit.emit()">
+            {{ 'calibrationFlow.run.cases.discardCase' | t }}
+          </generic-button>
+        } @else {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="busy()"
+            (click)="startEdit.emit()"
+          >
+            {{ 'calibrationFlow.run.cases.edit' | t }}
+          </generic-button>
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="busy() || !hasModel()"
+            (click)="acceptModel.emit()"
+          >
+            {{ 'calibrationFlow.run.cases.acceptModel' | t }}
+          </generic-button>
+          <generic-button
+            variant="secondary"
+            size="sm"
+            [disabled]="busy() || !retriable()"
+            (click)="retry.emit()"
+          >
+            {{ 'calibrationFlow.run.cases.retry' | t }}
+          </generic-button>
+        }
+      </div>
+    }
+  </article>
+</generic-card>

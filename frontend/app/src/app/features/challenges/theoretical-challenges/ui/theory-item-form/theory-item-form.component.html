@@ -1,0 +1,723 @@
+<!-- An open question the AI corrects is written in steps; the host shows "Next" until the last. -->
+@if (hasSteps()) {
+  <nav class="form-steps" [attr.aria-label]="'theoryForm.steps.label' | t">
+    <generic-stepper
+      [steps]="steps()"
+      [currentIndex]="stepIndex()"
+      (stepClick)="goToStep($event.index)"
+    />
+  </nav>
+}
+
+<div class="item-form-lead">
+  <ng-content select="[formLead]" />
+  <!-- The statement is what the student reads: full width and a few lines high, above the answer. -->
+  <fieldset class="form-section statement-section">
+    <legend class="section-legend">
+      <app-question-header [icon]="'edit'" [label]="'theoryForm.statement' | t" />
+    </legend>
+    <generic-textarea
+      class="statement-input"
+      [placeholder]="
+        (type() === 'TRUE_FALSE'
+          ? 'theoryForm.tfStatementPlaceholder'
+          : 'theoryForm.statementPlaceholder'
+        ) | t
+      "
+      [rows]="statementRows"
+      [value]="statement()"
+      (valueChange)="statement.set($event)"
+      [error]="getFieldError('statement') || statementStepError()"
+    />
+  </fieldset>
+
+  <!-- Code the student reads to answer: it travels inside the statement as a fence, never run. -->
+  @if (hasCode()) {
+    <fieldset class="form-section statement-code">
+      <!-- Read by screen readers only: it names the group; on screen the language and source say it. -->
+      <legend class="tpi-sr-only">{{ 'theoryForm.code' | t }}</legend>
+      <div class="code-toolbar">
+        <generic-select
+          [label]="'theoryForm.language' | t"
+          [options]="codeLanguageOptions"
+          [value]="codeLanguage()"
+          (valueChange)="codeLanguage.set($event)"
+        />
+        <generic-button variant="ghost" size="sm" [destructive]="true" (click)="removeCode()">
+          {{ 'theoryForm.removeCode' | t }}
+        </generic-button>
+      </div>
+      <generic-textarea
+        class="code-source"
+        [placeholder]="'theoryForm.codePlaceholder' | t"
+        [rows]="6"
+        [value]="codeSource()"
+        (valueChange)="codeSource.set($event)"
+      />
+    </fieldset>
+  } @else {
+    <generic-button class="add-code" variant="ghost" size="sm" icon="plus" (click)="addCode()">
+      {{ 'theoryForm.addCode' | t }}
+    </generic-button>
+  }
+</div>
+
+<div class="item-form-answer">
+  @switch (type()) {
+    <!-- 1. MULTIPLE CHOICE -->
+    @case ('MULTIPLE_CHOICE') {
+      <app-theory-choice-editor
+        [options]="mcOptions()"
+        [optionIds]="mcOptionIds()"
+        [mode]="mcMode()"
+        [kind]="mcKind()"
+        [modeOptions]="mcModeOptions()"
+        [modeHelp]="mcModeHelp()"
+        [partial]="mcPartial()"
+        [usesWeights]="mcUsesWeights()"
+        [multipleAnswers]="mcMultipleAnswers()"
+        [positiveWeightsSum]="mcPositiveWeightsSum()"
+        [negativeWeightsSum]="mcNegativeWeightsSum()"
+        [invalidWeightRange]="mcHasInvalidWeightRange()"
+        [weightsValid]="mcWeightsValid()"
+        [weights]="mcWeights()"
+        [correctIndexes]="mcCorrectSet()"
+        [correctIndex]="mcCorrectIndex()"
+        [errors]="activeFieldErrors()"
+        (kindChanged)="setMcKind($event)"
+        (partialChanged)="setMcPartial($event)"
+        (splitWeights)="splitMcWeightsEvenly()"
+        (correctToggled)="toggleMcCorrectOption($event)"
+        (optionChanged)="updateMcOption($event.index, $event.value)"
+        (weightChanged)="updateMcWeight($event.index, $event.value)"
+        (optionRemoved)="removeMcOption($event)"
+        (optionAdded)="addMcOption()"
+      />
+    }
+
+    <!-- 2. TRUE / FALSE: the statement is the claim; the answer is which one it is. -->
+    @case ('TRUE_FALSE') {
+      <!-- HU122: the same layout as multiple choice; the answer is one of two big choices. -->
+      <fieldset class="form-section answer-section">
+        <legend class="section-legend">
+          <app-question-header [type]="type()" [label]="'theoryForm.correctAnswer' | t" />
+        </legend>
+        @if (getFieldError('payload')) {
+          <generic-callout class="field-error-banner" tone="danger" density="compact">
+            <p>{{ getFieldError('payload') }}</p>
+          </generic-callout>
+        }
+        <!--
+          Two equal, neutral options: neither answer is "good" or "bad", the professor only picks one.
+          The group is given no `label`: the kit renders it as a visible legend of its inner fieldset, which
+          would repeat the title of this section. So that inner group has no accessible name of its own; the
+          legend of the outer fieldset above only names the section around it.
+          // ui-kit#TBD: GenericRadioGroup needs a visually hidden label (or an aria-label/aria-labelledby
+          // input forwarded to its inner fieldset) so the group can be named without repeating the title.
+        -->
+        <generic-radio-group
+          class="tf-choices"
+          name="tf-correct-value"
+          orientation="horizontal"
+          distribute="equal"
+          [options]="tfOptions()"
+          [value]="tfCorrectValue() ? 'true' : 'false'"
+          (valueChange)="tfCorrectValue.set($event === 'true')"
+        />
+        @if (
+          getFieldError('criterion.correct_value') ||
+          getFieldError('criterion.scoring.floor') ||
+          getFieldError('criterion')
+        ) {
+          <generic-callout class="field-error-banner" tone="danger" density="compact" [live]="true">
+            <p>
+              {{
+                getFieldError('criterion.correct_value') ||
+                  getFieldError('criterion.scoring.floor') ||
+                  getFieldError('criterion')
+              }}
+            </p>
+          </generic-callout>
+        }
+        <!-- The grading rule is not an answer: a quiet line under the choices. -->
+        <div class="check-help-row tf-penalty">
+          <generic-checkbox
+            [label]="'theoryForm.penaltyShort' | t"
+            [checked]="penalty()"
+            (checkedChange)="penalty.set($event)"
+          />
+          <app-help-hint
+            [iconSize]="18"
+            [title]="'theoryForm.penaltyShort' | t"
+            [steps]="['theoryForm.penaltyLabel' | t, 'theoryForm.unansweredZero' | t]"
+          />
+        </div>
+      </fieldset>
+    }
+
+    <!-- 3. MATCHING -->
+    @case ('MATCHING') {
+      <app-theory-matching-editor
+        [left]="matchingLeft()"
+        [pairIds]="matchingPairIds()"
+        [distractorIds]="matchingDistractorIds()"
+        [right]="matchingRight()"
+        [errors]="activeFieldErrors()"
+        (pairAdded)="addMatchingPair()"
+        (pairRemoved)="removeMatchingPair($event)"
+        (conceptChanged)="updateMatchingLeft($event.index, $event.value)"
+        (answerChanged)="updateMatchingRight($event.index, $event.value)"
+        (distractorAdded)="addMatchingDistractor()"
+        (distractorRemoved)="removeMatchingDistractor($event)"
+        (distractorChanged)="updateMatchingDistractor($event.index, $event.value)"
+      />
+    }
+
+    <!-- 4. ORDERING -->
+    @case ('ORDERING') {
+      <app-theory-ordering-editor
+        [items]="orderingItems()"
+        [itemIds]="orderingIds()"
+        [errors]="activeFieldErrors()"
+        (addItem)="addOrderingItem()"
+        (removeItem)="removeOrderingItem($event)"
+        (itemChanged)="updateOrderingItem($event.index, $event.value)"
+        (moveUp)="moveOrderingItemUp($event)"
+        (moveDown)="moveOrderingItemDown($event)"
+      />
+    }
+
+    <!-- 5. SHORT_ANSWER: the answers it accepts, one per row -->
+    @case ('SHORT_ANSWER') {
+      <fieldset class="form-section answer-section">
+        <legend class="section-legend">
+          <app-question-header
+            [type]="type()"
+            [label]="'theoryForm.acceptedAnswers' | t"
+            [helpTitle]="'theoryForm.acceptedAnswers' | t"
+            [helpSteps]="['theoryForm.acceptedAny' | t]"
+          />
+        </legend>
+        @if (getFieldError('criterion.answers') || getFieldError('criterion')) {
+          <generic-callout class="field-error-banner" tone="danger" density="compact">
+            <p>{{ getFieldError('criterion.answers') || getFieldError('criterion') }}</p>
+          </generic-callout>
+        }
+        <p class="answer-hint">{{ 'theoryForm.saComparisonHint' | t }}</p>
+        <ol class="row-list">
+          @for (id of saAnswerIds(); track id) {
+            @let answer = saAnswers()[$index];
+            <li class="row">
+              <span class="row-rank" aria-hidden="true">{{ $index + 1 }}</span>
+              <generic-input
+                [ariaLabel]="($index === 0 ? 'theoryForm.saFirst' : 'theoryForm.saOther') | t"
+                [placeholder]="($index === 0 ? 'theoryForm.saFirst' : 'theoryForm.saOther') | t"
+                [value]="answer"
+                (valueChange)="updateSaAnswer($index, $event)"
+              />
+              @if (saAnswers().length > 1) {
+                <button
+                  genericIconButton
+                  size="sm"
+                  type="button"
+                  class="remove-row"
+                  [attr.aria-label]="'theoryForm.removeAnswer' | t: { n: $index + 1 }"
+                  (click)="removeSaAnswer($index)"
+                >
+                  <generic-icon name="trash" [size]="16" />
+                </button>
+              } @else {
+                <span class="remove-slot" aria-hidden="true"></span>
+              }
+            </li>
+          }
+        </ol>
+        <button
+          genericButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          class="add-row"
+          (click)="addSaAnswer()"
+        >
+          {{ 'theoryForm.addVariant' | t }}
+        </button>
+      </fieldset>
+    }
+
+    <!-- 6. NUMERIC: the number, big in the middle of the card, and its margin of error -->
+    @case ('NUMERIC') {
+      <fieldset class="form-section answer-section">
+        <legend class="section-legend">
+          <app-question-header
+            [type]="type()"
+            [label]="'theoryForm.numericTitle' | t"
+            [helpTitle]="'theoryForm.numericTitle' | t"
+            [helpSteps]="['theoryForm.numericHelp' | t]"
+          />
+        </legend>
+        @if (
+          getFieldError('criterion.expected_value') ||
+          getFieldError('criterion.tolerance') ||
+          getFieldError('criterion')
+        ) {
+          <generic-callout class="field-error-banner" tone="danger" density="compact">
+            <p>
+              {{
+                getFieldError('criterion.expected_value') ||
+                  getFieldError('criterion.tolerance') ||
+                  getFieldError('criterion')
+              }}
+            </p>
+          </generic-callout>
+        }
+        <div class="hero-answer numeric-hero">
+          <generic-input
+            class="numeric-value"
+            [label]="'theoryForm.expectedNumeric' | t"
+            type="number"
+            [stepper]="false"
+            [placeholder]="'theoryForm.numericPlaceholder' | t"
+            [value]="numExpectedValue()"
+            (valueChange)="numExpectedValue.set($event)"
+            [error]="getFieldError('criterion.expected_value')"
+          />
+          <span class="numeric-plus-minus" aria-hidden="true">±</span>
+          <generic-input
+            class="numeric-tolerance"
+            [label]="'theoryForm.toleranceShort' | t"
+            type="number"
+            [stepper]="false"
+            placeholder="0"
+            [value]="numTolerance()"
+            (valueChange)="numTolerance.set($event)"
+            [error]="getFieldError('criterion.tolerance')"
+          />
+        </div>
+      </fieldset>
+    }
+
+    <!-- 7. MISSING_WORD: the paragraph with its gaps, then the options of each gap -->
+    @case ('MISSING_WORD') {
+      <fieldset class="form-section answer-section">
+        <legend class="section-legend">
+          <app-question-header
+            [type]="type()"
+            [label]="'theoryForm.mwTitle' | t"
+            [helpTitle]="'theoryForm.mwTitle' | t"
+            [helpSteps]="['theoryForm.mwHelp' | t]"
+          />
+        </legend>
+        @if (
+          getFieldError('payload.text') ||
+          getFieldError('payload.gaps') ||
+          getFieldError('criterion.gaps') ||
+          getFieldError('payload') ||
+          getFieldError('criterion')
+        ) {
+          <generic-callout class="field-error-banner" tone="danger" density="compact">
+            <p>
+              {{
+                getFieldError('payload.text') ||
+                  getFieldError('payload.gaps') ||
+                  getFieldError('criterion.gaps') ||
+                  getFieldError('payload') ||
+                  getFieldError('criterion')
+              }}
+            </p>
+          </generic-callout>
+        }
+        <generic-textarea
+          [placeholder]="'theoryForm.paragraphPlaceholder' | t"
+          [rows]="3"
+          [value]="mwText()"
+          (valueChange)="setMwText($event)"
+          [error]="getFieldError('payload.text')"
+        />
+        <button
+          genericButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          class="add-row"
+          (click)="insertMwMarker()"
+        >
+          {{ 'theoryForm.insertMarker' | t }}
+        </button>
+        <!-- One card per marker of the text, in its order: removing the marker removes the gap. -->
+        <ol class="row-list">
+          @for (gap of mwGaps(); track gap.id; let gapIdx = $index) {
+            <li class="sub-card">
+              <div class="sub-card-head">
+                <span class="row">
+                  <span class="row-rank">{{ gapIdx + 1 }}</span>
+                  {{ 'theoryForm.gapN' | t: { n: gapIdx + 1 } }}
+                </span>
+              </div>
+              @for (optId of gap.optionIds; track optId; let optIdx = $index) {
+                @let opt = gap.options[optIdx];
+                <div class="row">
+                  <button
+                    type="button"
+                    class="correct-mark"
+                    [class.selected]="gap.correctIndex === optIdx"
+                    [attr.aria-pressed]="gap.correctIndex === optIdx"
+                    [attr.aria-label]="'theoryForm.markCorrectForGap' | t"
+                    (click)="setMwGapCorrectIndex(gapIdx, optIdx)"
+                  >
+                    @if (gap.correctIndex === optIdx) {
+                      <generic-icon name="check" [size]="14" />
+                    }
+                  </button>
+                  <generic-input
+                    [ariaLabel]="'theoryForm.optionN' | t: { n: optIdx + 1 }"
+                    [placeholder]="'theoryForm.optionN' | t: { n: optIdx + 1 }"
+                    [value]="opt"
+                    (valueChange)="updateMwGapOption(gapIdx, optIdx, $event)"
+                  />
+                  @if (gap.options.length > 2) {
+                    <button
+                      genericIconButton
+                      size="sm"
+                      type="button"
+                      class="remove-row"
+                      [attr.aria-label]="'theoryForm.removeOption' | t: { n: optIdx + 1 }"
+                      (click)="removeMwGapOption(gapIdx, optIdx)"
+                    >
+                      <generic-icon name="trash" [size]="16" />
+                    </button>
+                  } @else {
+                    <span class="remove-slot" aria-hidden="true"></span>
+                  }
+                </div>
+              }
+              <button
+                genericButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                class="add-row"
+                (click)="addMwGapOption(gapIdx)"
+              >
+                {{ 'theoryForm.addOptionLower' | t }}
+              </button>
+            </li>
+          }
+        </ol>
+      </fieldset>
+    }
+
+    <!--
+      8. OPEN_ANSWER (HU13): the statement is the prompt. A question made by hand has no other text;
+      one that comes from AI or an import also carries what the student reads and the corrector's
+      texts, in a folded section.
+    -->
+    @case ('OPEN_ANSWER') {
+      <fieldset class="form-section answer-section open-section">
+        <legend class="section-legend">
+          <app-question-header
+            [type]="type()"
+            [label]="'theoryForm.openTitle' | t"
+            [helpTitle]="'theoryForm.openTitle' | t"
+            [helpSteps]="['theoryForm.openHelp' | t]"
+          />
+        </legend>
+        <!-- Step 1 of the steps: what the question asks and whether the AI corrects it. -->
+        <div class="step-question">
+          @if (hasCorrectorData()) {
+            <!-- A message from the backend about one of its fields opens it, so the message is seen. -->
+            <generic-disclosure
+              class="corrector-section"
+              flush
+              [open]="!!getFieldError('payload.instructions')"
+              [title]="'theoryForm.correctorTitle' | t"
+              [summary]="'theoryForm.correctorSummary' | t"
+            >
+              <generic-textarea
+                class="open-field"
+                [label]="'theoryForm.promptLabel' | t"
+                [placeholder]="'theoryForm.promptPlaceholder' | t"
+                [rows]="3"
+                [value]="openInstructions()"
+                (valueChange)="openInstructions.set($event)"
+                [error]="getFieldError('payload.instructions') || getFieldError('payload')"
+              />
+            </generic-disclosure>
+          } @else {
+            <p class="open-hint">{{ 'theoryForm.openManualHint' | t }}</p>
+          }
+          <!--
+          The model answer is always asked, with the AI on or off: the corrector without AI takes its key
+          terms from it. The student never sees it.
+        -->
+          <generic-textarea
+            class="open-field"
+            [label]="'theoryForm.rubricLabel' | t"
+            [placeholder]="'theoryForm.rubricPlaceholder' | t"
+            [rows]="3"
+            [value]="openRubric()"
+            (valueChange)="openRubric.set($event)"
+            [error]="getFieldError('criterion.rubric') || getFieldError('criterion')"
+          />
+          <div class="check-help-row lexical-note">
+            <p class="open-hint">{{ 'theoryForm.rubricLexicalNote' | t }}</p>
+            <app-help-hint
+              [iconSize]="18"
+              [title]="'theoryForm.lexicalCorrectorTitle' | t"
+              [steps]="['theoryForm.lexicalCorrectorHelp' | t]"
+            />
+          </div>
+          <!-- Only a course with AI has a corrector to ask; a new question starts with it off. -->
+          @if (courseHasAi()) {
+            <generic-switch
+              [label]="'theoryForm.aiCorrectionLabel' | t"
+              [hint]="'theoryForm.aiCorrectionHint' | t"
+              [(checked)]="aiCorrection"
+            />
+          } @else if (courseAiUnconfirmed()) {
+            <!--
+              The course could not be read: whether it has AI is unknown. Said where the switch goes:
+              the question is still saved, without the AI correction, and graded by key terms.
+            -->
+            <generic-callout
+              tone="warning"
+              density="compact"
+              data-course-ai-unconfirmed
+              [title]="'theoryForm.courseAiUnconfirmedTitle' | t"
+            >
+              <p>{{ 'theoryForm.courseAiUnconfirmedBody' | t }}</p>
+              <generic-button variant="secondary" size="sm" (click)="courseAiRetry.emit()">
+                {{ 'theoryForm.courseAiRetry' | t }}
+              </generic-button>
+            </generic-callout>
+          }
+        </div>
+        <!--
+          What the AI looks at and the weighted criteria are for the AI corrector, so they show only
+          while the AI corrects this question (steps 2 and 3). Hidden, their values stay: turning the
+          AI back on shows them again. A new question starts from the default rubric. In a course
+          without AI they show whole only when the saved criteria need fixing before saving.
+        -->
+        @if (aiCorrects() || criteriaNeedRepair()) {
+          <app-open-answer-criterion
+            class="open-field step-ai"
+            [view]="aiCorrects() ? (stepIndex() === 2 ? 'criteria' : 'instruction') : 'all'"
+            [statement]="statement()"
+            [applyDefault]="aiCorrects() && item() === null && !defaultCriterionOffered()"
+            [(text)]="openGradingInstructions"
+            [(rubricRef)]="openRubricRef"
+            (defaultApplied)="onDefaultCriterion()"
+            [withCriteria]="effectiveCriteria().length > 0"
+            [criteria]="effectiveCriteria()"
+            [presetError]="getFieldError('criterion.rubric_ref')"
+            [error]="
+              getFieldError('criterion.grading_instructions') || getFieldError('criterion.criteria')
+            "
+          >
+            <!-- D24: weighted criteria, with the course library (T-R4) to load and save them. -->
+            <app-open-answer-criteria-library
+              [(criteria)]="openCriteria"
+              [(generalInstructions)]="openGradingInstructions"
+              [(rubricRef)]="openRubricRef"
+              [(savedRubricRef)]="openSavedRubricRef"
+              [otherRows]="effectivePenalties()"
+              [errors]="activeFieldErrors()"
+            />
+          </app-open-answer-criterion>
+        }
+        <!--
+          Step 4: the penalties take part of the rubric's points off when the answer breaks a rule.
+          With or without weighted criteria, but only while the AI corrects: without it they are not
+          sent. Like the other steps, it stays rendered while another one is in sight.
+        -->
+        @if (aiCorrects()) {
+          <div class="step-penalties">
+            <app-open-answer-criteria-library
+              kind="penalties"
+              [(criteria)]="openPenalties"
+              [(savedRubricRef)]="openSavedPenaltySetRef"
+              [otherRows]="effectiveCriteria()"
+              [errors]="activeFieldErrors()"
+            />
+            @if (
+              getFieldError('criterion.penalties') ||
+                getFieldError('criterion.saved_penalty_set_ref');
+              as penaltiesError
+            ) {
+              <generic-callout tone="danger" density="compact">
+                <p>{{ penaltiesError }}</p>
+              </generic-callout>
+            }
+          </div>
+        }
+      </fieldset>
+    }
+
+    <!-- 6. CLOZE (HU40): one text with typed blanks and points -->
+    @case ('CLOZE') {
+      <app-theory-cloze-editor
+        [text]="clozeText()"
+        [blanks]="clozeBlanks()"
+        [typeOptions]="clozeBlankTypeOptions()"
+        [pointsSum]="clozePointsSum()"
+        [totalPoints]="clozeTotalPoints"
+        [errors]="activeFieldErrors()"
+        [blankErrors]="clozeBlankErrors()"
+        (textChanged)="setClozeText($event)"
+        (splitPoints)="splitClozePointsEvenly()"
+        (blankChanged)="updateClozeBlank($event.index, $event.patch)"
+        (correctOptionSet)="setClozeCorrectOption($event.blankIndex, $event.optionIndex)"
+        (optionChanged)="updateClozeOption($event.blankIndex, $event.optionIndex, $event.value)"
+        (optionAdded)="addClozeOption($event)"
+        (optionRemoved)="removeClozeOption($event.blankIndex, $event.optionIndex)"
+        (answerChanged)="updateClozeAnswer($event.blankIndex, $event.answerIndex, $event.value)"
+        (answerAdded)="addClozeAnswer($event)"
+        (answerRemoved)="removeClozeAnswer($event.blankIndex, $event.answerIndex)"
+      />
+    }
+  }
+
+  <!-- CALCULATED, CALCULATED_SIMPLE, CALCULATED_MULTIPLE_CHOICE (HU38): variables and a formula over them -->
+  @if (isCalculatedType()) {
+    <fieldset class="form-section answer-section calc-section">
+      <legend class="section-legend">
+        <app-question-header
+          [type]="type()"
+          [label]="'theoryForm.variables' | t"
+          tone="gold"
+          [helpTitle]="'theoryForm.variables' | t"
+          [helpSteps]="['theoryForm.variablesHelp' | t]"
+        />
+      </legend>
+
+      @if (getFieldError('payload.variables') || getFieldError('payload')) {
+        <generic-callout class="field-error-banner" tone="danger" density="compact">
+          <p>{{ getFieldError('payload.variables') || getFieldError('payload') }}</p>
+        </generic-callout>
+      }
+
+      <!-- One row per variable; only the first one shows the names of the columns. -->
+      <ol class="row-list">
+        @for (variable of calcVariables(); track variable.id; let v = $index) {
+          <li class="row calc-variable-row">
+            @if (!isCalculatedSimple()) {
+              <span class="row-rank" aria-hidden="true">{{ v + 1 }}</span>
+            }
+            <generic-input
+              [label]="'theoryForm.varName' | t"
+              placeholder="b"
+              [value]="variable.name"
+              (valueChange)="updateCalcVariable(v, { name: $event })"
+              [error]="getCalcVariableError(v)"
+            />
+            <generic-input
+              [label]="'theoryForm.varMin' | t"
+              placeholder="1"
+              [value]="variable.min"
+              (valueChange)="updateCalcVariable(v, { min: $event })"
+            />
+            <generic-input
+              [label]="'theoryForm.varMax' | t"
+              placeholder="10"
+              [value]="variable.max"
+              (valueChange)="updateCalcVariable(v, { max: $event })"
+            />
+            <generic-select
+              [label]="'theoryForm.varType' | t"
+              [options]="calcVariableTypeOptions()"
+              [value]="variable.type"
+              (valueChange)="updateCalcVariable(v, { type: $any($event) })"
+            />
+            @if (calcVariables().length > 1) {
+              <button
+                genericIconButton
+                size="sm"
+                type="button"
+                class="remove-row"
+                [attr.aria-label]="'theoryForm.removeVariable' | t: { n: v + 1 }"
+                (click)="removeCalcVariable(v)"
+              >
+                <generic-icon name="trash" [size]="16" />
+              </button>
+            } @else if (!isCalculatedSimple()) {
+              <span class="remove-slot" aria-hidden="true"></span>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (!isCalculatedSimple() && calcVariables().length < calcMaxVariables) {
+        <button
+          genericButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          class="add-row"
+          (click)="addCalcVariable()"
+        >
+          {{ 'theoryForm.addVariable' | t }}
+        </button>
+      }
+
+      <!-- The formula and how it is graded stay at the foot, like the rules of every type. -->
+      <div class="calc-formula">
+        <div class="section-legend">
+          <span class="legend-icon tone-primary" aria-hidden="true">
+            <generic-icon name="sliders" [size]="16" />
+          </span>
+          <span class="legend-text">{{ 'theoryForm.numericTitle' | t }}</span>
+          <app-help-hint
+            [iconSize]="18"
+            [title]="'theoryForm.numericTitle' | t"
+            [steps]="[
+              'theoryForm.formulaHelp' | t,
+              isCalculatedMultipleChoice()
+                ? ('theoryForm.distractorsHelp'
+                  | t: { min: calcDistractorRange.min, max: calcDistractorRange.max })
+                : ('theoryForm.toleranceHelp' | t),
+            ]"
+          />
+        </div>
+
+        @if (getFieldError('criterion') && !getFieldError('criterion.formula')) {
+          <generic-callout class="field-error-banner" tone="danger" density="compact">
+            <p>{{ getFieldError('criterion') }}</p>
+          </generic-callout>
+        }
+
+        <div class="calc-formula-row">
+          <generic-input
+            class="calc-formula-input"
+            [label]="'theoryForm.formula' | t"
+            placeholder="b * h"
+            [value]="calcFormula()"
+            (valueChange)="calcFormula.set($event)"
+            [error]="getFieldError('criterion.formula')"
+          />
+          @if (isCalculatedMultipleChoice()) {
+            <generic-input
+              [label]="'theoryForm.distractorsCount' | t"
+              type="number"
+              placeholder="3"
+              [value]="calcDistractors()"
+              (valueChange)="calcDistractors.set($event)"
+              [error]="getFieldError('criterion.distractor_count')"
+            />
+          } @else {
+            <generic-input
+              [label]="'theoryForm.tolerance' | t"
+              type="number"
+              placeholder="0"
+              [value]="calcTolerance()"
+              (valueChange)="calcTolerance.set($event)"
+              [error]="getFieldError('criterion.tolerance')"
+            />
+          }
+        </div>
+      </div>
+    </fieldset>
+  }
+</div>
+
+<!-- What the page adds after the answer (the bank puts the categories here, with little weight). -->
+<ng-content select="[formTrail]" />

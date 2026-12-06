@@ -1,0 +1,47 @@
+@if (preview.isLoading()) {
+  <p class="text-state" role="status">
+    <generic-spinner [label]="'kit.loading' | t" size="sm" />
+    <span>{{ 'community.thread.attachments.text.loading' | t }}</span>
+  </p>
+} @else if (preview.error()) {
+  <generic-callout tone="danger" role="alert">
+    {{ 'community.thread.attachments.text.error' | t }}
+  </generic-callout>
+} @else if (preview.hasValue()) {
+  <div class="text-toolbar">
+    @if (preview.value().truncated) {
+      <p class="text-truncated">{{ 'community.thread.attachments.text.truncated' | t }}</p>
+    }
+    <button
+      genericButton
+      class="text-copy"
+      variant="secondary"
+      size="sm"
+      type="button"
+      [attr.aria-label]="
+        copyState() === 'copied'
+          ? ('community.thread.attachments.text.copied' | t)
+          : ('community.thread.attachments.text.copyAria' | t: { filename: filename() })
+      "
+      (click)="copy(preview.value().text)"
+    >
+      @if (copyState() === 'copied') {
+        <generic-icon name="check" [size]="14" aria-hidden="true" />
+        <span>{{ 'community.thread.attachments.text.copied' | t }}</span>
+      } @else {
+        <span>{{ 'community.thread.attachments.text.copy' | t }}</span>
+      }
+    </button>
+  </div>
+  @if (copyState() === 'failed') {
+    <p class="text-copy-error" role="alert">
+      {{ 'community.thread.attachments.text.copyError' | t }}
+    </p>
+  }
+  <generic-code-block
+    class="text-code"
+    [code]="preview.value().text"
+    [language]="language()"
+    [showCopyButton]="false"
+  />
+}

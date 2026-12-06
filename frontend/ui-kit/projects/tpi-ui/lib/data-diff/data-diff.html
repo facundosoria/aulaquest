@@ -1,0 +1,203 @@
+<div class="tpi-data-diff" [attr.data-mode]="mode()">
+  @if (isCreation()) {
+  <p class="tpi-diff-note">{{ text().newRecord }}</p>
+  } @else if (isDeletion()) {
+  <p class="tpi-diff-note tpi-diff-note-danger">{{ text().deletedRecord }}</p>
+  } @if (kind() === 'text') { @if (mode() === 'split') {
+  <div class="tpi-table-wrap">
+    <table class="tpi-diff-table tpi-text-diff tpi-text-split">
+      <caption class="tpi-diff-caption">
+        {{ caption() }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="tpi-text-num">
+            <span class="tpi-sr-only">{{ text().before }} #</span>
+          </th>
+          <th scope="col">{{ text().before }}</th>
+          <th scope="col" class="tpi-text-num">
+            <span class="tpi-sr-only">{{ text().after }} #</span>
+          </th>
+          <th scope="col">{{ isCreation() ? text().initialValue : text().after }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (pair of textPairs(); track $index) { @if (gapLabel(pair.before ?? pair.after); as gap)
+        {
+        <tr class="tpi-text-gap">
+          <td colspan="4">{{ gap }}</td>
+        </tr>
+        }
+        <tr>
+          <td class="tpi-text-num" aria-hidden="true">{{ pair.before?.beforeLine }}</td>
+          <td class="tpi-text-line" [attr.data-type]="pair.before?.type">
+            @if (pair.before && pair.before.type !== 'unchanged') {
+            <span class="tpi-text-sign" aria-hidden="true">{{ lineSign(pair.before.type) }}</span>
+            <span class="tpi-sr-only">{{ lineName(pair.before.type) }}: </span>
+            }{{ pair.before?.text }}
+          </td>
+          <td class="tpi-text-num" aria-hidden="true">{{ pair.after?.afterLine }}</td>
+          <td class="tpi-text-line" [attr.data-type]="pair.after?.type">
+            @if (pair.after && pair.after.type !== 'unchanged') {
+            <span class="tpi-text-sign" aria-hidden="true">{{ lineSign(pair.after.type) }}</span>
+            <span class="tpi-sr-only">{{ lineName(pair.after.type) }}: </span>
+            }{{ pair.after?.text }}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  } @else {
+  <div class="tpi-table-wrap">
+    <table class="tpi-diff-table tpi-text-diff tpi-text-unified">
+      <caption class="tpi-diff-caption">
+        {{ caption() }}
+      </caption>
+      <tbody>
+        @for (line of textLines(); track $index) { @if (gapLabel(line); as gap) {
+        <tr class="tpi-text-gap">
+          <td colspan="3">{{ gap }}</td>
+        </tr>
+        }
+        <tr class="tpi-text-row" [attr.data-type]="line.type">
+          <td class="tpi-text-num" aria-hidden="true">{{ line.beforeLine }}</td>
+          <td class="tpi-text-num" aria-hidden="true">{{ line.afterLine }}</td>
+          <td class="tpi-text-line">
+            @if (line.type !== 'unchanged') {
+            <span class="tpi-text-sign" aria-hidden="true">{{ lineSign(line.type) }}</span>
+            <span class="tpi-sr-only">{{ lineName(line.type) }}: </span>
+            }{{ line.text }}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  } @if (textUnchanged()) {
+  <p class="tpi-diff-note" role="status">{{ text().unchanged }}</p>
+  } } @else { @switch (mode()) { @case ('split') {
+  <div class="tpi-diff-split">
+    <div class="tpi-split-col tpi-split-before">
+      <h4 class="tpi-split-title">{{ text().before }}</h4>
+      @for (row of visibleRows(); track row.field) {
+      <div
+        class="tpi-split-row"
+        [class.is-deleted]="row.status === 'deleted'"
+        [class.is-modified]="row.status === 'modified'"
+      >
+        <span class="tpi-row-field">{{ row.fieldLabel ?? row.field }}</span>
+        <span class="tpi-row-val">{{ format(row.beforeValue, row.status, true) }}</span>
+      </div>
+      }
+    </div>
+    <div class="tpi-split-col tpi-split-after">
+      <h4 class="tpi-split-title">{{ isCreation() ? text().initialValue : text().after }}</h4>
+      @for (row of visibleRows(); track row.field) {
+      <div
+        class="tpi-split-row"
+        [class.is-added]="row.status === 'added'"
+        [class.is-modified]="row.status === 'modified'"
+      >
+        <span class="tpi-row-field">{{ row.fieldLabel ?? row.field }}</span>
+        <span class="tpi-row-val">{{ format(row.afterValue, row.status, false) }}</span>
+        <span class="tpi-row-badge">
+          @switch (row.status) { @case ('added') {
+          <generic-badge tone="success" size="sm">{{ text().added }}</generic-badge> } @case
+          ('modified') {
+          <generic-badge tone="gold" size="sm">{{ text().modified }}</generic-badge> } @case
+          ('deleted') {
+          <generic-badge tone="danger" size="sm">{{ text().deleted }}</generic-badge> } @case
+          ('unchanged') {
+          <generic-badge tone="neutral" appearance="outline" size="sm"
+            >{{ text().unchanged }}</generic-badge
+          >
+          } }
+        </span>
+      </div>
+      }
+    </div>
+  </div>
+  } @case ('inline') {
+  <div class="tpi-diff-inline">
+    @for (row of visibleRows(); track row.field) {
+    <div class="tpi-inline-card" [attr.data-status]="row.status">
+      <div class="tpi-inline-header">
+        <strong class="tpi-inline-title">{{ row.fieldLabel ?? row.field }}</strong>
+        @switch (row.status) { @case ('added') {
+        <generic-badge tone="success" size="sm">{{ text().added }}</generic-badge> } @case
+        ('modified') { <generic-badge tone="gold" size="sm">{{ text().modified }}</generic-badge> }
+        @case ('deleted') {
+        <generic-badge tone="danger" size="sm">{{ text().deleted }}</generic-badge> } @case
+        ('unchanged') {
+        <generic-badge tone="neutral" appearance="outline" size="sm"
+          >{{ text().unchanged }}</generic-badge
+        >
+        } }
+      </div>
+      <div class="tpi-inline-body">
+        @if (!isCreation() && row.status !== 'added') {
+        <span class="tpi-val-before"
+          ><del>{{ format(row.beforeValue, row.status, true) }}</del></span
+        >
+        <span class="tpi-arrow" aria-hidden="true">&rarr;</span>
+        }
+        <span class="tpi-val-after"
+          ><ins>{{ format(row.afterValue, row.status, false) }}</ins></span
+        >
+      </div>
+    </div>
+    }
+  </div>
+  } @default {
+  <div class="tpi-table-wrap">
+    <table class="tpi-table tpi-diff-table">
+      <caption class="tpi-diff-caption">
+        {{ caption() }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="tpi-th-field">{{ text().field }}</th>
+          @if (!isCreation()) {
+          <th scope="col" class="tpi-th-before">{{ text().before }}</th>
+          }
+          <th scope="col" class="tpi-th-after">
+            {{ isCreation() ? text().initialValue : text().after }}
+          </th>
+          <th scope="col" class="tpi-th-status">{{ text().status }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of visibleRows(); track row.field) {
+        <tr [class.is-changed]="row.changed" [attr.data-status]="row.status">
+          <th scope="row" class="tpi-td-field">
+            <span class="tpi-field-name">{{ row.fieldLabel ?? row.field }}</span>
+          </th>
+          @if (!isCreation()) {
+          <td class="tpi-td-before" [class.is-muted]="row.status === 'added'">
+            {{ format(row.beforeValue, row.status, true) }}
+          </td>
+          }
+          <td class="tpi-td-after" [class.is-muted]="row.status === 'deleted'">
+            {{ format(row.afterValue, row.status, false) }}
+          </td>
+          <td class="tpi-td-status">
+            @switch (row.status) { @case ('added') {
+            <generic-badge tone="success" size="sm">{{ text().added }}</generic-badge> } @case
+            ('modified') {
+            <generic-badge tone="gold" size="sm">{{ text().modified }}</generic-badge> } @case
+            ('deleted') {
+            <generic-badge tone="danger" size="sm">{{ text().deleted }}</generic-badge> } @case
+            ('unchanged') {
+            <generic-badge tone="neutral" appearance="outline" size="sm"
+              >{{ text().unchanged }}</generic-badge
+            >
+            } }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  } } }
+</div>

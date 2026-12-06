@@ -1,0 +1,51 @@
+<generic-drawer
+  [(open)]="open"
+  side="right"
+  width="720px"
+  [modal]="true"
+  [title]="'challengeNodeCreate.iconDrawer.title' | t"
+  [subtitle]="'challengeNodeCreate.iconDrawer.subtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <div class="icon-drawer-body">
+    <div class="icon-drawer-preview">
+      <div class="icon-drawer-tile" aria-hidden="true">
+        <!-- Re-create the animated 3D icon per key so every preview change plays its stage. -->
+        @for (key of [pending()]; track key) {
+          <app-icon-3d [iconKey]="iconKeyOf(key)" [size]="64" [animated]="true" />
+        }
+      </div>
+      <div class="icon-drawer-meta">
+        <p class="icon-drawer-name">{{ pendingLabel() }}</p>
+        <p class="icon-drawer-caption">{{ 'challengeNodeCreate.iconDrawer.current' | t }}</p>
+      </div>
+    </div>
+
+    <div class="icon-drawer-grid">
+      <!-- Screen readers read the label on generic-icon-picker's radiogroup; avoid announcing it twice. -->
+      <span class="icon-drawer-grid-label" aria-hidden="true">
+        {{ 'challengeNodeCreate.iconDrawer.grid' | t }}
+      </span>
+      <generic-icon-picker
+        class="icon-drawer-picker"
+        [label]="'challengeNodeCreate.iconDrawer.grid' | t"
+        [options]="options()"
+        [value]="pending()"
+        (valueChange)="pick($event)"
+      >
+        <ng-template genericIconPickerPreview let-option>
+          <app-icon-3d [iconKey]="iconKeyOf(option.value)" [size]="56" />
+        </ng-template>
+      </generic-icon-picker>
+    </div>
+  </div>
+
+  <div footer class="icon-drawer-footer">
+    <generic-button variant="ghost" (click)="cancel()">
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" (click)="confirm()">
+      {{ 'challengeNodeCreate.iconDrawer.confirm' | t }}
+    </generic-button>
+  </div>
+</generic-drawer>

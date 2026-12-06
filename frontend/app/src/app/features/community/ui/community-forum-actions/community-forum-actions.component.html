@@ -1,0 +1,28 @@
+@if (canManage()) {
+  <div class="forum-actions">
+    <div class="forum-actions-controls">
+      <button
+        genericButton
+        type="button"
+        variant="primary"
+        size="sm"
+        data-action="create"
+        [attr.aria-disabled]="blocked() ? 'true' : null"
+        [attr.aria-describedby]="blocked() ? hintId : null"
+        (click)="onCreate()"
+      >
+        {{ 'community.forums.actions.create' | t }}
+      </button>
+    </div>
+
+    @if (readOnly()) {
+      <p class="forum-actions-hint" data-role="read-only-hint" [id]="hintId">
+        {{ 'community.forums.actions.readOnlyHint' | t }}
+      </p>
+    } @else if (limitReached()) {
+      <p class="forum-actions-hint" data-role="limit-hint" [id]="hintId">
+        {{ 'community.forums.actions.limitHint' | t: { max: maxForums } }}
+      </p>
+    }
+  </div>
+}

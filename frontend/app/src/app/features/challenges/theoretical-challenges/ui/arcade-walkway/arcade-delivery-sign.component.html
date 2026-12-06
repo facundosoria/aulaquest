@@ -1,0 +1,135 @@
+@if (space()) {
+  <app-arcade-space-frame />
+}
+@if (meadow()) {
+  <app-arcade-meadow-frame />
+}
+@if (pirate()) {
+  <app-arcade-pirate-frame />
+}
+<h3 arcadeSignTitle id="delivery-sign-title" class="sign-title">{{ titleKey() | t }}</h3>
+@switch (phase()) {
+  @case ('confirm') {
+    <div class="sign-body">
+      <!-- The ribbon already asks; the board only says what the student has to know. -->
+      @if (noneAnswered()) {
+        <p class="sign-warning">{{ 'theoretical.attempt.confirm.noneAnswered' | t }}</p>
+      } @else if (pendingCount() > 0) {
+        <p class="sign-warning">
+          {{
+            (pendingCount() === 1
+              ? 'arcadeWalkway.exitMissingOne'
+              : 'arcadeWalkway.exitMissingMany'
+            ) | t: { count: pendingCount() }
+          }}
+        </p>
+      }
+      <p class="sign-note">{{ 'arcadeWalkway.exitNote' | t }}</p>
+    </div>
+    <div class="sign-actions">
+      @if (themedActions()) {
+        <button
+          arcadeSignButton
+          type="button"
+          genericButton
+          variant="secondary"
+          size="md"
+          class="sign-button secondary"
+          (keydown)="$event.stopPropagation()"
+          (click)="dismissed.emit()"
+        >
+          {{ 'arcadeWalkway.exitCancel' | t }}
+        </button>
+        <button
+          arcadeSignButton
+          type="button"
+          genericButton
+          variant="primary"
+          size="md"
+          class="sign-button"
+          (keydown)="$event.stopPropagation()"
+          (click)="confirm.emit()"
+        >
+          {{
+            (noneAnswered()
+              ? 'theoretical.attempt.confirm.confirmAnyway'
+              : pendingCount() > 0
+                ? 'arcadeWalkway.exitConfirmAnyway'
+                : 'arcadeWalkway.exitConfirm'
+            ) | t
+          }}
+        </button>
+      } @else {
+        <!-- Enter and space must press the button, not reach the scene, which talks with them. -->
+        <!-- ui-kit#323 -->
+        <button
+          arcadeSignButton
+          type="button"
+          class="sign-button secondary"
+          (keydown)="$event.stopPropagation()"
+          (click)="dismissed.emit()"
+        >
+          {{ 'arcadeWalkway.exitCancel' | t }}
+        </button>
+        <!-- ui-kit#323 -->
+        <button
+          arcadeSignButton
+          type="button"
+          class="sign-button"
+          (keydown)="$event.stopPropagation()"
+          (click)="confirm.emit()"
+        >
+          {{
+            (noneAnswered()
+              ? 'theoretical.attempt.confirm.confirmAnyway'
+              : pendingCount() > 0
+                ? 'arcadeWalkway.exitConfirmAnyway'
+                : 'arcadeWalkway.exitConfirm'
+            ) | t
+          }}
+        </button>
+      }
+    </div>
+  }
+  @case ('sending') {
+    <div class="sign-body">
+      <svg class="plane" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M4 22 L44 4 L32 44 L23 28 Z M23 28 L44 4" />
+      </svg>
+      <p class="sign-text">{{ 'theoretical.attempt.sent.sending' | t }}</p>
+    </div>
+  }
+  @case ('sent') {
+    <div class="sign-body">
+      <app-sent-check class="sign-check" size="var(--delivery-check-size, 11cqh)" />
+      <p class="sign-text">{{ 'theoretical.attempt.sent.text' | t }}</p>
+    </div>
+    <div class="sign-actions">
+      @if (themedActions()) {
+        <button
+          arcadeSignButton
+          type="button"
+          genericButton
+          variant="primary"
+          size="md"
+          class="sign-button"
+          (keydown)="$event.stopPropagation()"
+          (click)="seeResult.emit()"
+        >
+          {{ 'theoretical.attempt.sent.seeResult' | t }}
+        </button>
+      } @else {
+        <!-- ui-kit#323 -->
+        <button
+          arcadeSignButton
+          type="button"
+          class="sign-button"
+          (keydown)="$event.stopPropagation()"
+          (click)="seeResult.emit()"
+        >
+          {{ 'theoretical.attempt.sent.seeResult' | t }}
+        </button>
+      }
+    </div>
+  }
+}

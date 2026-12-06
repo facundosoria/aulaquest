@@ -1,0 +1,383 @@
+@if (remote.isLoading() && !draft()) {
+  <div class="loading" aria-busy="true">
+    <generic-skeleton variant="card" />
+    <generic-skeleton variant="card" />
+  </div>
+} @else if (remote.error() && !draft()) {
+  <generic-callout tone="danger" role="alert">
+    {{ 'admin.llm.notebookSettings.loadError' | t }}
+    <generic-button variant="secondary" size="sm" (click)="remote.reload()">
+      {{ 'common.actions.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (draft(); as values) {
+  <div class="layout">
+    <div class="column">
+      <generic-section-card
+        [title]="'admin.llm.notebookSettings.general.title' | t"
+        [headingLevel]="2"
+      >
+        <div class="row">
+          <generic-switch
+            [label]="'admin.llm.notebookSettings.general.enabled' | t"
+            [hint]="'admin.llm.notebookSettings.general.enabledHint' | t"
+            [checked]="values.notebookEnabled"
+            (checkedChange)="setSwitch('notebookEnabled', $event)"
+          />
+        </div>
+        <div class="row">
+          <generic-switch
+            [label]="'admin.llm.notebookSettings.general.studentKey' | t"
+            [hint]="'admin.llm.notebookSettings.general.studentKeyHint' | t"
+            [checked]="values.studentKeyEnabled"
+            (checkedChange)="setSwitch('studentKeyEnabled', $event)"
+          />
+        </div>
+      </generic-section-card>
+
+      <generic-section-card
+        [title]="'admin.llm.notebookSettings.questions.title' | t"
+        [headingLevel]="2"
+      >
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.questions.period' | t }}</p>
+            <p class="hint">{{ resetText() }}</p>
+          </div>
+          <generic-segmented
+            [label]="'admin.llm.notebookSettings.questions.period' | t"
+            [options]="periodOptions()"
+            [value]="values.questions.period"
+            (valueChange)="setPeriod($event)"
+          />
+        </div>
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.questions.when' | t }}</p>
+            <p class="hint">{{ 'admin.llm.notebookSettings.questions.zone' | t }}</p>
+            @if (timeError()) {
+              <p class="hint time-error" role="alert">{{ timeError() }}</p>
+            }
+          </div>
+          <div class="controls">
+            @if (values.questions.period !== 'DAILY') {
+              <!-- TODO(ui-kit): a listbox with three visible options; the kit has no input for it yet. -->
+              <generic-select
+                class="day"
+                variant="listbox"
+                [label]="
+                  (values.questions.period === 'WEEKLY'
+                    ? 'admin.llm.notebookSettings.questions.weekDay'
+                    : 'admin.llm.notebookSettings.questions.monthDay'
+                  ) | t
+                "
+                labelHidden
+                [options]="dayOptions()"
+                [value]="'' + values.questions.resetDay"
+                (valueChange)="setDay($event)"
+              />
+            }
+            <span class="sep">{{ 'admin.llm.notebookSettings.questions.at' | t }}</span>
+            <generic-input
+              class="hm"
+              type="number"
+              [stepper]="false"
+              align="center"
+              labelHidden
+              [label]="'admin.llm.notebookSettings.questions.hour' | t"
+              [appCyclicNumber]="23"
+              [value]="text(values.questions.resetHour)"
+              [invalid]="!!errorOf('questions.resetHour')"
+              (valueChange)="setQuestion('resetHour', $event)"
+            />
+            <span class="colon" aria-hidden="true">:</span>
+            <generic-input
+              class="hm"
+              type="number"
+              [stepper]="false"
+              align="center"
+              labelHidden
+              [label]="'admin.llm.notebookSettings.questions.minute' | t"
+              [appCyclicNumber]="59"
+              [cyclicPad]="2"
+              [value]="minutes(values.questions.resetMinute)"
+              [invalid]="!!errorOf('questions.resetMinute')"
+              (valueChange)="setQuestion('resetMinute', $event)"
+            />
+            <span class="sep">{{ 'admin.llm.notebookSettings.questions.hs' | t }}</span>
+          </div>
+        </div>
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.questions.limit' | t }}</p>
+          </div>
+          <generic-input
+            class="number"
+            type="number"
+            [stepper]="false"
+            [ariaLabel]="'admin.llm.notebookSettings.questions.limit' | t"
+            [unit]="unit()"
+            [value]="text(values.questions.limit)"
+            [error]="errorOf('questions.limit')"
+            (valueChange)="setQuestion('limit', $event)"
+          />
+        </div>
+        @if (values.questions.studentKeyDailyLimit !== undefined) {
+          <div class="row">
+            <div class="text">
+              <p class="name">{{ 'admin.llm.notebookSettings.questions.ownKeyCap' | t }}</p>
+              <p class="hint">
+                {{
+                  'admin.llm.notebookSettings.questions.ownKeyCapHint' | t: { max: ownKeyCapMax() }
+                }}
+              </p>
+            </div>
+            <generic-input
+              class="number"
+              type="number"
+              [stepper]="false"
+              [ariaLabel]="'admin.llm.notebookSettings.questions.ownKeyCap' | t"
+              [unit]="'admin.llm.notebookSettings.questions.perDay' | t"
+              [value]="text(values.questions.studentKeyDailyLimit)"
+              [error]="errorOf('questions.studentKeyDailyLimit')"
+              (valueChange)="setQuestion('studentKeyDailyLimit', $event)"
+            />
+          </div>
+        }
+      </generic-section-card>
+
+      <generic-section-card
+        [title]="'admin.llm.notebookSettings.files.title' | t"
+        [headingLevel]="2"
+      >
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.files.count' | t }}</p>
+          </div>
+          <generic-input
+            class="number"
+            type="number"
+            [stepper]="false"
+            [ariaLabel]="'admin.llm.notebookSettings.files.count' | t"
+            [unit]="'admin.llm.notebookSettings.files.unit' | t"
+            [value]="text(values.files.maxFiles)"
+            [error]="errorOf('files.maxFiles')"
+            (valueChange)="setFiles('maxFiles', $event)"
+          />
+        </div>
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.files.size' | t }}</p>
+          </div>
+          <generic-input
+            class="number"
+            type="number"
+            [stepper]="false"
+            [ariaLabel]="'admin.llm.notebookSettings.files.size' | t"
+            unit="MB"
+            [value]="text(values.files.maxFileMb)"
+            [error]="errorOf('files.maxFileMb')"
+            (valueChange)="setFiles('maxFileMb', $event)"
+          />
+        </div>
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.files.links' | t }}</p>
+            <p class="hint">{{ 'admin.llm.notebookSettings.files.linksHint' | t }}</p>
+          </div>
+          <generic-input
+            class="number"
+            type="number"
+            [stepper]="false"
+            [ariaLabel]="'admin.llm.notebookSettings.files.links' | t"
+            [value]="text(values.files.maxLinksAndNotes)"
+            [error]="errorOf('files.maxLinksAndNotes')"
+            (valueChange)="setFiles('maxLinksAndNotes', $event)"
+          />
+        </div>
+      </generic-section-card>
+
+      <generic-disclosure
+        [title]="'admin.llm.notebookSettings.teacher.title' | t"
+        [summary]="teacherSummary()"
+      >
+        <p class="hint">{{ 'admin.llm.notebookSettings.teacher.help' | t }}</p>
+        @for (period of periods; track period) {
+          <div class="row">
+            <div class="text">
+              <p class="name">
+                {{ 'admin.llm.notebookSettings.teacher.questions.' + periodKey(period) | t }}
+              </p>
+            </div>
+            <generic-input
+              class="number"
+              type="number"
+              [stepper]="false"
+              [ariaLabel]="'admin.llm.notebookSettings.teacher.questions.' + periodKey(period) | t"
+              [value]="text(values.teacherLimits.questions[periodKey(period)])"
+              [error]="errorOf('teacherLimits.questions')"
+              (valueChange)="setTeacherQuestions(period, $event)"
+            />
+          </div>
+        }
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.files.count' | t }}</p>
+          </div>
+          <generic-input
+            class="number"
+            type="number"
+            [stepper]="false"
+            [ariaLabel]="'admin.llm.notebookSettings.teacher.files' | t"
+            [unit]="'admin.llm.notebookSettings.files.unit' | t"
+            [value]="text(values.teacherLimits.maxFiles)"
+            [error]="errorOf('teacherLimits.maxFiles')"
+            (valueChange)="setTeacherFiles('maxFiles', $event)"
+          />
+        </div>
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.files.size' | t }}</p>
+            <p class="hint">
+              {{
+                'admin.llm.notebookSettings.teacher.technical'
+                  | t: { mb: baseline()?.technical?.maxFileMb ?? 0 }
+              }}
+            </p>
+          </div>
+          <generic-input
+            class="number"
+            type="number"
+            [stepper]="false"
+            [ariaLabel]="'admin.llm.notebookSettings.teacher.size' | t"
+            unit="MB"
+            [value]="text(values.teacherLimits.maxFileMb)"
+            [error]="errorOf('teacherLimits.maxFileMb')"
+            (valueChange)="setTeacherFiles('maxFileMb', $event)"
+          />
+        </div>
+        <div class="row">
+          <div class="text">
+            <p class="name">{{ 'admin.llm.notebookSettings.files.links' | t }}</p>
+          </div>
+          <generic-input
+            class="number"
+            type="number"
+            [stepper]="false"
+            [ariaLabel]="'admin.llm.notebookSettings.teacher.links' | t"
+            [value]="text(values.teacherLimits.maxLinksAndNotes)"
+            [error]="errorOf('teacherLimits.maxLinksAndNotes')"
+            (valueChange)="setTeacherFiles('maxLinksAndNotes', $event)"
+          />
+        </div>
+      </generic-disclosure>
+
+      @if (saveError()) {
+        <generic-callout tone="danger" role="alert">{{ saveError() }}</generic-callout>
+      }
+      @if (saved()) {
+        <generic-callout tone="success" role="status">
+          {{ 'admin.llm.notebookSettings.saved' | t }}
+        </generic-callout>
+      }
+      <div class="actions">
+        <generic-button variant="ghost" [disabled]="!mainDirty() || saving()" (click)="discard()">
+          {{ 'admin.llm.notebookSettings.discard' | t }}
+        </generic-button>
+        <generic-button
+          variant="primary"
+          [disabled]="!mainDirty() || invalid() || saving()"
+          (click)="save()"
+        >
+          {{ (saving() ? 'common.actions.saving' : 'common.actions.save') | t }}
+        </generic-button>
+      </div>
+
+      <app-notebook-pdf-settings-section />
+    </div>
+
+    <aside class="side" [attr.aria-label]="'admin.llm.notebookSettings.preview.title' | t">
+      <generic-card padding="md">
+        <h2 class="preview-title">{{ 'admin.llm.notebookSettings.preview.title' | t }}</h2>
+        <dl class="preview">
+          <div>
+            <dt>
+              {{
+                'admin.llm.notebookSettings.preview.questions.' + periodKey(values.questions.period)
+                  | t
+              }}
+            </dt>
+            <dd>
+              {{
+                'admin.llm.notebookSettings.preview.of'
+                  | t: { used: 0, total: text(values.questions.limit) }
+              }}
+            </dd>
+          </div>
+          @if (values.questions.studentKeyDailyLimit !== undefined) {
+            <div>
+              <dt>{{ 'admin.llm.notebookSettings.preview.ownKeyCap' | t }}</dt>
+              <dd>{{ text(values.questions.studentKeyDailyLimit) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ 'admin.llm.notebookSettings.files.title' | t }}</dt>
+            <dd>
+              {{
+                'admin.llm.notebookSettings.preview.of'
+                  | t: { used: 0, total: text(values.files.maxFiles) }
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.llm.notebookSettings.preview.links' | t }}</dt>
+            <dd>
+              {{
+                'admin.llm.notebookSettings.preview.of'
+                  | t: { used: 0, total: text(values.files.maxLinksAndNotes) }
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.llm.notebookSettings.preview.size' | t }}</dt>
+            <dd>{{ text(values.files.maxFileMb) }} MB</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.llm.notebookSettings.preview.renews' | t }}</dt>
+            <dd>{{ resetText() }}</dd>
+          </div>
+          @if (pdfPreview(); as pdf) {
+            <div>
+              <dt>{{ 'admin.llm.notebookSettings.pdf.preview.label' | t }}</dt>
+              <dd>
+                @if (!pdf.enabled) {
+                  {{ 'admin.llm.notebookSettings.pdf.preview.off' | t }}
+                } @else if (pdf.maxPages === null) {
+                  {{ 'admin.llm.notebookSettings.pdf.preview.noPages' | t }}
+                } @else {
+                  {{ 'admin.llm.notebookSettings.pdf.preview.pages' | t: { pages: pdf.maxPages } }}
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </generic-card>
+      <p class="hint">
+        {{ 'admin.llm.notebookSettings.scope' | t: { count: customizedNames().length } }}
+      </p>
+      @if (customizedNames().length > 0) {
+        <generic-disclosure
+          [title]="'admin.llm.notebookSettings.customizedTitle' | t"
+          [count]="customizedNames().length"
+          density="compact"
+        >
+          <ul class="courses">
+            @for (name of customizedNames(); track $index) {
+              <li>{{ name }}</li>
+            }
+          </ul>
+        </generic-disclosure>
+      }
+    </aside>
+  </div>
+}

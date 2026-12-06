@@ -1,0 +1,400 @@
+/* The port controls are siblings of the card, outside this containment boundary. */
+.card {
+  contain: layout style;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+
+/* Relations: hierarchy by weight and pattern, never by colour alone                         */
+
+/* ---------------------------------------------------------------------------------------- */
+
+.edge-label {
+  position: absolute;
+  z-index: 3;
+  max-width: 11rem;
+  height: 18px;
+  padding: 0 6px;
+  line-height: 16px;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-pill);
+  background: var(--tpi-surface);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.edge-label[data-kind='requires'] {
+  color: var(--tpi-text);
+}
+
+.edge-label[data-emphasis='focus'] {
+  border-color: var(--tpi-primary);
+  color: var(--tpi-text);
+  font-weight: 600;
+}
+
+.edge-label.is-hidden {
+  font-style: italic;
+}
+
+.edge-move {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -135%);
+  cursor: move;
+  touch-action: none;
+}
+
+/* ---------------------------------------------------------------------------------------- */
+
+/* Tools                                                                                     */
+
+/* ---------------------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------------------- */
+
+/* Relation drag (connect mode)                                                              */
+
+/* ---------------------------------------------------------------------------------------- */
+
+/* Region ports appear on hover or focus. */
+.handle {
+  z-index: 4;
+  opacity: 0;
+  touch-action: none;
+  position: absolute;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  border: 2px solid var(--tpi-border);
+  border-radius: 50%;
+  background: var(--tpi-surface);
+}
+
+.node-handle,
+.node-add {
+  flex: 0 0 auto;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  position: absolute;
+  top: calc(50% - 12px);
+  right: -38px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--tpi-border);
+  border-radius: 50%;
+  background: var(--tpi-surface);
+}
+
+.region-handle {
+  min-width: 24px;
+  min-height: 24px;
+  top: calc(50% - 1px);
+  right: -1px;
+  visibility: hidden;
+}
+
+/* The SVG dot remains visible; this transparent 24px control is centred on it. */
+.handle,
+.node-handle,
+.region-handle {
+  top: 50%;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(50%, -50%);
+}
+
+.region.is-zone .region-handle {
+  top: 50%;
+}
+
+.region-handle::after {
+  content: none;
+}
+
+.handle:hover {
+  border-color: var(--tpi-primary);
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.region-head.is-selected .handle,
+.region-head:hover .handle,
+.region-head:focus-within .handle,
+.handle[aria-pressed='true'] {
+  opacity: 1;
+}
+
+.connection-feedback {
+  position: absolute;
+  z-index: 6;
+  max-width: 18rem;
+  padding: var(--space-2);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+  pointer-events: none;
+}
+
+.viewport.is-linking,
+.viewport.is-linking .card {
+  cursor: crosshair;
+}
+
+.viewport.is-blocked,
+.viewport.is-blocked .card {
+  cursor: not-allowed;
+}
+
+.card[data-drop='source'] {
+  border-color: var(--tpi-primary);
+  box-shadow: 0 0 0 1px var(--tpi-primary);
+}
+
+.card[data-drop='invalid'] {
+  opacity: 0.4;
+}
+
+.card.is-drop-target[data-drop='valid'] {
+  border-color: var(--tpi-success);
+  box-shadow:
+    0 0 0 1px var(--tpi-success),
+    0 0 14px color-mix(in srgb, var(--tpi-success) 35%, transparent);
+}
+
+.card.is-drop-target[data-drop='invalid'] {
+  border-style: dashed;
+  border-color: var(--tpi-danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card,
+  .region,
+  .edge-label {
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms ease-out,
+      box-shadow 200ms ease-out,
+      border-color 200ms ease-out,
+      stroke-width 150ms ease-out;
+  }
+}
+
+/* Endpoint emphasis uses a visible pattern as well as colour. */
+.region.is-edge-end,
+.card.is-edge-end {
+  outline: 2px dashed var(--tpi-primary);
+  outline-offset: 3px;
+}
+
+.region-name[data-drop='source'],
+.region-name[data-drop='valid'] {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.region-name[data-drop='invalid'] {
+  outline: 2px dashed var(--tpi-danger);
+  outline-offset: 2px;
+}
+
+/* Hidden controls cannot receive focus; focusing the card reveals its actions. */
+:is(.node-add, .node-handle) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.node-add {
+  z-index: 4;
+  top: auto;
+  right: -10px;
+  bottom: -14px;
+}
+
+.edge-actions {
+  position: absolute;
+  z-index: 8;
+  padding: var(--space-2);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+  transform: translate(-50%, 0);
+}
+
+.edge-actions p {
+  margin: 0 0 var(--space-2);
+}
+
+.region.is-move-target {
+  outline: 3px dashed var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.region.is-move-invalid {
+  outline-color: var(--tpi-danger);
+}
+
+.move-feedback {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  background: var(--tpi-surface);
+  color: var(--tpi-text);
+}
+
+/* Frame and node geometry follows the shared layout metrics, not content wrapping. */
+
+.region.is-zone {
+  border-top: 1px solid var(--tpi-border);
+  border-left: 3px solid var(--accent);
+  background: var(--tpi-surface);
+}
+
+/* The header is tall enough for two lines: a long name wraps before it is cut. */
+.region:not(.is-zone) .region-name {
+  display: -webkit-box;
+  height: auto;
+  min-height: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.region-add {
+  flex: none;
+}
+
+.card.is-circle .card-glyph {
+  box-sizing: border-box;
+  width: 58px;
+  height: 58px;
+  border: 2px solid currentcolor;
+  border-radius: 50%;
+}
+
+.card.is-circle .card-name {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.card.is-circle.is-selected {
+  box-shadow: none;
+  transform: none;
+}
+
+.card.is-circle.is-selected .card-glyph {
+  box-shadow: 0 0 0 3px var(--tpi-primary);
+}
+
+.card.is-circle.is-optional .card-glyph {
+  border-style: dashed;
+}
+
+.handle::after {
+  position: absolute;
+  inset: -15px;
+  content: none;
+}
+
+.node-handle::after {
+  content: none;
+}
+
+.node-handle {
+  top: 50%;
+  right: 0;
+}
+
+.card-slot:has(.is-circle) .node-handle {
+  top: 33px;
+  right: calc(50% - 29px);
+}
+
+.region:hover .region-handle,
+.region:focus-within .region-handle,
+.region.is-selected .region-handle {
+  opacity: 1;
+}
+
+.card-slot:has(.is-circle) .node-add {
+  top: auto;
+  right: -10px;
+  bottom: -14px;
+}
+
+@media (hover: none) {
+  .region-handle {
+    opacity: 1;
+  }
+}
+
+.card-slot:is(.is-selected, .is-connecting, :focus-within) :is(.node-add, .node-handle) {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: none) {
+  :is(.node-add, .node-handle) {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+.region:is(.is-selected, :focus-within) .region-handle,
+.region-handle[aria-pressed='true'] {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .region-handle {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+/* Avoid animating every card and region while the pointer moves a node. */
+.viewport.is-node-moving .card,
+.viewport.is-node-moving .region,
+.viewport.is-node-moving .edge-label {
+  transition: none;
+}

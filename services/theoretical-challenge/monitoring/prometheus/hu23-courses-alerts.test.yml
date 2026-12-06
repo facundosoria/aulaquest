@@ -1,0 +1,105 @@
+# HU23-CA3 y escenario 3: pruebas de las alertas con series simuladas.
+#
+#   docker run --rm -v "$PWD/monitoring/prometheus:/rules" --entrypoint promtool \
+#     prom/prometheus test rules /rules/hu23-courses-alerts.test.yml
+
+rule_files:
+  - hu23-courses-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Escenario 3: 3 fallas por minuto se sostienen; a los 10 minutos la alerta esta disparada.
+  - interval: 1m
+    input_series:
+      - series: 'teoricos_courses_failures_total{reason="timeout"}'
+        values: '0+3x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TeoricosCoursesFailuresSustained
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: g04
+              service: theoretical-challenge-service
+            exp_annotations:
+              summary: "Las consultas al Tema 02 (Cursos) fallan de forma sostenida"
+              description: "Hubo 10 o mas fallas en los ultimos 5 minutos (timeout, conexion, 5xx o respuesta ilegible). Las operaciones que dependen de la pertenencia a una cohorte responden 503. Revisar la disponibilidad de course-service y del gateway."
+
+  # Las respuestas que no se pueden leer cuentan como fallas reales: si se sostienen, alertan.
+  - interval: 1m
+    input_series:
+      - series: 'teoricos_courses_failures_total{reason="invalid_response"}'
+        values: '0+3x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TeoricosCoursesFailuresSustained
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: g04
+              service: theoretical-challenge-service
+            exp_annotations:
+              summary: "Las consultas al Tema 02 (Cursos) fallan de forma sostenida"
+              description: "Hubo 10 o mas fallas en los ultimos 5 minutos (timeout, conexion, 5xx o respuesta ilegible). Las operaciones que dependen de la pertenencia a una cohorte responden 503. Revisar la disponibilidad de course-service y del gateway."
+
+  # Por debajo del umbral (1 falla por minuto, 5 en 5 minutos) no hay alerta.
+  - interval: 1m
+    input_series:
+      - series: 'teoricos_courses_failures_total{reason="server_error"}'
+        values: '0+1x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TeoricosCoursesFailuresSustained
+        exp_alerts: []
+
+  # Una rafaga de 12 fallas en un minuto: mientras corre el "for" de 2 minutos la alerta
+  # queda pendiente; despues se dispara, porque son fallas repetidas en un periodo corto.
+  - interval: 1m
+    input_series:
+      - series: 'teoricos_courses_failures_total{reason="connection"}'
+        values: '0 12 12 12 12 12 12 12 12 12 12 12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TeoricosCoursesFailuresSustained
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: TeoricosCoursesFailuresSustained
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: g04
+              service: theoretical-challenge-service
+            exp_annotations:
+              summary: "Las consultas al Tema 02 (Cursos) fallan de forma sostenida"
+              description: "Hubo 10 o mas fallas en los ultimos 5 minutos (timeout, conexion, 5xx o respuesta ilegible). Las operaciones que dependen de la pertenencia a una cohorte responden 503. Revisar la disponibilidad de course-service y del gateway."
+
+  # Los rechazos con el breaker abierto no cuentan como fallas de Cursos.
+  - interval: 1m
+    input_series:
+      - series: 'teoricos_courses_failures_total{reason="circuit_open"}'
+        values: '0+100x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TeoricosCoursesFailuresSustained
+        exp_alerts: []
+
+  # Breaker abierto mas de un minuto: alerta critica. Cerrado, nada.
+  - interval: 1m
+    input_series:
+      - series: 'resilience4j_circuitbreaker_state{name="courses", state="open"}'
+        values: '0 0 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: TeoricosCoursesCircuitOpen
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: TeoricosCoursesCircuitOpen
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: g04
+              service: theoretical-challenge-service
+            exp_annotations:
+              summary: "El breaker de las consultas al Tema 02 (Cursos) esta abierto"
+              description: "theoretical-challenge-service dejo de llamar a Cursos porque venia fallando. Las operaciones que dependen de la pertenencia a una cohorte responden 503."

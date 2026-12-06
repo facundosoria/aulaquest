@@ -1,0 +1,49 @@
+<div class="tpi-empty" [attr.role]="isAlert() ? 'alert' : null">
+  <div
+    class="tpi-empty-illustration"
+    [attr.aria-hidden]="isIllustrationDecorative() ? 'true' : null"
+    [attr.aria-label]="illustrationAriaLabel() || null"
+    [attr.role]="illustrationAriaLabel() ? 'img' : null"
+  >
+    <ng-content select="[illustration]" />
+  </div>
+  <ng-template #iconContent><ng-content select="[icon]" /></ng-template>
+  @if (appearance() === 'page') {
+  <div class="tpi-empty-icon-circle" aria-hidden="true">
+    <ng-container [ngTemplateOutlet]="iconContent" />
+  </div>
+  @if (hasPageHeading()) {
+  <ng-template #headingContent>
+    @if (code()) {
+    <span class="tpi-empty-code">{{ code() }}</span>
+    } {{ pageHeadingText() }}
+  </ng-template>
+  @switch (headingLevel()) { @case (2) {
+  <h2 #pageHeading class="tpi-empty-title" tabindex="-1">
+    <ng-container [ngTemplateOutlet]="headingContent" />
+  </h2>
+  } @case (3) {
+  <h3 #pageHeading class="tpi-empty-title" tabindex="-1">
+    <ng-container [ngTemplateOutlet]="headingContent" />
+  </h3>
+  } @default {
+  <h1 #pageHeading class="tpi-empty-title" tabindex="-1">
+    <ng-container [ngTemplateOutlet]="headingContent" />
+  </h1>
+  } } } @if (showPageDescription()) {
+  <p class="tpi-empty-description">{{ description() }}</p>
+  } } @else {
+  <ng-container [ngTemplateOutlet]="iconContent" />
+  <p [class.is-stacked]="layout() === 'stacked' || size() === 'compact'">
+    @if (title()) {
+    <b>{{ title() }}</b>
+    } {{ description() }}
+  </p>
+  }
+  <ng-content select="[action]" />
+  @if (retryLabel()) {
+  <generic-button class="tpi-empty-retry" variant="secondary" size="sm" (click)="retry.emit()"
+    >{{ retryLabel() }}</generic-button
+  >
+  }
+</div>

@@ -1,0 +1,198 @@
+<div class="tpi-field editor" [class.has-tabs-toolbar]="showTabsToolbar()">
+  @if (activeVariant() === 'wysiwyg') {
+  <span class="field-label" [id]="labelId" [class.tpi-req]="required()" (click)="focus()"
+    >{{ label() }}</span
+  >
+  <div class="wysiwyg-box" [class.is-invalid]="isInvalid()" [class.is-disabled]="disabled()">
+    <div
+      class="toolbar"
+      role="toolbar"
+      aria-orientation="horizontal"
+      [attr.aria-label]="toolbarLabel()"
+    >
+      @for (tool of tools(); track tool.id; let index = $index) {
+      <generic-tooltip [text]="tool.label">
+        <button
+          #toolButton
+          genericIconButton
+          size="sm"
+          type="button"
+          class="tool"
+          [attr.aria-label]="tool.label"
+          [attr.aria-pressed]="tool.pressed"
+          [attr.tabindex]="index === activeTool() ? 0 : -1"
+          [disabled]="disabled()"
+          (mousedown)="$event.preventDefault()"
+          (focus)="activeTool.set(index)"
+          (keydown)="onToolbarKeydown($event)"
+          (click)="runTool(tool.id)"
+        >
+          @if (tool.id === 'link') {
+          <generic-icon name="link" [size]="16" rendering="line" />
+          } @else {
+          <span
+            class="glyph"
+            aria-hidden="true"
+            [class.glyph-bold]="tool.id === 'bold'"
+            [class.glyph-italic]="tool.id === 'italic'"
+            [class.glyph-mono]="tool.id === 'code' || tool.id === 'codeBlock'"
+            >{{ tool.glyph }}</span
+          >
+          }
+        </button>
+      </generic-tooltip>
+      }
+    </div>
+    @if (linkOpen()) {
+    <div
+      class="link-row"
+      role="group"
+      [attr.aria-label]="linkLabel()"
+      (keydown)="onLinkKeydown($event)"
+    >
+      <generic-input
+        class="link-field"
+        type="url"
+        labelHidden
+        [label]="linkUrlLabel()"
+        [error]="linkInvalid() ? linkInvalidLabel() : ''"
+        [(value)]="linkUrl"
+      />
+      <button genericButton size="sm" type="button" (click)="applyLink()">
+        {{ linkApplyLabel() }}
+      </button>
+      <button genericButton variant="ghost" size="sm" type="button" (click)="closeLink()">
+        {{ linkCancelLabel() }}
+      </button>
+    </div>
+    }
+    <div
+      #surface
+      class="surface"
+      [class.is-empty]="isEmpty()"
+      [attr.data-placeholder]="placeholder() || null"
+      (keydown)="onSurfaceKeydown($event)"
+    ></div>
+  </div>
+  } @else {
+  <label class="field-label" [attr.for]="textareaId" [class.tpi-req]="required()"
+    >{{ label() }}</label
+  >
+  <generic-tabs
+    [idPrefix]="idPrefix"
+    [tabs]="tabs()"
+    [activeId]="mode()"
+    (activeIdChange)="setMode($event)"
+  />
+  @if (showTabsToolbar()) {
+  <div
+    class="tabs-toolbar-row"
+    [class.is-preview]="mode() === 'preview'"
+    [class.is-invalid]="isInvalid()"
+    [class.is-disabled]="disabled()"
+  >
+    @if (toolbar() && !toolbarHidden() && mode() === 'write') {
+    <div
+      class="toolbar"
+      role="toolbar"
+      aria-orientation="horizontal"
+      [attr.aria-label]="toolbarLabel()"
+    >
+      @for (tool of tools(); track tool.id; let index = $index) {
+      <generic-tooltip [text]="tool.label">
+        <button
+          #toolButton
+          genericIconButton
+          size="sm"
+          type="button"
+          class="tool"
+          [attr.aria-label]="tool.label"
+          [attr.tabindex]="index === activeTool() ? 0 : -1"
+          [disabled]="disabled()"
+          (mousedown)="$event.preventDefault()"
+          (focus)="activeTool.set(index)"
+          (keydown)="onToolbarKeydown($event)"
+          (click)="runTool(tool.id)"
+        >
+          @if (tool.id === 'link') {
+          <generic-icon name="link" [size]="16" rendering="line" />
+          } @else {
+          <span
+            class="glyph"
+            aria-hidden="true"
+            [class.glyph-bold]="tool.id === 'bold'"
+            [class.glyph-italic]="tool.id === 'italic'"
+            [class.glyph-mono]="tool.id === 'code' || tool.id === 'codeBlock'"
+            >{{ tool.glyph }}</span
+          >
+          }
+        </button>
+      </generic-tooltip>
+      }
+    </div>
+    }
+    <div class="bar-end">
+      <ng-content select="[genericMarkdownEditorBarEnd]" />
+    </div>
+  </div>
+  }
+  <div
+    class="panel"
+    role="tabpanel"
+    [id]="panelId('write')"
+    [attr.aria-labelledby]="tabId('write')"
+    [hidden]="mode() !== 'write'"
+  >
+    <textarea
+      #textarea
+      class="tpi-control"
+      [id]="textareaId"
+      [placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [required]="required()"
+      [rows]="rows()"
+      [attr.maxlength]="maxLength() ?? null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [value]="value()"
+      (input)="onInput($event)"
+      (keydown)="onTextareaKeydown($event)"
+    ></textarea>
+  </div>
+  <div
+    class="panel preview"
+    role="tabpanel"
+    tabindex="0"
+    [id]="panelId('preview')"
+    [attr.aria-labelledby]="tabId('preview')"
+    [hidden]="mode() !== 'preview'"
+  >
+    @if (mode() === 'preview') { @if (!value().trim()) {
+    <p class="empty">{{ emptyPreviewLabel() }}</p>
+    } @else if (previewRenderer(); as renderer) {
+    <ng-container
+      [ngTemplateOutlet]="renderer.template"
+      [ngTemplateOutletContext]="{ $implicit: value() }"
+    />
+    } @else {
+    <p class="plain">{{ value() }}</p>
+    } }
+  </div>
+  }
+  <span class="foot">
+    <span class="tpi-messages" aria-live="polite">
+      @if (shownError()) {
+      <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+      } @if (hint()) {
+      <span class="tpi-hint" [id]="hintId">{{ hint() }}</span>
+      }
+    </span>
+    @if (displayCount()) {
+    <span class="tpi-hint tpi-num count" [id]="countId">
+      <span aria-hidden="true">{{ used() }}/{{ maxLength() }}</span>
+      <span class="tpi-sr-only">{{ countText() }}</span>
+    </span>
+    }
+  </span>
+  <span class="tpi-sr-only" role="status" aria-live="polite">{{ counterStatus() }}</span>
+</div>

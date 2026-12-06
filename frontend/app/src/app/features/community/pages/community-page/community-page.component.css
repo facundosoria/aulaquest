@@ -1,0 +1,224 @@
+:host {
+  display: block;
+}
+
+/*
+ * Page root per the standards: the shell owns the padding; `data-layout` (set from the measured
+ * width) drives the columns. No `container-type` here: it contains layout and would make this
+ * element the containing block of the kit's `position: fixed` drawers, modals and tooltips.
+ */
+.page {
+  display: grid;
+  gap: var(--page-gap);
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* The forum part of the heading shares the colour and weight of the course name. */
+.title-forum {
+  margin-inline-start: var(--space-1);
+}
+
+.title-with-help {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/*
+ * One column by default (forums, feed, aside). From 48rem of container the aside takes a right
+ * column and the forums sit above the feed; from 64rem the forums get their own left column.
+ */
+.community-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'forums'
+    'main'
+    'aside';
+  gap: var(--page-gap);
+  align-items: start;
+}
+
+.community-forums {
+  grid-area: forums;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.management-nav {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+/* The list rows of the kit are flush against each other: a small gap tells them apart. */
+.management-nav [role='list'] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.management-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: var(--fs-h3);
+  color: var(--tpi-text);
+}
+
+.community-main {
+  grid-area: main;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.community-aside {
+  grid-area: aside;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.composer-avatar {
+  display: inline-flex;
+  flex: none;
+  color: var(--tpi-text-secondary);
+}
+
+.composer-prompt {
+  flex: 1;
+  min-width: 0;
+}
+
+[data-layout='md'] .community-layout,
+[data-layout='lg'] .community-layout {
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  grid-template-areas:
+    'forums aside'
+    'main aside';
+}
+
+/* Sticky without an inner scroll: `--sticky-top` (set from the measured height) goes negative when the
+   column is taller than the window, so it follows the page until its end shows and then stays. */
+[data-layout='md'] .community-aside,
+[data-layout='lg'] .community-aside {
+  position: sticky;
+  top: var(--sticky-top, var(--space-4));
+}
+
+[data-layout='lg'] .community-layout {
+  /* Both side columns have the same width, gap and sticky offset. */
+  grid-template-columns: 18rem minmax(0, 1fr) 18rem;
+  grid-template-areas: 'forums main aside';
+}
+
+[data-layout='lg'] .community-forums {
+  position: sticky;
+  top: var(--sticky-top, var(--space-4));
+}
+
+.forum-feed {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Positioned for the top strip in the cohort color (same rule as the feed cards). */
+.forum-hero {
+  position: relative;
+  min-width: 0;
+}
+
+.forum-hero.has-color::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: var(--space-1);
+  content: '';
+  background: var(--cohort-color);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.hero-content {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-2);
+  min-width: 0;
+}
+
+/* The name block is centred on the hero. */
+.hero-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.hero-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: center;
+  justify-items: center;
+}
+
+.hero-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.hero-title {
+  margin: 0;
+  font-family: var(--font-display, inherit);
+  font-size: var(--fs-h1);
+  color: var(--tpi-text, inherit);
+  overflow-wrap: anywhere;
+}
+
+.hero-description {
+  margin: 0;
+  font-size: var(--fs-lead);
+  color: var(--tpi-text-secondary, inherit);
+}
+
+[data-layout='sm'] .hero-body,
+[data-layout='md'] .hero-body,
+[data-layout='lg'] .hero-body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 48rem) minmax(0, 1fr);
+}
+
+[data-layout='sm'] .hero-text,
+[data-layout='md'] .hero-text,
+[data-layout='lg'] .hero-text {
+  grid-column: 2;
+}
+
+/*
+ * A sticky column is a stacking context, so a kit drawer opened from inside it (the tag explorer)
+ * would stay trapped at the column's level, under the other column and the card buttons, and a click
+ * outside it would reach the card below instead of the backdrop. While a modal dialog lives inside
+ * the column (it is only in the DOM while open), the column rises to the modal layer.
+ */
+.community-forums:has([aria-modal='true']),
+.community-aside:has([aria-modal='true']) {
+  z-index: var(--z-modal);
+}

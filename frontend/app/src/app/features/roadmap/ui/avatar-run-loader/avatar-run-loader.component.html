@@ -1,0 +1,48 @@
+<div class="stage-row">
+  @if (controls()) {
+    <generic-button
+      class="step"
+      variant="ghost"
+      size="lg"
+      [ariaLabel]="'hexWorld.sprintStepLeft' | t"
+      (click)="step('left')"
+    >
+      A
+    </generic-button>
+  }
+
+  <canvas #canvas class="stage" [class.is-ready]="running()" aria-hidden="true"></canvas>
+
+  @if (controls()) {
+    <generic-button
+      class="step"
+      variant="ghost"
+      size="lg"
+      [ariaLabel]="'hexWorld.sprintStepRight' | t"
+      (click)="step('right')"
+    >
+      D
+    </generic-button>
+  }
+</div>
+
+@if (!running()) {
+  <!-- The spinner is the visual fallback (no WebGL, avatar still loading): the text below announces. -->
+  <generic-spinner size="lg" aria-hidden="true" />
+}
+
+@if (controls()) {
+  <div class="meter" aria-hidden="true">
+    @for (slot of meterSlots; track slot) {
+      <span class="chevron" [class.is-on]="slot < chevrons()"></span>
+    }
+  </div>
+}
+
+<p class="badge" aria-live="polite">
+  @if (maxed()) {
+    {{ 'hexWorld.sprintMax' | t }}
+  }
+</p>
+
+<p class="message" role="status">{{ message() | t }}</p>

@@ -1,0 +1,387 @@
+<section class="chat" [attr.aria-label]="'courses.notebook.chat.region' | t">
+  <header class="chat-head">
+    <!-- One row: the course is already in the course header, so it only stays as a tooltip. -->
+    <h2 class="chat-title" [attr.title]="'courses.notebook.title' | t: { course: courseName() }">
+      {{ heading() }}
+    </h2>
+    <!-- Interactions are not credits: they get no coin. Credits go apart, only when they apply.
+         Same row as the actions, right before "Historial"; it wraps under them when narrow. -->
+    @let count = counter();
+    @if (count.kind !== 'none' || credits() !== null || keyNotice() === 'noKey') {
+      <div class="usage">
+        @if (
+          count.kind === 'ownKey' || (count.kind === 'interactions' && count.lane === 'STUDENT_KEY')
+        ) {
+          <generic-badge tone="success" size="sm">
+            <generic-icon name="key" aria-hidden="true" />
+            {{ 'courses.notebook.usage.ownKey' | t }}
+          </generic-badge>
+        }
+        @if (count.kind === 'interactions') {
+          <span class="interactions">
+            {{
+              (count.lane === 'STUDENT_KEY'
+                ? 'courses.notebook.usage.dailyCap'
+                : 'courses.notebook.usage.interactions'
+              ) | t: { remaining: count.remaining, limit: count.limit }
+            }}
+          </span>
+          @if (resetsLabel()) {
+            <span class="resets">
+              {{ 'courses.notebook.usage.resets' | t: { when: resetsLabel() } }}
+            </span>
+          }
+        }
+        @if (credits(); as amount) {
+          <generic-badge
+            tone="gold"
+            size="sm"
+            [explanation]="'courses.notebook.credits.help' | t"
+            [ariaLabel]="'courses.notebook.credits.amount' | t: { amount: amount }"
+          >
+            <generic-icon name="coin" aria-hidden="true" />
+            {{ 'courses.notebook.credits.amount' | t: { amount: amount } }}
+          </generic-badge>
+        }
+        @if (keyNotice() === 'noKey' && keysLink()) {
+          <a genericButton variant="secondary" size="sm" [routerLink]="keysLink()">
+            {{ 'courses.notebook.key.addOwn' | t }}
+          </a>
+        }
+      </div>
+    }
+    <div class="head-controls">
+      <generic-button
+        variant="secondary"
+        size="sm"
+        icon="clock"
+        [attr.aria-expanded]="historyOpen()"
+        [disabled]="conversationBusy() || sending()"
+        (click)="openHistory.emit()"
+      >
+        {{ 'courses.notebook.chat.history' | t: { count: historyCount() } }}
+      </generic-button>
+      <generic-button
+        variant="secondary"
+        size="sm"
+        icon="plus"
+        [disabled]="conversationBusy() || sending()"
+        (click)="newConversation.emit()"
+      >
+        {{ 'courses.notebook.chat.new' | t }}
+      </generic-button>
+      <generic-button
+        variant="secondary"
+        size="sm"
+        icon="sliders"
+        [ariaExpanded]="settingsOpen()"
+        [disabled]="conversationBusy()"
+        (click)="openSettings.emit()"
+      >
+        {{ 'courses.notebook.chat.settings' | t }}
+      </generic-button>
+      <generic-button
+        variant="ghost"
+        size="sm"
+        icon="trash"
+        [disabled]="conversationBusy() || sending() || messages().length === 0"
+        (click)="clearChat.emit()"
+      >
+        {{ 'courses.notebook.chat.clear' | t }}
+      </generic-button>
+      @if (canDelete()) {
+        <button
+          genericIconButton
+          type="button"
+          size="sm"
+          [disabled]="conversationBusy() || sending()"
+          [attr.aria-label]="'courses.notebook.chat.rename' | t"
+          (click)="renameConversation.emit()"
+        >
+          <generic-icon name="edit" aria-hidden="true" />
+        </button>
+        <button
+          genericIconButton
+          type="button"
+          size="sm"
+          [disabled]="conversationBusy() || sending()"
+          [attr.aria-label]="'courses.notebook.chat.delete' | t"
+          (click)="deleteConversation.emit()"
+        >
+          <generic-icon name="trash" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (keyNotice() === 'providerMismatch') {
+    <generic-callout tone="warning" density="compact">
+      {{ 'courses.notebook.key.providerMismatch' | t: { providers: courseProviders() } }}
+    </generic-callout>
+  } @else if (keyNotice() === 'noCourseModel') {
+    <generic-callout tone="info" density="compact">
+      {{ 'courses.notebook.key.noCourseModel' | t }}
+    </generic-callout>
+  } @else if (keyNotice() === 'keyFailing' && failure() !== 'studentKeyFailed') {
+    <generic-callout tone="danger" density="compact">
+      {{ 'courses.notebook.key.failing' | t }}
+      @if (canUseCourseKey()) {
+        <generic-button action variant="primary" size="sm" (click)="useCourseKey.emit()">
+          {{ 'courses.notebook.key.useCourse' | t }}
+        </generic-button>
+      }
+      @if (keysLink()) {
+        <a action genericButton variant="secondary" size="sm" [routerLink]="keysLink()">
+          {{ 'courses.notebook.key.manage' | t }}
+        </a>
+      }
+    </generic-callout>
+  }
+
+  @if (conversationFailed()) {
+    <generic-callout tone="danger" density="compact" [live]="true">
+      {{ 'courses.notebook.chat.conversationError' | t }}
+    </generic-callout>
+  }
+
+  <!-- TODO(ui-kit): replace the message markup with GenericChatLog (see the issue "GenericChatLog"). -->
+  <ol
+    #log
+    class="log"
+    role="log"
+    aria-live="polite"
+    tabindex="-1"
+    [attr.aria-label]="'courses.notebook.chat.log' | t"
+  >
+    @if (messages().length > 0 || sending()) {
+      <li class="system">
+        {{ 'courses.notebook.chat.answering' | t: { count: selectedCount() } }}
+      </li>
+    }
+    @for (message of messages(); track message.id) {
+      @let student = message.role === 'student';
+      @let hasSources = message.kind === 'material' && message.citations.length > 0;
+      <li class="message" [class.is-student]="student">
+        <span class="who">
+          {{ (student ? 'courses.notebook.chat.you' : 'courses.notebook.chat.agent') | t }}
+        </span>
+        <p class="text">{{ message.text }}</p>
+        @if (hasSources) {
+          <app-agent-sources
+            [citations]="message.citations"
+            [openOnHover]="false"
+            [collapsibleExcerpts]="true"
+          />
+        }
+        @if (message.role === 'agent' && message.kind === 'summary') {
+          <generic-button
+            variant="secondary"
+            size="sm"
+            icon="plus"
+            [disabled]="savedSummaries().has(message.id)"
+            (click)="saveSummary.emit(message)"
+          >
+            {{
+              (savedSummaries().has(message.id)
+                ? 'courses.notebook.chat.summarySaved'
+                : 'courses.notebook.chat.saveSummary'
+              ) | t
+            }}
+          </generic-button>
+        }
+        <time class="time" [attr.datetime]="message.createdAt">
+          {{ message.createdAt | appTime }}
+        </time>
+      </li>
+    } @empty {
+      @if (!sending()) {
+        <li class="empty">
+          <generic-empty-state
+            [title]="'courses.notebook.chat.emptyTitle' | t"
+            [description]="'courses.notebook.chat.emptyBody' | t"
+          />
+        </li>
+      }
+    }
+    @if (sending()) {
+      @if (pendingText(); as text) {
+        <li class="message is-student" [class.is-queued]="queued()">
+          <span class="who">{{ 'courses.notebook.chat.you' | t }}</span>
+          <p class="text">{{ text }}</p>
+          @if (queued()) {
+            <div class="queued">
+              <span>{{ 'courses.notebook.chat.queued' | t }}</span>
+              <generic-button variant="secondary" size="sm" icon="undo" (click)="undo.emit()">
+                {{ 'courses.notebook.chat.undo' | t }}
+              </generic-button>
+            </div>
+          }
+        </li>
+      }
+      @if (!queued()) {
+        <li class="message" aria-busy="true">
+          <span class="who">{{ 'courses.notebook.chat.agent' | t }}</span>
+          <p class="text thinking">
+            <generic-spinner size="sm" />
+            {{ 'courses.notebook.chat.thinking' | t }}
+          </p>
+          <generic-button variant="ghost" size="sm" (click)="cancelQuestion.emit()">
+            {{ 'courses.notebook.chat.cancel' | t }}
+          </generic-button>
+        </li>
+      }
+    }
+  </ol>
+
+  <div class="notices">
+    @switch (failure()) {
+      @case ('quotaExceeded') {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.chat.quotaExceeded' | t }}
+        </generic-callout>
+      }
+      @case ('balanceExhausted') {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.chat.balanceExhausted' | t }}
+          <a action genericButton variant="secondary" size="sm" [routerLink]="creditsLink()">
+            {{ 'courses.notebook.chat.balanceLink' | t }}
+          </a>
+        </generic-callout>
+      }
+      @case ('interactionLimit') {
+        <generic-callout tone="warning" density="compact" [live]="true">
+          @if (blockedLabel()) {
+            {{ limitKey() | t: { when: blockedLabel() } }}
+          } @else {
+            {{ limitKey() + 'NoTime' | t }}
+          }
+        </generic-callout>
+      }
+      @case ('studentKeyFailed') {
+        <generic-callout tone="danger" density="compact" [live]="true">
+          {{ keyFailureText() }}
+          @if (canUseCourseKey()) {
+            <generic-button action variant="primary" size="sm" (click)="useCourseKey.emit()">
+              {{ 'courses.notebook.key.useCourse' | t }}
+            </generic-button>
+          }
+          @if (keysLink()) {
+            <a action genericButton variant="secondary" size="sm" [routerLink]="keysLink()">
+              {{ 'courses.notebook.key.manage' | t }}
+            </a>
+          }
+        </generic-callout>
+      }
+      @case ('unavailable') {
+        <generic-callout tone="info" density="compact">
+          {{ 'courses.notebook.chat.unavailable' | t }}
+        </generic-callout>
+      }
+      @case ('policy') {
+        <generic-callout tone="info" density="compact">
+          {{ policyMessageKey() ?? 'courses.notebook.chat.unavailable' | t }}
+        </generic-callout>
+      }
+      @case ('blocked') {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.chat.blocked' | t }}
+          @if (failureDetail(); as detail) {
+            <span class="detail">{{ detail }}</span>
+          }
+        </generic-callout>
+      }
+      @case ('noSources') {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.chat.noSources' | t }}
+        </generic-callout>
+      }
+      @case ('sourcesNotReady') {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.chat.sourcesNotReady' | t }}
+        </generic-callout>
+      }
+      @case ('tooManySources') {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.chat.tooMany' | t: { max: maxOwnSources() } }}
+        </generic-callout>
+      }
+      @case ('cancelled') {
+        <generic-callout tone="info" density="compact">
+          {{ 'courses.notebook.chat.cancelled' | t }}
+        </generic-callout>
+      }
+      @case ('failed') {
+        <generic-callout tone="danger" density="compact" [live]="true">
+          {{ 'courses.notebook.chat.failed' | t }}
+          @if (canRetry()) {
+            <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+              {{ 'courses.notebook.chat.retry' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      }
+      @default {
+        @if (blockedLabel()) {
+          <generic-callout tone="warning" density="compact">
+            {{ limitKey() | t: { when: blockedLabel() } }}
+          </generic-callout>
+        } @else if (outOfQuestions()) {
+          <generic-callout tone="warning" density="compact">
+            {{
+              (lane() === 'STUDENT_KEY'
+                ? 'courses.notebook.chat.dailyCapLimitNoTime'
+                : 'courses.notebook.chat.quotaExceeded'
+              ) | t
+            }}
+          </generic-callout>
+        } @else if (noSourceSelected()) {
+          <generic-callout tone="warning" density="compact">
+            {{ 'courses.notebook.chat.noSources' | t }}
+          </generic-callout>
+        } @else if (tooManySources()) {
+          <generic-callout tone="warning" density="compact">
+            {{ 'courses.notebook.chat.tooMany' | t: { max: maxOwnSources() } }}
+          </generic-callout>
+        }
+      }
+    }
+  </div>
+
+  <!-- Compact: one line that grows with the text; the label is read, not shown; the counter only
+       shows near the limit, and the questions left are already in the header. -->
+  @if (suggestPdf()) {
+    <div class="command-hint" role="status">
+      <generic-button variant="quiet" size="sm" icon="pdf" (click)="runPdfCommand()">
+        {{ 'courses.notebook.chat.pdfCommand' | t }}
+      </generic-button>
+      <span class="command-hint-text">{{ 'courses.notebook.chat.pdfCommandHint' | t }}</span>
+    </div>
+  }
+  <div class="composer">
+    <generic-textarea
+      appAutoGrow
+      class="composer-input"
+      [label]="'courses.notebook.chat.question' | t"
+      [hint]="'courses.notebook.chat.keys' | t"
+      [rows]="1"
+      resize="none"
+      [maxLength]="maxLength"
+      [showCount]="nearLimit()"
+      [placeholder]="'courses.notebook.chat.placeholder' | t: { count: selectedCount() }"
+      [disabled]="composerDisabled()"
+      [value]="draft()"
+      (valueChange)="draft.set($event)"
+      (keydown)="onKeydown($event)"
+    />
+    <generic-button
+      class="composer-send"
+      variant="primary"
+      icon="arrow-right"
+      iconPosition="end"
+      [disabled]="pdfCommandTyped() ? sending() : !canSend() || suggestPdf()"
+      (click)="submit()"
+    >
+      {{ 'courses.notebook.chat.send' | t }}
+    </generic-button>
+  </div>
+</section>

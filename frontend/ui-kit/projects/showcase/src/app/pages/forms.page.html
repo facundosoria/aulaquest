@@ -1,0 +1,265 @@
+<!-- forms -->
+<section id="forms" class="tpi-card tpi-studs kit-section">
+  <h2>Formularios y controles</h2>
+  <tpi-uses
+    [components]="['generic-checkbox', 'generic-carousel', 'generic-chip-select','generic-color-field', 'generic-date-field', 'generic-date-time-field', 'generic-input', 'generic-markdown-editor', 'generic-mention-input', 'generic-otp-input', 'generic-radio-group', 'generic-search-field', 'generic-select', 'generic-switch', 'generic-tag-input', 'generic-textarea', 'generic-time-field', 'generic-view-toggle']"
+  />
+  <tpi-event [text]="formsEvent()" />
+  <div class="grid-2">
+    <generic-input
+      label="Nombre de la oferta"
+      placeholder="Por ejemplo: Escudo rúnico"
+      [required]="true"
+      [minlength]="3"
+      [maxlength]="60"
+      hint="Entre 3 y 60 caracteres."
+    />
+    <generic-input
+      label="Precio en monedas"
+      type="number"
+      [min]="1"
+      [step]="1"
+      [required]="true"
+      error="El precio tiene que ser de al menos 1 moneda."
+    />
+    <generic-input
+      label="Tu puja"
+      type="number"
+      size="lg"
+      align="center"
+      coin
+      [min]="160"
+      [max]="400"
+      [quickAmounts]="[10, 50]"
+      quickAmountAriaLabel="Sumar {amount} monedas"
+      maxAmountLabel="Todo"
+      maxAmountAriaLabel="Usar todo el saldo"
+      hint="Saldo: 400 monedas. La oferta mínima es 160."
+    />
+    <generic-input
+      label="Recompensa"
+      labelInfo="Puntos que suma el desafío al completarse."
+      type="number"
+      [min]="0"
+      unit="XP"
+      hint="Se suma al completar el desafío."
+    />
+    <generic-input
+      label="Variación de precio"
+      type="number"
+      unit="%"
+      [min]="0"
+      [max]="50"
+      hint="Entre 0 y 50."
+    />
+    <generic-input
+      label="Fecha de entrega"
+      type="date"
+      min="2026-03-01"
+      max="2026-07-31"
+      hint="Dentro del cuatrimestre (marzo a julio)."
+    />
+    <generic-time-field label="Hora de inicio" [minuteStep]="15" hint="Siempre en 24 horas." />
+    <generic-date-field
+      label="Inicio de cursada"
+      min="2026-03-01"
+      max="2026-07-31"
+      hint="Siempre dd/mm/aaaa, sin importar el idioma del navegador."
+      [(value)]="demoStart"
+    />
+    <generic-date-time-field
+      label="Cierre de entregas"
+      min="2026-03-01T00:00"
+      max="2026-07-31T23:59"
+    />
+    <generic-select
+      label="Cohorte"
+      placeholder="Elegí una cohorte"
+      [options]="[
+        { value: 'prog4', label: 'Programación IV' },
+        { value: 'msi', label: 'Metodología de Sistemas II' }
+      ]"
+    />
+    <generic-color-field
+      label="Color de la sección"
+      hint="Hex #rrggbb"
+      swatchLabel="Elegir color"
+      [(value)]="demoColor"
+    />
+    <generic-select
+      label="Nodo (con grupos)"
+      [groups]="demoGroupedOptions"
+      [(value)]="demoGrouped"
+    />
+    <div class="row" style="overflow: hidden">
+      <generic-chip-select ariaLabel="Bioma" [options]="demoBiomes" [(value)]="demoBiome" />
+      <generic-chip-select
+        ariaLabel="Bioma (mediano)"
+        size="md"
+        tone="primary"
+        [options]="demoBiomes"
+        [(value)]="demoBiome"
+      />
+    </div>
+    <generic-search-field [(value)]="query" placeholder="Buscá por nombre o efecto" shortcut="⌘K" />
+    <div class="row form-toolbar">
+      <generic-select
+        label="Ordenar por"
+        [options]="[
+          { value: 'recent', label: 'Más recientes' },
+          { value: 'name', label: 'Nombre' }
+        ]"
+        value="recent"
+      />
+      <generic-search-field label="Buscar curso" [showLabel]="true" [(value)]="query" />
+      <generic-view-toggle size="control" [(mode)]="view" />
+    </div>
+    <div class="row" style="align-items: flex-start; justify-content: space-between">
+      <generic-select
+        label="Listbox (sin variables)"
+        variant="listbox"
+        [options]="demoSortOptions"
+        value="recent"
+      />
+      <generic-select
+        class="demo-select-menu"
+        style="width: 9rem"
+        label="Con variables y menuWidth content"
+        variant="listbox"
+        menuWidth="content"
+        [options]="demoSortOptions"
+        value="uses"
+      />
+      <generic-select
+        class="demo-select-menu"
+        style="width: 9rem"
+        label="Con grupos y gap"
+        variant="listbox"
+        [groups]="demoGroupedOptions"
+        [(value)]="demoGrouped"
+      />
+    </div>
+    <generic-textarea
+      label="Descripción"
+      [showCount]="true"
+      [maxLength]="500"
+      placeholder="Contá qué hace este ítem"
+    />
+    <generic-otp-input
+      label="Código de verificación"
+      [length]="6"
+      (completed)="formsEvent.set('Código completo: ' + $event)"
+    />
+    <div class="stack">
+      <generic-checkbox
+        label="Acepto el reglamento"
+        description="Lo podés leer en la sección de la cátedra."
+        [(checked)]="checked"
+      />
+      <generic-checkbox
+        label="Confirmo que el trabajo es mío"
+        error="Tenés que confirmarlo para entregar."
+      />
+      <generic-checkbox label="Deshabilitado" [disabled]="true" />
+      <generic-switch
+        label="Publicarla activa"
+        hint="Si la apagás, queda guardada pero no aparece en la tienda."
+        [(checked)]="switchOn"
+      />
+    </div>
+    <generic-radio-group
+      name="plan"
+      label="Elegí tu plan"
+      [(value)]="radio"
+      [options]="[
+        { value: 'free', label: 'Gratis' },
+        { value: 'pro', label: 'Pro', description: 'Acceso completo a todos los desafíos.' },
+        { value: 'team', label: 'Equipo', description: 'Próximamente.', disabled: true }
+      ]"
+    />
+  </div>
+  <generic-markdown-editor
+    label="Enunciado en Markdown"
+    hint="Usá la barra o Ctrl+B / Ctrl+I / Ctrl+K"
+    [(value)]="markdown"
+    [(mode)]="editorMode"
+  >
+    <ng-template genericMarkdownPreview let-markdown>
+      <generic-markup-view [source]="markdown" [topHeadingLevel]="3" />
+    </ng-template>
+  </generic-markdown-editor>
+  <generic-markdown-editor
+    label="Respuesta con formato"
+    variant="wysiwyg"
+    hint="El valor sigue siendo Markdown. Ctrl+B, I, E, K o Alt+F10 para ir a la barra."
+    placeholder="Escribí tu respuesta"
+    [maxLength]="2000"
+    showCount
+    [(value)]="richAnswer"
+  />
+  <generic-code-block language="Markdown" filename="Valor del editor" [code]="richAnswer()" />
+  <div class="grid-2">
+    <generic-tag-input
+      label="Etiquetas del desafío"
+      hint="Hasta 5 etiquetas (Enter o coma para confirmar)"
+      [maxTags]="5"
+      [suggestions]="tagSuggestions"
+      [(value)]="tags"
+    />
+    <generic-mention-input
+      label="Comentario con menciones"
+      listLabel="Integrantes de la comisión"
+      placeholder="Escribí @ para mencionar a alguien"
+      [options]="mentionPeople"
+      [(value)]="mentionMessage"
+      (picked)="formsEvent.set('Mencionaste a ' + $event.label)"
+    />
+  </div>
+  <h3>Campos en línea</h3>
+  <p class="tpi-hint lead">
+    Blancos a completar dentro del código con <code>inline</code> y <code>labelHidden</code>. El
+    error marca el borde y se anuncia, pero el texto lo muestra la pantalla aparte.
+  </p>
+  <div class="tpi-code-block">
+    <pre><code>int total = <generic-input inline labelHidden label="Blanco 1" [(value)]="blankStart" />;
+for (int i = 0; i &lt; <generic-input inline labelHidden label="Blanco 2" placeholder="límite" error="Falta el límite del ciclo." />; i++) &#123;
+  total += i;
+&#125;
+<generic-select inline labelHidden label="Blanco 3" [options]="demoStreams" [(value)]="blankStream" />.println(total);</code></pre>
+  </div>
+</section>
+
+<!-- checks -->
+<section id="checks" class="tpi-card tpi-studs kit-section">
+  <h2>Casillas y opciones</h2>
+  <tpi-uses [components]="['generic-checkbox', 'generic-radio-group']" />
+  <p class="tpi-hint lead">
+    Checkbox con descripción y error, y grupo de opciones con descripción por opción y opciones
+    deshabilitadas.
+  </p>
+  <div class="grid-2">
+    <div class="stack">
+      <generic-checkbox
+        label="Acepto el reglamento"
+        description="Lo podés leer en la sección de la cátedra."
+        [(checked)]="agree"
+      />
+      <generic-checkbox label="Recibir avisos por mail" [(checked)]="mailNotices" />
+      <generic-checkbox
+        label="Confirmo que el trabajo es mío"
+        error="Tenés que confirmarlo para entregar."
+      />
+      <generic-checkbox label="Deshabilitado" [disabled]="true" />
+    </div>
+    <generic-radio-group
+      name="plan-checks"
+      label="Elegí tu plan"
+      [(value)]="plan"
+      [options]="[
+        { value: 'free', label: 'Gratis' },
+        { value: 'pro', label: 'Pro', description: 'Acceso completo a todos los desafíos.' },
+        { value: 'team', label: 'Equipo', description: 'Próximamente.', disabled: true }
+      ]"
+    />
+  </div>
+</section>

@@ -1,0 +1,32 @@
+<nav class="stepper" [attr.aria-label]="'resourceWizard.stepsLabel' | t">
+  @for (step of steps(); track step.number) {
+    @let isDone =
+      state().step() !== step.number &&
+      (editing() ? state().step() > step.number : state().reached() > step.number);
+    @let isActive = state().step() === step.number;
+    <button
+      type="button"
+      genericButton
+      variant="ghost"
+      size="sm"
+      class="step"
+      [class.active]="isActive"
+      [class.done]="isDone"
+      [class.err]="step.number === 1 && state().contentErrorsShown() && !state().contentValid()"
+      [disabled]="busy() || step.number > state().reached()"
+      [attr.aria-current]="isActive ? 'step' : null"
+      (click)="stepSelected.emit(step.number)"
+    >
+      <span class="num" aria-hidden="true">{{ isDone ? '✓' : step.number }}</span>
+      <span class="label">{{ step.key | t }}</span>
+    </button>
+    @if (!$last) {
+      <span
+        class="step-line"
+        [class.active]="isActive"
+        [class.done]="isDone"
+        aria-hidden="true"
+      ></span>
+    }
+  }
+</nav>

@@ -1,0 +1,68 @@
+<generic-widget-card
+  [title]="title()"
+  [count]="count()"
+  size="1x1"
+  [showMenu]="showMenu()"
+  [loading]="loading()"
+  loadingLabel="Cargando encuestas"
+  [empty]="isEmpty()"
+  (menuClicked)="menu.emit()"
+>
+  @if (current(); as survey) {
+  <div class="ps-layout">
+    <div class="ps-main">
+      <div
+        class="ps-countdown"
+        [class.is-urgent]="isUrgent()"
+        role="img"
+        [attr.aria-label]="statAriaLabel()"
+      >
+        <span class="ps-num">{{ daysValue() }}</span>
+        <span class="ps-unit">{{ daysUnit() }}</span>
+      </div>
+
+      <div class="ps-info">
+        @if (survey.anonymous) {
+        <span class="ps-tag t-label">Anónima</span>
+        }
+        <h3 class="ps-course" [attr.title]="survey.course">{{ survey.course }}</h3>
+        @if (closeLabel()) {
+        <span class="ps-close t-meta">{{ closeLabel() }}</span>
+        }
+      </div>
+
+      <button
+        type="button"
+        genericButton
+        variant="primary"
+        class="ps-btn"
+        (click)="respond.emit(survey.id)"
+      >
+        Responder
+      </button>
+    </div>
+
+    @if (surveys().length > 1) {
+    <generic-story-bars
+      [count]="surveys().length"
+      [(activeIndex)]="activeIndex"
+      mode="auto"
+      [paused]="paused()"
+      groupLabel="Elegir encuesta"
+      [itemLabels]="storyLabels()"
+    />
+    }
+  </div>
+  }
+
+  <div widgetEmpty class="ps-empty">
+    <div class="ps-empty-stat" role="img" aria-label="0 pendientes">
+      <span class="ps-empty-num">0</span>
+      <span class="ps-empty-unit t-label">pendientes</span>
+    </div>
+    <div class="ps-empty-copy">
+      <span class="ps-empty-pill t-label">Al día</span>
+      <h3 class="ps-empty-title">No tenés encuestas pendientes</h3>
+    </div>
+  </div>
+</generic-widget-card>

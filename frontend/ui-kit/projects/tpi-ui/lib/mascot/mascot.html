@@ -1,0 +1,341 @@
+<!--
+  Decorative: the head follows the pointer, covers its eyes on passwords and celebrates.
+
+  To add a drawing: one @case below (its parts, then its `.m-face` panel with #ref, then its
+  `nape` outlet, then the parts drawn over the face, which take the `m-facegear` class) and an
+  entry in GENERIC_MASCOTS. The eyes, mouth, paws and mood marks are shared and come after the switch.
+-->
+<svg
+  class="mascot"
+  viewBox="0 0 200 150"
+  focusable="false"
+  [attr.aria-hidden]="label() ? null : 'true'"
+  [attr.role]="label() ? 'img' : null"
+  [attr.aria-label]="label() || null"
+  [attr.data-kind]="shape()"
+  [attr.data-mood]="mood()"
+  [attr.data-pose]="hanging() ? 'hang' : null"
+  [attr.data-inline]="inline() ? '' : null"
+>
+  <!-- Arms gripping the card edge: only visible while the card spins. -->
+  <g class="m-grip">
+    <rect class="m-garm" x="26" y="92" width="14" height="36" rx="7" />
+    <rect class="m-gfist" x="14" y="108" width="34" height="26" rx="11" />
+    <rect class="m-garm" x="160" y="92" width="14" height="36" rx="7" />
+    <rect class="m-gfist" x="152" y="108" width="34" height="26" rx="11" />
+  </g>
+  <!-- Back of the head of the drawings other than the robot, from the size of their face. -->
+  <ng-template #nape let-x="x" let-y="y" let-w="w" let-h="h" let-rx="rx">
+    <g class="m-back">
+      <rect [attr.x]="x" [attr.y]="y" [attr.width]="w" [attr.height]="h" [attr.rx]="rx" />
+      <path [attr.d]="napeLines(x, y, w, h)" />
+      <circle [attr.cx]="x + w / 2" [attr.cy]="napeDotY(y, h)" r="4" />
+    </g>
+  </ng-template>
+  <!-- The mortarboard of the graduation cap: at rest, tilted when it fails and tossed when it is happy. -->
+  <ng-template #mortarboard>
+    <path class="c-board" d="M18 40 L100 16 L182 40 L100 62 Z" />
+    <circle class="c-gold" cx="100" cy="38" r="4.5" />
+    <path class="c-tassel" d="M100 39 Q150 46 174 44 V62" />
+    <rect class="c-gold" x="170.5" y="60" width="7" height="13" rx="2" />
+  </ng-template>
+  <!-- A container of the stack of the Docker whale. -->
+  <ng-template #container let-x="x" let-y="y">
+    <g>
+      <rect class="c-cont" [attr.x]="x" [attr.y]="y" width="26" height="16" rx="2.5" />
+      <path class="c-contln" [attr.d]="containerLines(x, y)" />
+    </g>
+  </ng-template>
+  <g class="m-head" #head>
+    @switch (shape()) { @case ('DEV') {
+    <path class="c-hood" d="M22 96 Q16 16 100 14 Q184 16 178 96 Z" />
+    <path class="c-band" d="M36 62 Q36 10 100 10 Q164 10 164 62" />
+    <rect class="c-body" x="30" y="36" width="140" height="112" rx="22" />
+    <rect class="m-face" #ref x="44" y="50" width="112" height="72" rx="10" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 44, y: 50, w: 112, h: 72, rx: 10 }"
+    />
+    <rect class="c-cup" x="18" y="54" width="22" height="46" rx="9" />
+    <rect class="c-cup" x="160" y="54" width="22" height="46" rx="9" />
+    <path
+      class="c-glasses m-facegear"
+      d="M54 82 V74 Q54 62 66 62 H86 Q98 62 98 74 V90 Q98 102 86 102 H66 Q54 102 54 90 Z M102 74 Q102 62 114 62 H134 Q146 62 146 74 V90 Q146 102 134 102 H114 Q102 102 102 90 Z M98 76 H102"
+    />
+    <rect class="c-hoodring m-facegear" x="41" y="47" width="118" height="78" rx="13" />
+    <path class="c-cord m-facegear" d="M78 126 V138 M98 126 V140" />
+    <rect class="c-aglet m-facegear" x="75" y="136" width="6" height="10" rx="2.5" />
+    <rect class="c-aglet m-facegear" x="95" y="138" width="6" height="10" rx="2.5" />
+    <g class="m-facegear" data-on="idle shy happy oops thinking">
+      <path class="c-steam" d="M144 114 q-4 -5 0 -9 q4 -4 0 -9 M156 114 q-4 -5 0 -9 q4 -4 0 -9" />
+    </g>
+    <path class="c-mugh m-facegear" d="M168 124 q12 0 12 9 q0 9 -12 9" />
+    <rect class="c-mug m-facegear" x="136" y="118" width="34" height="28" rx="6" />
+    <ellipse class="c-coffee m-facegear" cx="153" cy="119" rx="14" ry="3.5" />
+    <text class="c-mugtxt m-facegear" x="153" y="139" text-anchor="middle">&lt;/&gt;</text>
+    <g data-on="thinking">
+      <text class="c-code" x="120" y="28">&lt;/&gt;</text>
+    </g>
+    <g data-on="happy">
+      <path class="c-check" d="M136 24 l9 10 l17 -20" />
+    </g>
+    <g data-on="oops">
+      <g>
+        <ellipse class="c-bug" cx="150" cy="26" rx="9" ry="11" />
+        <path
+          class="c-buglegs"
+          d="M142 20 l-8 -5 M142 26 l-9 0 M142 33 l-8 5 M158 20 l8 -5 M158 26 l9 0 M158 33 l8 5 M147 16 l-3 -8 M153 16 l3 -8"
+        />
+      </g>
+    </g>
+    } @case ('BOOK') {
+    <rect class="c-pagebk" x="36" y="40" width="136" height="106" rx="8" />
+    <path class="c-pageln" d="M165 52 V134 M169 50 V136 M44 141 H160 M44 144.5 H164" />
+    <path class="c-ribbon" d="M128 120 V154 L135 148 L142 154 V120 Z" />
+    <g data-on="happy">
+      <path class="c-sheet" d="M54 36 Q50 8 82 4 Q72 20 78 36 Z" />
+      <path class="c-sheet" d="M108 36 Q110 8 142 6 Q130 20 134 36 Z" />
+    </g>
+    <text class="c-qm" data-on="thinking" x="140" y="26">?</text>
+    <g data-on="oops">
+      <path class="c-sheet" d="M158 20 l14 -8 l6 12 l-12 6 z" />
+    </g>
+    <rect class="c-body" x="28" y="32" width="134" height="106" rx="8" />
+    <rect class="c-rim" x="28" y="32" width="20" height="106" rx="8" />
+    <path class="c-thread" d="M28 52 H48 M28 85 H48 M28 118 H48" />
+    <path class="c-gold" d="M142 32 H154 Q162 32 162 40 V52 Z" />
+    <path class="c-gold" d="M162 118 V130 Q162 138 154 138 H142 Z" />
+    <rect class="m-face" #ref x="54" y="46" width="92" height="76" rx="10" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 54, y: 46, w: 92, h: 76, rx: 10 }"
+    />
+    <path class="c-tear" data-on="oops" d="M162 62 l-9 6 l9 6 l-9 6" />
+    } @case ('GRAD') {
+    <rect class="c-body" x="36" y="48" width="128" height="100" rx="22" />
+    <rect class="m-face" #ref x="50" y="62" width="100" height="60" rx="12" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 50, y: 62, w: 100, h: 60, rx: 12 }"
+    />
+    <g data-on="idle shy thinking offline">
+      <ng-container [ngTemplateOutlet]="mortarboard" />
+    </g>
+    <g data-on="oops">
+      <g transform="rotate(14 100 40)">
+        <ng-container [ngTemplateOutlet]="mortarboard" />
+      </g>
+    </g>
+    <g data-on="happy">
+      <g transform="translate(0 -14) rotate(-8 100 38)">
+        <ng-container [ngTemplateOutlet]="mortarboard" />
+      </g>
+      <rect class="f-gold" x="22" y="8" width="6" height="3" transform="rotate(30 25 9)" />
+      <rect class="f-cyan" x="168" y="6" width="6" height="3" transform="rotate(-25 171 7)" />
+      <rect class="f-pink" x="10" y="40" width="5" height="3" transform="rotate(60 12 41)" />
+      <rect class="f-green" x="186" y="30" width="5" height="3" transform="rotate(20 188 31)" />
+      <rect class="f-violet" x="50" y="2" width="5" height="3" transform="rotate(-40 52 3)" />
+      <rect class="f-gold" x="150" y="2" width="5" height="3" transform="rotate(50 152 3)" />
+    </g>
+    } @case ('LAPTOP') {
+    <rect class="c-body" x="32" y="22" width="136" height="104" rx="10" />
+    <rect class="c-rim" x="10" y="124" width="180" height="22" rx="9" />
+    <path class="c-thread c-thread-keys" d="M30 136 H170" />
+    <rect class="c-metal" x="82" y="124" width="36" height="6" rx="3" />
+    <rect class="m-face" #ref x="44" y="34" width="112" height="84" rx="6" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 44, y: 34, w: 112, h: 84, rx: 6 }"
+    />
+    <circle class="c-cam m-facegear" cx="100" cy="28" r="2.4" />
+    <g class="m-facegear" data-on="thinking">
+      <path class="c-spin" d="M142 40 A8 8 0 1 1 134 48" />
+    </g>
+    <g class="m-facegear" data-on="happy">
+      <circle class="f-ok" cx="142" cy="48" r="9" />
+      <path class="c-checkw" d="M137 48 l4 4 l7 -8" />
+    </g>
+    <g class="m-facegear" data-on="oops">
+      <circle class="f-danger" cx="142" cy="48" r="9" />
+      <path class="c-checkw" d="M142 42 V50 M142 54 V55" />
+    </g>
+    } @case ('TERMINAL') {
+    <rect class="c-body" x="24" y="26" width="152" height="122" rx="12" />
+    <path class="c-rim" d="M24 38 Q24 26 36 26 H164 Q176 26 176 38 V48 H24 Z" />
+    <circle class="f-danger" cx="40" cy="37" r="4.5" />
+    <circle class="f-gold" cx="54" cy="37" r="4.5" />
+    <circle class="f-ok" cx="68" cy="37" r="4.5" />
+    <rect class="m-face" #ref x="34" y="52" width="132" height="70" rx="6" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 34, y: 52, w: 132, h: 70, rx: 6 }"
+    />
+    <text class="c-term m-facegear" data-on="idle shy offline" x="40" y="139">&gt; _</text>
+    <text class="c-term m-facegear" data-on="happy" x="40" y="139">&gt; exit 0</text>
+    <text class="c-term c-term-r m-facegear" data-on="oops" x="40" y="139">&gt; error</text>
+    <text class="c-term m-facegear" data-on="thinking" x="40" y="139">&gt; ...</text>
+    } @case ('PENCIL') {
+    <g data-on="happy">
+      <path class="c-scrib" d="M2 122 q9 -24 18 0 t18 0" />
+    </g>
+    <g data-on="oops">
+      <circle class="c-crumb" cx="150" cy="10" r="3.5" />
+      <circle class="c-crumb" cx="160" cy="22" r="2.5" />
+      <circle class="c-crumb" cx="44" cy="14" r="3" />
+    </g>
+    <path class="c-wood" d="M54 128 H146 L100 150 Z" />
+    <path class="c-lead" d="M91 144 L100 150 L109 144 Z" />
+    <rect class="c-body" x="54" y="38" width="92" height="90" rx="4" />
+    <path class="c-thread" d="M77 40 V126 M123 40 V126" />
+    <rect class="c-eraser" x="62" y="2" width="76" height="22" rx="9" />
+    <rect class="c-metal" x="54" y="22" width="92" height="16" rx="3" />
+    <path class="c-thread" d="M54 28 H146 M54 33 H146" />
+    <rect class="m-face" #ref x="56" y="46" width="88" height="76" rx="10" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 56, y: 46, w: 88, h: 76, rx: 10 }"
+    />
+    } @case ('MUG') {
+    <path class="c-handleo" d="M160 74 H172 A19 19 0 0 1 172 112 H160" />
+    <path class="c-handlec" d="M160 74 H172 A19 19 0 0 1 172 112 H160" />
+    <ellipse class="c-rim" cx="100" cy="146" rx="66" ry="6" />
+    <g class="st-a">
+      <path class="c-steam" d="M88 40 q-8 -7 0 -14 q8 -7 0 -14" />
+      <path class="c-steam" d="M112 40 q-8 -7 0 -14 q8 -7 0 -14" />
+    </g>
+    <g class="st-b">
+      <path class="c-steam" d="M78 40 q-8 -8.5 0 -17 q8 -8.5 0 -17" />
+      <path class="c-steam" d="M100 40 q-8 -8.5 0 -17 q8 -8.5 0 -17" />
+      <path class="c-steam" d="M122 40 q-8 -8.5 0 -17 q8 -8.5 0 -17" />
+    </g>
+    <path
+      class="c-heart fx-happy"
+      d="M100 34 C86 24 82 10 92 6 C97 4 100 8 100 11 C100 8 103 4 108 6 C118 10 114 24 100 34 Z"
+    />
+    <g class="fx-oops">
+      <circle class="c-drop" cx="62" cy="30" r="5" />
+      <circle class="c-drop" cx="140" cy="22" r="6" />
+      <circle class="c-drop" cx="156" cy="38" r="4" />
+    </g>
+    <rect class="c-body" x="40" y="46" width="120" height="100" rx="20" />
+    <rect class="c-rim" x="36" y="42" width="128" height="16" rx="8" />
+    <rect class="m-face" #ref x="52" y="62" width="96" height="62" rx="12" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 52, y: 62, w: 96, h: 62, rx: 12 }"
+    />
+    } @case ('DOCKER') {
+    <path
+      class="c-body"
+      d="M38 108 Q4 104 8 70 Q0 62 0 48 Q12 50 16 60 Q18 46 30 38 Q26 56 26 70 Q26 92 42 96 Z"
+    />
+    @for (box of dockerStack; track box.x + ',' + box.y) {
+    <ng-container [ngTemplateOutlet]="container" [ngTemplateOutletContext]="box" />
+    }
+    <g data-on="idle shy happy thinking offline">
+      <ng-container [ngTemplateOutlet]="container" [ngTemplateOutletContext]="{ x: 92, y: 10 }" />
+    </g>
+    <g data-on="oops">
+      <g transform="rotate(38 150 56)">
+        <ng-container
+          [ngTemplateOutlet]="container"
+          [ngTemplateOutletContext]="{ x: 144, y: 40 }"
+        />
+      </g>
+    </g>
+    <g data-on="thinking">
+      <rect class="c-contnew" x="40" y="26" width="26" height="16" rx="2.5" />
+    </g>
+    <g data-on="happy">
+      <path class="c-spout" d="M164 62 V44 M164 44 Q158 34 150 36 M164 44 Q170 34 178 36" />
+      <circle class="c-drop2" cx="148" cy="26" r="3" />
+      <circle class="c-drop2" cx="180" cy="26" r="3" />
+      <circle class="c-drop2" cx="164" cy="28" r="2.4" />
+    </g>
+    <path
+      class="c-body"
+      d="M40 58 H158 Q182 58 182 98 Q180 140 126 140 H72 Q30 140 30 106 Q30 70 40 58 Z"
+    />
+    <path class="c-body" d="M150 120 Q176 122 178 144 Q156 146 144 134 Z" />
+    <rect class="m-face" #ref x="46" y="62" width="108" height="60" rx="14" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 46, y: 62, w: 108, h: 60, rx: 14 }"
+    />
+    } @case ('DATABASE') {
+    <g data-on="happy">
+      <text class="c-code2" x="100" y="16" text-anchor="middle">200</text>
+    </g>
+    <g data-on="oops">
+      <text class="c-code2 c-code2r" x="100" y="16" text-anchor="middle">500</text>
+    </g>
+    <path class="c-body" d="M24 40 V132 Q24 146 100 146 Q176 146 176 132 V40 Z" />
+    <path class="c-seam" d="M24 72 Q100 100 176 72 M24 104 Q100 132 176 104" />
+    <path class="c-slot" d="M32 65 h12 M32 93 h12 M32 124 h12" />
+    <ellipse class="c-top" cx="100" cy="40" rx="76" ry="14" />
+    <ellipse class="c-topin" cx="100" cy="40" rx="50" ry="7" />
+    <circle class="c-led" cx="162" cy="65" r="4" />
+    <circle class="c-led" cx="162" cy="93" r="4" />
+    <circle class="c-led" cx="162" cy="124" r="4" />
+    <rect class="m-face" #ref x="52" y="62" width="96" height="60" rx="12" />
+    <ng-container
+      [ngTemplateOutlet]="nape"
+      [ngTemplateOutletContext]="{ x: 52, y: 62, w: 96, h: 60, rx: 12 }"
+    />
+    } @default {
+    <line class="m-ant" x1="100" y1="36" x2="100" y2="18" />
+    <g class="m-dots">
+      <circle cx="118" cy="10" r="2.5" />
+      <circle cx="127" cy="10" r="2.5" />
+      <circle cx="136" cy="10" r="2.5" />
+    </g>
+    <circle class="m-bulb" cx="100" cy="12" r="7" />
+    <rect class="m-ear" x="18" y="72" width="14" height="36" rx="5" />
+    <rect class="m-ear" x="168" y="72" width="14" height="36" rx="5" />
+    <rect class="m-body" #ref x="30" y="36" width="140" height="112" rx="16" />
+    <rect class="m-face" x="44" y="50" width="112" height="72" rx="10" />
+    <g class="m-back">
+      <rect x="44" y="50" width="112" height="72" rx="10" />
+      <path d="M62 74 H138 M62 88 H138 M62 102 H138" />
+      <circle cx="100" cy="112" r="4" />
+    </g>
+    } }
+    <g class="m-look" #look>
+      <circle class="m-eye" cx="76" cy="82" r="17" />
+      <circle class="m-eye" cx="124" cy="82" r="17" />
+      <g class="m-pupil-g" #pupils>
+        <circle class="m-pupil" cx="76" cy="82" r="8" />
+        <circle class="m-glint" cx="79" cy="79" r="2.6" />
+        <circle class="m-pupil" cx="124" cy="82" r="8" />
+        <circle class="m-glint" cx="127" cy="79" r="2.6" />
+      </g>
+      <circle class="m-lid" cx="76" cy="82" r="17.5" />
+      <circle class="m-lid" cx="124" cy="82" r="17.5" />
+      <path class="m-joy" d="M60 88 Q76 70 92 88" />
+      <path class="m-joy" d="M108 88 Q124 70 140 88" />
+      <path class="m-closed" d="M60 82 Q76 92 92 82" />
+      <path class="m-closed" d="M108 82 Q124 92 140 82" />
+      <ellipse class="m-cheek" cx="56" cy="104" rx="8" ry="4" />
+      <ellipse class="m-cheek" cx="144" cy="104" rx="8" ry="4" />
+      <path class="m-mouth m-mouth-smile" d="M88 106 Q100 115 112 106" />
+      <path class="m-mouth m-mouth-flat" d="M90 109 H110" />
+      <ellipse class="m-mouth m-mouth-o" cx="100" cy="108" rx="5" ry="6" />
+    </g>
+    @if (isRobot()) {
+    <rect class="m-hand m-hand-l" x="52" y="74" width="40" height="30" rx="13" />
+    <rect class="m-hand m-hand-r" x="108" y="74" width="40" height="30" rx="13" />
+    } @else {
+    <g class="c-dots">
+      <circle cx="90" cy="20" r="2.6" />
+      <circle cx="100" cy="20" r="2.6" />
+      <circle cx="110" cy="20" r="2.6" />
+    </g>
+    <path class="c-sweat" d="M150 46 Q156 56 150 60 Q144 56 150 46 Z" />
+    <text class="c-zz" x="150" y="30">z Z</text>
+    <rect class="c-paw" x="52" y="74" width="40" height="30" rx="13" />
+    <path class="c-toe" d="M64 82 V90 M72 82 V90 M80 82 V90" />
+    <rect class="c-paw" x="108" y="74" width="40" height="30" rx="13" />
+    <path class="c-toe" d="M120 82 V90 M128 82 V90 M136 82 V90" />
+    }
+  </g>
+</svg>

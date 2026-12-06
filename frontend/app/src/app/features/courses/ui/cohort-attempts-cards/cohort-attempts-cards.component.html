@@ -1,0 +1,109 @@
+<ul class="cards" [attr.aria-label]="'courses.attempts.cards.ariaLabel' | t">
+  @for (card of cards(); track card.challengeId) {
+    <li>
+      <generic-card padding="md">
+        <article class="card">
+          <header class="card-header">
+            <div class="card-flags">
+              @if (card.typeLabel; as typeLabel) {
+                <generic-badge tone="neutral" size="sm">{{ typeLabel }}</generic-badge>
+              }
+              @if (card.mandatoryLabel; as mandatoryLabel) {
+                <generic-badge tone="neutral" size="sm" appearance="outline">
+                  {{ mandatoryLabel }}
+                </generic-badge>
+              }
+              @if (card.xpLabel; as xp) {
+                <generic-badge tone="primary" size="sm">{{ xp }}</generic-badge>
+              }
+              @if (card.coinsLabel; as coins) {
+                <generic-badge tone="gold" size="sm">{{ coins }}</generic-badge>
+              }
+            </div>
+            <h3 class="challenge-name">
+              @if (card.icon; as icon) {
+                <generic-icon [name]="icon" [size]="16" label="" />
+              }
+              <span>{{ card.title }}</span>
+            </h3>
+          </header>
+
+          <dl class="facts">
+            <div class="fact">
+              <dt>{{ 'courses.attempts.cohortTable.score' | t }}</dt>
+              <dd
+                class="score"
+                [class.passed]="card.scoreState === 'passed'"
+                [class.failed]="card.scoreState === 'failed'"
+              >
+                {{ card.scoreLabel ?? ('courses.grades.table.noScore' | t) }}
+              </dd>
+            </div>
+            <div class="fact">
+              <dt>{{ 'courses.attempts.cohortTable.status' | t }}</dt>
+              <dd class="state">
+                <generic-badge [tone]="card.statusTone" size="sm">
+                  {{ card.stateLabel }}
+                </generic-badge>
+              </dd>
+            </div>
+            <div class="fact">
+              <dt>{{ 'courses.attempts.cohortTable.attempts' | t }}</dt>
+              <dd>{{ card.attemptsLabel ?? '—' }}</dd>
+            </div>
+            @if (card.bestScoreLabel; as bestScore) {
+              <div class="fact">
+                <dt>{{ 'courses.attempts.cards.bestScore' | t }}</dt>
+                <dd>{{ bestScore }}</dd>
+              </div>
+            }
+            @if (card.lastSubmissionLabel; as lastSubmission) {
+              <div class="fact">
+                <dt>{{ 'courses.attempts.cohortTable.lastSubmission' | t }}</dt>
+                <dd>{{ card.lastAttemptTitle }} · {{ lastSubmission }}</dd>
+              </div>
+            }
+            @if (card.durationLabel; as duration) {
+              <div class="fact">
+                <dt>{{ 'courses.grades.breakdown.fields.duration' | t }}</dt>
+                <dd>{{ duration }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (card.thresholdLabel; as thresholdLabel) {
+            <p class="threshold">{{ thresholdLabel }}</p>
+          }
+
+          <div class="card-actions">
+            @if (card.action; as action) {
+              <a
+                genericButton
+                variant="primary"
+                size="sm"
+                [routerLink]="action.url"
+                [queryParams]="actionQueryParams(card)"
+              >
+                {{ card.actionLabel }}
+              </a>
+            }
+            <button
+              type="button"
+              genericButton
+              variant="ghost"
+              size="sm"
+              aria-haspopup="dialog"
+              [attr.aria-label]="
+                'courses.attempts.cohortTable.viewAttempts' | t: { challenge: card.title }
+              "
+              (click)="viewAttempts.emit(card.challengeId)"
+            >
+              <generic-icon name="clock" [size]="14" label="" />
+              {{ 'courses.attempts.cards.viewAttempts' | t }}
+            </button>
+          </div>
+        </article>
+      </generic-card>
+    </li>
+  }
+</ul>

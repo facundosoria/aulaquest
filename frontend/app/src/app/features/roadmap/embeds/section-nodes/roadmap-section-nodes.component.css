@@ -1,0 +1,293 @@
+:host {
+  display: block;
+  user-select: none;
+}
+
+.nodes {
+  margin-top: var(--space-4);
+}
+
+.nodes-heading {
+  display: block;
+  margin: 0 0 var(--space-2);
+}
+
+.drag-hint {
+  margin: calc(var(--space-1) * -1.5) 0 var(--space-2);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+/* The start and end of the section frame the list of nodes. */
+.boundary-node {
+  margin: var(--space-2) 0;
+}
+
+/* Where a deleted start or end would be, the way to bring it back. */
+.boundary-restore {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-2) 0;
+}
+
+.nodes-hint {
+  margin: 0 0 var(--space-2);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: calc(var(--space-2) + (var(--space-1) / 2)) var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+}
+
+li.pending {
+  border-style: dashed;
+}
+
+/* What the page draws under an expandable resource takes the whole width of its row. */
+.node-detail {
+  grid-column: 1 / -1;
+  min-width: 0;
+  cursor: auto;
+}
+
+li[draggable='true'] {
+  cursor: grab;
+}
+
+li.dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+li.drop-before {
+  box-shadow: inset 0 3px 0 0 var(--tpi-primary);
+}
+
+li.drop-after {
+  box-shadow: inset 0 -3px 0 0 var(--tpi-primary);
+}
+
+/*
+ * Dependency focus: while a node is hovered or focused, the rows it needs are marked, the rest
+ * fade, and links and a panel say what it depends on. Nothing of it shows at rest.
+ */
+.node-list {
+  position: relative;
+}
+
+li.dep-focus {
+  z-index: 1;
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* A recovery node gives lives back: its hover/focus mark is red, like the heart it shows. */
+li.dep-focus-recovery {
+  outline-color: var(--tpi-danger);
+}
+
+li.dep-prerequisite {
+  border-color: var(--tpi-primary);
+}
+
+li.dep-dimmed {
+  opacity: 0.55;
+}
+
+li.empty {
+  display: block;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.node-icon {
+  display: grid;
+  place-items: center;
+  color: var(--tpi-primary);
+}
+
+.node-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.node-title,
+.node-title-link {
+  overflow: hidden;
+  color: var(--tpi-primary);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * inline-block (not flex) so the ellipsis above applies; no padding, so a title that opens
+ * something keeps the same height as a plain title (the kit link button adds 4px top and bottom).
+ */
+.node-title-link {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0;
+  color: var(--tpi-primary);
+  text-align: start;
+  text-decoration: none;
+}
+
+/*
+ * The title opens on click, but it keeps the look of any other row: no underline, no color change.
+ * The buttons use `<button genericButton>`, so this class lands on the element itself and wins over
+ * the kit's `.tpi-linkbtn` without `::ng-deep`.
+ */
+.node-title-link,
+.node-title-link:hover,
+.node-title-link:active,
+.node-title-link:visited,
+.node-title-link:focus {
+  color: var(--tpi-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Same look as the subtitle of the library's GenericCellName: small and muted under the name. */
+.node-type {
+  overflow: hidden;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Availability and requirement of the row, under its type: «Sin límite de tiempo» · «Sin requisito». */
+.node-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.node-when > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.node-avail-limited {
+  color: var(--tpi-warning);
+}
+
+.node-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--space-1) * 1.5);
+}
+
+/* The two arrows sit together, as one small control, between «Editar» and the row's ✕. */
+.move-arrows {
+  display: inline-flex;
+  gap: calc(var(--space-1) / 2);
+}
+
+.add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.remove-confirm-lead {
+  margin: 0 0 var(--space-3);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* On a phone the buttons of a dialog drop to a new line instead of leaving it. */
+@media (width <= 40rem) {
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width <= 560px) {
+  li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .node-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (width <= 32rem) {
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+}
+
+/* A jump from a prerequisite chip marks only its destination, not what it needs. */
+li[data-jump='true'] {
+  z-index: 1;
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* Nodes that require the one being removed, listed inside its dialog. */
+.remove-dependents {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-4);
+}
+
+/* Recuperación de vida: borde rojo persistente y sin subtítulo de tipo. */
+li.recovery-node {
+  border-left: 3px solid var(--tpi-danger);
+}
+
+.recovery-pending-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--tpi-danger);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.recovery-pending-title {
+  font-weight: 600;
+  margin-right: auto;
+}

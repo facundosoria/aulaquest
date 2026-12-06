@@ -1,0 +1,224 @@
+<section class="panel" [attr.aria-labelledby]="'providers-title-' + scope().kind">
+  <div class="head">
+    <div class="intro">
+      <div class="title-row">
+        <generic-title [id]="'providers-title-' + scope().kind" [level]="headingLevel()">
+          {{ copy().title | t }}
+        </generic-title>
+        <app-help-hint [topic]="introHelp()" />
+      </div>
+      @if (copy().note; as note) {
+        <p class="note">{{ note | t }}</p>
+      }
+    </div>
+    @if (canEdit()) {
+      <generic-button
+        variant="primary"
+        [disabled]="vaultDown() || protocols.isLoading() || protocols.error()"
+        [attr.title]="vaultDown() ? ('admin.llm.providers.vault.downShort' | t) : null"
+        (click)="openAdd()"
+      >
+        <span aria-hidden="true">+</span>
+        {{ 'admin.llm.providers.add' | t }}
+      </generic-button>
+    }
+  </div>
+
+  @if (protocols.error()) {
+    <generic-callout tone="danger" [title]="'admin.llm.providers.protocolsLoadFailedTitle' | t">
+      <p>{{ 'admin.llm.providers.protocolsLoadFailedBody' | t }}</p>
+      <generic-button action variant="ghost" size="sm" (click)="protocols.reload()">
+        {{ 'admin.llm.common.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+
+  @if (status.error()) {
+    <generic-callout tone="warning" [title]="'admin.llm.providers.vaultStatusLoadFailedTitle' | t">
+      <p>{{ 'admin.llm.providers.vaultStatusLoadFailedBody' | t }}</p>
+      <generic-button action variant="ghost" size="sm" (click)="status.reload()">
+        {{ 'admin.llm.common.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+
+  <div class="bar">
+    <div class="strip" [class.down]="vaultDown()" role="status">
+      @if (vaultDown()) {
+        <span>
+          <span class="dot down" aria-hidden="true"></span>
+          <b>{{ 'admin.llm.providers.vault.down' | t }}</b>
+        </span>
+        <span class="muted">{{ 'admin.llm.providers.vault.downBody' | t }}</span>
+      } @else if (vaultStatus()) {
+        <span>
+          <span class="dot ok" aria-hidden="true"></span>
+          <b>{{ 'admin.llm.providers.vault.up' | t }}</b>
+        </span>
+      }
+      <span class="muted count">
+        {{ 'admin.llm.providers.vault.counts' | t: { providers: total(), keys: keyCount() } }}
+      </span>
+      <!-- How the keys are kept: a lock right after the counts, which opens the explanation. -->
+      <generic-popover
+        [triggerLabel]="'admin.llm.providers.secure.label' | t"
+        [panelLabel]="vaultHelp.titleKey | t"
+        placement="bottom"
+        alignment="start"
+        [width]="380"
+        [(open)]="secureHelpOpen"
+      >
+        <span popoverTrigger class="secure-trigger">
+          <generic-icon name="lock" [size]="14" />
+        </span>
+        <div class="secure-help">
+          <generic-title [level]="3">{{ vaultHelp.titleKey | t }}</generic-title>
+          <ol class="secure-steps">
+            @for (step of vaultHelp.stepKeys; track step) {
+              <li>{{ step | t }}</li>
+            }
+          </ol>
+        </div>
+      </generic-popover>
+    </div>
+    <generic-view-toggle
+      [mode]="mode()"
+      (modeChange)="setMode($event)"
+      [groupLabel]="'admin.llm.providers.view.label' | t"
+      [cardsLabel]="'admin.llm.providers.view.cards' | t"
+      [cardsTitle]="'admin.llm.providers.view.cards' | t"
+      [listLabel]="'admin.llm.providers.view.list' | t"
+      [listTitle]="'admin.llm.providers.view.list' | t"
+    />
+  </div>
+
+  @if (cards.isLoading() && total() === 0) {
+    <div class="list" aria-busy="true">
+      <generic-skeleton variant="card" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (cards.error()) {
+    <generic-empty-state
+      role="status"
+      [title]="'admin.llm.providers.loadError' | t"
+      [description]="'admin.llm.common.retryHint' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="cards.reload()">
+        {{ 'admin.llm.common.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (total() === 0) {
+    <generic-empty-state [title]="copy().emptyTitle | t" [description]="copy().empty | t" />
+  } @else {
+    <p class="note">{{ 'admin.llm.providers.reorderHint' | t }}</p>
+    <ul
+      class="list"
+      [class.cards]="mode() === 'cards'"
+      role="list"
+      cdkDropList
+      [cdkDropListOrientation]="mode() === 'cards' ? 'mixed' : 'vertical'"
+      (cdkDropListDropped)="drop($event)"
+    >
+      @for (card of visible(); track card.id; let index = $index) {
+        <li cdkDrag cdkDragPreviewContainer="parent" [attr.data-item]="card.id">
+          <app-llm-provider-card
+            [sortable]="true"
+            (moveRequested)="moveCard(index, $event)"
+            [card]="card"
+            [protocolName]="protocolName(card)"
+            [destination]="destination(card, 'card')"
+            [needsKey]="needsKeyFor(card)"
+            [builtin]="!needsKeyFor(card)"
+            [vaultDown]="vaultDown()"
+            [test]="tests()[card.id] ?? null"
+            [layout]="mode() === 'list' ? 'row' : 'card'"
+            [detailOpen]="detailId() === card.id"
+            [editable]="canEdit()"
+            [fundsEditable]="canEditFunds()"
+            [spent]="spentByKey()[card.id] ?? null"
+            (action)="onAction(card, $event)"
+          />
+        </li>
+      }
+    </ul>
+    @if (total() > pageSizeOptions()[0]) {
+      <div class="pagination">
+        <generic-pagination
+          appAnnouncePagination
+          [(page)]="page"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions()"
+          allowCustomPageSize
+          [total]="total()"
+          (pageSizeChange)="setPageSize($event)"
+          [noun]="'admin.llm.providers.noun' | t"
+          [showingLabel]="'admin.llm.common.pagination.showing' | t"
+          [ofLabel]="'admin.llm.common.pagination.of' | t"
+          [pageSizeLabel]="'admin.llm.common.pagination.pageSize' | t"
+          [navLabel]="'admin.llm.common.pagination.nav' | t"
+          [previousLabel]="'admin.llm.common.pagination.previous' | t"
+          [nextLabel]="'admin.llm.common.pagination.next' | t"
+          [pageLabel]="'admin.llm.common.pagination.page' | t"
+        />
+      </div>
+    }
+  }
+</section>
+
+@if (overlay(); as open) {
+  @if (open.kind === 'detail') {
+    @if (detailCard(); as detail) {
+      <app-llm-provider-detail-drawer
+        [card]="detail"
+        [protocolName]="protocolName(detail)"
+        [destination]="destination(detail, 'detail')"
+        [needsKey]="needsKeyFor(detail)"
+        [test]="tests()[detail.id] ?? null"
+        [spent]="spentByKey()[detail.id] ?? null"
+        [canManageLimits]="canManageLimits()"
+        (loadLimits)="openLimits($event, false)"
+        (clearLimits)="openLimits($event, true)"
+        (closed)="closeOverlay()"
+      />
+    }
+  } @else if (open.kind === 'limits') {
+    <app-llm-capability-limits-modal
+      [mode]="open.clear ? 'clear' : 'load'"
+      [modelId]="open.model.modelId"
+      [busy]="busy()"
+      [error]="limitsError()"
+      (closed)="closeLimits()"
+      (saved)="saveLimits($event)"
+      (cleared)="clearLimits()"
+    />
+  } @else if (open.kind === 'remove') {
+    <app-llm-remove-provider-modal
+      [name]="open.card.displayName"
+      [protocolName]="protocolName(open.card)"
+      [usages]="removeUsages()"
+      [busy]="busy()"
+      (closed)="closeOverlay()"
+      (confirmed)="remove()"
+      (goToModels)="onGoToModels()"
+    />
+  } @else {
+    <app-llm-provider-drawer
+      [mode]="open.kind"
+      [protocols]="addableProtocols()"
+      [present]="present()"
+      [card]="open.card"
+      [usedBy]="overlayUsedBy()"
+      [busy]="busy()"
+      [test]="drawerTest()"
+      [error]="drawerError()"
+      [fieldErrors]="fieldErrors()"
+      (closed)="closeOverlay()"
+      (testRequested)="testNew($event)"
+      (added)="add($event)"
+      (edited)="edit($event)"
+      (rotated)="rotate($event)"
+    />
+  }
+}
+
+<app-key-funds-drawer (fundsUpdated)="onFundsUpdated()" />

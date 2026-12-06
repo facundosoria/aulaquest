@@ -1,0 +1,40 @@
+<ng-template #content>
+  @if (!dot()) { @if (icon(); as iconName) {
+  <generic-icon class="tpi-badge-icon" [name]="iconName" [size]="size() === 'sm' ? 12 : 14" />
+  }
+  <ng-content />
+  }
+</ng-template>
+@if (explanation()) {
+<generic-tooltip [text]="explanation()">
+  <button
+    type="button"
+    class="tpi-badge"
+    [class]="chipClasses()"
+    [style]="customColorStyle()"
+    [attr.aria-label]="ariaLabel() || null"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </button>
+</generic-tooltip>
+} @else if (interactive()) {
+<button
+  type="button"
+  class="tpi-badge"
+  [class]="chipClasses()"
+  [style]="customColorStyle()"
+  [attr.aria-label]="ariaLabel() || null"
+>
+  <ng-container [ngTemplateOutlet]="content" />
+</button>
+} @else {
+<span
+  class="tpi-badge"
+  [class]="chipClasses()"
+  [style]="customColorStyle()"
+  [attr.aria-label]="dot() || icon() ? ariaLabel() || null : null"
+  [attr.role]="(dot() || icon()) && ariaLabel() ? 'img' : null"
+  [attr.aria-hidden]="dot() && !ariaLabel() ? 'true' : null"
+  ><ng-container [ngTemplateOutlet]="content"
+/></span>
+}

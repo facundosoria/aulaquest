@@ -1,0 +1,226 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* The card shell fills its host, so the cards of a grid row share one height. */
+app-market-item-card,
+app-shop-card {
+  height: 100%;
+}
+
+/* Price, stock and sold each take a line of their own; the urgent colour stays on its fact. */
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.info dd {
+  margin: 0;
+}
+
+.info .urgent {
+  color: var(--urgent);
+  font-weight: 600;
+}
+
+.info-price dd {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Paused or expired: the art loses its colour, like the mock's paused card. */
+.is-paused .art generic-item-icon,
+.is-paused .art app-item-icon-3d {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* ---- List row --------------------------------------------------------------------------------- */
+
+.row {
+  --offer: var(--accent-primary-fill);
+
+  display: grid;
+
+  /* Fixed tracks: an auto one sizes to each row's own content and misaligns the columns. */
+  grid-template-columns: 4rem minmax(0, 1fr) 24rem 11.5rem;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 5.75rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The shop row has no sold column, and its actions also carry the "Te faltan" line. */
+.row.is-shop {
+  grid-template-columns: 4rem minmax(0, 1fr) 15rem 17rem;
+}
+
+.row.tone-secondary {
+  --offer: var(--accent-secondary-fill);
+}
+
+.row.tone-gold {
+  --offer: var(--accent-gold-fill);
+}
+
+.row.tone-danger {
+  --offer: var(--accent-danger-fill);
+}
+
+.art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  background: color-mix(in srgb, var(--offer) 14%, var(--bg-surface-alt));
+  border-right: 1px solid var(--border-subtle);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name,
+.effect {
+  margin: 0;
+}
+
+/* The row clips its overflow: a long word wraps and the row grows to show it. */
+.name {
+  overflow-wrap: anywhere;
+}
+
+.effect {
+  font-size: var(--fs-small);
+  color: var(--text-primary);
+}
+
+.facts {
+  display: grid;
+
+  /* Price, stock and sold on one line; the validity wraps under them, as in the mock. */
+  grid-template-columns: 5rem 9.5rem 6.5rem;
+  align-items: center;
+  gap: 0 var(--space-4);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.row.is-shop .facts {
+  grid-template-columns: 5rem 9.5rem;
+}
+
+.facts dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.facts .validity {
+  grid-column: 1 / -1;
+  margin-top: var(--space-1);
+}
+
+.facts .urgent {
+  color: var(--urgent);
+  font-weight: 600;
+}
+
+.facts .price dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.lack {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.lack b {
+  color: var(--urgent);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-right: var(--space-4);
+}
+
+@media (width <= 70rem) {
+  .row {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+
+  .art {
+    grid-row: span 3;
+  }
+
+  .facts {
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, max-content));
+  }
+
+  .facts,
+  .actions {
+    grid-column: 2;
+    padding: 0 var(--space-4) var(--space-3) 0;
+    justify-content: flex-start;
+  }
+
+  /* The manage row holds two buttons; at 320px they wrap instead of being clipped by the row. */
+  .row:not(.is-shop) .actions {
+    flex-wrap: wrap;
+  }
+}
+
+.fixed-note {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+/* Edit and the ⋮ menu sit side by side at the end of the kit list row's footer. */
+.manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

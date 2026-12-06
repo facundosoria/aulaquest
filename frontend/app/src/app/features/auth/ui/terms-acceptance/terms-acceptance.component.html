@@ -1,0 +1,76 @@
+@if (termsResource.isLoading()) {
+  <generic-spinner size="sm" [label]="'termsAcceptance.loading' | t" />
+} @else if (termsResource.error()) {
+  <generic-callout tone="danger">
+    {{ 'termsAcceptance.loadError' | t }}
+    <generic-button action variant="ghost" size="sm" (click)="termsResource.reload()">
+      {{ 'common.actions.retry' | t }}
+    </generic-button>
+  </generic-callout>
+} @else if (termsResource.value(); as doc) {
+  @if (showCheckbox()) {
+    <!-- The kit's checkbox only takes a plain-text label, so the words that open the terms
+         sit right after it as a link button and read as one sentence. -->
+    <div class="accept-row">
+      <generic-checkbox
+        [label]="'termsAcceptance.acceptPrefix' | t"
+        [checked]="checked()"
+        (checkedChange)="checked.set($event)"
+        (focusout)="checkboxBlur.emit()"
+      />
+      <generic-button
+        type="button"
+        variant="link"
+        size="sm"
+        class="terms-link"
+        (click)="openTerms()"
+      >
+        {{ 'termsAcceptance.linkLabel' | t }}
+      </generic-button>
+    </div>
+    @if (error()) {
+      <span class="accept-error" role="alert">{{ error() }}</span>
+    }
+  } @else {
+    <!-- Re-accepting: the current version and what changed since the one the person knew (DEC-T09).
+         The page opens the drawer from its card. -->
+    <div class="current-terms">
+      <div class="current-head">
+        <span class="current-label">{{ 'termsAcceptance.currentLabel' | t }}</span>
+        <generic-badge tone="secondary" size="sm">{{ doc.versionCode }}</generic-badge>
+      </div>
+      <p class="change-summary">
+        @if (summaryLabel()) {
+          <span class="summary-label">{{ 'termsAcceptance.changeSummaryLabel' | t }}</span>
+        }
+        {{ doc.changeSummary }}
+      </p>
+    </div>
+  }
+
+  @if (drawerOpen()) {
+    <generic-drawer
+      #drawerRef
+      [open]="true"
+      size="xl"
+      [title]="'termsAcceptance.drawerTitle' | t"
+      [subtitle]="drawerSubtitle()"
+      [closeLabel]="'termsAcceptance.close' | t"
+      (closed)="closeTerms()"
+    >
+      <div class="terms-text"><app-legal-text [source]="sectionText()" /></div>
+      <div footer class="actions">
+        @if (showCheckbox()) {
+          <generic-button type="button" variant="ghost" size="sm" (click)="closeTerms()">
+            {{ 'termsAcceptance.close' | t }}
+          </generic-button>
+          <generic-button type="button" variant="primary" size="sm" (click)="acceptTerms()">
+            {{ 'termsAcceptance.accept' | t }}
+          </generic-button>
+        }
+        <!-- What the page offers next to the text (e.g. accept or reject); it closes the drawer itself. -->
+        <ng-content select="[drawerActions]" />
+      </div>
+    </generic-drawer>
+  }
+}

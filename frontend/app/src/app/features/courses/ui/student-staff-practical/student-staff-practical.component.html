@@ -1,0 +1,116 @@
+<generic-disclosure
+  [title]="'dashboard.studentProgress.staff.practical.title' | t"
+  icon="folder"
+  [summary]="summary()"
+>
+  <div class="card-body">
+    @switch (state()) {
+      @case ('loading') {
+        <generic-skeleton variant="text" [lines]="4" />
+      }
+      @case ('error') {
+        <generic-callout tone="danger" [title]="'dashboard.studentProgress.errorTitle' | t">
+          <p>{{ 'dashboard.studentProgress.errorHint' | t }}</p>
+          <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+            {{ 'dashboard.studentProgress.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @case ('forbidden') {
+        <app-error-state
+          [title]="'dashboard.studentProgress.forbidden.title' | t"
+          [description]="'dashboard.studentProgress.forbidden.description' | t"
+        />
+      }
+      @case ('empty') {
+        <generic-empty-state
+          [description]="'dashboard.studentProgress.staff.practical.empty' | t"
+        />
+      }
+      @default {
+        @if (challenges(); as list) {
+          @if (list.length === 0) {
+            <generic-empty-state
+              [description]="'dashboard.studentProgress.staff.practical.empty' | t"
+            />
+          } @else {
+            @if (!canReviewEvidence()) {
+              <generic-callout tone="info">
+                {{ 'dashboard.studentProgress.staff.practical.noAccess' | t }}
+              </generic-callout>
+            }
+            @for (challenge of list; track challenge.challengeId) {
+              <section
+                class="challenge"
+                [attr.aria-labelledby]="'practical-' + challenge.challengeId"
+              >
+                <generic-title [id]="'practical-' + challenge.challengeId" [level]="3">
+                  {{ challenge.title ?? ('dashboard.studentProgress.grade.untitled' | t) }}
+                </generic-title>
+                <ul class="attempts">
+                  @for (attempt of challenge.attempts; track attempt.attemptId) {
+                    <li class="attempt">
+                      <div class="attempt-main">
+                        <span class="attempt-name">
+                          @if (attempt.number !== null) {
+                            {{ 'courses.grades.breakdown.attempt' | t: { number: attempt.number } }}
+                          } @else {
+                            {{ 'courses.grades.breakdown.attemptOther' | t }}
+                          }
+                        </span>
+                        <generic-badge tone="neutral" size="sm">
+                          {{ 'courses.grades.breakdown.attemptStatus.' + attempt.status | t }}
+                        </generic-badge>
+                        @if (attempt.closureReason; as reason) {
+                          <generic-badge tone="neutral" size="sm">
+                            {{ 'courses.grades.breakdown.closure.' + reason | t }}
+                          </generic-badge>
+                        }
+                        @if (attempt.late) {
+                          <generic-badge tone="gold" size="sm">
+                            {{ 'courses.grades.breakdown.late' | t }}
+                          </generic-badge>
+                        }
+                        @if (attempt.counted) {
+                          <generic-badge tone="primary" size="sm">
+                            {{ 'courses.grades.breakdown.counted' | t }}
+                          </generic-badge>
+                        }
+                      </div>
+                      <div class="attempt-result">
+                        @if (attempt.score !== null) {
+                          <span class="score">{{ attempt.score }}</span>
+                        } @else {
+                          <span class="muted">–</span>
+                        }
+                        <generic-badge [tone]="verdictTone(attempt.verdict)" size="sm">
+                          {{ verdictKey(attempt.verdict) | t }}
+                        </generic-badge>
+                      </div>
+                      <div class="attempt-when">
+                        @if (attempt.submittedAt; as submitted) {
+                          <span class="muted">
+                            {{ 'courses.grades.breakdown.fields.submitted' | t }}:
+                            {{ formatDate(submitted) }}
+                          </span>
+                        }
+                      </div>
+                      @if (canReviewEvidence()) {
+                        <app-evidence-entry-link
+                          [intentoId]="attempt.attemptId"
+                          [challengeId]="challenge.challengeId"
+                          [cohortId]="cohortId()"
+                          [label]="studentName()"
+                        />
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          }
+        }
+      }
+    }
+  </div>
+</generic-disclosure>

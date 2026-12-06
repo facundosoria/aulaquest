@@ -1,0 +1,41 @@
+<div class="parchment" role="group" [attr.aria-label]="'theoretical.arcade.parchment.label' | t">
+  <div class="stage" [style.--ink]="ink()">
+    <img class="layer" [src]="dir() + 'parchment.png'" alt="" aria-hidden="true" />
+
+    <label class="field">
+      <span class="sr">{{ 'pads.yourAnswer' | t }}</span>
+      <textarea
+        #field
+        spellcheck="false"
+        autocomplete="off"
+        [value]="text()"
+        [readOnly]="locked()"
+        [attr.maxlength]="maxChars"
+        (keydown)="onKeydown($event)"
+        (input)="onInput($event)"
+      ></textarea>
+    </label>
+
+    <img class="quill" [src]="dir() + 'quill.png'" alt="" aria-hidden="true" />
+
+    <button
+      type="button"
+      class="seal"
+      [attr.aria-label]="'theoretical.arcade.parchment.seal' | t"
+      [disabled]="locked()"
+      (click)="submit()"
+      (pointerdown)="pressSeal(true)"
+      (pointerup)="pressSeal(false)"
+      (pointerleave)="pressSeal(false)"
+      (pointercancel)="pressSeal(false)"
+    >
+      <img [src]="sealFile()" alt="" aria-hidden="true" />
+    </button>
+  </div>
+
+  <p class="saved" role="status">{{ saved() }}</p>
+  <button type="button" class="btn back-btn" (click)="dismissed.emit()">
+    {{ 'pads.back' | t }}
+  </button>
+  <span class="hint">{{ 'pads.hintParchment' | t }}</span>
+</div>

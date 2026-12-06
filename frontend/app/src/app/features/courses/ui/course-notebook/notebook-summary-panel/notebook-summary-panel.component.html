@@ -1,0 +1,190 @@
+<section class="summary-panel" [attr.aria-label]="'courses.notebook.summary.region' | t">
+  <header class="panel-head">
+    <generic-badge tone="primary" appearance="outline" size="sm">
+      {{ 'courses.notebook.summary.versionBadge' | t: { version: summaryVersion() } }}
+    </generic-badge>
+    <span class="muted tiny">
+      {{ 'courses.notebook.summary.sourcesCount' | t: { count: selectedSourcesCount() } }}
+    </span>
+  </header>
+
+  <div class="panel-body">
+    @if (plan(); as p) {
+      <generic-callout tone="info" density="compact">
+        {{ 'courses.notebook.summary.editHelp' | t }}
+      </generic-callout>
+
+      @if (generatedSelected() > 0) {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.summary.echo' | t: { count: generatedSelected() } }}
+        </generic-callout>
+      }
+
+      @if (planError(); as error) {
+        <generic-callout tone="danger" density="compact" [live]="true">
+          {{ error | t }}
+        </generic-callout>
+      }
+
+      <div class="meta-section">
+        <span class="meta-label">{{ 'courses.notebook.summary.titleLabel' | t }}</span>
+        <strong class="doc-title">{{ p.title }}</strong>
+        @if (p.goal) {
+          <span class="muted tiny">
+            {{ 'courses.notebook.summary.goal' | t: { goal: p.goal } }}
+          </span>
+        }
+      </div>
+
+      <generic-segmented
+        size="sm"
+        [label]="'courses.notebook.summary.levelLabel' | t"
+        [options]="levelOptions()"
+        [value]="p.level"
+        [disabled]="saving()"
+        (valueChange)="onLevelChange($event)"
+      />
+
+      <div class="sections">
+        <div class="sections-head">
+          <span class="meta-label">{{ 'courses.notebook.summary.sectionsLabel' | t }}</span>
+          <span class="muted tiny">
+            {{
+              'courses.notebook.summary.sectionsCount'
+                | t: { count: p.sections.length, max: maxSections }
+            }}
+          </span>
+        </div>
+
+        <generic-reorder-list
+          [items]="reorderItems()"
+          [ariaLabel]="'courses.notebook.summary.sectionsLabel' | t"
+          [showPosition]="true"
+          [disabled]="saving()"
+          (reordered)="onReorder($event)"
+        >
+          <ng-template genericReorderItemActions let-item let-listDisabled="listDisabled">
+            @if (sectionOf(item.id); as section) {
+              <generic-button
+                variant="ghost"
+                size="sm"
+                icon="edit"
+                iconOnly
+                [disabled]="listDisabled"
+                [ariaLabel]="'courses.notebook.summary.rename' | t: { title: section.title }"
+                (click)="startRename(section)"
+              />
+              <generic-button
+                variant="ghost"
+                size="sm"
+                icon="trash"
+                iconOnly
+                [disabled]="listDisabled || p.sections.length <= 1"
+                [ariaLabel]="'courses.notebook.summary.remove' | t: { title: section.title }"
+                (click)="removeSection(section)"
+              />
+            }
+          </ng-template>
+        </generic-reorder-list>
+
+        @if (renaming(); as section) {
+          <div class="rename">
+            <generic-input
+              [label]="'courses.notebook.summary.renameLabel' | t: { title: section.title }"
+              [required]="true"
+              [value]="renameTitle()"
+              (valueChange)="renameTitle.set($event.slice(0, titleMax))"
+              (keydown.enter)="saveRename()"
+            />
+            <div class="rename-actions">
+              <generic-button variant="secondary" size="sm" (click)="cancelRename()">
+                {{ 'courses.notebook.summary.renameCancel' | t }}
+              </generic-button>
+              <generic-button
+                variant="primary"
+                size="sm"
+                [disabled]="renameTitle().trim() === ''"
+                (click)="saveRename()"
+              >
+                {{ 'courses.notebook.summary.renameSave' | t }}
+              </generic-button>
+            </div>
+          </div>
+        }
+
+        @for (section of uncovered(); track section.id) {
+          <p class="uncovered">
+            <generic-badge tone="gold" appearance="outline" size="sm">
+              {{ 'courses.notebook.summary.uncovered' | t }}
+            </generic-badge>
+            <span class="muted tiny">
+              {{ 'courses.notebook.summary.uncoveredDesc' | t: { title: section.title } }}
+            </span>
+          </p>
+        }
+      </div>
+
+      <generic-tag-input
+        [label]="'courses.notebook.summary.emphasisLabel' | t"
+        [hint]="'courses.notebook.summary.tagsHint' | t: { max: maxTags }"
+        [placeholder]="'courses.notebook.summary.emphasisPlaceholder' | t"
+        [maxTags]="maxTags"
+        [disabled]="saving()"
+        [value]="emphasisTags()"
+        (valueChange)="onTagsChange('emphasis', $event)"
+      />
+
+      <generic-tag-input
+        [label]="'courses.notebook.summary.excludeLabel' | t"
+        [hint]="'courses.notebook.summary.tagsHint' | t: { max: maxTags }"
+        [placeholder]="'courses.notebook.summary.excludePlaceholder' | t"
+        [maxTags]="maxTags"
+        [disabled]="saving()"
+        [value]="excludeTags()"
+        (valueChange)="onTagsChange('exclude', $event)"
+      />
+    } @else {
+      <generic-callout tone="warning" density="compact">
+        {{ 'courses.notebook.summary.noPlan' | t }}
+      </generic-callout>
+    }
+
+    @if (summaryText()) {
+      <generic-disclosure
+        flush
+        density="compact"
+        [title]="'courses.notebook.summary.draftTitle' | t: { version: summaryVersion() }"
+      >
+        <div class="draft-text">
+          <generic-markup-view
+            format="markdown"
+            lineBreaks="hard"
+            [topHeadingLevel]="4"
+            [source]="summaryText()"
+          />
+          <p class="muted tiny">{{ 'courses.notebook.summary.draftNote' | t }}</p>
+        </div>
+      </generic-disclosure>
+    }
+  </div>
+
+  <footer class="panel-foot">
+    <generic-button
+      variant="primary"
+      icon="pdf"
+      block
+      [disabled]="blocker() !== null"
+      [ariaDescribedBy]="blocker() ? 'notebook-summary-pdf-reason' : null"
+      (click)="createPdf.emit()"
+    >
+      {{ 'courses.notebook.summary.createPdf' | t }}
+    </generic-button>
+    @if (blocker(); as reason) {
+      <span id="notebook-summary-pdf-reason" class="muted tiny foot-tip">
+        {{ 'courses.notebook.summary.blocked.' + reason | t }}
+      </span>
+    } @else {
+      <span class="muted tiny foot-tip">{{ 'courses.notebook.summary.commandTip' | t }}</span>
+    }
+  </footer>
+</section>

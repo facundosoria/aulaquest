@@ -1,0 +1,123 @@
+@for (group of groups(); track group.id) {
+  <div
+    class="rule-group"
+    role="group"
+    [class.is-active]="group.id === activeGroupId()"
+    [style.--group-depth]="group.depth"
+    [attr.data-group]="group.id"
+    [attr.aria-label]="titleOf()(group.id)"
+  >
+    <div class="group-head">
+      <button
+        type="button"
+        genericButton
+        size="sm"
+        [variant]="group.id === activeGroupId() ? 'primary' : 'quiet'"
+        [attr.aria-pressed]="group.id === activeGroupId()"
+        [attr.aria-describedby]="idPrefix + '-active-' + group.id"
+        (click)="activeGroupChange.emit(group.id)"
+      >
+        {{ titleOf()(group.id) }}
+        @if (group.id === activeGroupId()) {
+          <span class="group-active">· {{ 'requirementsPicker.activeGroup' | t }}</span>
+        }
+      </button>
+      <span class="visually-hidden" [id]="idPrefix + '-active-' + group.id">
+        {{ 'requirementsPicker.useAsActiveAria' | t: { group: titleOf()(group.id) } }}
+      </span>
+      @if (!isRoot(group.id)) {
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [ariaLabel]="'graphEditor.rule.removeGroupAria' | t: { group: titleOf()(group.id) }"
+          (click)="removeGroup.emit(group.id)"
+        >
+          {{ 'requirementsPicker.removeGroup' | t }}
+        </generic-button>
+      }
+    </div>
+
+    <generic-segmented
+      size="sm"
+      [label]="'graphEditor.rule.opLabel' | t: { group: titleOf()(group.id) }"
+      [options]="opOptions()"
+      [value]="group.op"
+      (valueChange)="onOp(group.id, $event)"
+    />
+
+    @if (showsXp(group)) {
+      <generic-input
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [label]="'graphEditor.rule.xpLabel' | t: { group: titleOf()(group.id) }"
+        [hint]="'requirementsPicker.xpHint' | t"
+        [error]="invalidXpGroupId() === group.id ? ('requirementsPicker.xpInvalid' | t) : ''"
+        [value]="group.minXpText"
+        (valueChange)="xpChange.emit({ groupId: group.id, text: $event })"
+      />
+    }
+
+    @if (group.leaves.length > 0) {
+      <ul class="leaves">
+        @for (leaf of group.leaves; track leaf.id) {
+          <li class="leaf" [attr.data-leaf]="leaf.id">
+            <span class="leaf-name">
+              {{ leaf.name }}
+              @if (leaf.invalidNote) {
+                <span class="leaf-invalid">{{ leaf.invalidNote }}</span>
+              }
+            </span>
+            <generic-button
+              variant="quiet"
+              size="sm"
+              [ariaLabel]="'requirementsPicker.removeAria' | t: { name: leaf.name }"
+              (click)="removeLeaf.emit(leaf.id)"
+            >
+              {{ 'requirementsPicker.remove' | t }}
+            </generic-button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (group.groups.length > 0) {
+      @if (markable()) {
+        <div class="subgroups">
+          @for (child of group.groups; track child.id) {
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              [variant]="isMarked(child.id) ? 'primary' : 'secondary'"
+              [attr.aria-pressed]="isMarked(child.id)"
+              [attr.aria-describedby]="idPrefix + '-mark-' + child.id"
+              (click)="markToggle.emit(child.id)"
+            >
+              {{ child.label }}
+              @if (isMarked(child.id)) {
+                <span aria-hidden="true">✓</span>
+              }
+            </button>
+            <span class="visually-hidden" [id]="idPrefix + '-mark-' + child.id">
+              {{
+                (isMarked(child.id)
+                  ? 'requirementsPicker.unmarkGroupAria'
+                  : 'requirementsPicker.markGroupAria'
+                ) | t: { n: child.id }
+              }}
+            </span>
+          }
+        </div>
+      } @else {
+        @for (child of group.groups; track child.id) {
+          <p class="hint">{{ 'graphEditor.rule.contains' | t: { group: child.label } }}</p>
+        }
+      }
+    }
+
+    @if (group.leaves.length === 0 && group.groups.length === 0) {
+      <p class="hint">{{ 'requirementsPicker.groupEmpty' | t }}</p>
+    }
+  </div>
+}

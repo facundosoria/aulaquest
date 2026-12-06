@@ -1,0 +1,27 @@
+<span
+  class="tpi-countdown"
+  [attr.data-size]="size() === 'md' ? null : size()"
+  [attr.data-critical]="critical() ? '' : null"
+  [attr.data-paused]="paused() && endsAt() === null ? '' : null"
+  [attr.data-expired]="expiredEmitted() ? '' : null"
+>
+  <svg class="tpi-icon tpi-icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  </svg>
+  <span
+    class="tpi-num"
+    data-cd-time
+    role="timer"
+    aria-live="off"
+    [attr.aria-label]="label() + ' ' + display()"
+    >{{ display() }}</span
+  >
+  @if (configured() && showPauseControl() && endsAt() === null) {
+  <button type="button" class="tpi-btn tpi-btn-ghost tpi-btn-sm" (click)="togglePause()">
+    {{ paused() ? resumeLabel() : pauseLabel() }}
+  </button>
+  }
+</span>
+
+<span class="tpi-sr-only" role="status">{{ expiredEmitted() ? expiredLabel() : '' }}</span>

@@ -1,0 +1,119 @@
+:host {
+  display: inline-flex;
+
+  --timer-accent: var(--tpi-primary);
+}
+
+:host([data-tone='none']) {
+  --timer-accent: var(--tpi-text-secondary);
+}
+
+:host([data-tone='warning']) {
+  --timer-accent: var(--tpi-warning);
+}
+
+:host([data-tone='danger']) {
+  --timer-accent: var(--tpi-danger);
+}
+
+/* Inside the kit's outline badge: the clock, the caption and the time on one line. */
+.timer {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--tpi-text);
+  line-height: 1.2;
+}
+
+.icon {
+  flex: none;
+  color: var(--timer-accent);
+}
+
+.caption {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+}
+
+.time {
+  min-width: 3.2rem;
+  color: var(--timer-accent);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/*
+       * The clock of the arcade: pixel type on the reading paper of the world, with its edge and a
+       * hard shadow, like its signs. With little time the edge takes the tone's color, and the last
+       * minute beats as in the classic view; the figures keep the paper's ink to stay readable.
+       */
+.clock {
+  display: inline-flex;
+  padding: 0.2rem 0.6rem;
+  border: 2px solid var(--sign-edge, currentcolor);
+  background: var(--sign-paper, var(--tpi-overlay));
+  box-shadow: 0 2px 0 var(--sign-edge, currentcolor);
+  color: var(--sign-paper-ink, var(--tpi-text));
+  font-family: var(--font-retro, monospace);
+  image-rendering: pixelated;
+}
+
+.clock .timer,
+.clock .caption,
+.clock .time {
+  color: inherit;
+}
+
+.clock .caption {
+  font-size: var(--fs-micro);
+}
+
+.clock .time {
+  font-size: var(--fs-body);
+}
+
+:host([data-tone='warning']) .clock {
+  border-color: var(--tpi-warning);
+}
+
+:host([data-tone='danger']) .clock {
+  border-color: var(--tpi-danger);
+}
+
+:host([data-tone='none']) .caption {
+  color: var(--tpi-text);
+}
+
+/* The last minute beats softly, to be noticed without a reader having to look for it. */
+:host([data-tone='danger']) .time {
+  animation: timer-beat 1s ease-in-out infinite;
+}
+
+@keyframes timer-beat {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.past-deadline {
+  margin: 0;
+  color: var(--tpi-danger);
+  font-size: var(--fs-small);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host([data-tone='danger']) .time {
+    animation: none;
+  }
+}

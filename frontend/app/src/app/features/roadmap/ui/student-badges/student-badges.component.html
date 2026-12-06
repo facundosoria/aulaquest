@@ -1,0 +1,165 @@
+@if (badges.isLoading()) {
+  <div class="badges-loading" aria-busy="true">
+    <generic-spinner size="lg" [label]="'badges.mine.loading' | t" />
+  </div>
+} @else if (badges.error()) {
+  <generic-empty-state
+    role="status"
+    [title]="'badges.mine.errorTitle' | t"
+    [description]="'badges.mine.errorDescription' | t"
+  >
+    <generic-button action variant="ghost" size="sm" (click)="badges.reload()">
+      {{ 'badges.mine.retry' | t }}
+    </generic-button>
+  </generic-empty-state>
+} @else {
+  <section #earnedSection class="mine-section" aria-labelledby="mine-earned" tabindex="-1">
+    <generic-subtitle id="mine-earned">
+      {{ 'badges.mine.earnedCount' | t: { n: earned().length } }}
+    </generic-subtitle>
+    @if (earned().length > 0) {
+      @if (view() === 'cards') {
+        <generic-badge-showcase
+          [badges]="earned()"
+          [interactive]="true"
+          (badgeClick)="openDetail($event)"
+          [earnedLabel]="'badges.mine.earnedLabel' | t"
+          [lockedLabel]="'badges.mine.lockedLabel' | t"
+          [badgeLabel]="'badges.mine.badgeLabel' | t"
+        />
+      } @else {
+        <generic-table
+          class="mine-table"
+          rowKey="badgeId"
+          [searchable]="false"
+          [caption]="'badges.mine.tableCaption' | t"
+          [columns]="earnedColumns()"
+          [rows]="earnedRows()"
+          (rowClick)="openRow($event)"
+        >
+          <ng-template genericTableCell="name" let-row>
+            @if (badgeOf(row); as b) {
+              <div class="row-name">
+                @if (rowImage(b); as url) {
+                  <img class="row-insignia" [src]="url" alt="" />
+                } @else {
+                  <generic-insignia-icon [kind]="rowArt(b)" [color]="rowColor(b)" [size]="40" />
+                }
+                <button
+                  type="button"
+                  genericButton
+                  variant="link"
+                  class="row-open"
+                  (click)="showDetail(b.badgeId)"
+                >
+                  {{ row['name'] }}
+                </button>
+              </div>
+            }
+          </ng-template>
+        </generic-table>
+      }
+    } @else {
+      <generic-empty-state
+        [title]="'badges.mine.emptyTitle' | t"
+        [description]="'badges.mine.emptyDescription' | t"
+      />
+    }
+    @for (pill of newPills(); track pill.id) {
+      <span class="new-pill" [style.top.px]="pill.top" [style.right.px]="pill.right">
+        <generic-badge tone="gold" appearance="solid" size="sm">
+          {{ 'badges.mine.newPill' | t }}
+        </generic-badge>
+      </span>
+    }
+  </section>
+
+  @if (pending().length > 0) {
+    <section class="mine-section" aria-labelledby="mine-pending">
+      <generic-subtitle id="mine-pending">
+        {{ 'badges.mine.pendingCount' | t: { n: pending().length } }}
+      </generic-subtitle>
+      @if (view() === 'cards') {
+        <generic-badge-showcase
+          [badges]="pending()"
+          [interactive]="true"
+          (badgeClick)="openDetail($event)"
+          [earnedLabel]="'badges.mine.earnedLabel' | t"
+          [lockedLabel]="'badges.mine.lockedLabel' | t"
+          [badgeLabel]="'badges.mine.badgeLabel' | t"
+        />
+      } @else {
+        <generic-table
+          class="mine-table"
+          rowKey="badgeId"
+          [searchable]="false"
+          [caption]="'badges.mine.tableCaption' | t"
+          [columns]="pendingColumns()"
+          [rows]="pendingRows()"
+          (rowClick)="openRow($event)"
+        >
+          <ng-template genericTableCell="name" let-row>
+            @if (badgeOf(row); as b) {
+              <div class="row-name row-locked">
+                @if (rowImage(b); as url) {
+                  <img class="row-insignia" [src]="url" alt="" />
+                } @else {
+                  <generic-insignia-icon [kind]="rowArt(b)" [color]="rowColor(b)" [size]="40" />
+                }
+                <button
+                  type="button"
+                  genericButton
+                  variant="link"
+                  class="row-open"
+                  (click)="showDetail(b.badgeId)"
+                >
+                  {{ row['name'] }}
+                </button>
+              </div>
+            }
+          </ng-template>
+        </generic-table>
+      }
+    </section>
+  }
+}
+
+<app-badge-celebration
+  [open]="celebrationOpen()"
+  (openChange)="celebrationOpen.set($event)"
+  [badges]="celebratedItems()"
+  (viewBadges)="viewEarned()"
+/>
+
+<generic-modal
+  [(open)]="detailOpen"
+  size="md"
+  [title]="detail()?.name ?? ''"
+  [closeLabel]="'badges.mine.detail.close' | t"
+>
+  @if (detail(); as d) {
+    <div class="detail">
+      @if (d.imageUrl) {
+        <img class="detail-image" [src]="d.imageUrl" alt="" />
+      } @else {
+        <generic-insignia-icon [kind]="d.art" [color]="d.color" [size]="128" />
+      }
+      <p class="detail-status">
+        {{ (d.earned ? 'badges.mine.earnedLabel' : 'badges.mine.lockedLabel') | t }}
+        @if (d.date) {
+          · {{ d.date }}
+        }
+      </p>
+      <section class="detail-section">
+        <generic-subtitle>{{ 'badges.mine.detail.how' | t }}</generic-subtitle>
+        <p class="detail-text">{{ d.how }}</p>
+      </section>
+      @if (d.about) {
+        <section class="detail-section">
+          <generic-subtitle>{{ 'badges.mine.detail.about' | t }}</generic-subtitle>
+          <p class="detail-text">{{ d.about }}</p>
+        </section>
+      }
+    </div>
+  }
+</generic-modal>

@@ -1,0 +1,188 @@
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.card-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Same size as the profile's other section headings (the panels' h2). */
+.section-title {
+  margin: 0;
+  font-size: var(--fs-h1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.card-subtitle {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Mirrors the kit's field look (GenericInput / GenericSelect) on native controls. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.pair-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (width >= 520px) {
+  .pair-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  font-family: var(--font-arcade);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.control {
+  width: 100%;
+  background: color-mix(in srgb, var(--bg-app) 80%, transparent);
+  border: var(--border-width) solid var(--border-subtle);
+  color: var(--tpi-text);
+  font-family: var(--font-arcade);
+  font-size: var(--fs-title-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.control:focus-visible {
+  border-color: var(--accent-secondary);
+  box-shadow: 0 0 0 1px var(--focus-glow);
+}
+
+.control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.control.has-error {
+  border-color: var(--accent-danger);
+}
+
+/*
+ * The kit's select (province) drawn like the native fields next to it: the same label, the
+ * same control height and font, so a row of fields lines up. The kit sets a fixed 38px height
+ * and a smaller label, and keeps room under the field for an error or a hint that it never
+ * shows. Country and time zone are the kit's searchable combobox, kept as the kit draws it.
+ *
+ * TODO(ui-kit#194): this reaches into the kit's internal classes (.tpi-field, .tpi-control,
+ * .tpi-messages), so a kit upgrade that renames them breaks it silently. Drop the whole block
+ * once GenericSelect has a size/label API that matches a form field. The card spec "still draws
+ * the classes the card restyles" fails if the kit renames them.
+ */
+.kit-select ::ng-deep .tpi-field {
+  gap: var(--space-2);
+}
+
+.kit-select ::ng-deep .tpi-field > label {
+  font-family: var(--font-arcade);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.kit-select ::ng-deep .tpi-control {
+  height: auto;
+  width: 100%;
+  background: color-mix(in srgb, var(--bg-app) 80%, transparent);
+  border: var(--border-width) solid var(--border-subtle);
+  color: var(--tpi-text);
+  font-family: var(--font-arcade);
+  font-size: var(--fs-title-3);
+  line-height: normal;
+  padding: var(--space-2) var(--space-3);
+}
+
+.kit-select ::ng-deep .tpi-messages:empty {
+  display: none;
+}
+
+.error {
+  color: var(--accent-danger);
+  font-family: var(--font-arcade);
+  font-size: var(--fs-ui);
+}
+
+.socials {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pair-grid > .wide,
+.pair-grid > .email-line {
+  grid-column: 1 / -1;
+}
+
+.socials-label {
+  margin: 0;
+  font-family: inherit;
+  font-weight: inherit;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+/* Every card action has the same fixed width: the widest label of the profile cards fits in it. */
+.card-header > generic-button {
+  display: block;
+  width: var(--profile-action-width, 16rem);
+  max-width: 100%;
+  margin-left: auto;
+}

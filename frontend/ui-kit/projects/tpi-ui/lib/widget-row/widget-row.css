@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 58%, transparent);
+}
+:host(:last-child) {
+  border-bottom: 0;
+}
+
+:host(.is-interactive) {
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-control);
+  transition: background-color var(--duration-fast, 150ms) ease;
+}
+:host(.is-interactive:hover) {
+  background: var(--bg-surface-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.is-interactive) {
+    transition: none;
+  }
+}
+
+/* Two fixed columns: the value takes its own width and never wraps; the texts take the rest. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-3);
+}
+
+.row.has-marker {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.marker {
+  width: 8px;
+  height: 8px;
+  margin-top: 0.3125rem;
+  border-radius: 50%;
+}
+
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--widget-row-title-lines, 1);
+  line-clamp: var(--widget-row-title-lines, 1);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.subtitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.value {
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.value[data-tone='success'] {
+  color: var(--accent-success);
+}
+.value[data-tone='warning'] {
+  color: var(--accent-gold-semantic);
+}
+.value[data-tone='danger'] {
+  color: var(--urgent);
+}
+
+.value-badge {
+  display: flex;
+  align-items: center;
+  padding-top: 1px;
+}
+
+.value-below-badge {
+  margin-top: 2px;
+}

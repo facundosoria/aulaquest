@@ -1,0 +1,105 @@
+<section class="content-uploader" [attr.aria-busy]="publishing()">
+  @if (requestError()) {
+    <generic-callout tone="danger" [title]="'courses.resourcesEditor.errorTitle' | t">
+      <p>{{ requestError() }}</p>
+      @if (lastDraft()) {
+        <generic-button action variant="ghost" size="sm" (click)="retry()">
+          {{ 'entityEditor.retry' | t }}
+        </generic-button>
+      }
+    </generic-callout>
+  }
+
+  <section
+    class="upload-announcer"
+    role="status"
+    aria-live="polite"
+    [attr.aria-busy]="publishing()"
+  >
+    @if (publishing()) {
+      <div class="upload-state">
+        <generic-spinner size="sm" [label]="'courses.resourcesEditor.publishing' | t" />
+        <p class="upload-hint">{{ 'courses.resourcesEditor.uploadingHint' | t }}</p>
+      </div>
+    }
+  </section>
+
+  @if (!publishing()) {
+    @if (allowedTypes().length > 1) {
+      <div class="type-selector">
+        <generic-segmented
+          size="sm"
+          [label]="'courses.resourcesEditor.type' | t"
+          [options]="typeOptions()"
+          [value]="selectedType()"
+          (valueChange)="onTypeChange($event)"
+        />
+      </div>
+    }
+
+    @if (selectedType() === 'FILE') {
+      <div
+        class="file-panel dropzone"
+        [class.is-dragging]="isDragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <div class="dropzone-content">
+          <generic-icon name="upload" [size]="28" class="dropzone-icon" />
+          <p class="dropzone-prompt">
+            {{ 'courses.resourcesEditor.dropOrSelect' | t }}
+          </p>
+          <generic-import-button
+            [label]="'courses.resourcesEditor.selectFile' | t"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.png,.jpg,.jpeg,.webp"
+            [multiple]="false"
+            (filesSelected)="selectFiles($event)"
+          />
+        </div>
+        <p class="hint">{{ 'courses.resourcesEditor.fileHint' | t }}</p>
+        @if (selectedFiles()[0]; as file) {
+          <p class="selected-file" role="status">
+            {{ 'courses.resourcesEditor.selectedFile' | t }}
+            <strong>{{ file.name }}</strong>
+          </p>
+        }
+      </div>
+    } @else {
+      <div class="external-panel">
+        <generic-input
+          [label]="'courses.sectionForm.title' | t"
+          [value]="title()"
+          [maxlength]="titleMaxLength"
+          [hint]="titleHint()"
+          [error]="titleError()"
+          (valueChange)="title.set($event); titleError.set('')"
+        />
+        <generic-input
+          [label]="'courses.resourcesEditor.urlLabel' | t"
+          type="url"
+          [placeholder]="'courses.resourcesEditor.urlPlaceholder' | t"
+          [value]="externalUrl()"
+          [error]="urlError()"
+          (valueChange)="externalUrl.set($event); urlError.set('')"
+        />
+      </div>
+    }
+
+    @if (selectedType() !== 'FILE' || selectedFiles().length > 0) {
+      <generic-button
+        variant="primary"
+        size="sm"
+        [disabled]="publishing()"
+        (click)="publishSelectedContent()"
+      >
+        {{
+          (selectedType() === 'FILE'
+            ? 'courses.resourcesEditor.publishFile'
+            : 'courses.resourcesEditor.publishResource'
+          ) | t
+        }}
+      </generic-button>
+    }
+  }
+</section>

@@ -1,0 +1,40 @@
+<section class="frame tpi-card tpi-studs" [attr.aria-labelledby]="titleId">
+  <header class="head">
+    <div class="title-row">
+      <h2 #heading class="title" tabindex="-1" [id]="titleId">{{ title() }}</h2>
+      <ng-content select="[badge]" />
+    </div>
+    @if (summary()) {
+    <p class="summary">{{ summary() }}</p>
+    }
+  </header>
+
+  <div class="body">
+    <div class="form"><ng-content /></div>
+    <div class="aside"><ng-content select="[aside]" /></div>
+  </div>
+
+  <footer class="foot">
+    <span class="dirty" role="status">
+      @if (dirty()) {
+      <span class="dot" aria-hidden="true"></span>{{ dirtyLabel() }} }
+    </span>
+    <generic-button variant="quiet" (click)="cancel()">{{ cancelLabel() }}</generic-button>
+    <generic-button
+      [disabled]="!dirty() || saveDisabled()"
+      [ariaDescribedBy]="saveDisabled() ? saveDescribedBy() : null"
+      (click)="save.emit()"
+      >{{ saveLabel() }}</generic-button
+    >
+  </footer>
+</section>
+
+<generic-modal size="sm" [title]="discardTitle()" [open]="confirming()" (closed)="keepEditing()">
+  <p>{{ discardMessage() }}</p>
+  <div footer class="confirm">
+    <generic-button variant="quiet" (click)="keepEditing()"
+      >{{ keepEditingLabel() }}</generic-button
+    >
+    <generic-button variant="danger" (click)="discard()">{{ discardLabel() }}</generic-button>
+  </div>
+</generic-modal>

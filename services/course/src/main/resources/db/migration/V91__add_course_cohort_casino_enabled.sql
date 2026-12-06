@@ -1,0 +1,1 @@
+ALTER TABLE course_cohort ADD COLUMN casino_enabled BOOLEAN NOT NULL DEFAULT FALSE;

@@ -1,0 +1,187 @@
+<generic-drawer
+  side="right"
+  width="440px"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="'courses.notebook.settings.title' | t"
+  [closeLabel]="'courses.notebook.settings.close' | t"
+>
+  <generic-tabs
+    idPrefix="notebook-settings"
+    [tabs]="tabs()"
+    [activeId]="tab()"
+    (activeIdChange)="onTab($event)"
+  />
+
+  @if (tab() === 'assistant') {
+    <section
+      class="body"
+      role="tabpanel"
+      id="notebook-settings-panel-assistant"
+      aria-labelledby="notebook-settings-tab-assistant"
+    >
+      @if (draft(); as current) {
+        <generic-input
+          [label]="'courses.notebook.settings.assistant.name' | t"
+          [hint]="'courses.notebook.settings.assistant.nameHint' | t"
+          [maxlength]="profile()?.limits?.maxNameChars ?? 60"
+          [error]="nameInvalid() ? ('courses.notebook.profile.displayNameInvalid' | t) : ''"
+          [value]="current.displayName"
+          (valueChange)="patch({ displayName: $event })"
+        />
+
+        @for (group of groups(); track group.field) {
+          <div class="field">
+            <span class="label" [id]="'notebook-settings-' + group.field">
+              {{ 'courses.notebook.profile.' + group.field + '.label' | t }}
+            </span>
+            <div
+              class="options"
+              role="group"
+              [class.is-three]="group.columns === 3"
+              [attr.aria-labelledby]="'notebook-settings-' + group.field"
+            >
+              @for (option of group.options; track option.value) {
+                @let chosen = value(group.field) === option.value;
+                <generic-button
+                  size="sm"
+                  block
+                  [variant]="chosen ? 'primary' : 'secondary'"
+                  [pressed]="chosen"
+                  (click)="pick(group.field, option.value)"
+                >
+                  {{ option.label }}
+                </generic-button>
+              }
+            </div>
+          </div>
+        }
+
+        <generic-textarea
+          [label]="'courses.notebook.profile.instructions' | t"
+          [hint]="'courses.notebook.profile.instructionsHint' | t"
+          [rows]="2"
+          resize="none"
+          [maxLength]="profile()?.limits?.maxInstructionsChars ?? 500"
+          [value]="current.instructions"
+          (valueChange)="patch({ instructions: $event })"
+        />
+
+        <div class="switch-box">
+          <generic-switch
+            [label]="'courses.notebook.settings.assistant.everywhere' | t"
+            [hint]="'courses.notebook.settings.assistant.everywhereHint' | t"
+            [checked]="current.saveAsDefault"
+            [disabled]="!inConversation()"
+            (checkedChange)="patch({ saveAsDefault: $event })"
+          />
+        </div>
+
+        <generic-button
+          class="reset"
+          variant="secondary"
+          size="sm"
+          icon="undo"
+          [disabled]="blank()"
+          (click)="resetOpen.set(true)"
+        >
+          {{ 'courses.notebook.settings.assistant.reset' | t }}
+        </generic-button>
+      } @else if (profileFailed()) {
+        <generic-callout tone="danger" density="compact" [live]="true">
+          {{ 'courses.notebook.profile.loadError' | t }}
+          <generic-button action variant="secondary" size="sm" (click)="reloadProfile.emit()">
+            {{ 'courses.notebook.reload' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else {
+        <generic-callout tone="info" density="compact">
+          {{ 'courses.notebook.profile.loading' | t }}
+        </generic-callout>
+      }
+    </section>
+  } @else {
+    <section
+      class="body"
+      role="tabpanel"
+      id="notebook-settings-panel-key"
+      aria-labelledby="notebook-settings-tab-key"
+    >
+      <generic-option-cards
+        name="notebook-key"
+        density="compact"
+        [label]="'courses.notebook.settings.key.label' | t"
+        [options]="keyOptions()"
+        [value]="keyDraft()"
+        [disabled]="!keyChoiceEnabled()"
+        (valueChange)="pickKey($event)"
+      />
+      @if (ownFailing() && keyDraft() === 'student') {
+        <generic-callout tone="warning" density="compact">
+          {{ 'courses.notebook.settings.key.failingNotice' | t }}
+        </generic-callout>
+      }
+      <p class="hint">{{ 'courses.notebook.settings.key.periodHint' | t }}</p>
+
+      @if (keyDraft() === 'student' && keyChoiceEnabled() && studentModels().length > 0) {
+        <generic-select
+          [label]="'courses.notebook.settings.key.model' | t"
+          [hint]="'courses.notebook.settings.key.modelHint' | t"
+          [options]="modelOptions()"
+          [value]="modelDraft()"
+          (valueChange)="pickModel($event)"
+        />
+      }
+      <div class="keys-box">
+        <span class="label">{{ 'courses.notebook.settings.key.keysTitle' | t }}</span>
+        <p class="hint">{{ 'courses.notebook.settings.key.keysHint' | t }}</p>
+        <generic-button variant="secondary" size="sm" icon="key" (click)="leaveOpen.set(true)">
+          {{ 'courses.notebook.settings.key.manage' | t }}
+        </generic-button>
+      </div>
+    </section>
+  }
+
+  @if (inheritedNotice()) {
+    <generic-callout tone="warning" density="compact" [live]="true">
+      {{ 'courses.notebook.settings.assistant.inheritedNotice' | t }}
+    </generic-callout>
+  }
+  @if (error(); as message) {
+    <generic-callout tone="danger" density="compact" [live]="true">{{ message }}</generic-callout>
+  }
+
+  <div footer class="actions">
+    <generic-button variant="secondary" [disabled]="saving()" (click)="cancel()">
+      {{ 'courses.notebook.settings.cancel' | t }}
+    </generic-button>
+    <generic-button
+      variant="primary"
+      [busy]="saving()"
+      [disabled]="
+        saving() || (draft() === null && !keyChanged() && !modelChanged()) || nameInvalid()
+      "
+      (click)="submit()"
+    >
+      {{ (saving() ? 'courses.notebook.settings.saving' : 'courses.notebook.settings.save') | t }}
+    </generic-button>
+  </div>
+</generic-drawer>
+
+<generic-confirm-modal
+  [(open)]="resetOpen"
+  [title]="'courses.notebook.settings.resetConfirm.title' | t"
+  [message]="resetMessage() | t"
+  [confirmLabel]="'courses.notebook.settings.resetConfirm.confirm' | t"
+  [cancelLabel]="'courses.notebook.settings.cancel' | t"
+  (confirmed)="resetDraft()"
+/>
+
+<generic-confirm-modal
+  [(open)]="leaveOpen"
+  [title]="'courses.notebook.settings.leaveConfirm.title' | t"
+  [message]="'courses.notebook.settings.leaveConfirm.message' | t"
+  [confirmLabel]="'courses.notebook.settings.leaveConfirm.confirm' | t"
+  [cancelLabel]="'courses.notebook.settings.cancel' | t"
+  (confirmed)="manageKeys.emit()"
+/>

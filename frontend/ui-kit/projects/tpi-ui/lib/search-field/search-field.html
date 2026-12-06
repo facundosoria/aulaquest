@@ -1,0 +1,33 @@
+@if (showLabel() && label()) {
+<label class="tpi-search-label" [attr.for]="inputId">{{ label() }}</label>
+}
+<span class="tpi-search-bar" [class.tpi-sm]="size() === 'sm'" [class.tpi-lg]="size() === 'lg'">
+  <svg class="tpi-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="11" cy="11" r="8" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+  <input
+    #box
+    [id]="inputId"
+    class="tpi-search-input"
+    type="search"
+    [value]="value()"
+    [disabled]="disabled()"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="showLabel() && label() ? null : label() || placeholder()"
+    (input)="value.set(box.value)"
+  />
+  @if (shortcut() && !value()) {
+  <kbd class="tpi-search-kbd">{{ shortcut() }}</kbd>
+  } @if (value()) {
+  <button
+    type="button"
+    class="tpi-search-clear"
+    [attr.aria-label]="clearLabel()"
+    [disabled]="disabled()"
+    (click)="clear(box)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+  </button>
+  }
+</span>

@@ -1,0 +1,152 @@
+<section
+  class="composition"
+  [class.composition-compact]="compact()"
+  aria-labelledby="evidence-composition-title"
+>
+  <header class="section-heading">
+    <div>
+      @if (compact()) {
+        <p class="composition-label">{{ 'evidencePanel.dashboardV2.overviewLabel' | t }}</p>
+      }
+      <h3 id="evidence-composition-title">
+        {{ 'evidencePanel.dashboardV2.compositionTitle' | t }}
+      </h3>
+      @if (compact()) {
+        <p>{{ 'evidencePanel.dashboardV2.compositionIntroAttempt' | t }}</p>
+        <p class="composition-note">{{ 'evidencePanel.dashboardV2.compactNote' | t }}</p>
+      } @else {
+        <p>{{ 'evidencePanel.dashboardV2.compositionIntro' | t }}</p>
+      }
+    </div>
+  </header>
+  @if (total() > 0) {
+    @if (!compact()) {
+      <div class="composition-view-selector">
+        <generic-segmented
+          [options]="viewOptions()"
+          [label]="'evidencePanel.dashboardV2.views.label' | t"
+          [value]="chartView()"
+          (valueChange)="chartView.set($event)"
+        />
+      </div>
+    }
+    <div class="composition-body" [class.composition-body-pie]="chartView() === 'pie'">
+      <div
+        class="composition-chart"
+        [class.composition-chart-bars]="chartView() === 'bar'"
+        [style.--chart-height]="chartView() === 'bar' ? barHeight() + 'px' : null"
+        [attr.tabindex]="chartView() === 'bar' ? 0 : null"
+        [attr.role]="chartView() === 'bar' ? 'region' : null"
+        [attr.aria-label]="
+          chartView() === 'bar' ? ('evidencePanel.dashboardV2.views.barDescription' | t) : null
+        "
+      >
+        <generic-time-chart
+          caption=""
+          [description]="
+            (chartView() === 'bar'
+              ? 'evidencePanel.dashboardV2.views.barDescription'
+              : 'evidencePanel.dashboardV2.compositionDescription'
+            ) | t
+          "
+          [options]="compositionOptions()"
+          (pointSelected)="selectPoint($event)"
+        />
+        @if (chartView() === 'pie') {
+          <div class="composition-total" aria-hidden="true">
+            <strong>{{ number(total()) }}</strong>
+            <span>{{ 'evidencePanel.dashboardV2.records' | t }}</span>
+          </div>
+        }
+      </div>
+      <div class="composition__key">
+        @if (compact()) {
+          <div
+            class="overview-groups"
+            role="region"
+            [attr.aria-label]="'evidencePanel.dashboardV2.compositionTitle' | t"
+          >
+            @for (group of groups(); track group.id) {
+              <div class="overview-group">
+                <generic-disclosure
+                  [title]="group.name"
+                  [count]="groupTotal(group.items)"
+                  [flush]="true"
+                >
+                  <ul class="overview-event-mix">
+                    @for (item of group.items; track item.selection.type) {
+                      <li>
+                        <button
+                          genericButton
+                          variant="quiet"
+                          class="event-mix-item"
+                          [attr.aria-label]="recordAction(item)"
+                          (click)="select(item.selection)"
+                        >
+                          <span
+                            class="event-mix-swatch"
+                            [style.background-color]="item.color"
+                            aria-hidden="true"
+                          ></span>
+                          <span class="event-mix-name">{{ item.name }}</span>
+                          <strong>{{ number(item.value) }}</strong>
+                        </button>
+                        <app-evidence-event-help
+                          [type]="item.selection.type!"
+                          [helpId]="'overview-event-help-' + item.selection.type"
+                        />
+                      </li>
+                    }
+                  </ul>
+                </generic-disclosure>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="composition-instruction">{{ 'evidencePanel.dashboardV2.selectHelp' | t }}</p>
+          @for (group of groups(); track group.id) {
+            <div class="event-group" [style.border-inline-start-color]="group.color">
+              <generic-disclosure
+                [title]="group.name"
+                [summary]="groupSummary(group.items)"
+                [count]="groupTotal(group.items)"
+              >
+                <ul class="event-mix" tabindex="0" [attr.aria-label]="group.name">
+                  @for (item of group.items; track item.selection.type) {
+                    <li>
+                      <button
+                        genericButton
+                        variant="quiet"
+                        class="event-mix-item"
+                        [attr.aria-label]="recordAction(item)"
+                        (click)="select(item.selection)"
+                      >
+                        <span
+                          class="event-mix-swatch"
+                          [style.background-color]="item.color"
+                          aria-hidden="true"
+                        ></span>
+                        <span class="event-mix-name">{{ item.name }}</span>
+                        <strong>{{ number(item.value) }}</strong>
+                        <span class="event-mix-share">{{ share(item) }}</span>
+                      </button>
+                      <app-evidence-event-help
+                        [type]="item.selection.type!"
+                        [helpId]="'event-mix-help-' + item.selection.type"
+                      />
+                    </li>
+                  }
+                </ul>
+              </generic-disclosure>
+            </div>
+          }
+        }
+      </div>
+    </div>
+    @if (!compact()) {
+      <p class="composition-footnote">{{ 'evidencePanel.dashboardV2.denominator' | t }}</p>
+    }
+  } @else {
+    <p class="empty-note">{{ 'evidencePanel.dashboardV2.noEvents' | t }}</p>
+  }
+</section>

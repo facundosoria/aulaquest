@@ -1,0 +1,159 @@
+/* The challenges and the readings of the student are one list, however it is cut in runs. */
+.student-nodes {
+  display: grid;
+}
+
+.student-nodes > * + *:not(:empty) {
+  border-block-start: var(--border-width) solid var(--border-subtle);
+}
+
+.challenge-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.challenge-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+}
+
+.challenge-list li.node-available {
+  background: color-mix(in srgb, var(--tpi-primary) 7%, transparent);
+}
+
+.challenge-list li + li {
+  border-block-start: var(--border-width) solid var(--border-subtle);
+}
+
+.node-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+  background: var(--tpi-secondary);
+  color: var(--bg-surface);
+}
+
+.node-blocked .node-icon {
+  background: var(--tpi-border);
+  color: var(--tpi-text-secondary);
+}
+
+/* A row whose state is not known yet: it is not an action, so it reads muted and not clickable. */
+.node-loading {
+  opacity: 0.72;
+}
+
+.node-loading .node-icon {
+  color: var(--tpi-text-secondary);
+}
+
+.node-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+/* The state on the right carries the color: every title reads the same. */
+.node-title,
+.node-name {
+  overflow: hidden;
+  color: var(--tpi-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-state-heading-blocked .node-name {
+  color: var(--tpi-text-secondary);
+}
+
+.node-title-link {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.node-title-link .node-name {
+  color: var(--tpi-primary);
+}
+
+.node-title-link ::ng-deep .tpi-linkbtn {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.node-state-heading-blocked {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tpi-text-secondary);
+}
+
+.node-state-icon {
+  flex: none;
+}
+
+.node-details {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.node-side {
+  display: flex;
+  font-size: var(--fs-small);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.node-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.node-repeat-reason {
+  align-self: center;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-ui);
+}
+
+.challenge-status {
+  margin: 0 0 0.75rem;
+}
+
+.challenge-status:empty {
+  display: none;
+}
+
+/*
+ * Dependency focus, as in the teacher's list: when a hovered or focused node has prerequisite rows
+ * in this list, mark it and its prerequisites while fading the rest. A jump from a prerequisite chip
+ * marks only its destination.
+ */
+.challenge-list:has(.dep-prerequisite) li.dep-focus:not(.node-blocked),
+.challenge-list li[data-jump='true'] {
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tpi-primary) 8%, transparent);
+}
+
+.challenge-list li.dep-prerequisite {
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+}
+
+/* The rest only fades when there is a dependency to point at. */
+.challenge-list:has(.dep-prerequisite) li.dep-dimmed {
+  opacity: 0.7;
+}

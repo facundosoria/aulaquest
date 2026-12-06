@@ -1,0 +1,158 @@
+:host {
+  display: contents;
+}
+
+.tray {
+  position: fixed;
+  inset-inline-end: var(--space-5);
+  inset-block-end: var(--space-5);
+  z-index: var(--z-nav);
+}
+
+/* The tray stays in its corner; only this content moves aside, so measuring the tray always
+   gives the position without the assistant clearance. */
+.tray-anchor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: calc(100vw - 2 * var(--space-4));
+}
+
+.pill {
+  gap: var(--space-2);
+  box-shadow: var(--shadow-card);
+}
+
+/* The assistant bubble lives in the bottom-right corner: leave it its room, and only while it is
+   really there (a bubble moved to the other edge or higher up needs no shift). */
+.tray-anchor-clear-assistant {
+  transform: translateX(-4rem);
+}
+
+.chevron {
+  transition: transform 0.15s var(--ease-out);
+}
+
+.chevron.is-up {
+  transform: rotate(-90deg);
+}
+
+.chevron.is-down {
+  transform: rotate(90deg);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100vw - 2 * var(--space-4)));
+  max-height: min(28rem, 70vh);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--tpi-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    animation: tray-in 0.15s var(--ease-out);
+  }
+}
+
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--tpi-border);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.panel-title:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.panel-body {
+  display: grid;
+  flex: 1;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.drafts {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.draft {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--tpi-bg);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  color: var(--tpi-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.draft:hover {
+  border-color: color-mix(in srgb, var(--tpi-primary) 60%, transparent);
+  background: color-mix(in srgb, var(--tpi-primary) 8%, var(--tpi-surface));
+}
+
+.draft:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.draft-where {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.draft-body {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.panel-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3);
+  border-block-start: 1px solid var(--tpi-border);
+}

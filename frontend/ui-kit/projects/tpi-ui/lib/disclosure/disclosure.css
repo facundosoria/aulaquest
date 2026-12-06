@@ -1,0 +1,557 @@
+:host {
+  display: block;
+}
+
+/* Fill: stretch (not height: 100%, which resolves to auto in a flex row without a set height). */
+:host(.is-fill) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+:host(.is-fill) > .shell {
+  flex: 1 1 auto;
+}
+
+.shell {
+  padding: 0;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.shell.is-open {
+  border-color: var(--border-highlight);
+}
+
+/* Arcade: the same lift as the rail items and tiles (border lights up, hard shadow). Sober keeps
+   the kit's flat hover on the header. Only while closed: an open card that moves would shift the
+   controls inside it under the pointer. */
+.shell:hover {
+  border-color: var(--border-highlight);
+}
+
+.shell:not(.is-open):hover {
+  box-shadow: 2px 2px 0 var(--arcade-outline, #000);
+  transform: translate(-1px, -1px);
+}
+
+:host-context([data-appearance='sober']) .shell:not(.is-open):hover {
+  box-shadow: none;
+  transform: none;
+}
+
+/* The header row. The title button is only the title: the header is as clickable as a native
+   summary because the button stretches a pseudo-element over the whole row, and the projected
+   controls sit above it. They are siblings of the button, never inside it. */
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+}
+
+/* Hovering the toggle area (not the slots, which keep their own pointer events) tints the row, so
+   it reads as a control and not as a heading. */
+.head:has(> .title .toggle:hover) {
+  background: var(--bg-surface-alt);
+}
+
+.shell.is-shown > .head {
+  border-bottom: var(--border-width) solid var(--border-subtle);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.head:has(.toggle:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-h2);
+}
+
+.title-heading .title-text {
+  font-family: var(--font-display);
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+/* `.static-title` is the title of a section that cannot be folded: the same layout, but plain text,
+   so it has no pointer cursor and none of the toggle's hover, focus or stretched hit area. */
+.toggle,
+.static-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A long word without spaces breaks inside the title instead of running over the badges and the
+   chevron. Compact keeps its single line with an ellipsis (below), so it is left out. */
+.shell:not(.is-compact) > .head .title-text {
+  overflow-wrap: anywhere;
+}
+
+.static-title {
+  cursor: default;
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.toggle:focus-visible {
+  outline: none;
+}
+
+:host-context(:root:not([data-appearance='sober'])) .title-text {
+  font-family: var(--font-retro);
+  font-weight: 400;
+  font-size: var(--fs-h2-px);
+  letter-spacing: 0.04em;
+}
+:host-context(:root:not([data-appearance='sober'])) .title-heading .title-text {
+  font-family: var(--font-display);
+  font-size: inherit;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+/* The one-line summary shows only while closed. */
+.shell.is-open > .head .tpi-disc-sum {
+  display: none;
+}
+
+/* Header slots. An empty slot (nothing projected) takes no space. They sit above the stretched
+   toggle and keep their own pointer events, so whatever is projected (a drag handle, a tooltip
+   trigger, a button) behaves on its own and does not toggle the section. The wrapper hugs its
+   content, so only the gaps between projected elements are not part of the toggle. */
+.slot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot:empty {
+  display: none;
+}
+
+/* Badges and statistics. Projected statistics inherit the muted figures; badges keep their own. */
+.slot-meta {
+  flex: 0 1 auto;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.slot-actions:not(:empty) {
+  margin-left: auto;
+}
+
+.tpi-count ~ .slot-actions:not(:empty) {
+  margin-left: 12px;
+}
+
+.slot-actions:not(:empty) + .chevron {
+  margin-left: 12px;
+}
+
+/* Visible order of the section. */
+.order {
+  flex: none;
+  min-width: 28px;
+  padding: 2px 8px;
+  text-align: center;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+}
+
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: var(--border-width) solid color-mix(in srgb, var(--accent-primary-fill) 45%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent-primary-fill) 16%, transparent);
+  color: var(--accent-primary-text);
+}
+
+:host-context([data-appearance='sober']) .tile {
+  border: 0;
+  border-radius: var(--radius-control);
+}
+
+/* Accent: the mixes are bounded so any color keeps AA. Text uses --text-primary, and the border keeps
+   60% of it, which holds 3:1 against the surface even with white on light or black on dark. Direct
+   children only, so a disclosure nested in the body does not take its parent's accent. */
+.has-accent > .head > .order,
+.has-accent > .head > .tile {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--disclosure-accent) 24%, var(--bg-surface));
+  border: var(--border-width) solid
+    color-mix(in srgb, var(--disclosure-accent) 40%, var(--text-primary));
+}
+
+/* Side indicator: an inset bar at the start of the header, so an accent is visible even without an
+   order, an icon or a tinted header. It takes no layout space, follows the header's own corners,
+   and stays under the focus outline and the hover tint. Decorative only: the title carries the
+   meaning. Direct child only, like the chips above. */
+.has-accent > .head {
+  box-shadow:
+    inset 4px 0 0 var(--disclosure-accent),
+    inset 5px 0 0 var(--text-primary);
+}
+
+/* A light surface needs about twice the tint of a dark one to be seen. Muted text and the focus ring
+   move to primary because the tint would take them below 4.5:1 and 3:1 with an extreme accent;
+   projected statistics and controls inherit the same tokens. */
+.has-accent-header > .head {
+  --disclosure-header-tint: 14%;
+  --text-muted: var(--text-primary);
+  --focus-ring-color: var(--text-primary);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--disclosure-accent) var(--disclosure-header-tint), transparent),
+    transparent
+  );
+}
+
+:host-context([data-theme='light']) .has-accent-header > .head,
+:host-context([data-appearance='sober']:not([data-theme='dark'])) .has-accent-header > .head {
+  --disclosure-header-tint: 28%;
+}
+
+.has-accent-header > .head:has(> .title .toggle:hover) {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--disclosure-accent) var(--disclosure-header-tint), transparent),
+      transparent
+    ),
+    var(--bg-surface-alt);
+}
+
+.head .tpi-count {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.chevron {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: 2px;
+  color: var(--text-muted);
+  pointer-events: none;
+  transition:
+    transform 0.2s steps(2, end),
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+:host-context([data-appearance='sober']) .chevron {
+  border-radius: var(--radius-control);
+  transition-timing-function: var(--ease-out);
+}
+
+.tpi-count + .chevron {
+  margin-left: 12px;
+}
+
+/* The kit's chevron points right; turned down here, and up again when open. */
+.chevron generic-icon {
+  transform: rotate(90deg);
+}
+
+.head:has(> .title .toggle:hover) > .chevron,
+.shell.is-open > .head > .chevron {
+  color: var(--text-primary);
+  border-color: var(--border-highlight);
+}
+
+.shell.is-open > .head > .chevron {
+  transform: rotate(180deg);
+}
+
+/* Chevron at the start: before the order chip, after the lead slot (a drag handle stays first).
+   Only the visual order moves; the chevron is decorative and the button keeps its place. */
+.chevron-start > .head > .slot-lead {
+  order: -2;
+}
+
+.chevron-start > .head > .chevron {
+  order: -1;
+  margin-left: 0;
+}
+
+/* A leading chevron reads as a tree toggle: right while closed, down once open. */
+.chevron-start > .head > .chevron generic-icon {
+  transform: none;
+}
+
+.shell.chevron-start.is-open > .head > .chevron {
+  transform: rotate(90deg);
+}
+
+/* The body takes no margin while hidden: with hidden="until-found" its box stays in the layout. */
+.shell.is-shown > .body {
+  margin: 0 20px 20px;
+  padding-top: 16px;
+}
+
+/* A preview is already on screen while closed, so opening it only lifts the clip: no entry fade. */
+.shell.is-open:not(.is-preview) > .body {
+  animation: disclosure-in 0.18s steps(3, end);
+}
+
+/* Preview: closed content is clipped to whole lines of the body text. */
+.clip.is-clipped {
+  max-height: calc(var(--preview-lines) * 1lh);
+  overflow: hidden;
+}
+
+.preview-toggle {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--accent-primary-text, var(--accent-primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.preview-toggle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+:host-context([data-appearance='sober']) .shell.is-open > .body {
+  animation-timing-function: var(--ease-out);
+}
+
+/* Flush: no card, a divider below each section. The header row tints on hover instead of the
+   card lifting. */
+.shell.flush {
+  border: 0;
+  border-bottom: var(--border-width) solid var(--border-subtle);
+  border-radius: 0;
+  background: none;
+}
+
+.shell.flush:hover,
+.shell.flush:not(.is-open):hover,
+.shell.flush.is-open {
+  border-color: var(--border-subtle);
+  box-shadow: none;
+  transform: none;
+}
+
+.flush > .head {
+  padding: 14px 8px;
+  border-radius: 0;
+}
+
+.flush.is-shown > .head {
+  border-bottom: 0;
+}
+
+.flush.is-shown > .body {
+  margin: 0 0 16px;
+  padding-top: 0;
+}
+
+/* Compact: a one-line header for dense places (a bar over a scene, under a page header). It wins over
+   the flush rules by specificity, and uses direct children so a default disclosure projected inside
+   a compact one is not affected. */
+.shell.is-compact > .head {
+  gap: 10px;
+  padding: 6px 12px;
+}
+
+.shell.is-compact.flush > .head {
+  padding: 6px 8px;
+}
+
+.shell.is-compact > .head .title {
+  font-size: var(--fs-body);
+}
+
+/* Arcade shrinks the retro title; the heading variant keeps its display font at the inherited size. */
+:host-context(:root:not([data-appearance='sober']))
+  .shell.is-compact
+  > .head
+  .title:not(.title-heading)
+  .title-text {
+  font-size: var(--fs-h3-px);
+}
+
+.shell.is-compact > .head .tile {
+  width: 28px;
+  height: 28px;
+}
+
+/* One line: the summary sits beside the title, and is the only item that shrinks there: a long
+   title keeps its room (up to the header) and the summary takes what is left, down to nothing. Both
+   end in an ellipsis. */
+.shell.is-compact > .head .toggle,
+.shell.is-compact > .head .static-title {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.shell.is-compact > .head .title-text,
+.shell.is-compact > .head .tpi-disc-sum {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell.is-compact > .head .title-text {
+  flex: none;
+  max-width: 100%;
+}
+
+/* The title keeps a real width, so badges and statistics wrap before it collapses (a 320px header
+   or 200% zoom). */
+.shell.is-compact > .head .title {
+  flex: 1 1 auto;
+  min-width: min(12ch, 100%);
+}
+
+/* The kit makes the summary a flex box, where text-overflow does not apply. Closed only: open, the
+   rule that hides the summary must keep winning. It is the only item that shrinks (the title is
+   `flex: none`), so min-width 0 lets it give way down to nothing. */
+.shell.is-compact:not(.is-open) > .head .tpi-disc-sum {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.shell.is-compact.is-shown > .body {
+  margin: 0 12px 12px;
+  padding-top: 12px;
+}
+
+.shell.is-compact.flush.is-shown > .body {
+  margin: 0 0 12px;
+  padding-top: 0;
+}
+
+@keyframes disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell.is-open > .body {
+    animation: none;
+  }
+}
+
+/* Appearance "section": leading chevron (shared with chevron-start), neutral closed card, accented
+   open card. Status slots stay right-aligned. Text stays on --text-primary over the tint for AA. */
+.shell.is-section {
+  background: var(--bg-surface);
+  border: var(--border-width) solid var(--border-subtle);
+  box-shadow: none;
+}
+
+/* Figma 587:3964: a flat strip with a bare chevron glyph (no box) leading the title. */
+.shell.is-section > .head > .chevron {
+  width: 16px;
+  height: 16px;
+  border: 0;
+}
+
+.shell.is-section > .head > .slot-meta {
+  margin-left: auto;
+}
+
+.shell.is-section > .head > .slot-meta ~ .slot-actions:not(:empty) {
+  margin-left: 12px;
+}
+
+/* Figma derives the open card from one accent: the bar at full strength, the border at half over
+   the surface and the header tint at about 15%. The 4px bar is the state cue (WCAG 1.4.11). */
+.shell.is-section.is-open {
+  border-color: color-mix(in srgb, var(--accent-primary) 50%, var(--bg-surface));
+}
+
+.shell.is-section.is-open > .head {
+  --text-muted: var(--text-primary);
+  --focus-ring-color: var(--text-primary);
+  background: color-mix(in srgb, var(--accent-primary) 14%, var(--bg-surface));
+  border-left: 4px solid var(--accent-primary);
+}
+
+.shell.is-section.is-open > .head:has(> .title .toggle:hover) {
+  background: color-mix(in srgb, var(--accent-primary) 20%, var(--bg-surface));
+}
+
+@media (forced-colors: active) {
+  .shell.is-section.is-open {
+    border-color: Highlight;
+  }
+
+  .shell.is-section.is-open > .head {
+    background: Canvas;
+    border-left: 4px solid Highlight;
+  }
+}

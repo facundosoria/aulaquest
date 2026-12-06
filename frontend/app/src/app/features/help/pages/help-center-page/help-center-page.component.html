@@ -1,0 +1,344 @@
+<section class="help-center">
+  @if (manualMode && articleId()) {
+    @switch (manualArticleState()) {
+      @case ('ready') {
+        @if (manualDetail.value(); as detail) {
+          @if (spanishOnly()) {
+            <generic-callout tone="info">
+              {{ 'helpCenter.manual.spanishOnly' | t }}
+            </generic-callout>
+          }
+          <app-help-article [guide]="detail" [screenPath]="manualScreenPath()" />
+        }
+      }
+      @case ('loading') {
+        <generic-skeleton variant="text" [lines]="6" />
+      }
+      @case ('notFound') {
+        <generic-empty-state
+          [title]="'helpCenter.manual.states.notFoundTitle' | t"
+          [description]="'helpCenter.manual.states.notFoundBody' | t"
+        >
+          <a
+            action
+            genericButton
+            variant="primary"
+            [routerLink]="[]"
+            [queryParams]="{ article: null }"
+            queryParamsHandling="merge"
+          >
+            {{ 'helpCenter.back' | t }}
+          </a>
+        </generic-empty-state>
+      }
+      @case ('forbidden') {
+        <generic-empty-state
+          [title]="'helpCenter.manual.states.forbiddenTitle' | t"
+          [description]="'helpCenter.manual.states.forbiddenBody' | t"
+        />
+      }
+      @default {
+        <app-error-state
+          [title]="'helpCenter.manual.states.failedTitle' | t"
+          [description]="'helpCenter.manual.states.failedBody' | t"
+          [retryLabel]="'helpCenter.manual.states.retry' | t"
+          (retry)="reloadManual()"
+        />
+      }
+    }
+  } @else if (article(); as guide) {
+    <article class="guide">
+      <app-help-hero>
+        <span class="pill">{{ 'helpCenter.categories.' + guide.category + '.title' | t }}</span>
+        <h1 #heading tabindex="-1">{{ 'helpCenter.guides.' + guide.id + '.title' | t }}</h1>
+        <p>
+          <strong>
+            {{ (guide.screen ? 'helpCenter.screen.purpose' : 'helpCenter.goal') | t }}
+          </strong>
+          {{ 'helpCenter.guides.' + guide.id + '.goal' | t }}
+        </p>
+        <app-help-guide-art
+          art
+          class="guide-art"
+          [tone]="guideTone(guide)"
+          [icon]="guideIcon(guide)"
+          [scheme]="guideScheme(guide)"
+        />
+      </app-help-hero>
+      @if (guide.screen; as screen) {
+        <div class="screen-location">
+          <p>
+            <strong>{{ 'helpCenter.screen.location' | t }}</strong>
+            {{ 'helpCenter.guides.' + guide.id + '.location' | t }}
+          </p>
+          <a genericButton variant="secondary" size="sm" [routerLink]="screenPath(screen.route)">
+            {{
+              'helpCenter.screen.open'
+                | t: { screen: ('helpCenter.guides.' + guide.id + '.title' | t) }
+            }}
+            <generic-icon name="chevron" [size]="18" />
+          </a>
+        </div>
+      }
+      @if (guide.screen) {
+        <section class="screen-areas" aria-labelledby="screen-areas-title">
+          <h2 id="screen-areas-title">{{ 'helpCenter.screen.areas' | t }}</h2>
+          <generic-data-list [items]="screenAreas()" [columns]="2" />
+        </section>
+        <section class="screen-actions" aria-labelledby="screen-actions-title">
+          <h2 id="screen-actions-title">{{ 'helpCenter.screen.actions' | t }}</h2>
+          <ng-container [ngTemplateOutlet]="stepList" />
+        </section>
+      } @else {
+        <ng-container [ngTemplateOutlet]="stepList" />
+      }
+      <ng-template #stepList>
+        <!-- ui-review: instructional steps are read together, not an interactive wizard. -->
+        <ol class="steps">
+          @for (step of stepsOf(guide); track step) {
+            <li>
+              <span class="step-number" aria-hidden="true">{{ step + 1 }}</span>
+              <div class="step-content">
+                @if (guide.screen) {
+                  <h3>{{ 'helpCenter.guides.' + guide.id + '.steps.' + step + '.title' | t }}</h3>
+                } @else {
+                  <h2>{{ 'helpCenter.guides.' + guide.id + '.steps.' + step + '.title' | t }}</h2>
+                }
+                <p>{{ 'helpCenter.guides.' + guide.id + '.steps.' + step + '.body' | t }}</p>
+                @if (guide.id === 'create-challenge' && step === 2) {
+                  <generic-data-list [items]="commonRules()" [columns]="2" dense />
+                }
+                @if (guide.id === 'create-challenge' && step === 3) {
+                  <generic-segmented
+                    [label]="'helpCenter.guides.create-challenge.typeSelector.label' | t"
+                    [options]="challengeTypeOptions()"
+                    [(value)]="challengeType"
+                  />
+                  @if (challengeType() === 'theoretical') {
+                    <!-- ui-review: instructional steps are read together, not an interactive wizard. -->
+                    <ol class="guide-substeps type-steps">
+                      @for (substep of challengeSubsteps.theoretical; track substep) {
+                        <li class="guide-substep">
+                          <div class="substep-content">
+                            <h3>
+                              {{
+                                'helpCenter.guides.create-challenge.theoretical.steps.' +
+                                  substep +
+                                  '.title' | t
+                              }}
+                            </h3>
+                            <p>
+                              {{
+                                'helpCenter.guides.create-challenge.theoretical.steps.' +
+                                  substep +
+                                  '.body' | t
+                              }}
+                            </p>
+                            @if (substep === 1) {
+                              <ul class="challenge-options">
+                                @for (option of challengeOptionIds.theoretical; track option) {
+                                  <li>
+                                    <strong>
+                                      {{
+                                        'helpCenter.guides.create-challenge.theoretical.options.' +
+                                          option +
+                                          '.label' | t
+                                      }}:
+                                    </strong>
+                                    {{
+                                      'helpCenter.guides.create-challenge.theoretical.options.' +
+                                        option +
+                                        '.description' | t
+                                    }}
+                                  </li>
+                                }
+                              </ul>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ol>
+                  } @else {
+                    <!-- ui-review: instructional steps are read together, not an interactive wizard. -->
+                    <ol class="guide-substeps type-steps">
+                      @for (substep of challengeSubsteps.practical; track substep) {
+                        <li class="guide-substep">
+                          <div class="substep-content">
+                            <h3>
+                              {{
+                                'helpCenter.guides.create-challenge.practical.steps.' +
+                                  substep +
+                                  '.title' | t
+                              }}
+                            </h3>
+                            <p>
+                              {{
+                                'helpCenter.guides.create-challenge.practical.steps.' +
+                                  substep +
+                                  '.body' | t
+                              }}
+                            </p>
+                            @if (substep === 1) {
+                              <ul class="challenge-options">
+                                @for (option of challengeOptionIds.practical; track option) {
+                                  <li>
+                                    <strong>
+                                      {{
+                                        'helpCenter.guides.create-challenge.practical.options.' +
+                                          option +
+                                          '.label' | t
+                                      }}:
+                                    </strong>
+                                    {{
+                                      'helpCenter.guides.create-challenge.practical.options.' +
+                                        option +
+                                        '.description' | t
+                                    }}
+                                  </li>
+                                }
+                              </ul>
+                            }
+                          </div>
+                        </li>
+                      }
+                    </ol>
+                  }
+                  <app-help-preview [kind]="guide.preview" />
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </ng-template>
+      <generic-callout tone="info" [title]="'helpCenter.tip' | t">
+        {{ 'helpCenter.guides.' + guide.id + '.tip' | t }}
+      </generic-callout>
+    </article>
+  } @else if (articleId()) {
+    <h1 #heading tabindex="-1">{{ 'helpCenter.title' | t }}</h1>
+    <generic-empty-state
+      [title]="'helpCenter.unavailableTitle' | t"
+      [description]="'helpCenter.unavailableBody' | t"
+    >
+      <a
+        action
+        genericButton
+        variant="primary"
+        [routerLink]="[]"
+        [queryParams]="{ article: null }"
+        queryParamsHandling="merge"
+      >
+        {{ 'helpCenter.back' | t }}
+      </a>
+    </generic-empty-state>
+  } @else {
+    <app-help-hero [mark]="true">
+      <h1 #heading tabindex="-1">{{ 'helpCenter.question' | t }}</h1>
+      <p>{{ 'helpCenter.subtitle' | t }}</p>
+    </app-help-hero>
+    @if (manualMode && manualState() !== 'ready') {
+      @switch (manualState()) {
+        @case ('loading') {
+          <generic-skeleton variant="text" [lines]="6" />
+        }
+        @case ('empty') {
+          <generic-empty-state
+            [title]="'helpCenter.manual.states.noManualTitle' | t"
+            [description]="'helpCenter.manual.states.noManualBody' | t"
+          />
+        }
+        @case ('forbidden') {
+          <generic-empty-state
+            [title]="'helpCenter.manual.states.forbiddenTitle' | t"
+            [description]="'helpCenter.manual.states.forbiddenBody' | t"
+          />
+        }
+        @default {
+          <app-error-state
+            [title]="'helpCenter.manual.states.failedTitle' | t"
+            [description]="'helpCenter.manual.states.failedBody' | t"
+            [retryLabel]="'helpCenter.manual.states.retry' | t"
+            (retry)="reloadManual()"
+          />
+        }
+      }
+    } @else if (!manualMode && !guides().length) {
+      <generic-empty-state
+        [title]="'helpCenter.noGuidesTitle' | t"
+        [description]="'helpCenter.noGuidesBody' | t"
+      />
+    } @else {
+      @if (spanishOnly()) {
+        <generic-callout tone="info">
+          {{ 'helpCenter.manual.spanishOnly' | t }}
+        </generic-callout>
+      }
+      <div class="list-head">
+        <h2 class="list-title">
+          {{ 'helpCenter.guidesTitle' | t }}
+          <span class="count">{{ items().length }}</span>
+        </h2>
+        <generic-search-field
+          class="search"
+          [label]="'helpCenter.searchLabel' | t"
+          [placeholder]="'helpCenter.searchPlaceholder' | t"
+          [clearLabel]="'helpCenter.clearSearch' | t"
+          [value]="query()"
+          (valueChange)="query.set($event)"
+        />
+        @if (manualMode) {
+          <generic-filter
+            class="categories"
+            showLabel
+            [label]="'helpCenter.filters.button' | t"
+            [groups]="filterGroups()"
+            [value]="filters()"
+            [clearLabel]="'common.filters.clearSelection' | t"
+            (valueChange)="filters.set($event)"
+          />
+        }
+        <generic-view-toggle
+          size="control"
+          [(mode)]="layout"
+          [groupLabel]="'helpCenter.view.group' | t"
+          [cardsLabel]="'helpCenter.view.cards' | t"
+          [cardsTitle]="'helpCenter.view.cardsTitle' | t"
+          [listLabel]="'helpCenter.view.list' | t"
+          [listTitle]="'helpCenter.view.listTitle' | t"
+        />
+      </div>
+      @if (items().length) {
+        <!-- Focus target when only the page changes, so keyboard users land at the top of the list. -->
+        <div #listTop class="list-top" tabindex="-1">
+          <app-help-guide-list [guides]="pagedGuides()" [layout]="layout()" />
+        </div>
+        <div class="pager">
+          <generic-pagination
+            [page]="currentPage()"
+            (pageChange)="goToPage($event)"
+            [(pageSize)]="pageSize"
+            [pageSizeOptions]="pageSizeOptions()"
+            [total]="items().length"
+            [noun]="'helpCenter.guidesNoun' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [navLabel]="'common.pagination.nav' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+          />
+        </div>
+      } @else {
+        <generic-empty-state
+          [title]="'helpCenter.noResultsTitle' | t"
+          [description]="'helpCenter.noResultsBody' | t"
+        >
+          <generic-button action variant="ghost" size="sm" (click)="clearFilters()">
+            {{ 'helpCenter.clearFilters' | t }}
+          </generic-button>
+        </generic-empty-state>
+      }
+    }
+  }
+</section>

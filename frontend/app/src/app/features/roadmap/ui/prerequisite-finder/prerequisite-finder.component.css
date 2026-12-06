@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.finder {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.filters > * {
+  min-width: 0;
+}
+
+.empty {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}
+
+/* The tree scrolls inside, so a long course does not stretch the card around it. */
+.tree {
+  max-height: 22rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Figma 2.7b: the search takes the row and the two filters sit at its end. */
+@media (width >= 48rem) {
+  .finder.cards {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .finder.cards .filters {
+    grid-template-columns: repeat(2, 10rem);
+  }
+
+  .finder.cards > :not(generic-search-field, .filters) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The cards list grows with the course: the card around it scrolls, not a box inside it. */
+.finder.cards .tree {
+  max-height: none;
+  overflow: visible;
+}

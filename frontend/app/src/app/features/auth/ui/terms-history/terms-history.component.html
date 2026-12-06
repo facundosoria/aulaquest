@@ -1,0 +1,203 @@
+@let showCurrent = shownCurrent();
+@let retired = pagerPage();
+
+<!--
+  With versions, the title (and the withdraw action) sit on top and the versions run under them
+  across the whole width; each one opens its text. The current one goes first, then the retired
+  ones of the page being shown. While another page loads, its rows wait for it (a spinner shows)
+  but the layout and the pager stay in place.
+-->
+@if (stacked()) {
+  <section class="srow stacked" aria-labelledby="terms-versions-title">
+    <div class="srow-label">
+      <h3 id="terms-versions-title">{{ 'termsHistory.title' | t }}</h3>
+      <app-help-hint
+        [title]="'termsHistory.help.title' | t"
+        [steps]="['termsHistory.help.step1' | t]"
+      />
+    </div>
+    @if (showCurrent && revocable()) {
+      <div class="srow-actions">
+        <generic-button
+          class="revoke"
+          [block]="true"
+          variant="secondary"
+          size="sm"
+          [destructive]="true"
+          (click)="revoke()"
+        >
+          {{ 'termsHistory.revoke' | t }}
+        </generic-button>
+      </div>
+    }
+    <div class="srow-body versions">
+      <ul class="version-list">
+        @if (showCurrent; as current) {
+          <li class="version-row">
+            <button
+              type="button"
+              class="version-link"
+              genericButton
+              variant="link"
+              size="md"
+              (click)="openCurrent()"
+            >
+              {{ 'termsHistory.currentEntryTitle' | t: { version: current.versionCode } }}
+            </button>
+          </li>
+        }
+        @for (entry of retiredRows(); track entry.versionCode) {
+          <li class="version-row">
+            <button
+              type="button"
+              class="version-link"
+              genericButton
+              variant="link"
+              size="md"
+              (click)="openVersion(entry.versionCode)"
+            >
+              {{ 'termsHistory.entryTitle' | t: { version: entry.versionCode } }}
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (historyResource.isLoading()) {
+        <generic-spinner size="sm" [label]="'termsHistory.loading' | t" />
+      } @else if (historyResource.error()) {
+        <generic-callout tone="danger">
+          {{ 'termsHistory.loadError' | t }}
+          <generic-button action variant="ghost" size="sm" (click)="historyResource.reload()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+
+      @if (retired && retired.totalElements > pageSizeOptions[0]) {
+        <generic-pagination
+          [navLabel]="'kit.pagination.nav' | t"
+          [previousLabel]="'kit.pagination.previous' | t"
+          [nextLabel]="'kit.pagination.next' | t"
+          [pageLabel]="'kit.pagination.page' | t"
+          [pageSizeLabel]="'kit.pagination.pageSize' | t"
+          [showingLabel]="'kit.pagination.showing' | t"
+          appAnnouncePagination
+          [page]="page()"
+          (pageChange)="page.set($event)"
+          (pageSizeChange)="setPageSize($event)"
+          [total]="retired.totalElements"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          allowCustomPageSize
+          [noun]="'termsHistory.noun' | t"
+          [summaryText]="
+            'termsHistory.showingRange'
+              | t
+                : {
+                    from: rangeFrom(),
+                    to: rangeTo(retired.totalElements),
+                    total: retired.totalElements,
+                  }
+          "
+        />
+      }
+    </div>
+  </section>
+} @else {
+  <!-- Nothing to list yet: the usual row, label on the left and the state beside it. -->
+  <div class="srow">
+    <div class="srow-label">
+      <h3>{{ 'termsHistory.title' | t }}</h3>
+      <app-help-hint
+        [title]="'termsHistory.help.title' | t"
+        [steps]="['termsHistory.help.step1' | t]"
+      />
+    </div>
+    <div class="srow-body srow-full-body">
+      @if (historyResource.isLoading()) {
+        <generic-spinner size="sm" [label]="'termsHistory.loading' | t" />
+      } @else if (historyResource.error()) {
+        <generic-callout tone="danger">
+          {{ 'termsHistory.loadError' | t }}
+          <generic-button action variant="ghost" size="sm" (click)="historyResource.reload()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else {
+        <p class="count">{{ 'termsHistory.empty' | t }}</p>
+      }
+    </div>
+  </div>
+}
+
+@if (currentOpen()) {
+  @if (currentTerms.value(); as current) {
+    <generic-drawer
+      [open]="true"
+      size="xl"
+      [title]="'termsHistory.entryTitle' | t: { version: current.versionCode }"
+      [closeLabel]="'termsHistory.close' | t"
+      (closed)="closeCurrent()"
+    >
+      <p class="change-summary">{{ current.changeSummary }}</p>
+      <app-terms-section-change [role]="role()" [from]="previousDoc()" [to]="current" />
+      <div class="terms-text"><app-legal-text [source]="current.sections[role()]" /></div>
+      <div footer class="actions">
+        <generic-button variant="ghost" size="sm" (click)="closeCurrent()">
+          {{ 'termsHistory.close' | t }}
+        </generic-button>
+        @if (revocable()) {
+          <generic-button
+            class="revoke"
+            variant="ghost"
+            size="sm"
+            [destructive]="true"
+            (click)="revoke()"
+          >
+            {{ 'termsHistory.revoke' | t }}
+          </generic-button>
+        }
+        @if (acceptable()) {
+          <generic-button
+            class="accept"
+            variant="primary"
+            size="sm"
+            [disabled]="accepting()"
+            (click)="accept()"
+          >
+            {{ (accepting() ? 'termsHistory.accepting' : 'termsHistory.accept') | t }}
+          </generic-button>
+        }
+      </div>
+    </generic-drawer>
+  }
+}
+
+@if (openVersionCode(); as versionCode) {
+  <generic-drawer
+    [open]="true"
+    size="xl"
+    [title]="'termsHistory.entryTitle' | t: { version: versionCode }"
+    [closeLabel]="'termsHistory.close' | t"
+    (closed)="closeVersion()"
+  >
+    @if (versionResource.isLoading()) {
+      <generic-spinner size="sm" [label]="'termsHistory.loading' | t" />
+    } @else if (versionResource.error()) {
+      <generic-callout tone="danger">
+        {{ 'termsHistory.loadError' | t }}
+        <generic-button action variant="ghost" size="sm" (click)="versionResource.reload()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (versionResource.value(); as full) {
+      <p class="change-summary">{{ full.changeSummary }}</p>
+      <div class="terms-text"><app-legal-text [source]="full.sections[role()]" /></div>
+    }
+    <div footer class="actions">
+      <generic-button variant="ghost" size="sm" (click)="closeVersion()">
+        {{ 'termsHistory.close' | t }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+}

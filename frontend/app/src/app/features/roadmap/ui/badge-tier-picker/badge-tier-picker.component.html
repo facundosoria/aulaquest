@@ -1,0 +1,31 @@
+<div class="tier" role="group" [attr.aria-label]="'badges.tier.label' | t">
+  <span class="tier-label">{{ 'badges.tier.label' | t }}</span>
+  <div class="tier-options">
+    <button
+      type="button"
+      genericButton
+      size="sm"
+      class="tier-chip"
+      [variant]="tier() === null ? 'secondary' : 'ghost'"
+      [attr.aria-pressed]="tier() === null"
+      (click)="tierChange.emit(null)"
+    >
+      <span class="tier-dot tier-dot-original" aria-hidden="true"></span>
+      {{ 'badges.tier.none' | t }}
+    </button>
+    @for (metal of tiers; track metal) {
+      <button
+        type="button"
+        genericButton
+        size="sm"
+        class="tier-chip"
+        [variant]="tier() === metal ? 'secondary' : 'ghost'"
+        [attr.aria-pressed]="tier() === metal"
+        (click)="tierChange.emit(metal)"
+      >
+        <span class="tier-dot" aria-hidden="true" [style.background-color]="swatch(metal)"></span>
+        {{ 'badges.tier.' + metal | t }}
+      </button>
+    }
+  </div>
+</div>

@@ -1,0 +1,62 @@
+@if (loading()) {
+  <p class="text muted" role="status">{{ 'admin.llm.policy.impact.loading' | t }}</p>
+} @else if (failed()) {
+  <generic-callout tone="warning">
+    {{ 'admin.llm.policy.impact.loadError' | t }}
+  </generic-callout>
+} @else if (impact(); as impact) {
+  @if (impact.teacherKeysAffected === 0) {
+    <p class="text">{{ 'admin.llm.policy.impact.noTeacherNotice' | t }}</p>
+  }
+  @if (nothingAffected()) {
+    <p class="text">{{ 'admin.llm.policy.impact.none' | t }}</p>
+  } @else {
+    <ul class="figures">
+      <li>
+        {{ 'admin.llm.policy.impact.coursesAffected' | t: { count: impact.coursesAffected } }}
+      </li>
+      @if ((impact.coursesWithoutTutor ?? null) !== null) {
+        <li>
+          {{
+            'admin.llm.policy.impact.coursesWithoutTutor'
+              | t: { count: impact.coursesWithoutTutor ?? 0 }
+          }}
+        </li>
+      }
+      @if ((impact.teacherKeysAffected ?? null) !== null) {
+        <li>
+          {{
+            'admin.llm.policy.impact.teacherKeysAffected'
+              | t: { count: impact.teacherKeysAffected ?? 0 }
+          }}
+        </li>
+      }
+      @for (dependent of dependents(); track dependent.function) {
+        <li>
+          {{
+            'admin.llm.policy.impact.dependentFunction'
+              | t
+                : {
+                    function: 'admin.llm.functions.' + dependent.function + '.name' | t,
+                    count: dependent.courses,
+                  }
+          }}
+        </li>
+      }
+    </ul>
+    @if (impact.coursesWithoutTutor) {
+      <generic-callout tone="danger">
+        {{ 'admin.llm.policy.impact.warnNoTutor' | t }}
+      </generic-callout>
+    }
+  }
+}
+
+@if (needsAcknowledge()) {
+  <generic-checkbox
+    [label]="'admin.llm.policy.dependents.acknowledge' | t"
+    [description]="'admin.llm.policy.dependents.body' | t"
+    [checked]="acknowledged()"
+    (checkedChange)="acknowledged.set($event)"
+  />
+}

@@ -1,0 +1,120 @@
+<generic-popover
+  [open]="open()"
+  (openChange)="onOpenChange($event)"
+  [triggerLabel]="'userMiniProfile.open' | t: { name: name() }"
+  [panelLabel]="'userMiniProfile.panel' | t: { name: name() }"
+  placement="bottom"
+  alignment="start"
+  [width]="320"
+  (opened)="load()"
+>
+  <span popoverTrigger class="trigger">
+    <ng-content />
+  </span>
+
+  <div class="card" aria-live="polite" (mouseenter)="onCardEnter()" (mouseleave)="onHoverLeave()">
+    @switch (state()) {
+      @case ('ready') {
+        @let card = profile();
+        @if (card) {
+          @if (card.bannerUrl && !bannerFailed()) {
+            <img class="banner" [src]="card.bannerUrl" alt="" (error)="bannerFailed.set(true)" />
+          } @else {
+            <div class="banner banner-empty"></div>
+          }
+          <div class="body">
+            <generic-avatar
+              class="avatar"
+              size="xl"
+              [src]="card.avatarUrl ?? undefined"
+              [name]="fullName()"
+            />
+            <p class="name">{{ fullName() }}</p>
+            @if (card.githubUsername) {
+              <p class="github">&#64;{{ card.githubUsername }}</p>
+            }
+            @if (card.description) {
+              <p class="description">{{ card.description }}</p>
+            }
+            @if (place() || localTime() || workplace()) {
+              <ul class="facts">
+                @if (place() || localTime()) {
+                  <li class="fact">
+                    <generic-icon [name]="place() ? 'map' : 'clock'" [size]="14" />
+                    <span>
+                      {{ place() }}
+                      @if (place() && localTime()) {
+                        <span aria-hidden="true">&middot;</span>
+                      }
+                      @if (localTime(); as time) {
+                        <span class="muted">
+                          {{ 'userMiniProfile.localTime' | t: { time: time } }}
+                        </span>
+                      }
+                    </span>
+                  </li>
+                }
+                @if (workplace(); as workplace) {
+                  <li class="fact">
+                    <generic-icon name="book" [size]="14" />
+                    <span>{{ workplace }}</span>
+                  </li>
+                }
+              </ul>
+            }
+            @if (socialLinks().length) {
+              <ul
+                class="socials"
+                [attr.aria-label]="'userMiniProfile.socials' | t: { name: fullName() }"
+              >
+                @for (link of socialLinks(); track link.href) {
+                  <li>
+                    <a
+                      genericButton
+                      variant="quiet"
+                      size="sm"
+                      [iconOnly]="true"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [href]="link.href"
+                      [attr.aria-label]="
+                        'userMiniProfile.socialLink'
+                          | t
+                            : {
+                                network: ('userMiniProfile.networks.' + link.network | t),
+                                name: fullName(),
+                              }
+                      "
+                    >
+                      <app-social-network-icon [network]="link.network" />
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+            <a genericButton variant="secondary" size="sm" [routerLink]="profileCommands()">
+              {{ 'userMiniProfile.viewProfile' | t }}
+            </a>
+          </div>
+        }
+      }
+      @case ('missing') {
+        <p class="message">{{ 'userMiniProfile.missing' | t }}</p>
+      }
+      @case ('error') {
+        <div class="message">
+          <p>{{ 'userMiniProfile.error' | t }}</p>
+          <generic-button variant="ghost" size="sm" (click)="load()">
+            {{ 'userMiniProfile.retry' | t }}
+          </generic-button>
+        </div>
+      }
+      @default {
+        <div class="message message-loading">
+          <generic-spinner [label]="'userMiniProfile.loading' | t" />
+        </div>
+      }
+    }
+  </div>
+</generic-popover>
+<ng-content select="[miniProfileLink]" />

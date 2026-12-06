@@ -1,0 +1,100 @@
+<generic-card padding="none">
+  <section class="reference" aria-labelledby="sql-reference-title">
+    <header class="card-head">
+      <generic-title id="sql-reference-title" [level]="2">
+        {{ 'sqlAttempt.reference.title' | t }}
+      </generic-title>
+      @if (badge()) {
+        <generic-badge tone="success" size="sm">{{ badge() }}</generic-badge>
+      }
+    </header>
+
+    @if (tables(); as list) {
+      <div class="tabs">
+        <generic-tabs
+          #tabs
+          idPrefix="sql-reference"
+          align="start"
+          [tabs]="tabItems()"
+          [activeId]="activeTab()"
+          (tabChange)="onTab($event.id)"
+        />
+      </div>
+      @if (activeTab() === 'data') {
+        <div
+          class="panel"
+          role="tabpanel"
+          [attr.id]="tabs.panelId('data')"
+          [attr.aria-labelledby]="tabs.tabId('data')"
+        >
+          @if (list.length > 1) {
+            <div class="padded">
+              <generic-segmented
+                size="sm"
+                [label]="'sqlAttempt.reference.tablesLabel' | t"
+                [options]="tableOptions()"
+                [(value)]="selectedName"
+              />
+            </div>
+          }
+          @if (selected(); as table) {
+            <p class="data-meta">
+              <code>{{ table.name }}</code>
+              <span>{{ 'sqlAttempt.reference.rowCount' | t: { count: table.rowCount } }}</span>
+            </p>
+            @if (table.truncated) {
+              <p class="meta padded">
+                {{
+                  'sqlAttempt.reference.truncated'
+                    | t: { shown: table.rows.length, total: table.rowCount }
+                }}
+              </p>
+            }
+            <app-sql-result-table
+              [alignNumbers]="true"
+              [scales]="scalesOf(table)"
+              [initialRows]="previewRows"
+              [caption]="'sqlAttempt.reference.gridCaption' | t: { table: table.name }"
+              [columns]="columnNames(table)"
+              [rows]="table.rows"
+              [emptyText]="'sqlAttempt.table.noRows' | t"
+            />
+          }
+          <p class="data-foot">{{ 'sqlAttempt.reference.note' | t }}</p>
+        </div>
+      } @else {
+        <div
+          class="panel padded structure"
+          role="tabpanel"
+          [attr.id]="tabs.panelId('structure')"
+          [attr.aria-labelledby]="tabs.tabId('structure')"
+        >
+          <app-sql-schema-explorer [tables]="list" />
+          <generic-disclosure flush [title]="'sqlAttempt.reference.viewSql' | t" [(open)]="sqlOpen">
+            <generic-code-block
+              language="sql"
+              [code]="schema()"
+              [filename]="'sqlAttempt.schema.file' | t"
+            />
+          </generic-disclosure>
+        </div>
+      }
+    } @else {
+      <div class="panel padded structure">
+        <generic-title [level]="3">{{ 'sqlAttempt.schema.title' | t }}</generic-title>
+        <generic-code-block
+          language="sql"
+          [code]="schema()"
+          [filename]="'sqlAttempt.schema.file' | t"
+        />
+        <generic-title [level]="3">{{ 'sqlAttempt.data.title' | t }}</generic-title>
+        <generic-code-block
+          language="sql"
+          [code]="seed()"
+          [filename]="'sqlAttempt.data.file' | t"
+        />
+        <p class="meta">{{ 'sqlAttempt.reference.note' | t }}</p>
+      </div>
+    }
+  </section>
+</generic-card>

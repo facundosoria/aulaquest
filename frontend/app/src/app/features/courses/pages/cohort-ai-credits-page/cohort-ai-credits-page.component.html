@@ -1,0 +1,252 @@
+<section class="page">
+  @if (context.cohortId(); as cohort) {
+    <app-course-ai-header />
+    <app-course-ai-section-nav [cohortId]="cohort" active="credits" />
+  }
+  <app-course-tab-header
+    headingId="credits-title"
+    [heading]="'courseAiCredits.title' | t"
+    [description]="'courseAiCredits.description' | t"
+  />
+  @if (!context.aiEnabled()) {
+    <generic-empty-state
+      [title]="'aiCredits.disabled.title' | t"
+      [description]="'aiCredits.disabled.description' | t"
+    />
+  } @else if (!context.query()) {
+    <app-error-state
+      [title]="'aiCredits.errors.title' | t"
+      [description]="'aiCredits.errors.authentication' | t"
+    />
+  } @else {
+    @if (canManageBudget()) {
+      <!-- Whoever writes the course budget (ADMIN) edits it here, as in the Backoffice. -->
+      <app-course-budget-manager
+        [cohortId]="context.cohortId() ?? ''"
+        [courseLabel]="courseLabel()"
+        (saved)="refreshAfterWrite()"
+      />
+    }
+
+    <!-- Course credits: Total · Repartido · En Mercado · Disponible --------------------------- -->
+    <div class="pool" [attr.aria-busy]="pool.isLoading()">
+      @if (pool.error(); as error) {
+        <app-error-state
+          [title]="'courseAiCredits.pool.loadError' | t"
+          [description]="errorMessage(error)"
+          [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+          (retry)="pool.reload()"
+        />
+      } @else if (poolFigures(); as figures) {
+        <app-course-credit-pool-header [pool]="figures" />
+      } @else if (pool.value()?.configured === false) {
+        <generic-empty-state
+          [title]="'courseAiCredits.pool.unconfiguredTitle' | t"
+          [description]="'courseAiCredits.pool.unconfigured' | t"
+        />
+      } @else if (pool.isLoading()) {
+        <span class="tpi-sr-only" role="status">{{ 'aiCredits.loading' | t }}</span>
+        <generic-skeleton variant="card" />
+      }
+    </div>
+
+    <!-- Dar créditos ------------------------------------------------------------------------ -->
+    @if (pool.value()?.configured !== false) {
+      <app-course-credit-administration
+        [scope]="context.query()"
+        [students]="allocationStudents()"
+        [canWrite]="context.canWrite()"
+        [poolReady]="poolReady()"
+        [poolUnconfigured]="!pool.error() && pool.value()?.configured === false"
+        [rosterComplete]="!roster.error() && roster.value()?.complete === true"
+        [distributable]="distributable()"
+        (saved)="refreshAfterWrite()"
+        (failed)="refreshPool()"
+      />
+    }
+
+    <!-- Students ---------------------------------------------------------------------------- -->
+    <section
+      class="students"
+      aria-labelledby="credit-students-title"
+      [attr.aria-busy]="students.isLoading()"
+    >
+      <div class="title-help">
+        <h2 id="credit-students-title">{{ 'courseAiCredits.students.creditsTitle' | t }}</h2>
+      </div>
+      <div class="search" role="search" [attr.aria-label]="'courses.aiConsumption.search' | t">
+        <generic-search-field
+          [label]="'courses.aiConsumption.search' | t"
+          [placeholder]="'courses.aiConsumption.searchPlaceholder' | t"
+          [clearLabel]="'courseAiCredits.administration.clearSearch' | t"
+          [(value)]="search"
+        />
+      </div>
+      @if (roster.error(); as error) {
+        <generic-callout tone="danger" density="compact">
+          {{ 'courseAiCredits.students.namesUnavailable' | t }}
+          @if (canRetry(error)) {
+            <generic-button
+              action
+              variant="ghost"
+              size="sm"
+              [disabled]="roster.isLoading()"
+              (click)="retryRoster()"
+            >
+              {{ 'aiCredits.retry' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      }
+      @if (rosterIncomplete()) {
+        <generic-callout tone="info" density="compact">
+          {{ 'courses.aiConsumption.rosterIncompleteTitle' | t }}
+          <generic-button
+            action
+            variant="ghost"
+            size="sm"
+            [disabled]="roster.isLoading()"
+            (click)="retryRoster()"
+          >
+            {{ 'aiCredits.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @if (students.error(); as error) {
+        @if (rosterTable.result() && rows().length) {
+          <generic-callout tone="danger" density="compact" [title]="'aiCredits.errors.title' | t">
+            <p>{{ errorMessage(error) }}</p>
+            @if (canRetry(error)) {
+              <generic-button action variant="ghost" size="sm" (click)="students.reload()">
+                {{ 'aiCredits.retry' | t }}
+              </generic-button>
+            }
+          </generic-callout>
+        } @else {
+          <app-error-state
+            [title]="'aiCredits.errors.title' | t"
+            [description]="errorMessage(error)"
+            [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+            (retry)="students.reload()"
+          />
+        }
+      }
+      <span class="tpi-sr-only" role="status">
+        @if (!rosterTable.result() && students.isLoading()) {
+          {{ 'aiCredits.loading' | t }}
+        }
+      </span>
+      @if (!rosterTable.result()) {
+        @if (students.isLoading()) {
+          <div class="skeleton" aria-hidden="true">
+            @for (item of skeletonRows; track item) {
+              <generic-skeleton variant="text" [lines]="1" />
+            }
+          </div>
+        }
+      } @else if (rows().length === 0) {
+        @if (search()) {
+          <generic-empty-state
+            [title]="'common.states.filtered.title' | t"
+            [description]="'courseAiCredits.students.noMatches' | t"
+          >
+            <generic-button action variant="ghost" size="sm" (click)="clearSearch()">
+              {{ 'common.actions.clearFilters' | t }}
+            </generic-button>
+          </generic-empty-state>
+        } @else {
+          <generic-empty-state
+            [title]="'courseAiCredits.students.emptyTitle' | t"
+            [description]="'courseAiCredits.students.noStudents' | t"
+          />
+        }
+      } @else {
+        <div id="credit-students-list" class="list" tabindex="-1">
+          <generic-table
+            rowKey="id"
+            [columns]="studentColumns()"
+            [rows]="rows()"
+            [searchable]="false"
+            [manualSort]="true"
+            [sortKey]="sort().key"
+            [sortDir]="sort().direction"
+            [pageSize]="pageSize()"
+            [caption]="'courseAiCredits.students.creditsTitle' | t"
+            [emptyMessage]="'courseAiCredits.students.noStudents' | t"
+            (sortChange)="onSort($event)"
+          >
+            <ng-template genericTableCell="name" let-row>
+              <a class="student-link" [routerLink]="studentLink(row.id)">{{ row.name }}</a>
+              @if (inactiveStudents().has(row.id)) {
+                <span class="student-status">{{ 'courseAiCredits.students.inactive' | t }}</span>
+              }
+            </ng-template>
+            <ng-template genericTableCell="allocated" let-row>{{ row.allocated }}</ng-template>
+            <ng-template genericTableCell="consumed" let-row>{{ row.consumed }}</ng-template>
+            <ng-template genericTableCell="available" let-row>{{ row.available }}</ng-template>
+            <!-- ui-review: the kit row actions are the same on every row; this one is offered only to active students. -->
+            <ng-template genericTableCell="actions" let-row>
+              @if (canCharge(row.id)) {
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="!administration()?.editable()"
+                  [ariaLabel]="'courseAiCredits.students.chargeFor' | t: { name: row.name }"
+                  (click)="charge(row.id)"
+                >
+                  {{ 'courseAiCredits.students.charge' | t }}
+                </generic-button>
+              }
+            </ng-template>
+          </generic-table>
+        </div>
+        @if (rosterTable.total() > pageSize() || pageSize() !== pageSizeOptions[0]) {
+          <div class="pagination">
+            <generic-pagination
+              appAnnouncePagination
+              [page]="rosterTable.result()?.page.number ?? page()"
+              (pageChange)="goToPage($event)"
+              [pageSizeOptions]="pageSizeOptions"
+              [total]="rosterTable.total()"
+              [(pageSize)]="pageSize"
+              [noun]="'courses.aiConsumption.studentsNoun' | t"
+              [showingLabel]="'common.pagination.showing' | t"
+              [ofLabel]="'common.pagination.of' | t"
+              [navLabel]="'common.pagination.nav' | t"
+              [previousLabel]="'common.pagination.previous' | t"
+              [nextLabel]="'common.pagination.next' | t"
+              [pageLabel]="'common.pagination.page' | t"
+              [pageSizeLabel]="'common.pagination.pageSize' | t"
+            />
+          </div>
+        }
+      }
+    </section>
+
+    <!-- Market packages --------------------------------------------------------------------- -->
+    @if (marketPoolsVisible()) {
+      <app-credit-market-pools
+        [detail]="marketPoolDetail()"
+        [canWrite]="context.canWrite()"
+        [createLink]="createPoolLink()"
+        [distributable]="distributable()"
+        [replenishing]="replenishing()"
+        [outcome]="replenishOutcome()"
+        (retry)="marketPools.reload()"
+        (pageChange)="marketPoolsPage.set($event)"
+        (replenish)="replenishPool($event)"
+      />
+    }
+  }
+</section>
+
+<generic-confirm-modal
+  [open]="discardOpen()"
+  [title]="'courseAiCredits.discard.title' | t"
+  [message]="'courseAiCredits.discard.message' | t"
+  [confirmLabel]="'courseAiCredits.discard.confirm' | t"
+  [cancelLabel]="'courseAiCredits.discard.keepEditing' | t"
+  [destructive]="true"
+  (confirmed)="decideDiscard(true)"
+  (cancelled)="decideDiscard(false)"
+/>

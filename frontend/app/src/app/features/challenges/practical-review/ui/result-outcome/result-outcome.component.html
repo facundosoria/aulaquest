@@ -1,0 +1,446 @@
+<generic-card class="outcome" padding="md" [fill]="true">
+  <header class="outcome-head">
+    <span class="status" [class.is-failed]="failed()">
+      <generic-status-icon
+        [tone]="passed() ? 'success' : failed() ? 'danger' : 'neutral'"
+        [size]="26"
+        appearance="solid"
+      />
+    </span>
+    <div class="head-copy">
+      <div class="eyebrow-row">
+        <p class="eyebrow">{{ 'practicalReview.outcome.eyebrow' | t }}</p>
+        @if (gradeCorrection()) {
+          <generic-badge tone="gold" size="sm">
+            {{ 'practicalReview.outcome.gradeCorrection.badge' | t }}
+          </generic-badge>
+        }
+      </div>
+      <h2 class="verdict">{{ verdictLabel() }}</h2>
+    </div>
+    <dl class="metrics">
+      <div class="metric">
+        <dt>{{ 'practicalReview.outcome.resultLabel' | t }}</dt>
+        <dd class="metric-result" [class.is-pass]="passed()" [class.is-fail]="failed()">
+          @if (resultText(); as result) {
+            <span class="metric-big num">{{ result }}</span>
+            @if (originalText(); as was) {
+              <s
+                class="metric-was num"
+                [attr.aria-label]="
+                  'practicalReview.outcome.gradeCorrection.was' | t: { grade: was }
+                "
+              >
+                {{ was }}
+              </s>
+            }
+            <span class="metric-of num">/ {{ maxScoreText() }}</span>
+          } @else {
+            <span class="metric-pending">{{ 'practicalReview.resultSummary.pending' | t }}</span>
+          }
+        </dd>
+      </div>
+      <div class="metric">
+        <dt>{{ 'practicalReview.outcome.rewardLabel' | t }}</dt>
+        <dd class="metric-reward">
+          @if (experienceText(); as xp) {
+            <generic-item-icon kind="xp" [size]="28" aria-hidden="true" />
+            <span class="metric-mid num" [attr.aria-label]="xp + ' XP'">{{ xp }}</span>
+          } @else if (experienceUnknown()) {
+            <span class="metric-pending">{{ 'practicalReview.resultSummary.pending' | t }}</span>
+          } @else {
+            <span class="metric-muted">{{ noExperienceKey() | t }}</span>
+          }
+        </dd>
+      </div>
+      @if (coinsText(); as coins) {
+        <div class="metric">
+          <dt>{{ 'practicalReview.outcome.coinsLabel' | t }}</dt>
+          <dd class="metric-coins">
+            <generic-item-icon kind="coin" [size]="22" aria-hidden="true" />
+            <span class="metric-mid num">{{ coins }}</span>
+          </dd>
+        </div>
+      }
+      <div class="metric metric-lives">
+        <dt>{{ 'attemptRewards.lives' | t }}</dt>
+        <dd><ng-content select="[outcomeLives]" /></dd>
+      </div>
+    </dl>
+  </header>
+
+  @if (passed() && segments().length > 0) {
+    <app-xp-bar
+      class="outcome-bar"
+      [segments]="segments()"
+      [groups]="barGroups()"
+      [fillPercent]="fillPercent()"
+      [penalty]="penalty()"
+      [ariaLabel]="barAria()"
+      [animationActive]="animationActive()"
+      [animationKey]="animationKey()"
+      (segmentActivated)="onSegmentActivated($event)"
+    />
+  } @else if (rewardDiscrepancy(); as discrepancy) {
+    <p class="bar-note" role="status" data-testid="reward-discrepancy">{{ discrepancy }}</p>
+  }
+
+  @if (integritySanction()) {
+    <generic-callout class="grade-correction" tone="danger" density="compact">
+      <strong>{{ 'practicalReview.code.review.grade.integrity.title' | t }}</strong>
+      {{ 'practicalReview.code.review.grade.integrity.message' | t }}
+    </generic-callout>
+  }
+  @if (minimalOpen()) {
+    <div class="grade-correction minimal-grade">
+      <generic-input
+        inputmode="decimal"
+        autocomplete="off"
+        unit="/ 100"
+        [label]="'practicalReview.resultBreakdown.editor.finalLabel' | t"
+        [value]="minimalText()"
+        [error]="minimalError()"
+        [disabled]="minimalBusy()"
+        (valueChange)="minimalText.set($event)"
+      />
+      <div class="minimal-actions">
+        <generic-button
+          variant="danger"
+          size="sm"
+          [disabled]="minimalBusy()"
+          (click)="cancelMinimal()"
+        >
+          {{ 'practicalReview.resultBreakdown.editor.cancel' | t }}
+        </generic-button>
+        <generic-button
+          variant="primary"
+          size="sm"
+          [disabled]="minimalBusy() || minimalGrade() === null"
+          (click)="requestMinimalPublish()"
+        >
+          {{ 'practicalReview.code.review.rectification.publishAction' | t }}
+        </generic-button>
+      </div>
+    </div>
+    <app-rectification-publish-modal
+      [open]="minimalPublishOpen()"
+      [hasScoreEdits]="true"
+      [belowMinimum]="minimalBelowMinimum()"
+      [requiredMinimumsMet]="requiredMinimumsMet()"
+      [waivedBefore]="minimumsWaived()"
+      [summary]="minimalSummary()"
+      [aiGrade]="aiGrade()"
+      (published)="publishMinimal($event)"
+      (cancelled)="minimalPublishOpen.set(false)"
+    />
+  } @else if (correctionPromptVisible()) {
+    <div class="grade-correction grade-row">
+      <!-- ui-kit#560: GenericIcon has no 'sparkles' yet; the glyph is inline until it does. -->
+      <svg
+        class="grade-row-icon"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"></path>
+      </svg>
+      <span class="grade-row-text">
+        {{ promptParts().before }}
+        <strong class="num">{{ resultText() }}</strong>
+        {{ promptParts().after }}
+      </span>
+      <generic-button
+        variant="primary"
+        size="sm"
+        [disabled]="minimalBusy()"
+        (click)="onCorrectGrade()"
+      >
+        {{ 'practicalReview.outcome.gradeCorrection.action' | t }}
+      </generic-button>
+    </div>
+  }
+
+  <div class="sections">
+    <section #criteriaSection class="outcome-section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <h2 class="section-title">
+            <!-- ui-kit#270: GenericDisclosure header flex-wrap: nowrap splits Criterios mid-word at 390px -->
+            <button
+              type="button"
+              class="section-toggle"
+              aria-controls="outcome-criteria-panel"
+              [attr.aria-expanded]="criteriaOpen()"
+              (click)="criteriaOpen.set(!criteriaOpen())"
+            >
+              <generic-icon
+                class="section-chevron"
+                [class.is-open]="criteriaOpen()"
+                name="chevron"
+                [size]="16"
+                aria-hidden="true"
+              />
+              <span>{{ 'practicalReview.outcome.criteria.title' | t }}</span>
+            </button>
+          </h2>
+          @if (gradeCorrection()) {
+            <span class="section-sub">
+              {{ 'practicalReview.outcome.gradeCorrection.criteriaSubtitle' | t }}
+            </span>
+          }
+          <!-- ui-review: title is an app-help-hint input, not a native title tooltip. -->
+          <app-help-hint
+            [title]="'practicalReview.outcome.criteria.title' | t"
+            [steps]="criteriaHelpSteps()"
+          />
+        </div>
+      </div>
+      @if (rectificationPending()) {
+        <p class="rectification-pending" role="status" aria-live="polite">
+          {{ 'practicalReview.code.review.rectification.pending' | t }}
+        </p>
+      }
+      <div id="outcome-criteria-panel" class="section-panel" [hidden]="!criteriaOpen()">
+        <div class="section-body">
+          @if (breakdown(); as result) {
+            <app-result-breakdown
+              [teacherPreview]="teacherPreview()"
+              [codeCommentable]="codeCommentable()"
+              [codeViewable]="codeViewable()"
+              [codeComments]="codeComments()"
+              [breakdown]="result"
+              [rectified]="rectified()"
+              [originalTotal]="breakdownFooterTotal()"
+              [expectedRevision]="expectedRevision()"
+              [rectificationBusy]="rectificationBusy()"
+              [feedbackBusy]="feedbackBusy()"
+              [criteriaEditingDisabled]="criteriaEditingDisabled()"
+              [editableFeedbackIds]="editableFeedbackIds()"
+              [rectificationReset]="rectificationReset()"
+              [requiredMinimumsMet]="requiredMinimumsMet()"
+              [aiGrade]="aiGrade()"
+              [globalGrade]="gradeCorrection()?.final ?? null"
+              [minimumsWaived]="minimumsWaived()"
+              [startEditingRequest]="startEditingRequest()"
+              [acknowledgedScores]="acknowledgedScores()"
+              [acknowledgedFeedback]="acknowledgedFeedback()"
+              [selectedRowId]="selectedCriterionId()"
+              [activeRowId]="markedCriterionId()"
+              [selectionControlled]="true"
+              [focusRowRequest]="focusRowRequest()"
+              (rowToggled)="onCriterionToggled($event)"
+              (editingSessionChange)="editingSessionOpen.set($event)"
+              (publicationRequested)="publicationRequested.emit($event)"
+              (codeCommentRequest)="codeCommentRequest.emit($event)"
+              (codeCommentOpen)="codeCommentOpen.emit($event)"
+            />
+            @if (labelsLoading()) {
+              <generic-spinner size="sm" [label]="'practicalReview.breakdown.loading' | t" />
+            } @else if (labelsFailed()) {
+              <generic-callout tone="danger" [title]="'practicalReview.breakdown.labelsFailed' | t">
+                <generic-button action variant="secondary" size="sm" (click)="retryLabels.emit()">
+                  {{ 'practicalReview.retry' | t }}
+                </generic-button>
+              </generic-callout>
+            }
+          } @else if (breakdownLoading()) {
+            <p class="tpi-sr-only" role="status">{{ 'practicalReview.breakdown.loading' | t }}</p>
+            <generic-skeleton variant="text" [lines]="3" />
+          } @else if (breakdownFailed()) {
+            <generic-callout tone="danger" [title]="'practicalReview.breakdown.failed' | t">
+              {{ 'practicalReview.breakdown.failedBody' | t }}
+              <generic-button action variant="secondary" size="sm" (click)="retryBreakdown.emit()">
+                {{ 'practicalReview.retry' | t }}
+              </generic-button>
+            </generic-callout>
+          } @else if (ruleGraded()) {
+            <p role="status" data-testid="rule-graded-breakdown">
+              {{ 'practicalReview.breakdown.ruleGraded' | t }}
+            </p>
+          } @else {
+            <p role="status">{{ 'practicalReview.breakdown.unavailable' | t }}</p>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="outcome-section">
+      <div class="section-head">
+        <div class="section-title-group">
+          @if (boosts().length > 0 || adjustmentLines().length > 0) {
+            <h2 class="section-title">
+              <!-- ui-kit#270: GenericDisclosure header flex-wrap: nowrap squeezes title at 390px -->
+              <button
+                type="button"
+                class="section-toggle"
+                aria-controls="outcome-boosts-panel"
+                [attr.aria-expanded]="boostsOpen()"
+                (click)="boostsOpen.set(!boostsOpen())"
+              >
+                <generic-icon
+                  class="section-chevron"
+                  [class.is-open]="boostsOpen()"
+                  name="chevron"
+                  [size]="16"
+                  aria-hidden="true"
+                />
+                <span>{{ 'practicalReview.outcome.boosts.title' | t }}</span>
+              </button>
+            </h2>
+          } @else {
+            <!-- Nothing to open: the title keeps the place the arrow of Criterios gives it. -->
+            <h2 class="section-title section-title-static">
+              <span class="section-chevron-spacer" aria-hidden="true"></span>
+              <span>{{ 'practicalReview.outcome.boosts.title' | t }}</span>
+            </h2>
+          }
+        </div>
+        <div class="section-meta">
+          @if (boostsLocked()) {
+            <generic-icon class="boost-lock" name="lock" [size]="16" aria-hidden="true" />
+          }
+          <span class="row-summary" data-testid="boosts-summary">
+            {{ boostsSummary() }}
+          </span>
+          @if (boostSubtotal(); as subtotal) {
+            <span
+              class="row-subtotal num"
+              [class.is-xp]="!boostsLocked() && !modifiersNetNegative()"
+              [class.is-danger]="!boostsLocked() && modifiersNetNegative()"
+              [attr.aria-label]="
+                boostsLocked() ? ('practicalReview.outcome.boosts.notAppliedLabel' | t) : null
+              "
+            >
+              {{ subtotal }}
+            </span>
+          }
+        </div>
+      </div>
+      @if (boosts().length > 0 || adjustmentLines().length > 0) {
+        <div id="outcome-boosts-panel" class="section-panel" [hidden]="!boostsOpen()">
+          <generic-card padding="md">
+            <div class="section-body">
+              @if (boosts().length > 0) {
+                <ul class="boost-list">
+                  @for (boost of boosts(); track boost.id) {
+                    <li
+                      #boostItem
+                      class="boost"
+                      tabindex="-1"
+                      [class.is-linked]="activeBoostId() === boost.id"
+                      [attr.data-boost-id]="boost.id"
+                    >
+                      @if (boost.kind === 'item') {
+                        <generic-item-icon
+                          [kind]="boost.icon"
+                          [tier]="boost.tier"
+                          [size]="24"
+                          aria-hidden="true"
+                        />
+                      } @else {
+                        <generic-item-icon [kind]="boost.icon" [size]="24" aria-hidden="true" />
+                      }
+                      <span class="boost-copy">
+                        <span class="boost-name">{{ boost.name }}</span>
+                        <span class="boost-detail">{{ boost.detail }}</span>
+                      </span>
+                      @if (boost.xp > 0 || boost.coinsText) {
+                        <span class="boost-rewards">
+                          @if (boost.xp > 0) {
+                            <strong class="boost-xp num">+{{ boost.xpText }} XP</strong>
+                          }
+                          @if (boost.coinsText; as coins) {
+                            <strong class="boost-xp num">
+                              {{ 'practicalReview.outcome.boosts.coinsDelta' | t: { coins } }}
+                            </strong>
+                          }
+                        </span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+              @if (adjustmentLines().length > 0) {
+                <ul #adjustmentList class="boost-list" tabindex="-1" data-testid="adjustment-list">
+                  @for (adjustment of adjustmentLines(); track adjustment.id) {
+                    <li class="boost">
+                      <generic-icon
+                        class="adjustment-icon"
+                        [class.is-danger]="adjustment.xp < 0"
+                        [attr.data-icon]="adjustment.icon"
+                        [name]="adjustment.icon"
+                        [size]="24"
+                        aria-hidden="true"
+                      />
+                      <span class="boost-copy">
+                        <span class="boost-name">{{ adjustment.label }}</span>
+                      </span>
+                      <strong class="boost-xp num" [class.is-danger]="adjustment.xp < 0">
+                        {{ adjustment.xpText }} XP
+                      </strong>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (rewardFormula(); as formula) {
+                <p class="formula">
+                  <strong>{{ 'practicalReview.outcome.boosts.reward' | t }}:</strong>
+                  {{ formula }}
+                </p>
+              } @else if (rewardDiscrepancy(); as discrepancy) {
+                <p class="formula">{{ discrepancy }}</p>
+              }
+            </div>
+          </generic-card>
+        </div>
+      }
+    </section>
+
+    @if (aiEvaluation()) {
+      <!-- The evaluation of how the student used the AI, set under the items like the rest. -->
+      <section
+        id="ai-evaluation-section"
+        class="outcome-section"
+        aria-labelledby="ai-evaluation-title"
+        data-testid="ai-evaluation-section"
+      >
+        <div class="section-head">
+          <div class="section-title-group">
+            <h2 id="ai-evaluation-title" class="section-title" tabindex="-1">
+              <!-- ui-kit#270: GenericDisclosure header flex-wrap: nowrap splits titles at 390px -->
+              <button
+                type="button"
+                class="section-toggle"
+                aria-controls="outcome-ai-panel"
+                [attr.aria-expanded]="aiOpen()"
+                (click)="aiOpen.set(!aiOpen())"
+              >
+                <generic-icon
+                  class="section-chevron"
+                  [class.is-open]="aiOpen()"
+                  name="chevron"
+                  [size]="16"
+                  aria-hidden="true"
+                />
+                <span>{{ 'practicalReview.aiEvaluation.title' | t }}</span>
+              </button>
+            </h2>
+            <app-help-hint [topic]="help.aiEvaluation" />
+          </div>
+          <div class="section-meta">
+            <ng-content select="[outcomeAiMeta]" />
+          </div>
+        </div>
+        <div id="outcome-ai-panel" class="section-panel" [hidden]="!aiOpen()">
+          <div class="section-body">
+            <ng-content select="[outcomeAiBody]" />
+          </div>
+        </div>
+      </section>
+    }
+  </div>
+</generic-card>

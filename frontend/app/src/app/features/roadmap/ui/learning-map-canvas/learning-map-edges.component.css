@@ -1,0 +1,183 @@
+:host {
+  display: contents;
+}
+
+.edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edge {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: var(--edge-colour);
+  stroke-width: var(--edge-width);
+}
+
+/* Requiere: solid, heaviest, the action colour, a clear arrow. */
+.edge-group {
+  --edge-colour: color-mix(in srgb, var(--tpi-primary) 75%, var(--tpi-text-secondary));
+  --edge-width: 3;
+}
+
+/* Same lightness and chroma as the base blue; only the hue turns with each new source node. */
+@supports (color: oklch(from red l c h)) {
+  .edge-group {
+    --edge-colour: oklch(
+      from color-mix(in srgb, var(--tpi-primary) 75%, var(--tpi-text-secondary)) l c
+        calc(h + var(--edge-hue, 0))
+    );
+  }
+}
+
+/* Recomienda: dashed, medium weight, secondary. */
+.edge-group[data-style='dashed'] {
+  --edge-colour: var(--tpi-text-secondary);
+  --edge-width: 2;
+}
+
+.edge-group[data-style='dashed'] .edge {
+  stroke-dasharray: 7 5;
+}
+
+/* Relacionado: dotted, thin, the most discreet. */
+.edge-group[data-style='dotted'] {
+  --edge-colour: color-mix(in srgb, var(--tpi-text-secondary) 70%, transparent);
+  --edge-width: 1.5;
+}
+
+.edge-group[data-style='dotted'] .edge {
+  stroke-dasharray: 1.5 4;
+}
+
+.edge-underlay {
+  fill: none;
+  stroke: var(--tpi-surface);
+  stroke-width: calc(var(--edge-width) + 4);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.map-port {
+  stroke: var(--tpi-primary);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.input-port {
+  fill: var(--tpi-surface);
+}
+
+.output-port {
+  fill: var(--tpi-primary);
+  stroke: var(--tpi-surface);
+}
+
+.edge.is-hidden,
+.edge-underlay.is-hidden {
+  opacity: 0.5;
+}
+
+/* Selection keeps the type's pattern and colour: only brighter, thicker, with a soft halo. */
+.edge-group[data-emphasis='focus'] .edge {
+  stroke-width: calc(var(--edge-width) + 1);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--edge-colour) 55%, transparent));
+}
+
+.edge-group[data-emphasis='dim'] .edge,
+.edge-group[data-emphasis='dim'] .edge-underlay {
+  opacity: 0.16;
+}
+
+.edge-group:hover .edge {
+  opacity: 1;
+  stroke-width: calc(var(--edge-width) + 0.75);
+}
+
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.arrow-head {
+  fill: context-stroke;
+  stroke: var(--tpi-surface);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+/* The temporary line is not a relation yet: thin, dashed, interaction colour. */
+.preview-link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tpi-primary) 70%, transparent);
+  stroke-width: 1.75;
+  stroke-dasharray: 6 4;
+}
+
+.preview-link.is-valid {
+  stroke: var(--tpi-primary);
+  stroke-width: 2.25;
+}
+
+/* Waiting for confirmation: dashed and muted, outside the normal routing. */
+.pending-link {
+  fill: none;
+  stroke: var(--tpi-text-secondary);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 0.8;
+}
+
+.edge-hit:focus-visible {
+  stroke: var(--tpi-primary);
+  stroke-width: 4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .edge {
+    transition:
+      opacity 200ms ease-out,
+      transform 200ms ease-out,
+      box-shadow 200ms ease-out,
+      border-color 200ms ease-out,
+      stroke-width 150ms ease-out;
+  }
+}
+
+.route-handle,
+.port-dot {
+  fill: var(--tpi-primary);
+  stroke: var(--tpi-surface);
+  stroke-width: 2;
+  pointer-events: all;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.route-handle:focus-visible,
+.port-dot:focus-visible {
+  stroke: var(--tpi-text);
+  stroke-width: 3;
+}
+
+/* Focus remains encoded by stroke width while the drag is active. */
+:host-context(.is-node-moving) .edge {
+  transition: none;
+}
+
+:host-context(.is-node-moving) .edge-group[data-emphasis='focus'] .edge {
+  filter: none;
+}

@@ -1,0 +1,133 @@
+<app-page
+  [title]="'profile.agentAccess.title' | t"
+  [subtitle]="'profile.agentAccess.lead' | t"
+  [backLink]="backTree()"
+  [backLabel]="'profile.agentAccess.back' | t"
+>
+  <generic-button actions size="md" variant="primary" (click)="openCreate()">
+    {{ 'profile.agentAccess.create' | t }}
+  </generic-button>
+
+  <generic-tabs
+    #agentTabs
+    class="tabs"
+    idPrefix="agent-access-tabs"
+    [label]="'profile.agentAccess.tabs.label' | t"
+    [tabs]="tabs()"
+    [activeId]="tab()"
+    (activeIdChange)="selectTab($event)"
+  />
+
+  <div
+    class="panel"
+    role="tabpanel"
+    [id]="agentTabs.panelId('tokens')"
+    [attr.aria-labelledby]="agentTabs.tabId('tokens')"
+    [hidden]="tab() !== 'tokens'"
+  >
+    <!-- Focus target while a revoke runs and after it: it stays mounted when the rows change. -->
+    <div #list class="list" tabindex="-1">
+      @if (tokensResource.isLoading() && !tokensResource.hasValue()) {
+        <div class="loading" aria-busy="true">
+          <span class="tpi-sr-only" role="status">{{ 'profile.agentAccess.loading' | t }}</span>
+          <generic-skeleton variant="card" />
+        </div>
+      } @else if (tokensResource.error() && !tokensResource.hasValue()) {
+        <generic-callout tone="danger" [title]="'profile.agentAccess.loadError' | t">
+          <generic-button variant="ghost" size="sm" (click)="tokensResource.reload()">
+            {{ 'profile.agentAccess.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else if (tokens().length === 0) {
+        <generic-empty-state
+          [title]="'profile.agentAccess.emptyTitle' | t"
+          [description]="'profile.agentAccess.emptyText' | t"
+        />
+      } @else {
+        <generic-card padding="md">
+          <generic-table
+            [caption]="'profile.agentAccess.listLabel' | t"
+            [columns]="columns()"
+            [rows]="rows()"
+            rowKey="id"
+          >
+            <ng-template genericTableCell="scopes" let-row>
+              <span class="scopes">
+                @for (badge of scopeBadges().get(row.id) ?? []; track badge.scope) {
+                  <generic-badge [tone]="badge.tone" [appearance]="badge.appearance">
+                    {{ badge.label }}
+                  </generic-badge>
+                }
+              </span>
+            </ng-template>
+            <ng-template genericTableCell="status" let-row>
+              <generic-badge [tone]="row.statusTone">{{ row.statusLabel }}</generic-badge>
+            </ng-template>
+            <ng-template genericTableCell="lastUsed" let-row>{{ row.lastUsedLabel }}</ng-template>
+            <ng-template genericTableCell="expires" let-row>{{ row.expiresLabel }}</ng-template>
+            <ng-template genericTableCell="action" let-row>
+              @if (row.revocable) {
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [destructive]="true"
+                  [disabled]="revoking()"
+                  (click)="askRevoke(row.id)"
+                >
+                  {{ 'profile.agentAccess.revoke.action' | t }}
+                  <span class="tpi-sr-only">{{ row.name }}</span>
+                </generic-button>
+              }
+            </ng-template>
+          </generic-table>
+        </generic-card>
+      }
+    </div>
+  </div>
+
+  <div
+    class="panel"
+    role="tabpanel"
+    [id]="agentTabs.panelId('connect')"
+    [attr.aria-labelledby]="agentTabs.tabId('connect')"
+    [hidden]="tab() !== 'connect'"
+  >
+    <app-agent-connect-panel
+      [serverUrl]="serverUrl"
+      [(os)]="os"
+      [(client)]="client"
+      (createToken)="openCreate()"
+    />
+  </div>
+
+  <div
+    class="panel"
+    role="tabpanel"
+    [id]="agentTabs.panelId('tools')"
+    [attr.aria-labelledby]="agentTabs.tabId('tools')"
+    [hidden]="tab() !== 'tools'"
+  >
+    <app-agent-tool-catalog />
+  </div>
+
+  <app-agent-token-dialog
+    [open]="dialogOpen()"
+    [busy]="creating()"
+    [error]="createError()"
+    [totpActive]="totpActive()"
+    [created]="created()"
+    (submitted)="create($event)"
+    (closed)="closeDialog()"
+  />
+
+  <generic-confirm-modal
+    [(open)]="revokeOpen"
+    [title]="'profile.agentAccess.revoke.title' | t"
+    [message]="revokeMessage()"
+    [confirmLabel]="'profile.agentAccess.revoke.confirm' | t"
+    [cancelLabel]="'profile.agentAccess.revoke.cancel' | t"
+    destructive
+    (confirmed)="confirmRevoke()"
+    (cancelled)="cancelRevoke()"
+  />
+</app-page>

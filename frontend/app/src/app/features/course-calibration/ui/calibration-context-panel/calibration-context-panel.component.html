@@ -1,0 +1,79 @@
+<section class="context" aria-labelledby="calibration-skills-title">
+  <span class="tpi-sr-only" role="status">
+    @if (skills.isLoading() && !skills.value()) {
+      {{ 'courses.calibration.loading' | t }}
+    }
+  </span>
+  <h4 id="calibration-skills-title">{{ 'courses.calibration.context.skills.title' | t }}</h4>
+  <p class="muted">{{ 'courses.calibration.context.skills.intro' | t }}</p>
+
+  @if (skills.isLoading() && !skills.value()) {
+    <generic-skeleton variant="text" [lines]="3" />
+  } @else if (skills.error() && !skills.value()) {
+    <generic-callout tone="danger" [title]="'courses.calibration.errors.loadTitle' | t">
+      <p>{{ 'courses.calibration.context.skills.loadError' | t }}</p>
+      <generic-button variant="ghost" size="sm" (click)="skills.reload()">
+        {{ 'courses.calibration.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  } @else if (sortedSkills().length === 0) {
+    <generic-empty-state
+      [title]="'courses.calibration.context.skills.empty' | t"
+      [description]="'courses.calibration.context.skills.emptyBody' | t"
+    />
+  } @else {
+    <fieldset class="skills">
+      <legend class="visually-hidden">{{ 'courses.calibration.context.skills.title' | t }}</legend>
+      @for (skill of sortedSkills(); track skill.skill_key) {
+        <generic-checkbox
+          [label]="skill.name"
+          [description]="skill.description"
+          [checked]="selected().has(skill.skill_key)"
+          [disabled]="saving()"
+          (checkedChange)="toggle(skill.skill_key, $event)"
+        />
+      }
+    </fieldset>
+    @if (saveError(); as error) {
+      <generic-callout tone="danger" [live]="true">{{ error }}</generic-callout>
+    }
+    @if (dirty()) {
+      <p class="muted" role="status">{{ 'courses.calibration.context.skills.unsaved' | t }}</p>
+      <div class="actions">
+        <generic-button variant="ghost" size="sm" [disabled]="saving()" (click)="discard()">
+          {{ 'courses.calibration.context.skills.discard' | t }}
+        </generic-button>
+        <generic-button variant="secondary" size="sm" [disabled]="saving()" (click)="save()">
+          {{
+            (saving()
+              ? 'courses.calibration.context.skills.saving'
+              : 'courses.calibration.context.skills.save'
+            ) | t
+          }}
+        </generic-button>
+      </div>
+    }
+  }
+
+  @switch (estimateState().status) {
+    @case ('loading') {
+      <span class="tpi-sr-only" role="status">
+        {{ 'courses.calibration.context.estimate.loading' | t }}
+      </span>
+      <generic-skeleton variant="text" [lines]="2" />
+    }
+    @case ('error') {
+      <generic-callout tone="warning" [live]="true">
+        <p>{{ 'courses.calibration.context.estimate.error' | t }}</p>
+        <generic-button variant="ghost" size="sm" (click)="retryEstimate()">
+          {{ 'courses.calibration.context.estimate.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+    @case ('ready') {
+      @if (estimate(); as current) {
+        <app-token-estimate [estimate]="current" [skillNames]="skillNames()" />
+      }
+    }
+  }
+</section>

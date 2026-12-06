@@ -1,0 +1,109 @@
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.phase-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase-item {
+  min-width: 0;
+}
+
+/*
+ * Narrow box (judged by the room the bar has, not the screen): the three phases become a row that
+ * scrolls sideways inside its own box, never the page. Each card is under half the row, so the next
+ * one shows its edge: the reader sees there is more, and the current phase keeps its place.
+ */
+@container (max-width: 36rem) {
+  .phase-list {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(11rem, 68%);
+    align-items: stretch;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-block-end: var(--space-1);
+  }
+
+  .phase-item {
+    display: flex;
+    scroll-snap-align: start;
+  }
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  padding: var(--space-2) var(--space-3);
+  white-space: normal;
+  text-align: start;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+  background: var(--tpi-surface);
+
+  &.is-current {
+    border-color: var(--tpi-primary);
+    box-shadow: inset 0 0 0 1px var(--tpi-primary);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+.phase-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.phase-name {
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+
+.phase-count {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  font-variant-numeric: tabular-nums;
+
+  .is-complete & {
+    color: var(--tpi-success);
+  }
+}
+
+.segments {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.segment {
+  flex: 1;
+  height: 0.3rem;
+  border-radius: var(--tpi-radius-sm);
+  background: var(--tpi-surface-alt);
+
+  &.is-done {
+    background: var(--tpi-success);
+  }
+
+  &.is-current {
+    background: var(--tpi-primary);
+  }
+}

@@ -1,0 +1,187 @@
+openapi: 3.0.3
+info:
+  title: Contrato Roadmap <-> Challenge — Autorización de intento (PROPUESTA)
+  version: "0.2.0"
+  description: |
+    Borrador para G09-HU03. El contrato vigente es la consulta de
+    elegibilidad por nodo (GET): Roadmap devuelve una decisión booleana con
+    un motivo de rechazo opcional y ya no emite referencias de autorización
+    ni reserva vidas. Challenge usa la decisión solo como guard y no la
+    persiste; tampoco persiste ninguna referencia de autorización en el
+    flujo nuevo (authorizationRef es null).
+    El camino legacy POST /api/autorizaciones/apertura se conserva, marcado
+    como deprecado, para entornos que todavía lo publican.
+    La correlación de vidas (consumo/liberación) del flujo nuevo queda
+    pendiente de definición (ver x-eventos-challenge-a-roadmap).
+
+servers:
+  - url: https://roadmap.internal
+    description: Emitido por Roadmap (propuesta de host interno)
+
+paths:
+  /api/roadmap/courses/{courseId}/students/{studentId}/nodes/{nodeId}/eligibility:
+    get:
+      summary: Consulta si el alumno puede abrir el intento del nodo.
+      operationId: consultarElegibilidadNodo
+      description: >
+        Contrato vigente de elegibilidad (ver APP_ROADMAP_ELIGIBILITY_PATH
+        en el código). Reemplaza al POST /api/autorizaciones/apertura:
+        Roadmap ya no emite referencias de autorización ni reserva vidas,
+        solo decide si el alumno está habilitado para el nodo. El alumno
+        viaja en el path ({studentId}); además la implementación propaga el
+        header X-User-Id para el contexto de autenticación del Gateway.
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Alumno cuya elegibilidad se consulta.
+        - name: nodeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-User-Id
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Identidad del alumno (también propagada por el Gateway).
+      responses:
+        "200":
+          description: Decisión de elegibilidad.
+          content:
+            application/json:
+              schema:
+                $ref: "./roadmap-eligibility.yaml#/components/schemas/EligibilityEnvelope"
+        "403":
+          description: >
+            Rechazada. Challenge la interpreta como alumno no elegible y
+            traduce el rechazo al inicio del intento.
+        "503":
+          description: >
+            Roadmap o Gateway no disponibles. Challenge responde 503 en el
+            inicio del intento.
+
+  /api/autorizaciones/apertura:
+    post:
+      deprecated: true
+      summary: >
+        [DEPRECADO] Solicita autorización para abrir un intento de un
+        desafío. Conservado para entornos que todavía publican este camino;
+        Challenge lo migra a la consulta de elegibilidad por nodo (ver GET
+        /api/roadmap/courses/{courseId}/students/{studentId}/nodes/{nodeId}/eligibility).
+      operationId: solicitarAutorizacionApertura
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [alumno_id, desafio_id, curso_id]
+              properties:
+                alumno_id:
+                  type: string
+                  format: uuid
+                desafio_id:
+                  type: string
+                  format: uuid
+                curso_id:
+                  type: string
+                  format: uuid
+      responses:
+        "200":
+          description: Autorización emitida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Autorizacion"
+        "403":
+          description: >
+            Rechazada — nodo bloqueado, sin vidas disponibles, u otro
+            motivo del dominio de Roadmap.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutorizacionRechazada"
+
+components:
+  schemas:
+    ElegibilidadNodo:
+      type: object
+      required: [eligible]
+      properties:
+        eligible:
+          type: boolean
+          description: >
+            Indica si el alumno está habilitado para iniciar el intento
+            del nodo.
+        reason:
+          type: string
+          enum: [not_enrolled, course_archived, content_not_read, prerequisite_pending, no_lives, recovery_pending]
+          description: >
+            Solo presente cuando eligible es false. Vocabulario cerrado que
+            Challenge mapea al motivo del rechazo (StudentNotEligibleException).
+    Autorizacion:
+      type: object
+      required: [autorizacion_id, alumno_id, desafio_id, emitida_en, expira_en, firma]
+      properties:
+        autorizacion_id:
+          type: string
+          format: uuid
+          description: >
+            Referencia del contrato legacy; el flujo nuevo no la persiste.
+        alumno_id:
+          type: string
+          format: uuid
+        desafio_id:
+          type: string
+          format: uuid
+        emitida_en:
+          type: string
+          format: date-time
+        expira_en:
+          type: string
+          format: date-time
+          description: >
+            Ventana para usar la autorización antes de abrir el intento.
+            Propuesta a confirmar con Roadmap.
+        firma:
+          type: string
+          description: >
+            Firma/HMAC de la autorización para que Challenge pueda
+            validar que no fue alterada. Mecanismo exacto a confirmar
+            (ver docs/contracts/README.md).
+    AutorizacionRechazada:
+      type: object
+      required: [motivo]
+      properties:
+        motivo:
+          type: string
+          enum: [NODO_BLOQUEADO, SIN_VIDAS_DISPONIBLES, OTRO]
+        detalle:
+          type: string
+
+  x-eventos-challenge-a-roadmap:
+    description: >
+      Challenge NO expone un endpoint HTTP para esto: lo publica como evento
+      en el bus (ver eventos-bus.md). SECCIÓN EN REVISIÓN: el flujo nuevo no
+      persiste autorización (authorizationRef es null), por lo que la
+      correlación de vidas por autorizacion_id dejó de existir. La política
+      de consumo/liberación de vidas del flujo nuevo se define junto con la
+      propiedad de las recompensas y el evento de intento corregido (tarea
+      #05); no tratar esta sección como vigente hasta entonces.
+    eventos:
+      - INTENTO_DESAFIO_FINALIZADO (legacy): en el flujo nuevo no hay autorizacion_id con el que correlacionar.
+      - INTENTO_CIERRE_EXCEPCIONAL (legacy): en el flujo nuevo no hay autorizacion_id con el que correlacionar.
+    campo_de_correlacion: pendiente de definición (ver #05)

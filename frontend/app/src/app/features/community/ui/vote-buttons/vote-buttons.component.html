@@ -1,0 +1,47 @@
+<div class="community-vote-pill" [class.is-vertical]="orientation() === 'vertical'">
+  <button
+    type="button"
+    genericButton
+    variant="quiet"
+    size="md"
+    iconOnly
+    class="community-vote-btn"
+    [class.is-active-up]="myVote() === 1"
+    [attr.aria-pressed]="myVote() === 1"
+    [attr.aria-label]="'community.votes.upvote' | t"
+    [disabled]="isBlocked()"
+    (click)="onUpvote()"
+  >
+    <generic-icon name="arrow-up" [size]="20" />
+  </button>
+
+  <span
+    class="community-vote-score"
+    role="status"
+    aria-live="polite"
+    [class.is-upvoted]="myVote() === 1"
+    [class.is-downvoted]="myVote() === -1"
+  >
+    <span class="tpi-sr-only">{{ 'community.votes.score' | t: { score: score() } }}</span>
+    <span aria-hidden="true">{{ score() }}</span>
+  </span>
+
+  <button
+    type="button"
+    genericButton
+    variant="quiet"
+    size="md"
+    iconOnly
+    class="community-vote-btn"
+    [class.is-active-down]="myVote() === -1"
+    [attr.aria-pressed]="myVote() === -1"
+    [attr.aria-label]="'community.votes.downvote' | t"
+    [disabled]="isBlocked()"
+    (click)="onDownvote()"
+  >
+    <generic-icon name="arrow-down" [size]="20" />
+  </button>
+  @if (ownContent()) {
+    <span class="community-vote-own tpi-sr-only">{{ 'community.votes.ownContent' | t }}</span>
+  }
+</div>

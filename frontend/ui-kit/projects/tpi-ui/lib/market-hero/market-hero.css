@@ -1,0 +1,215 @@
+:host {
+  display: block;
+}
+
+/* Gradients and foregrounds come strictly from the theme's fill/on-accent token pairs so every
+   tone keeps WCAG AA (>= 4.5:1) across arcade, neon, sober, light/dark and colorblind modes.
+   The focus ring is remapped to --hero-fg so dots stay at >= 3:1 against the banner fill. */
+.hero,
+.tone-primary {
+  --hero-from: var(--accent-primary-fill);
+  --hero-to: color-mix(in srgb, var(--accent-primary-fill) 75%, var(--accent-primary));
+  --hero-fg: var(--on-accent-primary);
+}
+
+.hero {
+  --focus-ring-color: var(--hero-fg);
+  --text-muted: var(--hero-fg);
+  --hero-cols: minmax(0, 1fr);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--hero-cols);
+  align-items: center;
+  gap: var(--space-4);
+  overflow: hidden;
+  isolation: isolate;
+  padding: var(--space-5);
+  border-radius: 20px;
+  background: linear-gradient(143deg, var(--hero-from) 0%, var(--hero-to) 71.43%);
+  color: var(--hero-fg);
+}
+
+.hero:has(> .art:not(:empty)) {
+  --hero-cols: auto minmax(0, 1fr);
+}
+
+.hero:has(> .aside > *) {
+  --hero-cols: minmax(0, 1fr) minmax(0, 18rem);
+}
+
+.hero:has(> .art:not(:empty)):has(> .aside > *) {
+  --hero-cols: auto minmax(0, 1fr) minmax(0, 18rem);
+}
+
+.tone-secondary {
+  --hero-from: var(--accent-secondary-fill);
+  --hero-to: color-mix(in srgb, var(--accent-secondary-fill) 75%, var(--accent-secondary));
+  --hero-fg: var(--on-accent-secondary);
+}
+
+.tone-danger {
+  --hero-from: var(--accent-danger-fill);
+  --hero-to: color-mix(in srgb, var(--accent-danger-fill) 75%, var(--accent-danger));
+  --hero-fg: var(--on-accent-danger);
+}
+
+.tone-gold {
+  --hero-from: var(--accent-gold-semantic-fill);
+  --hero-to: color-mix(in srgb, var(--accent-gold-semantic-fill) 75%, var(--accent-gold-semantic));
+  --hero-fg: var(--on-accent-gold-semantic);
+}
+
+.tone-success {
+  --hero-from: var(--accent-success-fill);
+  --hero-to: color-mix(in srgb, var(--accent-success-fill) 75%, var(--accent-success));
+  --hero-fg: var(--on-accent-success);
+}
+
+.tone-neutral {
+  --hero-from: var(--bg-surface-alt);
+  --hero-to: color-mix(in srgb, var(--bg-surface-alt) 75%, var(--bg-surface));
+  --hero-fg: var(--text-primary);
+  border: var(--border-width) solid var(--border-subtle);
+}
+
+.circle {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hero-fg) 12%, transparent);
+  pointer-events: none;
+}
+
+.circle-a {
+  inline-size: 14rem;
+  block-size: 14rem;
+  inset-block-start: -5rem;
+  inset-inline-end: -3rem;
+}
+
+.circle-b {
+  inline-size: 9rem;
+  block-size: 9rem;
+  inset-block-end: -4rem;
+  inset-inline-start: 30%;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.tag {
+  padding: 0.125rem var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--hero-fg);
+  color: var(--hero-from);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.art:empty,
+.value:empty,
+.action:empty {
+  display: none;
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-self: end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  text-align: end;
+}
+
+.aside:not(:has(*)) {
+  display: none;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+/* 24px hit area (WCAG 2.5.8) around an 8px visible dot. */
+.dot {
+  position: relative;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--hero-fg);
+  background: transparent;
+  transform: translate(-50%, -50%);
+  transition: background-color 150ms ease;
+}
+
+.dot.is-active::after {
+  background: var(--hero-fg);
+}
+
+.dot:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (forced-colors: active) {
+  .hero {
+    border: 1px solid CanvasText;
+  }
+
+  .dot::after {
+    border-color: ButtonText;
+  }
+
+  .dot.is-active::after {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+@media (max-width: 48rem) {
+  .hero.hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    justify-self: start;
+    align-items: flex-start;
+    text-align: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot::after {
+    transition: none;
+  }
+}

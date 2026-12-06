@@ -1,0 +1,77 @@
+<form class="forum-form" novalidate (submit)="onSubmit($event)">
+  @if (formError(); as formErrorKey) {
+    <generic-callout tone="danger">{{ formErrorKey | t: formErrorParams() }}</generic-callout>
+  }
+
+  @if (summaryItems().length > 0) {
+    <!-- live=false: focus moves to the first invalid field, which reads its own error. -->
+    <generic-callout
+      class="summary"
+      tone="danger"
+      density="compact"
+      [live]="false"
+      [title]="'community.forums.form.summary.title' | t"
+    >
+      <ul class="summary-list">
+        @for (item of summaryItems(); track item.field) {
+          <li>
+            <button
+              genericButton
+              class="summary-link"
+              variant="link"
+              size="sm"
+              type="button"
+              (click)="focusField(item.field)"
+            >
+              {{ item.labelKey | t }}: {{ item.issue.key | t: item.issue.params }}
+            </button>
+          </li>
+        }
+      </ul>
+    </generic-callout>
+  }
+
+  <!-- ui-review: @let declaration, not visible text -->
+  @let titleIssue = visibleIssues().title;
+  @let descriptionIssue = visibleIssues().description;
+
+  <generic-input
+    #titleField
+    name="title"
+    autocomplete="off"
+    [label]="'community.forums.form.fields.title.label' | t"
+    [hint]="'community.forums.form.fields.title.hint' | t: { max: titleMaxLength }"
+    [required]="true"
+    [maxlength]="titleMaxLength"
+    [disabled]="isSubmitting()"
+    [value]="title()"
+    [error]="titleIssue ? (titleIssue.key | t: titleIssue.params) : ''"
+    (valueChange)="onTitleChange($event)"
+  />
+
+  <generic-textarea
+    #descriptionField
+    [label]="'community.forums.form.fields.description.label' | t"
+    [rows]="3"
+    [showCount]="true"
+    [maxLength]="descriptionMaxLength"
+    [disabled]="isSubmitting()"
+    [value]="description()"
+    [error]="descriptionIssue ? (descriptionIssue.key | t: descriptionIssue.params) : ''"
+    (valueChange)="onDescriptionChange($event)"
+  />
+
+  <div class="actions">
+    <generic-button
+      variant="ghost"
+      type="button"
+      [disabled]="isSubmitting()"
+      (click)="cancelled.emit()"
+    >
+      {{ 'community.forums.form.actions.cancel' | t }}
+    </generic-button>
+    <generic-button #submitButton variant="primary" type="submit" [disabled]="isSubmitting()">
+      {{ submitLabelKey() | t }}
+    </generic-button>
+  </div>
+</form>

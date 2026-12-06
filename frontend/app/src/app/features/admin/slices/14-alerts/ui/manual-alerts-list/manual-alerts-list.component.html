@@ -1,0 +1,101 @@
+<!-- The container keeps the last page on screen while the next one loads, so a sort or a page
+     change never swaps the table for the empty state; this covers only the very first read. -->
+@if (loading() && alerts().length === 0) {
+  <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+  <span class="tpi-sr-only" role="status">{{ 'admin.alerts.loading' | t }}</span>
+} @else if (alerts().length === 0) {
+  <generic-empty-state
+    [title]="'admin.alerts.manual.list.emptyTitle' | t"
+    [description]="'admin.alerts.manual.list.emptyDescription' | t"
+  >
+    <generic-button action variant="primary" size="sm" (click)="create.emit()">
+      {{ 'admin.alerts.manual.create' | t }}
+    </generic-button>
+  </generic-empty-state>
+} @else {
+  <div class="manual-alerts-toolbar">
+    <generic-view-toggle
+      [mode]="mode()"
+      (modeChange)="setMode($event)"
+      [groupLabel]="'admin.alerts.list.view.label' | t"
+      [cardsLabel]="'admin.alerts.list.view.cards' | t"
+      [cardsTitle]="'admin.alerts.list.view.cards' | t"
+      [listLabel]="'admin.alerts.list.view.list' | t"
+      [listTitle]="'admin.alerts.list.view.list' | t"
+    />
+  </div>
+
+  @if (mode() === 'cards') {
+    <ul class="manual-alerts-cards" role="list">
+      @for (row of rows(); track row['id']) {
+        <li class="manual-alert-card-item">
+          <generic-card padding="md">
+            <div class="manual-card-header">
+              <h3 class="alert-title">{{ row['title'] }}</h3>
+              <generic-dropdown
+                iconOnly
+                align="right"
+                [label]="('admin.alerts.manual.list.columns.actions' | t) + ': ' + row['title']"
+                [items]="cardActions()"
+                (itemSelect)="onRowAction(row)"
+              />
+            </div>
+            <p class="alert-message">{{ row['message'] }}</p>
+            <div class="manual-card-meta">
+              <generic-badge tone="primary" size="sm">{{ row['course'] }}</generic-badge>
+              <span class="manual-card-stat">{{ row['recipients'] }}</span>
+              <span class="manual-card-stat">{{ row['noticesText'] }}</span>
+              <span class="manual-card-stat">{{ row['sentAtText'] }}</span>
+              <span class="manual-card-stat">{{ row['author'] }}</span>
+            </div>
+          </generic-card>
+        </li>
+      }
+    </ul>
+  } @else {
+    <!-- The table holds one page as it came: the arrows and the pager ask the backend for the rest. -->
+    <generic-table
+      rowKey="id"
+      [columns]="columns()"
+      [rows]="rows()"
+      [searchable]="false"
+      [pageSize]="rows().length"
+      [caption]="'admin.alerts.manual.list.caption' | t"
+      [emptyMessage]="'admin.alerts.manual.list.emptyTitle' | t"
+      [actionsHeader]="'admin.alerts.manual.list.columns.actions' | t"
+      actionsMode="menu"
+      actionsLabelKey="title"
+      [actions]="rowActions()"
+      (actionClick)="onRowAction($event.row)"
+      (sortChange)="onSortChange($event)"
+    >
+      <!-- The cells hold what the backend sorts by; each template shows the words. -->
+      <ng-template genericTableCell="notices" let-row>{{ row.noticesText }}</ng-template>
+      <ng-template genericTableCell="sentAt" let-row>{{ row.sentAtText }}</ng-template>
+      <!-- The message under its title: what the students read, in the row that names it. -->
+      <ng-template genericTableCell="title" let-row>
+        <span class="alert-title">{{ row.title }}</span>
+        <span class="alert-message">{{ row.message }}</span>
+      </ng-template>
+    </generic-table>
+  }
+
+  <div class="pagination">
+    <generic-pagination
+      [page]="page()"
+      (pageChange)="changePage($event)"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      (pageSizeChange)="changePageSize($event)"
+      [total]="total()"
+      [noun]="'admin.alerts.manual.list.noun' | t"
+      [showingLabel]="'common.pagination.showing' | t"
+      [ofLabel]="'common.pagination.of' | t"
+      [pageSizeLabel]="'common.pagination.pageSize' | t"
+      [navLabel]="'common.pagination.nav' | t"
+      [previousLabel]="'common.pagination.previous' | t"
+      [nextLabel]="'common.pagination.next' | t"
+      [pageLabel]="'common.pagination.page' | t"
+    />
+  </div>
+}

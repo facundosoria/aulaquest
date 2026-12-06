@@ -1,0 +1,254 @@
+<div class="coin-grants-panel">
+  <div class="head-row">
+    <p class="intro">{{ 'admin.backoffice.audit.coinGrants.intro' | t }}</p>
+    <!-- Only when the policy of the organization lets this person adjust (403/404 hide it). -->
+    @if (canAdjust()) {
+      <generic-button variant="secondary" (click)="openAdjust()">
+        <generic-icon name="coin" [size]="16" aria-hidden="true" />
+        {{ 'accounting.coinAdjustment.open' | t }}
+      </generic-button>
+    }
+  </div>
+
+  <div
+    class="toolbar"
+    role="search"
+    [attr.aria-label]="'admin.backoffice.audit.coinGrants.filters.label' | t"
+  >
+    <app-course-picker
+      class="course-filter"
+      [label]="'admin.backoffice.audit.coinGrants.filters.course' | t"
+      [allowAll]="true"
+      [allLabel]="'admin.backoffice.audit.coinGrants.filters.allCourses' | t"
+      [value]="courseId()"
+      (valueChange)="setCourse($event)"
+    />
+    <!-- People: found by name, email or file number in the directory, filtered by id. -->
+    <div class="tpi-field">
+      <span>{{ 'admin.backoffice.audit.coinGrants.filters.responsible' | t }}</span>
+      <generic-combobox
+        #responsiblePicker
+        searchable
+        label=""
+        [ariaLabel]="'admin.backoffice.audit.coinGrants.filters.responsible' | t"
+        [searchPlaceholder]="'admin.backoffice.audit.users.filters.peoplePlaceholder' | t"
+        [emptyLabel]="'admin.backoffice.audit.users.filters.noPeople' | t"
+        [options]="responsibleOptions()"
+        [value]="responsibleId()"
+        (valueChange)="setResponsible($event)"
+      />
+    </div>
+    <div class="tpi-field">
+      <span>{{ 'admin.backoffice.audit.coinGrants.filters.student' | t }}</span>
+      <generic-combobox
+        #studentPicker
+        searchable
+        label=""
+        [ariaLabel]="'admin.backoffice.audit.coinGrants.filters.student' | t"
+        [searchPlaceholder]="'admin.backoffice.audit.users.filters.peoplePlaceholder' | t"
+        [emptyLabel]="'admin.backoffice.audit.users.filters.noPeople' | t"
+        [options]="studentOptions()"
+        [value]="studentId()"
+        (valueChange)="setStudent($event)"
+      />
+    </div>
+    <app-multi-select-dropdown
+      [single]="true"
+      [label]="'admin.backoffice.audit.coinGrants.filters.period' | t"
+      [options]="periodOptions()"
+      [selected]="[period()]"
+      (selectionChange)="setPeriod($event[0] ?? defaultPeriod)"
+    />
+    @if (period() === 'custom') {
+      <generic-input
+        type="date"
+        [label]="'admin.backoffice.audit.users.filters.from' | t"
+        [value]="customFrom()"
+        (valueChange)="customFrom.set($event)"
+      />
+      <!-- The range error sits on "Hasta", the field that closes the range. -->
+      <generic-input
+        type="date"
+        [label]="'admin.backoffice.audit.users.filters.to' | t"
+        [value]="customTo()"
+        [error]="rangeError() ? (rangeError() | t: rangeErrorParams()) : ''"
+        (valueChange)="customTo.set($event)"
+      />
+    }
+  </div>
+
+  <!-- Always mounted, so the start of a load is announced. -->
+  <p class="tpi-sr-only" role="status">
+    @if (loading()) {
+      {{ 'admin.backoffice.audit.coinGrants.table.loading' | t }}
+    }
+  </p>
+
+  @if (loading()) {
+    <div aria-hidden="true">
+      <generic-skeleton variant="text" [lines]="pageSize()" />
+    </div>
+  } @else {
+    @if (failure(); as error) {
+      @if (entries().length === 0) {
+        <app-error-state
+          [title]="'admin.backoffice.audit.coinGrants.table.loadErrorTitle' | t"
+          [description]="error.messageKey | t"
+          [retryLabel]="error.retryable ? ('common.actions.retry' | t) : null"
+          (retry)="retry()"
+        />
+      } @else {
+        <!-- A refresh failed: the rows already read stay below, so the failure is inline. -->
+        <generic-callout
+          tone="danger"
+          [title]="'admin.backoffice.audit.coinGrants.table.loadErrorTitle' | t"
+        >
+          <p>{{ error.messageKey | t }}</p>
+          @if (error.retryable) {
+            <generic-button action variant="ghost" size="sm" (click)="retry()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          }
+        </generic-callout>
+      }
+    }
+    @if (failure() === null || entries().length > 0) {
+      <div class="results-head">
+        <generic-view-toggle
+          [mode]="view()"
+          (modeChange)="setView($event)"
+          [groupLabel]="'admin.backoffice.audit.users.table.viewMode' | t"
+          [cardsLabel]="'admin.backoffice.audit.users.table.viewCardsLabel' | t"
+          [cardsTitle]="'admin.backoffice.audit.users.table.viewCards' | t"
+          [listLabel]="'admin.backoffice.audit.users.table.viewListLabel' | t"
+          [listTitle]="'admin.backoffice.audit.users.table.viewList' | t"
+        />
+      </div>
+      <app-coin-grants-audit-table
+        [view]="view()"
+        [entries]="entries()"
+        [names]="names()"
+        [resolving]="userLookup.pending()"
+        (detailRequested)="showDetail($event)"
+      />
+      <p class="tpi-sr-only" aria-live="polite">{{ rangeLabel() }}</p>
+      @if (entries().length > 0) {
+        <div class="pager-row">
+          <generic-pagination
+            appAnnouncePagination
+            [noun]="'admin.backoffice.audit.coinGrants.table.noun' | t"
+            [navLabel]="'admin.backoffice.audit.coinGrants.table.navLabel' | t"
+            [showingLabel]="'common.pagination.showing' | t"
+            [ofLabel]="'common.pagination.of' | t"
+            [pageSizeLabel]="'common.pagination.pageSize' | t"
+            [previousLabel]="'common.pagination.previous' | t"
+            [nextLabel]="'common.pagination.next' | t"
+            [pageLabel]="'common.pagination.page' | t"
+            [summaryText]="rangeLabel()"
+            [page]="page()"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            allowCustomPageSize
+            [total]="total()"
+            (pageChange)="goToPage($event)"
+            (pageSizeChange)="setPageSize($event)"
+          />
+        </div>
+      }
+    }
+  }
+
+  <app-coin-grants-audit-drawer
+    [entry]="openEntry()"
+    [names]="names()"
+    [courseName]="openCourseName()"
+    [recordedVoidReason]="openVoidReason.hasValue() ? openVoidReason.value() : null"
+    [recordedVoidReasonLoading]="openVoidReason.isLoading()"
+    [recordedVoidReasonFailed]="!!openVoidReason.error()"
+    [canVoid]="canVoid()"
+    [voiding]="voidingId() !== null && voidingId() === openRowId()"
+    [voidFailure]="openVoidFailure()"
+    (voidRequested)="askVoid($event.reason)"
+    (closed)="closeDetail()"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [open]="!!pendingVoid()"
+    [title]="'admin.backoffice.audit.coinGrants.void.confirm.title' | t"
+    [message]="voidConfirmMessage()"
+    [confirmLabel]="'admin.backoffice.audit.coinGrants.detail.void' | t"
+    [cancelLabel]="'admin.backoffice.audit.coinGrants.void.confirm.back' | t"
+    (confirmed)="confirmVoid()"
+    (cancelled)="cancelVoid()"
+  />
+
+  <!-- The adjustment of a professor, for any course of the organization: the course goes first,
+       since an adjustment belongs to one course and its students are the ones listed. -->
+  <generic-drawer
+    side="right"
+    size="lg"
+    [open]="adjustOpen()"
+    [title]="'accounting.coinAdjustment.title' | t"
+    [subtitle]="'admin.backoffice.audit.coinGrants.adjust.subtitle' | t"
+    [closeLabel]="'common.actions.close' | t"
+    [beforeClose]="canCloseAdjust"
+    (closed)="closeAdjust()"
+  >
+    @if (adjustOpen()) {
+      <div class="adjust">
+        <app-course-picker
+          [label]="'admin.backoffice.audit.coinGrants.adjust.course' | t"
+          [restrictTo]="adjustableCourseIds()"
+          [required]="true"
+          [hint]="'admin.backoffice.audit.coinGrants.adjust.courseHint' | t"
+          [disabled]="flow.busy()"
+          [value]="adjustCourseId()"
+          (valueChange)="pickAdjustCourse($event)"
+        />
+
+        @if (!adjustCourseId()) {
+          <p class="muted">{{ 'admin.backoffice.audit.coinGrants.adjust.pickCourse' | t }}</p>
+        } @else if (adjustPolicyProblemKey()) {
+          <generic-callout tone="warning" density="compact" [title]="adjustPolicyProblemKey() | t">
+            <generic-button action variant="ghost" size="sm" (click)="adjustPolicy.reload()">
+              {{ 'common.actions.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else if (adjustPolicyValue(); as policy) {
+          <!-- Created per course: another course starts an empty form with its own students. -->
+          @for (course of [adjustCourseId()]; track course) {
+            <app-coin-adjustment-panel
+              [policy]="policy"
+              [students]="adjustStudents()"
+              [rosterLoading]="adjustListLoading()"
+              [rosterFailed]="adjustListFailed()"
+              [busy]="flow.busy()"
+              [failure]="flow.failure()"
+              [skipped]="flow.skipped()"
+              [resultMode]="flow.resultMode()"
+              [(mode)]="adjustMode"
+              (submitted)="flow.ask($event)"
+              (cancelled)="closeAdjust()"
+              (retryRoster)="reloadAdjustList()"
+            />
+          }
+        } @else {
+          <p class="tpi-sr-only" role="status">
+            {{ 'admin.backoffice.audit.coinGrants.adjust.loading' | t }}
+          </p>
+          <generic-skeleton variant="text" [lines]="6" aria-hidden="true" />
+        }
+      </div>
+    }
+  </generic-drawer>
+
+  <!-- The same question the professor gets before an adjustment. -->
+  <app-coin-grant-confirm
+    [open]="!!flow.pending()"
+    [mode]="flow.confirmMode()"
+    [message]="flow.confirmMessage()"
+    (confirmed)="confirmAdjust()"
+    (cancelled)="flow.cancel()"
+  />
+</div>

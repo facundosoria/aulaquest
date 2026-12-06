@@ -1,0 +1,329 @@
+<generic-drawer
+  [open]="open()"
+  side="right"
+  size="lg"
+  [title]="'admin.backoffice.parameters.create.title' | t"
+  [subtitle]="'admin.backoffice.parameters.create.subtitle' | t"
+  [closeLabel]="'admin.backoffice.parameters.create.cancel' | t"
+  [dismissable]="!submitting()"
+  (closed)="onCancel()"
+>
+  <generic-stepper
+    class="drawer-stepper"
+    [steps]="steps()"
+    [currentIndex]="currentStep()"
+    (stepClick)="onStepClick($event)"
+  />
+
+  <form
+    id="param-create-form"
+    class="create-form-body"
+    (submit)="$event.preventDefault(); onFormSubmit()"
+  >
+    @if (visibleRequestError(); as errorText) {
+      <generic-callout tone="danger" [title]="'admin.backoffice.parameters.create.errorTitle' | t">
+        <p>{{ errorText }}</p>
+      </generic-callout>
+    }
+
+    <!-- STEP 0: Configuration area and available setting -->
+    <div class="step-pane" [hidden]="currentStep() !== 0">
+      <div class="fields-grid">
+        <div class="field-span-2 form-step-heading form-step-heading-first">
+          <generic-title [level]="3">
+            {{ 'admin.backoffice.parameters.create.sourceStepTitle' | t }}
+          </generic-title>
+          <p>{{ 'admin.backoffice.parameters.create.selectionHint' | t }}</p>
+        </div>
+
+        <!-- Owning microservice -->
+        <generic-select
+          class="field-span-2"
+          [label]="'admin.backoffice.parameters.create.serviceLabel' | t"
+          [hint]="'admin.backoffice.parameters.create.serviceHint' | t"
+          [options]="ownerMicroserviceOptions()"
+          [disabled]="submitting()"
+          [value]="ownerMicroservice()"
+          (valueChange)="onOwnerMicroserviceChange($event)"
+        />
+
+        <generic-search-field
+          class="field-span-2"
+          [label]="'admin.backoffice.parameters.create.searchLabel' | t"
+          [placeholder]="'admin.backoffice.parameters.create.capabilitySearchPlaceholder' | t"
+          [clearLabel]="'admin.backoffice.parameters.create.clearSearch' | t"
+          [disabled]="submitting()"
+          [(value)]="catalogSearch"
+        />
+        @if (visibleCapabilityOptions().length > 0) {
+          <generic-option-cards
+            class="field-span-2"
+            name="parameter-capability"
+            density="compact"
+            [label]="'admin.backoffice.parameters.create.capabilitySelectLabel' | t"
+            [options]="visibleCapabilityOptions()"
+            [value]="selectedCapabilityKey()"
+            (valueChange)="onCapabilityChange($event ?? '')"
+          />
+        } @else if (
+          !capabilitiesLoading() &&
+          !capabilitiesFailed() &&
+          (offeredCapabilities().length > 0 || hasCatalogSearch())
+        ) {
+          <p class="field-span-2 empty-caps-hint" role="status">
+            {{ 'admin.backoffice.parameters.create.capabilitySearchEmpty' | t }}
+          </p>
+        }
+        @if (selectedCapabilityHiddenBySearch(); as isHidden) {
+          @if (isHidden && selectedCapability(); as selected) {
+            <p class="field-span-2 empty-caps-hint" role="status" aria-live="polite">
+              {{
+                'admin.backoffice.parameters.create.selectedCapabilityFiltered'
+                  | t: { name: selected.name }
+              }}
+            </p>
+          }
+        }
+        <span class="selection-announcement" aria-live="polite" aria-atomic="true">
+          {{ selectedCapability()?.description ?? '' }}
+        </span>
+
+        @if (!ownerMicroservice()) {
+          <p class="field-span-2 empty-caps-hint">
+            {{ 'admin.backoffice.parameters.create.capabilitiesOwnerRequired' | t }}
+          </p>
+        } @else if (capabilitiesLoading()) {
+          <div class="field-span-2" aria-live="polite" role="status">
+            <generic-spinner
+              size="sm"
+              [label]="'admin.backoffice.parameters.create.capabilitiesLoading' | t"
+            />
+          </div>
+        } @else if (capabilitiesFailed()) {
+          <div class="field-span-2">
+            <generic-callout
+              tone="danger"
+              [title]="'admin.backoffice.parameters.create.capabilitiesLoadErrorTitle' | t"
+            >
+              <p>{{ 'admin.backoffice.parameters.create.capabilitiesLoadErrorBody' | t }}</p>
+              <generic-button action variant="ghost" size="sm" (click)="retryCapabilities.emit()">
+                {{ 'admin.backoffice.parameters.create.capabilitiesRetry' | t }}
+              </generic-button>
+            </generic-callout>
+          </div>
+        } @else if (catalogVersion() === null) {
+          <div class="field-span-2" role="status">
+            <p class="empty-caps-hint">
+              {{ 'admin.backoffice.parameters.create.catalogNotReceived' | t }}
+            </p>
+            <generic-button action variant="ghost" size="sm" (click)="retryCapabilities.emit()">
+              {{ 'admin.backoffice.parameters.create.capabilitiesRetry' | t }}
+            </generic-button>
+          </div>
+        } @else if (offeredCapabilities().length === 0) {
+          <p class="field-span-2 empty-caps-hint" role="status">
+            {{
+              (platformOnlyCapabilities().length > 0
+                ? 'admin.backoffice.parameters.create.platformContextRequired'
+                : 'admin.backoffice.parameters.create.emptyCapabilitiesHint'
+              ) | t
+            }}
+          </p>
+        }
+        @if (unsupportedCapabilitiesCount() > 0) {
+          <div class="field-span-2">
+            <generic-callout
+              tone="warning"
+              [title]="'admin.backoffice.parameters.create.unsupportedCapabilitiesTitle' | t"
+            >
+              <p>
+                {{
+                  'admin.backoffice.parameters.create.unsupportedCapabilitiesBody'
+                    | t: { count: unsupportedCapabilitiesCount() }
+                }}
+              </p>
+            </generic-callout>
+          </div>
+        }
+
+        @if (rejectedCapabilities().length > 0) {
+          <div class="field-span-2">
+            <generic-callout
+              tone="warning"
+              [title]="'admin.backoffice.parameters.create.rejectedCalloutTitle' | t"
+            >
+              <p>
+                {{
+                  'admin.backoffice.parameters.create.rejectedCapabilitiesBody'
+                    | t: { count: rejectedCapabilities().length }
+                }}
+              </p>
+              <generic-button action variant="ghost" size="sm" (click)="retryCapabilities.emit()">
+                {{ 'admin.backoffice.parameters.create.capabilitiesRetry' | t }}
+              </generic-button>
+            </generic-callout>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- STEP 1: Configure the catalog value -->
+    <div class="step-pane" [hidden]="currentStep() !== 1">
+      <div class="fields-grid">
+        <div class="field-span-2 form-step-heading">
+          <generic-title [level]="3">
+            {{ 'admin.backoffice.parameters.create.configureStepTitle' | t }}
+          </generic-title>
+          <p class="step-instruction">
+            {{ 'admin.backoffice.parameters.create.catalogInitialValueHint' | t }}
+          </p>
+        </div>
+
+        @if (selectedCapability(); as cap) {
+          @if (cap.readiness === 'PLANNED') {
+            <div class="field-span-2">
+              <generic-callout
+                tone="warning"
+                [title]="'admin.backoffice.parameters.create.plannedCalloutTitle' | t"
+              >
+                <p>
+                  {{ 'admin.backoffice.parameters.create.plannedCalloutMessage' | t }}
+                </p>
+              </generic-callout>
+            </div>
+          }
+          <section class="field-span-2 selected-setting-explanation">
+            <h4 class="subsection-heading">{{ cap.name }}</h4>
+            <p>
+              {{
+                cap.description || ('admin.backoffice.parameters.create.catalogNoDescription' | t)
+              }}
+            </p>
+          </section>
+        } @else {
+          <div class="field-span-2" role="alert">
+            <generic-callout
+              tone="danger"
+              [title]="'admin.backoffice.parameters.create.capabilityUnavailableTitle' | t"
+            >
+              <p>{{ 'admin.backoffice.parameters.create.capabilityUnavailableBody' | t }}</p>
+            </generic-callout>
+          </div>
+        }
+
+        @if (selectedCapability()) {
+          <!-- Default value (default_value) -->
+          @if (selectedCapability()?.value_type === 'BOOLEAN') {
+            <generic-switch
+              class="field-span-2"
+              [label]="'admin.backoffice.parameters.create.defaultValueBooleanLabel' | t"
+              [checked]="catalogBooleanValue()"
+              [disabled]="submitting()"
+              (checkedChange)="onBooleanValueChange($event)"
+            />
+            <p class="field-span-2 empty-caps-hint">
+              {{ 'admin.backoffice.parameters.create.defaultValueBooleanHint' | t }}
+            </p>
+          } @else if (isJsonStructureType()) {
+            <generic-textarea
+              class="field-span-2"
+              [label]="'admin.backoffice.parameters.create.defaultValueLabel' | t"
+              [hint]="defaultValueHint()"
+              [required]="true"
+              [error]="touched() ? catalogDefaultError() : ''"
+              [disabled]="submitting()"
+              [value]="defaultValue()"
+              (valueChange)="onDefaultValueChange($event)"
+            />
+          } @else {
+            <generic-input
+              class="field-span-2"
+              [type]="defaultValueInputType()"
+              [label]="'admin.backoffice.parameters.create.defaultValueLabel' | t"
+              [hint]="defaultValueHint()"
+              [required]="!catalogAllowsBlank()"
+              [error]="touched() ? catalogDefaultError() : ''"
+              [disabled]="submitting()"
+              [value]="defaultValue()"
+              (valueChange)="onDefaultValueChange($event)"
+            />
+          }
+        }
+        @if (selectedCapability()) {
+          <generic-disclosure
+            class="field-span-2"
+            [title]="'admin.backoffice.parameters.create.adjustmentInfo' | t"
+          >
+            <generic-data-list
+              class="declared-setting-details"
+              [items]="capabilityDetails()"
+              [columns]="1"
+            />
+          </generic-disclosure>
+        }
+      </div>
+    </div>
+    <generic-button class="form-submit-proxy" type="submit" aria-hidden="true" tabindex="-1">
+      {{ 'admin.backoffice.parameters.create.submit' | t }}
+    </generic-button>
+  </form>
+  <!-- Footer Actions Slot -->
+  <div footer class="drawer-actions">
+    @if (currentStep() > 0) {
+      <generic-button
+        type="button"
+        variant="secondary"
+        [disabled]="submitting()"
+        (click)="previousStep()"
+      >
+        {{ 'admin.backoffice.parameters.create.previous' | t }}
+      </generic-button>
+    } @else {
+      <generic-button
+        type="button"
+        variant="secondary"
+        [disabled]="submitting()"
+        (click)="onCancel()"
+      >
+        {{ 'admin.backoffice.parameters.create.cancel' | t }}
+      </generic-button>
+    }
+
+    @if (currentStep() < 1) {
+      <generic-button
+        type="button"
+        variant="primary"
+        [disabled]="submitting() || !isStep0Valid()"
+        (click)="nextStep()"
+      >
+        {{ 'admin.backoffice.parameters.create.next' | t }}
+      </generic-button>
+    } @else {
+      <generic-button
+        type="button"
+        variant="primary"
+        [disabled]="submitting() || !isStep0Valid()"
+        (click)="onSubmit()"
+      >
+        {{
+          (submitting()
+            ? 'admin.backoffice.parameters.create.saving'
+            : 'admin.backoffice.parameters.create.submit'
+          ) | t
+        }}
+      </generic-button>
+    }
+  </div>
+</generic-drawer>
+
+@if (confirmationOpen()) {
+  <generic-confirm-modal
+    [(open)]="confirmationOpen"
+    [title]="'admin.backoffice.parameters.create.confirmTitle' | t"
+    [message]="'admin.backoffice.parameters.create.confirmMessage' | t"
+    [confirmLabel]="'admin.backoffice.parameters.create.submit' | t"
+    [cancelLabel]="'admin.backoffice.parameters.create.cancel' | t"
+    (confirmed)="confirmCreation()"
+    (cancelled)="cancelConfirmation()"
+  />
+}

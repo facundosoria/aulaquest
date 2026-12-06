@@ -1,0 +1,468 @@
+<!-- TODO(ui-kit): replace with the institutional graph once it has regions and typed edges -->
+<div class="frame">
+  <app-learning-map-toolbar
+    [hasSource]="keyboardSource() !== null"
+    [hasTarget]="keyboardTarget() !== null"
+    [zoomPercent]="zoomPercent()"
+    [shapeOptions]="shapeOptions()"
+    [nodeShape]="nodeShape()"
+    [manualEditing]="manualEditing()"
+    (zoomRequested)="zoomBy($event)"
+    (fitRequested)="fit()"
+    (shapeChanged)="setShape($event)"
+    (createRequested)="createFromKeyboard()"
+    (cancelRequested)="cancelTouchConnection()"
+    (confirmRequested)="confirmTouchTarget()"
+    (resetLayoutRequested)="resetRegionLayout()"
+  />
+
+  <div
+    #viewport
+    class="viewport"
+    [style.--map-zoom]="zoom()"
+    [class.is-dragging]="dragging()"
+    [class.is-node-moving]="activeNodeMove() !== null"
+    [class.is-linking]="relationDrag() !== null"
+    [class.is-blocked]="
+      relationDrag() !== null &&
+      relationDrag()?.target !== null &&
+      relationDrag()?.target !== relationDrag()?.source &&
+      !relationDrag()?.valid
+    "
+    [class.is-connect-mode]="connectMode()"
+    role="group"
+    tabindex="0"
+    [attr.aria-label]="'graphEditor.graph.caption' | t"
+    (keydown)="onKeydown($event)"
+    (wheel)="onWheel($event)"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel($event)"
+  >
+    @if (activeNodeMove()?.moved && activeNodeMove()?.reason) {
+      <p class="move-feedback" role="status">{{ activeNodeMove()?.reason }}</p>
+    }
+    <div
+      class="world"
+      [style.width.px]="layout().width"
+      [style.height.px]="layout().height"
+      [style.transform]="'translate(' + pan().x + 'px, ' + pan().y + 'px) scale(' + zoom() + ')'"
+    >
+      @for (unit of visibleUnits(); track unit.id) {
+        <section
+          class="region"
+          [attr.data-region-id]="unit.id"
+          [class.is-manual-editing]="manualEditing()"
+          [attr.data-accent]="unit.accent"
+          [attr.data-view]="viewOf(unit)"
+          [class.is-empty]="isEmptyRegion(unit)"
+          [class.is-zone]="(unit.depth ?? 0) > 0"
+          [class.is-dimmed]="regionDimmed(unit)"
+          [class.is-selected]="
+            selectedUnitId() === unit.id || batchSelectedKeys().includes('section:' + unit.id)
+          "
+          [class.is-move-target]="activeNodeMove()?.targetSectionId === unit.id"
+          [class.is-move-invalid]="
+            activeNodeMove()?.targetSectionId === unit.id && !activeNodeMove()?.valid
+          "
+          [class.is-edge-end]="isEdgeEndpoint(unit.id)"
+          [style.left.px]="regionRect(unit.id).x"
+          [style.top.px]="regionRect(unit.id).y"
+          [style.width.px]="regionRect(unit.id).width"
+          [style.height.px]="regionRect(unit.id).height"
+          [attr.aria-labelledby]="'lm-region-' + unit.id"
+          (pointerdown)="selectRegionBackground($event, unit.id)"
+          (pointermove)="continueRegionMove($event)"
+          (pointerup)="finishRegionMove($event)"
+          (pointercancel)="finishRegionMove($event)"
+        >
+          <header
+            [class.is-selected]="selectedUnitId() === unit.id"
+            class="region-head"
+            [style.height.px]="metrics.regionHeader - ((unit.depth ?? 0) > 0 ? 1 : 3)"
+            (pointerdown)="startRegionHeaderMove($event, unit.id)"
+            (pointermove)="continueRegionMove($event)"
+            (pointerup)="finishRegionMove($event)"
+            (pointercancel)="finishRegionMove($event)"
+          >
+            <span class="region-icon" aria-hidden="true">{{ unit.icon }}</span>
+            <h3 class="region-title">
+              <button
+                type="button"
+                genericButton
+                variant="quiet"
+                size="sm"
+                class="region-name"
+                [attr.title]="
+                  unit.name + ' · ' + ('graphEditor.frame.level' | t: { n: (unit.depth ?? 0) + 1 })
+                "
+                [attr.data-section]="unit.id"
+                [attr.data-drop]="keyboardDropState({ id: unit.id, kind: 'section' })"
+                [id]="'lm-region-' + unit.id"
+                [attr.aria-pressed]="
+                  selectedUnitId() === unit.id || batchSelectedKeys().includes('section:' + unit.id)
+                "
+                (click)="activateSection(unit.id)"
+                (keydown)="moveRegionWithKey($event, unit.id)"
+              >
+                {{ unit.name }}
+              </button>
+            </h3>
+          </header>
+          <button
+            type="button"
+            genericButton
+            variant="quiet"
+            size="sm"
+            class="region-add"
+            [attr.aria-label]="'graphEditor.frame.addSection' | t: { name: unit.name }"
+            (click)="requestCreation(unit.id, undefined, $event)"
+          >
+            <span aria-hidden="true">+</span>
+          </button>
+          <button
+            type="button"
+            genericButton
+            variant="quiet"
+            size="sm"
+            class="handle region-handle"
+            data-handle
+            [attr.aria-label]="'graphEditor.connect.sectionPort' | t: { name: unit.name }"
+            [attr.aria-pressed]="
+              keyboardSource()?.id === unit.id && keyboardSource()?.kind === 'section'
+            "
+            (pointerdown)="startRelationDrag($event, { id: unit.id, kind: 'section' })"
+            (click)="activatePort({ id: unit.id, kind: 'section' })"
+          >
+            <span aria-hidden="true"></span>
+          </button>
+
+          @if (viewOf(unit) !== 'collapsed') {
+            <ul class="cards">
+              @for (node of visibleNodes().get(unit.id) ?? []; track node.id) {
+                <li
+                  class="card-slot"
+                  [class.is-dragging]="
+                    activeNodeMove()?.nodeId === node.id && activeNodeMove()?.moved
+                  "
+                  [class.is-selected]="selectedId() === node.id"
+                  [class.is-connecting]="
+                    (keyboardSource()?.kind === 'node' && keyboardSource()?.id === node.id) ||
+                    (relationDrag()?.sourceKind === 'node' && relationDrag()?.source === node.id) ||
+                    (relationDrag()?.targetKind === 'node' && relationDrag()?.target === node.id)
+                  "
+                  [style.left.px]="cardRect(unit.id, node.id).x"
+                  [style.top.px]="cardRect(unit.id, node.id).y"
+                  [style.width.px]="cardRect(unit.id, node.id).width"
+                  [style.height.px]="cardRect(unit.id, node.id).height"
+                >
+                  <button
+                    type="button"
+                    genericButton
+                    variant="secondary"
+                    class="card"
+                    [class.is-manual-editing]="manualEditing()"
+                    [class.is-moving]="
+                      activeNodeMove()?.nodeId === node.id && activeNodeMove()?.moved
+                    "
+                    [class.is-circle]="nodeShape() === 'circle'"
+                    [attr.data-node]="node.id"
+                    [attr.data-emphasis]="nodeEmphasis(node.id)"
+                    [attr.data-drop]="dropState(node.id)"
+                    [class.is-drop-target]="
+                      relationDrag()?.target === node.id ||
+                      (keyboardTarget()?.id === node.id && keyboardTarget()?.kind === 'node')
+                    "
+                    [class.is-selected]="
+                      selectedId() === node.id || batchSelectedKeys().includes('node:' + node.id)
+                    "
+                    [class.is-edge-end]="isEdgeEndpoint(node.id)"
+                    [class.is-source]="connectFrom() === node.id"
+                    [class.is-optional]="node.optional"
+                    [class.is-locked]="!!node.summary"
+                    [class.is-landmark]="node.landmark"
+                    [attr.aria-pressed]="
+                      connectMode()
+                        ? connectFrom() === node.id
+                        : selectedId() === node.id ||
+                          batchSelectedKeys().includes('node:' + node.id)
+                    "
+                    [attr.aria-describedby]="'lm-desc-' + node.id"
+                    (pointerdown)="startNodeMove($event, node.id, unit.id)"
+                    (click)="activate(node)"
+                  >
+                    <span class="card-glyph" aria-hidden="true">
+                      <generic-icon [name]="node.glyph" [size]="18" />
+                    </span>
+                    <span class="card-text">
+                      <span class="card-name">{{ node.name }}</span>
+                      <span class="card-meta">
+                        {{ node.typeLabel }}
+                      </span>
+                    </span>
+                    <span class="visually-hidden" [id]="'lm-desc-' + node.id">
+                      {{ cardDescription(node) }}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    genericButton
+                    variant="quiet"
+                    size="sm"
+                    class="node-add"
+                    [attr.aria-label]="'graphEditor.frame.addAfterNode' | t: { name: node.name }"
+                    (click)="requestCreation(unit.id, node.id, $event)"
+                  >
+                    <span aria-hidden="true">+</span>
+                  </button>
+                  <button
+                    type="button"
+                    genericButton
+                    variant="quiet"
+                    size="sm"
+                    class="handle node-handle"
+                    data-handle
+                    [attr.aria-label]="'graphEditor.connect.nodePort' | t: { name: node.name }"
+                    [attr.aria-pressed]="
+                      keyboardSource()?.id === node.id && keyboardSource()?.kind === 'node'
+                    "
+                    (pointerdown)="startRelationDrag($event, { id: node.id, kind: 'node' })"
+                    (click)="activatePort({ id: node.id, kind: 'node' })"
+                  >
+                    <span aria-hidden="true"></span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      @if (popover(); as current) {
+        <div
+          class="map-popover"
+          data-map-popover
+          role="dialog"
+          tabindex="-1"
+          [attr.aria-label]="'graphEditor.canvas.infoActions' | t"
+          [class.is-below]="popoverRect().y * zoom() + pan().y < 180"
+          [style.left.px]="popoverRect().x + popoverRect().width / 2"
+          [style.top.px]="
+            popoverRect().y * zoom() + pan().y < 180
+              ? popoverRect().y + popoverRect().height
+              : popoverRect().y
+          "
+          (pointerdown)="$event.stopPropagation()"
+        >
+          @if (current.kind === 'section') {
+            @for (unit of visibleUnits(); track unit.id) {
+              @if (unit.id === current.id) {
+                <strong class="popover-title">{{ unit.name }}</strong>
+                <div class="popover-meta">
+                  <generic-badge size="sm">
+                    {{
+                      ((unit.depth ?? 0) > 0
+                        ? 'graphEditor.canvas.subsection'
+                        : 'graphEditor.canvas.section'
+                      ) | t
+                    }}
+                  </generic-badge>
+                  <generic-badge size="sm" appearance="outline">
+                    {{
+                      'graphEditor.canvas.nodeCount'
+                        | t: { n: unit.countableNodeCount ?? unit.nodes.length }
+                    }}
+                  </generic-badge>
+                </div>
+                @if (viewOf(unit) === 'summary' && hiddenCount(unit) > 0) {
+                  <button
+                    genericButton
+                    variant="quiet"
+                    size="sm"
+                    (click)="setView(unit, 'expanded')"
+                  >
+                    {{ 'graphEditor.canvas.showMore' | t: { n: hiddenCount(unit) } }}
+                  </button>
+                }
+                <div class="popover-actions">
+                  <button
+                    genericButton
+                    variant="secondary"
+                    size="sm"
+                    (click)="requestCreation(unit.id, undefined, $event)"
+                  >
+                    {{ 'graphEditor.canvas.add' | t }}
+                  </button>
+                  @if (sectionMenus().get(unit.id); as menu) {
+                    <generic-dropdown
+                      iconOnly
+                      [label]="'graphEditor.sectionActions.menu' | t: { name: unit.name }"
+                      [items]="menu"
+                      (itemSelect)="sectionAction.emit({ id: unit.id, action: $event.id })"
+                    />
+                  }
+                </div>
+              }
+            }
+          } @else {
+            @for (unit of visibleUnits(); track unit.id) {
+              @for (node of unit.nodes; track node.id) {
+                @if (node.id === current.id) {
+                  <strong class="popover-title">{{ node.name }}</strong>
+                  <div class="popover-meta">
+                    <generic-badge size="sm">{{ node.typeLabel }}</generic-badge>
+                    @if (node.optional) {
+                      <generic-badge size="sm" appearance="outline">
+                        {{ 'graphEditor.canvas.optional' | t }}
+                      </generic-badge>
+                    }
+                    @if (node.draft) {
+                      <generic-badge size="sm" tone="gold">
+                        {{ 'graphEditor.canvas.draft' | t }}
+                      </generic-badge>
+                    }
+                  </div>
+                  <div class="popover-actions">
+                    <button
+                      genericButton
+                      variant="secondary"
+                      size="sm"
+                      (click)="popoverNodeAction(node.id, 'edit')"
+                    >
+                      {{ 'graphEditor.canvas.edit' | t }}
+                    </button>
+                    <button
+                      genericButton
+                      variant="secondary"
+                      size="sm"
+                      (click)="popoverNodeAction(node.id, 'change')"
+                    >
+                      {{ 'graphEditor.canvas.change' | t }}
+                    </button>
+                    @if (popoverNodeMenus().get(node.id); as menu) {
+                      <generic-dropdown
+                        iconOnly
+                        [label]="'graphEditor.nodeActions.menu' | t: { name: node.name }"
+                        [items]="menu"
+                        (itemSelect)="nodeAction.emit({ id: node.id, action: $event.id })"
+                      />
+                    }
+                  </div>
+                }
+              }
+            }
+          }
+        </div>
+      }
+
+      <app-learning-map-edges
+        [manualEditing]="manualEditing()"
+        (handleDown)="startEdgeMove($event.event, $event.item, $event.index)"
+        (handleMove)="continueEdgeMove($event)"
+        (handleUp)="finishEdgeMove($event)"
+        (handleKeydown)="moveEdgeWithKey($event.event, $event.item, $event.index)"
+        [width]="layout().width"
+        [height]="layout().height"
+        [drawn]="drawn()"
+        [ports]="ports()"
+        [selectedRelationKey]="selectedRelationKey()"
+        [editingKey]="editingEdge()"
+        [pendingPaths]="pendingPaths()"
+        [previewPath]="previewPath()"
+        [previewValid]="relationDrag()?.valid ?? false"
+        (hovered)="hoveredRelation.set($event)"
+        (focused)="focusedEdgeKey.set($event)"
+        (edgeBlurred)="onEdgeBlur($event)"
+        (edgeKeydown)="onEdgeKeydown($event.event, $event.item)"
+        (edgeChosen)="chooseRelation($event)"
+      />
+
+      @if (relationDrag(); as drag) {
+        @if (drag.target) {
+          <span
+            class="connection-feedback"
+            [style.left.px]="drag.pointer.x + 12"
+            [style.top.px]="drag.pointer.y + 12"
+          >
+            <span aria-hidden="true">{{ drag.valid ? '✓' : '×' }}</span>
+            {{
+              drag.valid
+                ? ('graphEditor.connect.valid' | t)
+                : drag.reason || ('graphEditor.connect.invalid' | t)
+            }}
+          </span>
+        }
+      }
+      @for (item of drawn(); track item.relation.key) {
+        @if (
+          item.members.length === 1 &&
+          (item.relation.kind === 'requires' || manualEditing()) &&
+          (focusedEdgeKey() ?? selectedRelationKey() ?? editingEdge()) === item.relation.key
+        ) {
+          <div
+            class="edge-actions"
+            [attr.data-edge-decoration]="item.relation.key"
+            tabindex="-1"
+            [style.left.px]="item.route.label.x"
+            [style.top.px]="item.route.label.y + 36"
+            (keydown.escape)="cancelEdgeRemoval()"
+          >
+            @if (item.relation.kind === 'requires') {
+              <button
+                type="button"
+                genericButton
+                variant="danger"
+                size="sm"
+                (click)="confirmEdgeRemoval(item)"
+              >
+                {{ 'graphEditor.connect.remove.action' | t }}
+              </button>
+            }
+            @if (manualEditing() && !(item.route.bundle && item.route.bundleSize > 1)) {
+              <button
+                type="button"
+                genericButton
+                variant="quiet"
+                size="sm"
+                (click)="resetEdgeRoute(item.relation.key)"
+              >
+                {{ 'graphEditor.canvas.resetRoute' | t }}
+              </button>
+            }
+          </div>
+        }
+      }
+      @for (item of drawn(); track item.relation.key) {
+        @if (item.showLabel) {
+          <span
+            class="edge-label"
+            [attr.data-edge-decoration]="item.relation.key"
+            aria-hidden="true"
+            [attr.data-emphasis]="item.emphasis"
+            [attr.data-kind]="item.relation.kind"
+            [class.is-hidden]="item.relation.hidden"
+            [style.left.px]="item.route.label.x"
+            [style.top.px]="item.route.label.y"
+          >
+            {{ item.relation.label }}
+          </span>
+        }
+      }
+    </div>
+  </div>
+
+  @if (layout().width > 0) {
+    <app-learning-map-minimap
+      [units]="visibleUnits()"
+      [regions]="layout().regions"
+      [box]="minimapBox()"
+      [visibleArea]="visibleArea()"
+      (pointerStarted)="onMinimapPointerDown($event)"
+      (pointerMoved)="onMinimapPointerMove($event)"
+      (pointerEnded)="onMinimapPointerUp($event)"
+    />
+  }
+</div>
+
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>

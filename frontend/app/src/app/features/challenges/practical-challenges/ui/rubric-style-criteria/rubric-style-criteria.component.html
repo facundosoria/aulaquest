@@ -1,0 +1,67 @@
+<div class="criteria-panel">
+  <p class="intro">{{ 'rubricAuthoring.style.dialog.intro' | t }}</p>
+
+  @if (blocked()) {
+    <generic-callout
+      tone="warning"
+      [live]="false"
+      [title]="'rubricAuthoring.style.blockedTitle' | t"
+    >
+      <p class="callout-text">
+        {{ 'rubricAuthoring.style.blocked' | t: { weight: styleWeight() } }}
+      </p>
+    </generic-callout>
+  }
+
+  @for (group of groups(); track group.id) {
+    <section class="group" [attr.aria-labelledby]="'style-group-' + group.id">
+      <h3 class="group-title" [id]="'style-group-' + group.id">
+        {{ 'rubricAuthoring.style.groups.' + group.id + '.title' | t }}
+      </h3>
+      <p class="group-hint">{{ 'rubricAuthoring.style.groups.' + group.id + '.hint' | t }}</p>
+
+      <ul class="criteria">
+        @for (check of group.checks; track check) {
+          <li class="criterion">
+            <generic-checkbox
+              [label]="'rubricAuthoring.style.criteria.' + check + '.title' | t"
+              [description]="'rubricAuthoring.style.criteria.' + check + '.description' | t"
+              [checked]="isActive(check)"
+              [disabled]="disabled()"
+              (checkedChange)="toggle(check, $event)"
+            />
+            <p class="penalty">
+              {{ 'rubricAuthoring.style.criteria.' + check + '.penalty' | t }}
+            </p>
+            <div class="examples">
+              <app-code-verdict
+                verdict="bad"
+                [label]="'rubricAuthoring.gradingPlan.row.exampleBadLabel' | t"
+              >
+                <generic-code-block
+                  [code]="'rubricAuthoring.style.criteria.' + check + '.bad' | t"
+                  [filename]="'rubricAuthoring.style.avoid' | t"
+                  language="java"
+                  [showCopyButton]="false"
+                />
+              </app-code-verdict>
+              <app-code-verdict
+                verdict="good"
+                [label]="'rubricAuthoring.gradingPlan.row.exampleGoodLabel' | t"
+              >
+                <generic-code-block
+                  [code]="'rubricAuthoring.style.criteria.' + check + '.good' | t"
+                  [filename]="'rubricAuthoring.style.prefer' | t"
+                  language="java"
+                  [showCopyButton]="false"
+                />
+              </app-code-verdict>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <p class="note">{{ 'rubricAuthoring.style.note' | t }}</p>
+</div>

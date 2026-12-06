@@ -1,0 +1,111 @@
+<div class="graph" [class.is-connecting]="connectMode()" (keydown)="onViewportKeydown($event)">
+  <div class="toolbar">
+    <button type="button" class="tpi-btn tpi-btn-quiet tpi-btn-sm" (click)="zoomBy(1.25)">
+      <span aria-hidden="true">+</span><span class="tpi-sr-only">{{ text().zoomIn }}</span>
+    </button>
+    <button type="button" class="tpi-btn tpi-btn-quiet tpi-btn-sm" (click)="zoomBy(0.8)">
+      <span aria-hidden="true">−</span><span class="tpi-sr-only">{{ text().zoomOut }}</span>
+    </button>
+    <button type="button" class="tpi-btn tpi-btn-quiet tpi-btn-sm" (click)="resetView()">
+      {{ text().zoomReset }}
+    </button>
+    <span class="zoom tpi-num" aria-hidden="true">{{ zoom() * 100 | number: '1.0-0' }}%</span>
+  </div>
+  <div class="canvas" (wheel)="onWheel($event)">
+    <svg
+      class="plane"
+      preserveAspectRatio="xMidYMid meet"
+      [attr.viewBox]="viewBox()"
+      (pointerdown)="onPointerDown($event)"
+    >
+      <defs>
+        <marker
+          [id]="markerId"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="8"
+          markerHeight="8"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 0 L 10 5 L 0 10 z" class="arrow-head" />
+        </marker>
+      </defs>
+      <g class="edges" aria-hidden="true">
+        @for (item of drawnEdges(); track item.key) {
+        <path
+          class="edge"
+          [class.is-cyclic]="item.cyclic"
+          [attr.d]="item.path"
+          [attr.marker-end]="'url(#' + markerId + ')'"
+        />
+        }
+      </g>
+      <g class="nodes" role="group" [attr.aria-label]="caption()">
+        @for (node of nodes(); track node.id) {
+        <g
+          #nodeEl
+          class="node"
+          role="button"
+          [attr.data-id]="node.id"
+          [attr.transform]="'translate(' + (node.x - nodeWidth / 2) + ' ' + (node.y - nodeHeight / 2) + ')'"
+          [attr.tabindex]="node.id === tabStopId() ? 0 : -1"
+          [attr.aria-label]="node.label"
+          [attr.aria-describedby]="descriptionId(node)"
+          [attr.aria-pressed]="selectedId() === node.id || connectFrom() === node.id"
+          [class.is-selected]="selectedId() === node.id"
+          [class.is-source]="connectFrom() === node.id"
+          [class.is-cyclic]="cycleNodes().has(node.id)"
+          (click)="activate(node)"
+          (keydown)="onNodeKeydown($event, node)"
+          (focus)="focusId.set(node.id)"
+        >
+          <rect class="box" [attr.width]="nodeWidth" [attr.height]="nodeHeight" rx="6" />
+          <text
+            class="name"
+            x="14"
+            [attr.y]="node.subtitle ? 24 : 33"
+            [textContent]="shortLabel(node.label)"
+          ></text>
+          @if (node.subtitle) {
+          <text class="sub" x="14" y="42">{{ shortLabel(node.subtitle) }}</text>
+          } @if (cycleNodes().has(node.id)) {
+          <text class="flag" [attr.x]="nodeWidth - 14" y="24" text-anchor="end">⟲</text>
+          }
+        </g>
+        }
+      </g>
+    </svg>
+    @if (minimap() && nodes().length) {
+    <svg
+      class="minimap"
+      aria-hidden="true"
+      preserveAspectRatio="xMidYMid meet"
+      [attr.viewBox]="overview().viewBox"
+      (click)="onMinimapClick($event)"
+    >
+      @for (node of nodes(); track node.id) {
+      <rect
+        class="mini-node"
+        [class.is-selected]="selectedId() === node.id"
+        [attr.x]="node.x - nodeWidth / 2"
+        [attr.y]="node.y - nodeHeight / 2"
+        [attr.width]="nodeWidth"
+        [attr.height]="nodeHeight"
+      />
+      }
+      <rect
+        class="mini-view"
+        [attr.x]="overview().view.x"
+        [attr.y]="overview().view.y"
+        [attr.width]="overview().view.width"
+        [attr.height]="overview().view.height"
+      />
+    </svg>
+    }
+  </div>
+  @for (node of nodes(); track node.id) {
+  <span class="tpi-sr-only" [id]="descriptionId(node)">{{ describe(node) }}</span>
+  }
+  <div class="tpi-sr-only" role="status" aria-live="polite">{{ announcement() }}</div>
+</div>

@@ -1,0 +1,91 @@
+<div class="range" role="group" [attr.aria-label]="ariaLabel()">
+  <div class="presets"><ng-content select="[presets]" /></div>
+  <div class="calendar">
+    <div class="calendar-head">
+      <button
+        type="button"
+        class="nav"
+        [attr.aria-label]="previousMonthLabel()"
+        [disabled]="!canGoPrevious()"
+        (click)="shiftMonth(-1)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="m15 6-6 6 6 6" />
+        </svg>
+      </button>
+      <span class="calendar-title" [id]="titleId" aria-live="polite">{{ title() }}</span>
+      <button
+        type="button"
+        class="nav"
+        [attr.aria-label]="nextMonthLabel()"
+        [disabled]="!canGoNext()"
+        (click)="shiftMonth(1)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </button>
+    </div>
+    <table
+      class="grid"
+      role="grid"
+      [attr.aria-labelledby]="titleId"
+      (keydown)="onGridKeydown($event)"
+    >
+      <thead>
+        <tr>
+          @for (weekday of weekdays(); track weekday.long) {
+          <th scope="col" [attr.abbr]="weekday.long">{{ weekday.short }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (week of weeks(); track $index) {
+        <tr>
+          @for (cell of week; track $index) {
+          <td role="gridcell" [attr.aria-selected]="cell?.inRange || cell?.start ? 'true' : null">
+            @if (cell) {
+            <button
+              type="button"
+              class="day"
+              [class.is-today]="cell.today"
+              [class.is-range]="cell.inRange"
+              [class.is-start]="cell.start"
+              [class.is-end]="cell.end"
+              [attr.tabindex]="cell.iso === focusedIso() ? 0 : -1"
+              [attr.aria-label]="cell.label"
+              [attr.aria-current]="cell.today ? 'date' : null"
+              [disabled]="cell.disabled"
+              (click)="pick(cell.iso)"
+            >
+              {{ cell.day }}
+            </button>
+            }
+          </td>
+          }
+        </tr>
+        }
+      </tbody>
+    </table>
+    <div class="calendar-foot">
+      <span class="summary">{{ summary() }}</span>
+      @if (start()) {
+      <button type="button" class="clear" [disabled]="disabled()" (click)="clear()">
+        {{ clearLabel() }}
+      </button>
+      }
+    </div>
+  </div>
+</div>

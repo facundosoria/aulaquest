@@ -1,0 +1,430 @@
+/* Fixed height: the screen never changes size between steps, only the content scrolls. */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 560px;
+  min-width: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+
+  /* One colour per kind of resource, from the theme's accents. */
+  --resource-file: var(--accent-primary);
+  --resource-link: var(--accent-gold);
+  --resource-video: var(--accent-danger);
+  --resource-text: var(--accent-success);
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4) var(--space-5);
+}
+
+.content-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+
+  /* One row as tall as the grid: the content of a type never sets the height of the panels. */
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 0;
+}
+
+.content-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.resource-list,
+.editor {
+  min-height: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow: auto;
+}
+
+.fields,
+.text-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.separator {
+  height: 1px;
+  margin: var(--space-2) 0;
+  background: var(--color-line);
+}
+
+.resource-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+}
+
+.bulk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+/* Source of the copy, the apply button and its result, stacked under the list. */
+.bulk-apply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.bulk-apply .hint,
+.bulk-applied {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.resource-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.resource-settings-row.active {
+  background: color-mix(in srgb, var(--accent-primary) 9%, transparent);
+  transform: translateX(2px);
+}
+
+/* The name takes what is left and wraps (even a long word without spaces); the options on the
+   right never shrink nor wrap, so every row keeps them the same width and in the same place. */
+.resource-settings-row generic-checkbox {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inline-options {
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* On a phone the three options do not fit beside the name: they go under it, still in one line. */
+@media (width <= 600px) {
+  .resource-settings-row {
+    flex-wrap: wrap;
+  }
+}
+
+/* While the batch is being added the wizard is inert: nothing can be clicked or focused. */
+.content[inert] {
+  opacity: 0.6;
+  transition: opacity 180ms ease;
+}
+
+.inline-options generic-button.selected {
+  background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  color: var(--accent-primary);
+}
+
+.datebox,
+.picker {
+  animation: resource-panel-in 180ms ease-out;
+}
+
+/* One colour per kind of resource (the tokens live on :host): --kind-color is set once per
+   [data-kind] / [data-value], and the list rows, the editor head and the type cards derive from it. */
+[data-kind='file'],
+[data-value='file'] {
+  --kind-color: var(--resource-file);
+}
+
+[data-kind='link'],
+[data-value='link'] {
+  --kind-color: var(--resource-link);
+}
+
+[data-kind='video'],
+[data-value='video'] {
+  --kind-color: var(--resource-video);
+}
+
+[data-kind='text'],
+[data-value='text'] {
+  --kind-color: var(--resource-text);
+}
+
+.item[data-kind] .item-kind,
+.editor-head [data-kind] {
+  color: var(--kind-color);
+}
+
+.item[data-kind] .item-kind,
+.editor-head .head-icon[data-kind] {
+  background: color-mix(in srgb, var(--kind-color) 18%, var(--color-surface));
+}
+
+.item.selected[data-kind] {
+  background: color-mix(in srgb, var(--kind-color) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--kind-color);
+}
+
+.kind-card[data-value][aria-checked='true'] {
+  border-color: var(--kind-color);
+  background: color-mix(in srgb, var(--kind-color) 14%, transparent);
+  box-shadow: inset 0 0 0 1px var(--kind-color);
+}
+
+@keyframes resource-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resource-settings-row,
+  .datebox,
+  .picker {
+    transition: none;
+    animation: none;
+  }
+}
+
+.err {
+  margin: var(--space-1) 0 0;
+  color: var(--accent-danger);
+  font-size: var(--fs-small);
+}
+
+.file-empty,
+.file-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.file-empty.bad {
+  border-color: var(--accent-danger);
+}
+
+.file-card {
+  border-style: solid;
+}
+
+.file-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.file-main strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--space-4);
+}
+
+.video-frame {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.yt-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--radius-card);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-card);
+  color: var(--text-muted);
+}
+
+.empty.bad {
+  color: var(--accent-danger);
+}
+
+.text-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.text-actions,
+.callout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.preview-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.preview {
+  min-height: 240px;
+  padding: var(--space-4);
+  overflow: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+}
+
+.kept {
+  margin: 0;
+  color: var(--accent-gold);
+  font-size: var(--fs-small);
+}
+
+/* The four kinds of resource in one line (2 by 2 on phones), as the boceto's type buttons. */
+.kind-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.kind-card {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 550;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kind-card:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--accent-primary));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.kind-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--kind-color, var(--text-muted));
+}
+
+.kind-card[aria-checked='true'] .kind-icon {
+  color: var(--kind-color, var(--accent-primary));
+}
+
+.kind-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (width <= 600px) {
+  .kind-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pick-hint {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+/* The kind cards of step 1 share their hover and checked look (the radio cards of steps 2 and 3 live in steps.css). */
+.kind-card:hover {
+  border-color: var(--text-muted);
+}
+
+.kind-card[aria-checked='true'] {
+  border-color: var(--accent-primary);
+  background: color-mix(in srgb, var(--accent-primary) 8%, transparent);
+}
+
+@media (width <= 900px) {
+  :host {
+    height: auto;
+    min-height: 0;
+  }
+
+  .content-grid,
+  .fields,
+  .video-grid,
+  .text-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .content {
+    padding: var(--space-4);
+  }
+}

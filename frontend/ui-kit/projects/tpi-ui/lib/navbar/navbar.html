@@ -1,0 +1,103 @@
+<header class="bar">
+  <span class="brand">{{ brandLabel() }}</span>
+  <nav class="links" [attr.aria-label]="navLabel()">
+    @for (item of items(); track item.id) { @if (item.href) {
+    <a
+      class="tpi-tab"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+      [attr.aria-selected]="item.id === activeId()"
+      [href]="item.href"
+      (click)="select(item)"
+    >
+      @if (item.icon) {
+      <generic-icon [name]="item.icon" [size]="16" />
+      } {{ item.label }}
+    </a>
+    } @else {
+    <button
+      type="button"
+      class="tpi-tab"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+      [attr.aria-selected]="item.id === activeId()"
+      (click)="select(item)"
+    >
+      @if (item.icon) {
+      <generic-icon [name]="item.icon" [size]="16" />
+      } {{ item.label }}
+    </button>
+    } }
+  </nav>
+  <div class="end">
+    <ng-content select="[account]" />
+    <button
+      type="button"
+      class="tpi-icon-btn"
+      [attr.aria-label]="themeIconLabel()"
+      (click)="toggleTheme()"
+    >
+      @if (isDarkMode()) {
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </svg>
+      } @else {
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path
+          d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+        />
+      </svg>
+      }
+    </button>
+    <button
+      type="button"
+      class="tpi-icon-btn"
+      [attr.aria-label]="appearanceIconLabel()"
+      (click)="toggleAppearance()"
+    >
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="2" />
+        <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" />
+      </svg>
+    </button>
+    @if (items().length) {
+    <button
+      type="button"
+      class="tpi-icon-btn burger"
+      [attr.aria-expanded]="mobileMenuOpen()"
+      [attr.aria-label]="hamburgerLabel()"
+      (click)="toggleMobileMenu()"
+    >
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+    }
+  </div>
+  @if (mobileMenuOpen()) {
+  <nav class="mobile" [attr.aria-label]="mobileNavLabel()">
+    @for (item of items(); track item.id) { @if (item.href) {
+    <a
+      class="mobile-item"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+      [href]="item.href"
+      (click)="select(item)"
+    >
+      @if (item.icon) {
+      <generic-icon [name]="item.icon" [size]="16" />
+      } {{ item.label }}
+    </a>
+    } @else {
+    <button
+      type="button"
+      class="mobile-item"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+      (click)="select(item)"
+    >
+      @if (item.icon) {
+      <generic-icon [name]="item.icon" [size]="16" />
+      } {{ item.label }}
+    </button>
+    } }
+  </nav>
+  }
+</header>

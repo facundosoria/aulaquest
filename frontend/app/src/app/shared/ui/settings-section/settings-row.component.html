@@ -1,0 +1,46 @@
+<div class="row">
+  <div class="info">
+    @if (switchable()) {
+      <generic-switch
+        [label]="label()"
+        [disabled]="busy()"
+        [checked]="checked()"
+        (checkedChange)="switchChange.emit($event)"
+      />
+    } @else {
+      <span class="label">{{ label() }}</span>
+    }
+    @if (description()) {
+      <span class="description">{{ description() }}</span>
+    }
+    @if (error()) {
+      <span class="error" role="alert">{{ error() }}</span>
+    }
+  </div>
+  @if (status()) {
+    <generic-badge appearance="soft" size="sm" [tone]="statusTone()">{{ status() }}</generic-badge>
+  }
+  @if (actionLabel() && !switchable()) {
+    <generic-button
+      size="sm"
+      [variant]="actionVariant()"
+      [ariaLabel]="actionAriaLabel() || actionLabel()"
+      (click)="onAction()"
+    >
+      {{ actionLabel() }}
+    </generic-button>
+  }
+</div>
+@if (open()) {
+  <div class="editor">
+    <ng-content select="[editor]" />
+    <div class="editor-actions">
+      <generic-button variant="ghost" size="sm" (click)="onCancel()">
+        {{ 'common.actions.cancel' | t }}
+      </generic-button>
+      <generic-button variant="primary" size="sm" [disabled]="busy()" (click)="save.emit()">
+        {{ (busy() ? 'common.actions.saving' : 'common.actions.save') | t }}
+      </generic-button>
+    </div>
+  </div>
+}

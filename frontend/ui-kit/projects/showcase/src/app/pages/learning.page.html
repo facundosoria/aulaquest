@@ -1,0 +1,127 @@
+<!-- learning -->
+<section id="learning" class="tpi-card tpi-studs kit-section">
+  <h2>Aprendizaje</h2>
+  <tpi-uses
+    [components]="['generic-activity-kind-badge', 'generic-activity-status-badge', 'generic-course-card', 'generic-course-header', 'generic-course-meta-badges', 'generic-course-outline', 'generic-course-status-badge', 'generic-curriculum-graph', 'generic-grade-badge', 'generic-lesson-header', 'generic-rubric-panel']"
+  />
+  <tpi-event [text]="learningEvent()" />
+  <span class="kit-label">Badges de dominio (traducen un valor a un tono de generic-badge)</span>
+  <div class="row">
+    <generic-activity-kind-badge kind="quiz" />
+    <generic-activity-status-badge status="overdue" />
+    <generic-course-status-badge status="published" />
+    <generic-grade-badge [score]="72" />
+    <generic-course-meta-badges
+      difficulty="intermediate"
+      durationLabel="8 semanas"
+      status="draft"
+    />
+  </div>
+  <span class="kit-label"
+    >Card de curso: alumno con estadísticas vs. docente/admin sin estadísticas</span
+  >
+  <div class="grid-2">
+    <generic-course-card
+      title="Programación IV"
+      dates="10 mar - 20 jul 2026"
+      [level]="5"
+      [progress]="45"
+      progressLabel="45% · Faltan 550 XP"
+      [lives]="3"
+      [maxLives]="3"
+      href="#learning"
+      (opened)="learningEvent.set('Abriste Programación IV')"
+    />
+    <generic-course-card
+      title="Bases de Datos (Docente)"
+      dates="10 mar - 20 jul 2026"
+      href="#learning"
+      (opened)="learningEvent.set('Abriste Bases de Datos')"
+    />
+  </div>
+  <span class="kit-label"
+    >Grilla docente/admin con estado: títulos de una y dos líneas, fechas alineadas abajo</span
+  >
+  <div class="course-grid">
+    <generic-course-card
+      title="Programación IV"
+      dates="10 mar - 20 jul 2026"
+      status="published"
+      href="#learning"
+      (opened)="learningEvent.set('Abriste Programación IV')"
+    />
+    <generic-course-card
+      title="Programación Orientada a Objetos y Patrones de Diseño"
+      dates="4 ago - 28 nov 2026"
+      status="draft"
+      href="#learning"
+      (opened)="learningEvent.set('Abriste Programación Orientada a Objetos')"
+    />
+    <generic-course-card
+      title="Bases de Datos"
+      dates="12 mar - 18 jul 2025"
+      status="archived"
+      href="#learning"
+      (opened)="learningEvent.set('Abriste Bases de Datos')"
+    />
+  </div>
+  <span class="kit-label">Encabezado del curso (docente)</span>
+  <generic-course-header
+    title="Programación IV"
+    [level]="2"
+    statusLabel="Activo"
+    statusTone="success"
+    meta="29/10/26 — 28/2/27 · Virtual · Equipo docente: Ana Gómez, Bruno Díaz"
+    [tabs]="courseTabs"
+    activeTab="content"
+  >
+    <generic-button actions variant="secondary" size="sm">Ver como alumno</generic-button>
+  </generic-course-header>
+  <span class="kit-label">Encabezado del curso (alumno)</span>
+  <generic-course-header
+    variant="student"
+    title="Programación IV"
+    [level]="2"
+    accentColor="#2563eb"
+    [tabs]="studentCourseTabs"
+    activeTab="general"
+  >
+    <generic-course-pill aside courseName="Programación IV" [level]="6" [lives]="3" [coins]="120" />
+  </generic-course-header>
+  <generic-lesson-header
+    title="Unidad 2: Arquitectura en capas"
+    subtitle="Separación modular, APIs distribuidas y mensajería."
+    [progress]="60"
+    badgeLabel="En curso"
+  />
+  <div class="grid-2">
+    <generic-course-outline
+      activeLessonId="l2"
+      (lessonClick)="learningEvent.set('Lección: ' + $event.lesson.label)"
+      [modules]="[
+        { id: 'm1', label: 'Unidad 1: Concurrencia', lessons: [{ id: 'l1', label: 'Hilos', completed: true }, { id: 'l2', label: 'Semáforos' }, { id: 'l3', label: 'Sockets', locked: true }] },
+        { id: 'm2', label: 'Unidad 2: Capas', lessons: [{ id: 'l4', label: 'Microservicios' }] }
+      ]"
+    />
+    <generic-rubric-panel
+      [criteria]="rubric()"
+      [readonly]="false"
+      (levelSelect)="selectLevel($event)"
+    />
+  </div>
+  <span class="kit-label">Secciones del curso del alumno</span>
+  <generic-course-outline
+    [modules]="courseSections"
+    (lessonClick)="learningEvent.set('Abriste: ' + $event.lesson.label)"
+    (markAsRead)="learningEvent.set('Marcaste como leído: ' + $event.lesson.label)"
+    (start)="learningEvent.set('Empezaste: ' + $event.lesson.label)"
+  />
+  <span class="kit-label">Mapa curricular 2D y correlatividades</span>
+  <generic-curriculum-graph
+    caption="Mapa de unidades del curso"
+    [nodes]="graphNodes"
+    [edges]="graphEdges()"
+    (connect)="addGraphEdge($event)"
+    (selectNode)="learningEvent.set('Unidad: ' + $event.label)"
+  />
+</section>

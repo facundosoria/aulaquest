@@ -1,0 +1,145 @@
+<div class="links-container">
+  <div class="links-header">
+    <div>
+      <h3 class="links-title">{{ 'courses.links.title' | t }}</h3>
+      <p class="links-subtitle">{{ 'courses.links.subtitle' | t }}</p>
+    </div>
+    @if (!disabled() && !isFormOpen()) {
+      <generic-button
+        variant="primary"
+        size="sm"
+        [attr.aria-label]="'courses.links.addAria' | t"
+        (click)="openAddForm()"
+      >
+        <span class="btn-icon-content">
+          <generic-icon name="link" [size]="14" />
+          <span>{{ 'courses.links.add' | t }}</span>
+        </span>
+      </generic-button>
+    }
+  </div>
+
+  @if (isFormOpen()) {
+    <div class="link-form-card" role="region" [attr.aria-label]="'courses.links.formAria' | t">
+      <h4 class="form-title">
+        {{ (editingIndex() !== null ? 'courses.links.editTitle' : 'courses.links.newTitle') | t }}
+      </h4>
+
+      <div class="form-fields">
+        <generic-input
+          [label]="'courses.links.name' | t"
+          [placeholder]="'courses.links.namePlaceholder' | t"
+          [disabled]="disabled()"
+          [maxlength]="maxNameLength"
+          [hint]="
+            'courses.links.characterCount' | t: { used: formName().length, max: maxNameLength }
+          "
+          [value]="formName()"
+          [error]="nameError()"
+          (valueChange)="formName.set($event); nameError.set('')"
+        />
+
+        <generic-input
+          [label]="'courses.links.description' | t"
+          [placeholder]="'courses.links.descriptionPlaceholder' | t"
+          [disabled]="disabled()"
+          [maxlength]="maxDescriptionLength"
+          [hint]="
+            'courses.links.characterCount'
+              | t: { used: formDescription().length, max: maxDescriptionLength }
+          "
+          [value]="formDescription()"
+          [error]="descriptionError()"
+          (valueChange)="formDescription.set($event); descriptionError.set('')"
+        />
+
+        <generic-input
+          [label]="'courses.links.url' | t"
+          placeholder="https://..."
+          [disabled]="disabled()"
+          [value]="formUrl()"
+          [error]="urlError()"
+          (valueChange)="formUrl.set($event); urlError.set('')"
+        />
+      </div>
+
+      <div class="form-actions">
+        <generic-button variant="ghost" size="sm" (click)="closeForm()">
+          {{ 'courses.common.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" size="sm" (click)="saveLink()">
+          {{
+            (editingIndex() !== null ? 'courses.links.saveChanges' : 'courses.links.addShort') | t
+          }}
+        </generic-button>
+      </div>
+    </div>
+  }
+
+  @if (links().length === 0 && !isFormOpen()) {
+    <div class="empty-links-state">
+      <generic-icon name="link" [size]="20" />
+      <span>{{ 'courses.links.empty' | t }}</span>
+    </div>
+  } @else if (links().length > 0) {
+    <div class="links-grid" role="list" [attr.aria-label]="'courses.links.listAria' | t">
+      @for (link of links(); track link.id || link.url; let i = $index) {
+        <div class="link-item-card" role="listitem">
+          <div class="link-icon-wrap" aria-hidden="true">
+            <generic-icon name="link" [size]="16" />
+          </div>
+          <div class="link-text-content">
+            <span class="link-name">{{ link.name }}</span>
+            @if (link.description) {
+              <span class="link-desc">{{ link.description }}</span>
+            }
+            <a
+              class="link-anchor"
+              [href]="link.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="'courses.links.openAria' | t: { name: link.name }"
+            >
+              <span class="url-text">{{ link.url }}</span>
+              <generic-icon name="folder" [size]="12" aria-hidden="true" />
+            </a>
+          </div>
+
+          @if (!disabled()) {
+            <div class="link-card-actions">
+              <generic-button
+                variant="ghost"
+                size="sm"
+                [attr.aria-label]="'courses.links.editAria' | t: { name: link.name }"
+                (click)="openEditForm(i)"
+              >
+                {{ 'courses.links.edit' | t }}
+              </generic-button>
+              <generic-button
+                variant="ghost"
+                destructive
+                size="sm"
+                class="btn-delete-link"
+                [attr.aria-label]="'courses.links.deleteAria' | t: { name: link.name }"
+                (click)="askDeleteLink(i)"
+              >
+                {{ 'courses.links.delete' | t }}
+              </generic-button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<generic-confirm-modal
+  [(open)]="deleteConfirmOpen"
+  [title]="'courses.links.deleteConfirmTitle' | t"
+  [message]="'courses.links.deleteConfirmBody' | t: { name: deletingName() }"
+  [confirmLabel]="'courses.links.deleteConfirmAction' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  [destructive]="true"
+  (confirmed)="confirmDeleteLink()"
+  (cancelled)="deletingLink.set(null)"
+/>

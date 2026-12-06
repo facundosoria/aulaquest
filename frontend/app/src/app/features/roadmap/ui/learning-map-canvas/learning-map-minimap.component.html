@@ -1,0 +1,48 @@
+<div class="minimap-wrap">
+  @if (open()) {
+    <svg
+      class="minimap"
+      role="img"
+      [attr.aria-label]="'graphEditor.graph.minimap' | t"
+      [attr.viewBox]="box()"
+      preserveAspectRatio="xMidYMid meet"
+      (pointerdown)="pointerStarted.emit($event)"
+      (pointermove)="pointerMoved.emit($event)"
+      (pointerup)="pointerEnded.emit($event)"
+      (pointercancel)="pointerEnded.emit($event)"
+    >
+      @for (unit of units(); track unit.id) {
+        <rect
+          class="minimap-region"
+          [attr.data-accent]="unit.accent"
+          [attr.x]="regionRect(unit.id).x"
+          [attr.y]="regionRect(unit.id).y"
+          [attr.width]="regionRect(unit.id).width"
+          [attr.height]="regionRect(unit.id).height"
+          rx="18"
+        />
+      }
+      <rect
+        class="minimap-view"
+        [attr.x]="visibleArea().x"
+        [attr.y]="visibleArea().y"
+        [attr.width]="visibleArea().width"
+        [attr.height]="visibleArea().height"
+      />
+    </svg>
+  }
+  <button
+    type="button"
+    genericIconButton
+    size="sm"
+    class="minimap-toggle"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="
+      (open() ? 'graphEditor.graph.minimapHide' : 'graphEditor.graph.minimapShow') | t
+    "
+    [attr.title]="(open() ? 'graphEditor.graph.minimapHide' : 'graphEditor.graph.minimapShow') | t"
+    (click)="open.set(!open())"
+  >
+    <span aria-hidden="true">{{ open() ? '✕' : '▦' }}</span>
+  </button>
+</div>

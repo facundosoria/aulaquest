@@ -1,0 +1,95 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The wizard fills the height of the screen under the shell header (the page it sits in is a
+   fixed-height viewport, see `data-editor-viewport`); the rest of the screen stacks above it. */
+.launch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.launch-note {
+  margin: 0;
+  max-width: 65ch;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.launch-status {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.status-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+/* The session status as the pill of the mock: tinted by its tone, the text and the glyph of the
+   kit status label carry the state, the tint only frames it. */
+.status-pill {
+  --pill-color: var(--tpi-text-secondary);
+
+  display: inline-flex;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--pill-color) 35%, var(--bg-surface));
+  border-radius: var(--radius-control);
+
+  /* 5 %: the tone text of the kit label keeps 4.5:1 on the tint (at 10 % the warning text drops to
+     4.38:1 in the light theme). */
+  background: color-mix(in srgb, var(--pill-color) 5%, var(--bg-surface));
+  font-size: var(--fs-small);
+}
+
+.status-pill[data-tone='warning'] {
+  --pill-color: var(--tpi-warning);
+}
+
+.status-pill[data-tone='success'] {
+  --pill-color: var(--tpi-success);
+}
+
+.status-pill[data-tone='danger'] {
+  --pill-color: var(--tpi-danger);
+}
+
+.launch-signal {
+  margin: 0;
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--tpi-text-secondary);
+}
+
+/* Inside the summary of the wizard the status is a row of the summary: a compact pill on the right.
+   The repository has its own row there, so its chip stays only for screen readers. */
+app-launch-wizard .launch-status {
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+app-launch-wizard .status-pill {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--fs-micro);
+}
+
+app-launch-wizard .launch-status app-workspace-chip {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

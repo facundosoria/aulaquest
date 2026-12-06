@@ -1,0 +1,352 @@
+@if (fieldsShown() === 'ai') {
+  @if (!aiHidden()) {
+    <ng-container [ngTemplateOutlet]="aiField" />
+  }
+} @else {
+  <section class="card" aria-labelledby="hRules">
+    <div class="cardh">
+      <span class="ch-ic" aria-hidden="true">⚙</span>
+      <h2 id="hRules">{{ 'challengeCreate.rules.title' | t }}</h2>
+      <app-field-help placement="right" field="rulesCard" />
+      <span class="meta" id="based" hidden></span>
+    </div>
+    @if (resultsVisibilityRetired()) {
+      <generic-callout
+        data-results-visibility-retired
+        tone="warning"
+        [title]="'challengeSettings.visibility.retiredAfterClose.title' | t"
+      >
+        {{ 'challengeSettings.visibility.retiredAfterClose.description' | t }}
+      </generic-callout>
+    }
+    <div class="grid2">
+      <div class="field field-grading">
+        <div class="lbl">
+          {{ 'challengeCreate.rules.gradingLabel' | t }}
+          <app-field-help id="gradingHelp" placement="right" field="gradingMode" />
+        </div>
+        <generic-select
+          [label]="'challengeCreate.rules.gradingLabel' | t"
+          [labelHidden]="true"
+          [options]="options().gradingMode"
+          [value]="settings().gradingMode"
+          [disabled]="generalFieldDisabled() || gradingLocked()"
+          [error]="validationErrors()['gradingMode'] || ''"
+          (valueChange)="updateGradingMode($event)"
+        />
+        @if (gradingLocked()) {
+          <div class="hint hint-notice" id="gradingLockedNote">
+            {{ 'challengeCreate.rules.gradingLockedTheoretical' | t }}
+          </div>
+        }
+      </div>
+
+      <div class="field field-rounding">
+        <div class="lbl">
+          {{ 'challengeCreate.rules.roundingLabel' | t }}
+          <app-field-help placement="right" field="scoreRounding" />
+        </div>
+        <generic-select
+          [label]="'challengeCreate.rules.roundingLabel' | t"
+          [labelHidden]="true"
+          [options]="options().scoreRounding"
+          [value]="settings().scoreRounding"
+          [disabled]="generalFieldDisabled()"
+          (valueChange)="updateRounding($event)"
+        />
+      </div>
+
+      @if (type() === 'THEORETICAL') {
+        <div class="field field-correction">
+          <div class="lbl">
+            {{ 'challengeCreate.rules.correctionReleaseLabel' | t }}
+            <app-field-help placement="right" field="correctionRelease" />
+          </div>
+          <generic-select
+            [label]="'challengeCreate.rules.correctionReleaseLabel' | t"
+            [labelHidden]="true"
+            [options]="options().correctionRelease"
+            [value]="settings().correctionRelease ?? 'ON_PASS'"
+            [disabled]="generalFieldDisabled()"
+            (valueChange)="updateCorrectionRelease($event)"
+          />
+        </div>
+      }
+
+      <div class="field field-threshold">
+        <div class="lbl">
+          {{ 'challengeCreate.rules.approvalThresholdLabel' | t }}
+          <span class="req">*</span>
+          <app-field-help placement="right" field="approvalThreshold" />
+        </div>
+        <generic-input
+          type="number"
+          [stepper]="false"
+          name="threshold"
+          [value]="approvalThreshold()"
+          [min]="0"
+          [max]="approvalMax()"
+          [step]="1"
+          [unit]="'challengeCreate.rules.scoreOutOf' | t: { max: approvalMax() }"
+          [label]="'challengeCreate.rules.approvalThresholdLabel' | t"
+          [labelHidden]="true"
+          [required]="true"
+          [ariaDescribedBy]="thresholdHint() ? thresholdHintId : ''"
+          [disabled]="generalFieldDisabled()"
+          [error]="validationErrors()['approvalThreshold'] || ''"
+          (valueChange)="updateThreshold($event)"
+        />
+        @if (thresholdHint()) {
+          <p class="threshold-hint" [id]="thresholdHintId">{{ thresholdHint() }}</p>
+        }
+      </div>
+
+      @if (retriesShown()) {
+        <div class="field field-retries">
+          @if (retryChoices()) {
+            <div class="lbl">
+              {{ 'challengeCreate.rules.retriesLabel' | t }}
+              <app-field-help placement="right" field="retries" />
+            </div>
+            <generic-select
+              [label]="'challengeCreate.rules.retriesLabel' | t"
+              [labelHidden]="true"
+              [options]="retryOptions()"
+              [value]="retries()"
+              [disabled]="fieldDisabled('retries')"
+              [error]="validationErrors()['retries'] || ''"
+              (valueChange)="setRetries($event)"
+            />
+          } @else {
+            <div class="lbl">
+              {{ 'challengeCreate.rules.retriesLabel' | t }}
+              <span class="req">*</span>
+              <app-field-help placement="right" field="retries" />
+            </div>
+            <app-number-stepper
+              kind="attempts"
+              [label]="'challengeCreate.rules.retriesLabel' | t"
+              [min]="0"
+              [max]="99"
+              [value]="retriesNumber()"
+              [disabled]="fieldDisabled('retries')"
+              (valueChange)="updateRetries($event)"
+            />
+            @if (validationErrors()['retries']) {
+              <p class="err" id="retriesError" role="alert">{{ validationErrors()['retries'] }}</p>
+            }
+          }
+        </div>
+      }
+
+      <div class="field field-time">
+        @if (timeLimitMax()) {
+          <!-- The switch is the field's label: off is no limit. On: hours and minutes, combined. -->
+          <div class="lbl">
+            <generic-switch
+              [label]="'challengeCreate.rules.timeLimitLabel' | t"
+              [disabled]="fieldDisabled('timeLimit')"
+              [checked]="timeLimit() !== null"
+              (checkedChange)="setTimeLimitOn($event)"
+            />
+            <app-field-help placement="right" field="timeLimitMinutes" />
+          </div>
+          <div class="time-parts" [class.is-off]="timeLimit() === null">
+            <generic-input
+              type="number"
+              [stepper]="false"
+              name="timeHours"
+              [value]="'' + timeHours()"
+              [min]="0"
+              [max]="timeHoursMax()"
+              [unit]="'challengeCreate.rules.timeHoursUnit' | t"
+              [label]="'challengeCreate.rules.timeHours' | t"
+              [labelHidden]="true"
+              [disabled]="fieldDisabled('timeLimit') || timeLimit() === null"
+              (valueChange)="setTimeHours($event)"
+            />
+            <generic-input
+              type="number"
+              [stepper]="false"
+              name="timeMinutes"
+              [value]="'' + timeMinutes()"
+              [min]="0"
+              [max]="59"
+              [unit]="'challengeCreate.rules.timeMinutesUnit' | t"
+              [label]="'challengeCreate.rules.timeMinutes' | t"
+              [labelHidden]="true"
+              [disabled]="fieldDisabled('timeLimit') || timeLimit() === null"
+              (valueChange)="setTimeMinutes($event)"
+            />
+          </div>
+          <!-- The live region stays in the page, so the zero error is announced when it appears. -->
+          <p class="time-note" role="status">
+            @if (timeLimit() === 0) {
+              {{ 'challengeCreate.rules.timeLimitZero' | t }}
+            }
+          </p>
+        } @else {
+          <div class="lbl">
+            {{ 'challengeCreate.rules.timeLimitLabel' | t }}
+            <app-field-help placement="right" field="timeLimitMinutes" />
+          </div>
+          <app-number-stepper
+            [label]="'challengeCreate.rules.timeLimitLabel' | t"
+            [min]="1"
+            [max]="10080"
+            [value]="timeLimit()"
+            [emptyAllowed]="true"
+            [disabled]="fieldDisabled('timeLimit')"
+            [placeholder]="'challengeCreate.rules.timeLimitPlaceholder' | t"
+            (valueChange)="updateTimeLimit($event)"
+          />
+        }
+      </div>
+
+      @if (itemsField()) {
+        <div class="field field-items">
+          <div class="lbl">
+            {{ 'challengeCreate.rules.itemsLabel' | t }}
+            <app-field-help placement="right" field="itemsAllowed" />
+          </div>
+          <generic-switch
+            id="itemsSwitch"
+            [checked]="settings().itemsAllowed"
+            [disabled]="generalFieldDisabled()"
+            [hint]="errors()['allowedItemEffects'] || validationErrors()['itemsAllowed'] || ''"
+            [label]="
+              (settings().itemsAllowed
+                ? 'challengeCreate.rules.itemsAllowed'
+                : 'challengeCreate.rules.itemsNotAllowed'
+              ) | t
+            "
+            (checkedChange)="updateItemsAllowed($event)"
+          />
+        </div>
+      }
+
+      <div class="field field-time-action">
+        <div class="lbl">
+          {{ 'challengeCreate.rules.timeLimitActionLabel' | t }}
+          <app-field-help
+            placement="right"
+            field="onTimeLimit"
+            [extraStep]="
+              timeLimit() === null ? ('challengeCreate.rules.timeLimitActionHint' | t) : ''
+            "
+          />
+        </div>
+        <generic-select
+          [label]="'challengeCreate.rules.timeLimitActionLabel' | t"
+          [labelHidden]="true"
+          [options]="options().onTimeLimit"
+          [value]="settings().onTimeLimit ?? defaultAction()"
+          [disabled]="generalFieldDisabled() || timeLimit() === null"
+          (valueChange)="updateTimeLimitAction($event)"
+        />
+      </div>
+
+      @if (!aiHidden()) {
+        <ng-container [ngTemplateOutlet]="aiField" />
+      }
+    </div>
+  </section>
+}
+
+<ng-template #aiField>
+  <div class="field field-ai">
+    <div class="lbl">
+      {{ 'challengeCreate.rules.aiLabel' | t }}
+      <app-field-help placement="right" field="llmAllowed" />
+    </div>
+    <!-- The tutor type sits beside the Tutor. Tutor off: hidden but in place, so nothing moves. -->
+    <ng-template #aiLevel>
+      <div
+        class="ai-level"
+        [class.is-off]="!levelShown()"
+        [attr.inert]="levelShown() ? null : ''"
+        [attr.aria-hidden]="levelShown() ? null : 'true'"
+      >
+        <!-- The selector carries the same text as its accessible name. -->
+        <span class="ai-level-cap" aria-hidden="true">
+          {{ 'challengeCreate.rules.tutorLabel' | t }}
+        </span>
+        <generic-segmented
+          size="sm"
+          [label]="'challengeCreate.rules.tutorLabel' | t"
+          [options]="tutorOptions()"
+          [value]="tutorValue()"
+          (valueChange)="setTutorMode($event)"
+        />
+      </div>
+    </ng-template>
+    @if (aiSwitches()) {
+      <!-- One row: Tutor, the tutor type it uses, Evaluator. Each use is its own on/off. -->
+      <div
+        class="ai-switches"
+        role="group"
+        [attr.aria-label]="'challengeCreate.rules.aiGroupLabel' | t"
+      >
+        @if (tutorAvailable()) {
+          <generic-switch
+            [label]="'challengeCreate.rules.aiTutor' | t"
+            [checked]="aiUses().includes('tutor')"
+            [disabled]="aiDisabled() || fieldDisabled('ai')"
+            (checkedChange)="setAiUse('tutor', $event)"
+          />
+        }
+        @if (levelOffered()) {
+          <ng-container [ngTemplateOutlet]="aiLevel" />
+        }
+        <generic-switch
+          [label]="'challengeCreate.rules.aiEvaluator' | t"
+          [checked]="aiUses().includes('evaluator')"
+          [disabled]="evaluatorDisabled() || fieldDisabled('ai')"
+          (checkedChange)="setAiUse('evaluator', $event)"
+        />
+      </div>
+    } @else {
+      <div class="ai-chips-row">
+        <div class="ai-ctl">
+          <generic-filter-chips
+            class="ai-uses"
+            appearance="pill"
+            size="md"
+            [label]="'challengeCreate.rules.aiGroupLabel' | t"
+            [options]="aiUseOptions()"
+            [value]="aiUses()"
+            (valueChange)="setAiUses($event)"
+            [multiple]="true"
+            [disabled]="fieldDisabled('ai') || aiLocked()"
+            [attr.aria-describedby]="evaluatorReasonText() ? 'aiEvalReason' : null"
+          />
+        </div>
+        @if (levelOffered()) {
+          <ng-container [ngTemplateOutlet]="aiLevel" />
+        }
+      </div>
+    }
+    <!-- The live region stays in the page, so a notice that appears later is announced. -->
+    <div class="ai-live" aria-live="polite">
+      @if (aiNotice()) {
+        <div class="hint hint-notice" id="aiHint">
+          <span>{{ aiHintText() }}</span>
+          @if (canRetryAi()) {
+            <button
+              genericButton
+              variant="link"
+              type="button"
+              class="ai-retry"
+              (click)="retryAiPermission()"
+            >
+              {{ 'challengeCreate.rules.aiRetry' | t }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    @if (evaluatorReasonText(); as reason) {
+      <div class="hint hint-notice" id="aiEvalReason">{{ reason }}</div>
+    }
+  </div>
+</ng-template>

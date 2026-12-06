@@ -1,0 +1,92 @@
+package ar.edu.utn.frc.tup.piv.llm.it;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ar.edu.utn.frc.tup.piv.llm.adapter.out.persistence.CalibrationExpirationAdapter;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** Another organization's run answers like one that does not exist. */
+class WorkerOrganizationIsolationIT extends AbstractIntegrationIT {
+  @Autowired CalibrationExpirationAdapter expirations;
+
+  private final UUID orgA = UUID.randomUUID();
+  private final UUID orgB = UUID.randomUUID();
+
+  private record Seeded(UUID course, UUID run, UUID deployment, UUID rubricFamily, UUID goldenFamily) { }
+
+  private Seeded seed(UUID org) {
+    UUID course = UUID.randomUUID();
+    UUID credential = UUID.randomUUID();
+    UUID deployment = UUID.randomUUID();
+    UUID rubricFamily = UUID.randomUUID();
+    UUID rubric = UUID.randomUUID();
+    UUID goldenFamily = UUID.randomUUID();
+    UUID golden = UUID.randomUUID();
+    UUID run = UUID.randomUUID();
+    var encrypted = crypto.encrypt("{}");
+    jdbc.update("insert into llm.course_organizations (course_id, organization_id) values (?, ?)", course, org);
+    jdbc.update("insert into llm.provider_credentials (organization_id, id, provider_key, display_name,"
+        + " public_configuration, encrypted_secrets, secret_nonce, secret_mask, created_by_user_id, state)"
+        + " values (?, ?, 'fake', ?, '{}'::jsonb, ?, ?, 'fake', ?, 'ACTIVE')",
+        org, credential, "worker-" + credential, encrypted.value(), encrypted.nonce(), TEACHER);
+    jdbc.update("insert into llm.model_deployments (id, credential_id, provider_key, adapter_version, model_id,"
+        + " model_version, capabilities, evaluator_state) values (?, ?, 'fake', '1', ?, 'provider-managed',"
+        + " cast(? as jsonb), 'CANDIDATE')", deployment, credential, "worker-model-" + credential,
+        "{\"kind\":\"chat\",\"context_window_tokens\":131072,\"tokenizer_id\":\"utf8-codepoint/4\","
+            + "\"snapshot_version\":\"deployment-capabilities/1\",\"signature\":\"sha256:" + "0".repeat(64)
+            + "\",\"observed_at\":\"2026-10-22T05:30:00Z\"}");
+    jdbc.update("insert into llm.rubric_families (id, scope, name, created_by_user_id, organization_id)"
+        + " values (?, 'PLATFORM', ?, ?, ?)", rubricFamily, "worker-r-" + rubricFamily, TEACHER, org);
+    jdbc.update("insert into llm.rubric_version_v2 (id, family_id, version_no, state, created_by_user_id, name,"
+        + " published_at) values (?, ?, 1, 'PUBLISHED', ?, 'Worker', now())", rubric, rubricFamily, TEACHER);
+    jdbc.update("insert into llm.golden_set_families (id, scope, name, next_version, created_by_user_id,"
+        + " organization_id) values (?, 'PLATFORM', ?, 1, ?, ?)", goldenFamily, "worker-g-" + goldenFamily,
+        TEACHER, org);
+    jdbc.update("insert into llm.golden_set_versions (id, family_id, version_no, state, created_by_user_id,"
+        + " published_at) values (?, ?, 1, 'PUBLISHED', ?, now())", golden, goldenFamily, TEACHER);
+    jdbc.update("insert into llm.calibration_runs (id, course_id, rubric_version_id, golden_set_version_id,"
+        + " model_deployment_id, state, reason, created_by_user_id, finished_at)"
+        + " values (?, ?, ?, ?, ?, 'PASSED', 'MANUAL', ?, now() - interval '10 days')",
+        run, course, rubric, golden, deployment, TEACHER);
+    jdbc.update("insert into llm.active_calibrations (course_id, calibration_run_id, activated_by_user_id,"
+        + " activated_at) values (?, ?, ?, now() - interval '2 months')", course, run, TEACHER);
+    jdbc.update("insert into llm.institutional_calibration_profiles (organization_id, golden_set_version_id,"
+        + " rubric_version_id, configured_by_user_id) values (?, ?, ?, ?)",
+        org, golden, rubric, TEACHER);
+    return new Seeded(course, run, deployment, rubricFamily, goldenFamily);
+  }
+
+  @AfterEach
+  void clean() {
+    for (UUID org : List.of(orgA, orgB)) {
+      jdbc.update("delete from llm.active_calibrations where course_id in"
+          + " (select course_id from llm.course_organizations where organization_id = ?)", org);
+      jdbc.update("delete from llm.institutional_calibration_profiles where organization_id = ?", org);
+    }
+  }
+
+  @Test
+  void anotherOrganizationsActivationAnswersLikeOneThatDoesNotExist() throws Exception {
+    var a = seed(orgA);
+    var b = seed(orgB);
+
+    int foreign = status(orgA, b.course(), b.run());
+    int missing = status(orgA, UUID.randomUUID(), UUID.randomUUID());
+
+    assertThat(foreign).isEqualTo(missing);
+    assertThat(status(orgA, a.course(), a.run())).isNotEqualTo(foreign);
+  }
+
+  /** La verificación manual por activación se retiró (I-6): la consulta canónica de la corrida es la ruta del
+   * curso, que debe responder igual a una corrida de otra organización que a una inexistente. */
+  private int status(UUID organization, UUID course, UUID run) throws Exception {
+    return mvc.perform(asHumanAdminOf(organization, org.springframework.test.web.servlet.request
+            .MockMvcRequestBuilders.get("/api/llm/courses/" + course + "/calibrations/" + run)
+            .header("X-Request-Id", "it-" + run)))
+        .andReturn().getResponse().getStatus();
+  }
+}

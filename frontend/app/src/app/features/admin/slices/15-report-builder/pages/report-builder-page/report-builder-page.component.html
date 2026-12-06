@@ -1,0 +1,142 @@
+<section class="report-builder-page">
+  <header class="page-title">
+    <div class="title-row">
+      <generic-title [level]="1">
+        {{
+          (activeView() === 'export'
+            ? 'admin.reportBuilder.page.titleExport'
+            : 'admin.reportBuilder.page.titleBuilder'
+          ) | t
+        }}
+      </generic-title>
+      <!-- The help explains the builder; the export tab has its own heading and no help yet. -->
+      @if (activeView() === 'builder') {
+        <app-help-hint [topic]="help.reportBuilder" />
+      }
+    </div>
+    <generic-subtitle>
+      {{
+        (activeView() === 'export'
+          ? 'admin.reportBuilder.page.subtitleExport'
+          : 'admin.reportBuilder.page.subtitleBuilder'
+        ) | t
+      }}
+    </generic-subtitle>
+  </header>
+
+  @if (canExportReports) {
+    <div class="view-tabs">
+      <generic-tabs
+        [tabs]="viewTabs()"
+        [activeId]="activeView()"
+        (tabChange)="activeView.set($event.id === 'export' ? 'export' : 'builder')"
+      />
+    </div>
+  }
+
+  <div [hidden]="activeView() !== 'builder'" class="builder-view">
+    <generic-card padding="md">
+      @if (metricsResource.isLoading() && !metricsResource.hasValue()) {
+        <div role="status" aria-busy="true">
+          <span class="tpi-sr-only">{{ 'admin.reportBuilder.page.loadingMetrics' | t }}</span>
+          <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+        </div>
+      } @else if (metricsResource.error()) {
+        <generic-callout tone="danger" [title]="''">
+          <p>
+            <strong>{{ 'admin.reportBuilder.page.metricsError' | t }}</strong>
+          </p>
+          <generic-button variant="ghost" size="sm" (click)="metricsResource.reload()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else if (metrics().length === 0) {
+        <generic-empty-state
+          [title]="'admin.reportBuilder.page.noMetricsTitle' | t"
+          [description]="'admin.reportBuilder.page.noMetricsBody' | t"
+        />
+      } @else {
+        <app-report-config-form
+          [reportLimits]="reportLimits()"
+          [metrics]="metrics()"
+          [courseNames]="courses.names()"
+          [requiresCourse]="requiresCourse"
+          [running]="running()"
+          [saving]="saving()"
+          [canSaveTemplates]="canSaveTemplates"
+          [preset]="formPreset()"
+          [templates]="templates()"
+          [templatesUnavailable]="templatesUnavailable()"
+          (configSubmitted)="onConfigSubmitted($event)"
+          (templateSaveRequested)="onTemplateSaveRequested($event)"
+          (templateSelected)="onTemplateApplied($event)"
+          (templatesReloadRequested)="templatesResource.reload()"
+        />
+      }
+    </generic-card>
+
+    <div aria-live="polite">
+      @if (saveMessage()) {
+        <generic-callout tone="success" [title]="'admin.reportBuilder.page.templateSaved' | t">
+          <p>{{ saveMessage() }}</p>
+        </generic-callout>
+      }
+    </div>
+
+    @if (saveError()) {
+      <generic-callout tone="danger" [title]="''">
+        <p role="alert">
+          <strong>{{ 'admin.reportBuilder.page.saveErrorPrefix' | t }}</strong>
+          {{ saveError() }}
+        </p>
+      </generic-callout>
+    }
+
+    @if (runError()) {
+      <generic-callout tone="danger" [title]="''">
+        <p role="alert">
+          <strong>{{ 'admin.reportBuilder.page.runErrorPrefix' | t }}</strong>
+          {{ runError() }}
+        </p>
+      </generic-callout>
+    }
+
+    <!-- Red callouts use an empty kit title: its default "Error" fails WCAG AA contrast (3.97:1)
+         on the dark theme, so the message carries its own bold heading instead. -->
+    <p class="tpi-sr-only" aria-live="polite">{{ runStatus() }}</p>
+
+    <!-- Generating again or changing page keeps the results on screen, busy. -->
+    @if (running() && !result()) {
+      <generic-spinner size="sm" [label]="'admin.reportBuilder.page.running' | t" />
+    } @else if (result(); as result) {
+      <generic-card padding="md">
+        <app-report-results
+          [response]="result"
+          [loading]="running()"
+          [courseNames]="courses.names()"
+          [challengeNames]="challenges.names()"
+          [runId]="runId()"
+          [dimensionOptions]="dimensionOptions()"
+          [optionsState]="dimensionOptionsState()"
+          (queryChange)="onResultsQueryChange($event)"
+          (retryOptions)="retryDimensionOptions()"
+        >
+          <!-- The file is the report on screen, so it is offered right under its heading; an empty
+               report has nothing to download. Only an ADMIN asks for files (same rule as the
+               export tab). -->
+          @if (canExportReports && displayedConfig(); as config) {
+            @if ((result.unfilteredElements ?? result.totalElements) > 0) {
+              <app-report-download-section [definition]="config" />
+            }
+          }
+        </app-report-results>
+      </generic-card>
+    }
+  </div>
+
+  @if (canExportReports) {
+    <div [hidden]="activeView() !== 'export'" class="export-view">
+      <app-report-export-section [definition]="displayedConfig()" />
+    </div>
+  }
+</section>

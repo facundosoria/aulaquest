@@ -1,0 +1,339 @@
+@if (unavailable()) {
+  <generic-empty-state
+    [title]="'courses.notebook.pageTitle' | t"
+    [description]="'courses.notebook.unavailable' | t"
+  />
+} @else {
+  @if (loadFailed()) {
+    <generic-callout tone="danger" [live]="true">
+      {{ 'courses.notebook.loadError' | t }}
+      <generic-button action variant="secondary" size="sm" (click)="reloadAll()">
+        {{ 'courses.notebook.reload' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+  @if (materialBusy()) {
+    <generic-callout tone="info" density="compact" [live]="true">
+      {{ 'courses.notebook.sources.findingMaterial' | t }}
+    </generic-callout>
+  }
+  @if (pdfNeedsSummary()) {
+    <generic-callout tone="info" density="compact" [live]="true">
+      {{ 'courses.notebook.summary.needsSummary' | t }}
+    </generic-callout>
+  }
+  @if (sourceActionFailed()) {
+    <generic-callout tone="danger" density="compact" [live]="true">
+      {{ 'courses.notebook.sources.opError' | t }}
+    </generic-callout>
+  }
+
+  <ng-template #panel>
+    <app-notebook-sources-panel
+      [courseSources]="state.courseSources()"
+      [ownSources]="state.ownSources()"
+      [visibleOwnSources]="state.visibleOwnSources()"
+      [labels]="state.labels()"
+      [unselected]="state.unselected()"
+      [labelFilter]="state.labelFilter()"
+      [counters]="state.sourceCounters()"
+      [maxFileMb]="maxFileMb()"
+      [loading]="firstLoad()"
+      [plan]="state.summaryPlan()"
+      [summaryVersion]="state.summaryVersion()"
+      [summaryText]="summaryMessage()?.text ?? ''"
+      [selectedSourcesCount]="state.selectedCount()"
+      [pdfEnabled]="state.pdfEnabled()"
+      [planSaving]="planSaving()"
+      [planError]="planError()"
+      [generatedSelected]="state.generatedSelected()"
+      [(tab)]="sourcesTab"
+      (createPdf)="openPdf()"
+      (planChange)="savePlan($event)"
+      (add)="openAdd()"
+      (writeNote)="writeNote()"
+      (sourceChange)="onSourceChange($event)"
+      (allChange)="onAllChange($event)"
+      (unitChange)="onUnitChange($event)"
+      (filterChange)="state.labelFilter.set($event)"
+      (request)="onSourceRequest($event)"
+      (manageLabels)="openLabels()"
+    />
+  </ng-template>
+
+  <div
+    #frame
+    class="notebook"
+    [class.is-narrow]="narrow()"
+    [class.is-summarizing]="summarizing()"
+    [style.block-size.px]="frameHeight()"
+  >
+    @if (narrow()) {
+      <div class="narrow-bar">
+        <generic-button variant="secondary" size="sm" icon="book" (click)="drawerOpen.set(true)">
+          {{
+            'courses.notebook.drawer.open'
+              | t: { selected: state.selectedCount(), total: state.totalCount() }
+          }}
+        </generic-button>
+      </div>
+      <generic-drawer
+        side="left"
+        size="md"
+        [open]="drawerOpen()"
+        (openChange)="drawerOpen.set($event)"
+        [title]="'courses.notebook.drawer.title' | t"
+        [closeLabel]="'courses.notebook.drawer.close' | t"
+      >
+        <ng-container [ngTemplateOutlet]="panel" />
+      </generic-drawer>
+    } @else {
+      <div class="sources">
+        <ng-container [ngTemplateOutlet]="panel" />
+      </div>
+    }
+
+    <div class="chat">
+      <app-notebook-chat
+        [courseName]="courseName()"
+        [messages]="state.messages()"
+        [pendingText]="state.pending()?.text ?? null"
+        [sending]="state.sending()"
+        [queued]="state.queued()"
+        [failure]="chatFailure()"
+        [failureDetail]="state.failureDetail()"
+        [policyMessageKey]="state.policyMessageKey()"
+        [canRetry]="state.canRetry()"
+        [canSend]="state.canSend()"
+        [counter]="counter()"
+        [lane]="lane()"
+        [resetsLabel]="resetsLabel()"
+        [credits]="credits()"
+        [keyNotice]="keyNotice()"
+        [courseProviders]="courseProviders()"
+        [keysLink]="keysLink()"
+        [failureInfo]="failureDetail()"
+        [blockedLabel]="blockedLabel()"
+        [selectedCount]="state.selectedCount()"
+        [outOfQuestions]="state.outOfQuestions()"
+        [noSourceSelected]="state.noSourceSelected()"
+        [tooManySources]="state.tooManySources()"
+        [maxOwnSources]="state.limits().maxOwnSources"
+        [creditsLink]="creditsLink()"
+        [conversationId]="conversationId()"
+        [conversationTitle]="currentConversation()?.title ?? ''"
+        [historyCount]="conversations().length"
+        [historyOpen]="historyOpen()"
+        [conversationBusy]="conversationBusy()"
+        [conversationFailed]="conversationFailed()"
+        [savedSummaries]="savedSummaries()"
+        [draft]="state.draft()"
+        (draftChange)="state.setDraft($event)"
+        (send)="send()"
+        (retry)="retry()"
+        (undo)="undoSend()"
+        (openHistory)="openHistory()"
+        (newConversation)="newConversation()"
+        (renameConversation)="openRename()"
+        (deleteConversation)="askDeleteConversation()"
+        (cancelQuestion)="cancelQuestion()"
+        (clearChat)="clearOpen.set(true)"
+        (saveSummary)="saveSummary($event)"
+        [settingsOpen]="settingsOpen()"
+        [canUseCourseKey]="keyChoiceEnabled"
+        (openSettings)="openSettings()"
+        (useCourseKey)="openSettings('key')"
+        (pdfCommand)="onPdfCommand()"
+      />
+    </div>
+  </div>
+
+  <generic-drawer
+    side="right"
+    size="md"
+    [open]="historyOpen()"
+    (openChange)="historyOpen.set($event)"
+    [title]="'courses.notebook.history.title' | t"
+    [closeLabel]="'courses.notebook.history.close' | t"
+  >
+    <app-notebook-history
+      [conversations]="conversations()"
+      [activeId]="conversationId()"
+      [disabled]="conversationBusy() || state.sending() || pinBusy()"
+      [pinFailed]="pinFailed()"
+      (pick)="pickFromHistory($event)"
+      (request)="onHistoryRequest($event)"
+    />
+  </generic-drawer>
+
+  <app-notebook-settings-drawer
+    [(open)]="settingsOpen"
+    [profile]="profile()"
+    [profileFailed]="profileRef.error() !== undefined"
+    [inConversation]="conversationId() !== ''"
+    [saving]="settingsBusy()"
+    [error]="settingsError()"
+    [startTab]="settingsTab()"
+    [keySource]="keySource()"
+    [hasOwnKey]="hasOwnKey()"
+    [keyReason]="keyReason()"
+    [courseProviders]="courseProviders()"
+    [ownDailyLimit]="ownDailyLimit()"
+    [courseKeySummary]="courseKeySummary()"
+    [keyChoiceEnabled]="keyChoiceEnabled"
+    [studentModels]="keyModelList()"
+    [chosenModelId]="chosenKeyModel()"
+    (save)="saveSettings($event)"
+    (reloadProfile)="profileRef.reload()"
+    (manageKeys)="manageKeys()"
+  />
+
+  <app-notebook-add-source-modal
+    [(open)]="addOpen"
+    [limits]="state.limits()"
+    [counts]="state.ownCounts()"
+    [failureMb]="addFailureMb()"
+    [labels]="state.labels()"
+    [busy]="adding()"
+    [failure]="addFailure()"
+    (addFile)="addFile($event)"
+    (addLink)="addLink($event)"
+  />
+
+  <app-notebook-note-modal
+    [(open)]="noteOpen"
+    [note]="noteEditing()"
+    [loading]="noteLoading()"
+    [maxChars]="state.limits().maxNoteChars"
+    [busy]="noteBusy()"
+    [failure]="noteFailure()"
+    (saved)="saveNote($event)"
+  />
+
+  <app-notebook-pdf-modal
+    [(open)]="pdfOpen"
+    [plan]="state.summaryPlan()"
+    [version]="state.summaryVersion()"
+    [selectedSourcesCount]="state.selectedCount()"
+    [pdf]="state.pdf()"
+    [studentKey]="lane() === 'STUDENT_KEY'"
+    [remainingInteractions]="interactionsLeft()"
+    [totalInteractions]="interactionsTotal()"
+    [ownFilesUsed]="state.ownFileCount()"
+    [maxFiles]="state.limits().maxFiles ?? null"
+    [labels]="state.labels()"
+    [busy]="pdfBusy()"
+    [failure]="pdfFailureKey()"
+    [failureMax]="pdfFailureMax()"
+    (submitPdf)="requestPdf($event)"
+  />
+
+  <app-notebook-source-viewer-modal
+    [open]="viewer.open()"
+    (openChange)="viewerOpenChange($event)"
+    [name]="viewer.title()"
+    [body]="viewer.body()"
+    [loading]="viewer.loading()"
+    [failed]="viewer.failed()"
+    [link]="viewer.link()"
+    [downloadable]="viewer.downloadable()"
+    [canOpenInNewTab]="viewer.courseFileId() !== null"
+    [busy]="viewer.busy()"
+    (retry)="viewer.reload()"
+    (download)="viewer.downloadOriginal()"
+    (openInNewTab)="viewer.openCourseFileInNewTab()"
+  />
+
+  <generic-modal
+    size="sm"
+    [open]="renameOpen()"
+    (openChange)="renameOpen.set($event)"
+    [title]="'courses.notebook.rename.title' | t"
+  >
+    <div class="rename">
+      <generic-input
+        [label]="'courses.notebook.rename.name' | t"
+        [required]="true"
+        [value]="renameTitle()"
+        (valueChange)="renameTitle.set($event.slice(0, titleMax))"
+        (keydown.enter)="saveRename()"
+      />
+      @if (renameFailed()) {
+        <generic-callout tone="danger" density="compact" [live]="true">
+          {{ 'courses.notebook.rename.failed' | t }}
+        </generic-callout>
+      }
+    </div>
+    <div footer class="rename-actions">
+      <generic-button variant="secondary" [disabled]="renameBusy()" (click)="renameOpen.set(false)">
+        {{ 'courses.notebook.rename.cancel' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        [disabled]="renameBusy() || renameTitle().trim() === ''"
+        (click)="saveRename()"
+      >
+        {{ 'courses.notebook.rename.save' | t }}
+      </generic-button>
+    </div>
+  </generic-modal>
+
+  <app-notebook-source-edit-modal
+    [(open)]="editOpen"
+    [source]="editing()"
+    [labels]="state.labels()"
+    [busy]="editBusy()"
+    [failed]="editFailed()"
+    (saved)="saveEdit($event)"
+    (labelCreated)="createLabel($event)"
+  />
+
+  <app-notebook-labels-modal
+    [(open)]="labelsOpen"
+    [labels]="state.labels()"
+    [sources]="state.ownSources()"
+    [busy]="labelsBusy()"
+    [failed]="labelsFailed()"
+    (created)="labelAction('create', $event)"
+    (renamed)="labelAction('rename', $event)"
+    (removed)="labelAction('remove', $event)"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [(open)]="deleteOpen"
+    [title]="'courses.notebook.confirm.sourceTitle' | t: { name: deleting()?.name ?? '' }"
+    [message]="'courses.notebook.confirm.sourceMessage' | t"
+    [confirmLabel]="'courses.notebook.confirm.confirm' | t"
+    [cancelLabel]="'courses.notebook.confirm.cancel' | t"
+    (confirmed)="confirmDelete()"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [(open)]="deletingConversation"
+    [title]="
+      'courses.notebook.confirm.conversationTitle'
+        | t: { name: conversationToDelete()?.title ?? '' }
+    "
+    [message]="'courses.notebook.confirm.conversationMessage' | t"
+    [confirmLabel]="'courses.notebook.confirm.confirm' | t"
+    [cancelLabel]="'courses.notebook.confirm.cancel' | t"
+    (confirmed)="confirmDeleteConversation()"
+  />
+
+  <generic-confirm-modal
+    destructive
+    [(open)]="clearOpen"
+    [title]="'courses.notebook.confirm.clearTitle' | t"
+    [message]="
+      (conversationId()
+        ? 'courses.notebook.confirm.clearMessage'
+        : 'courses.notebook.confirm.clearDefaultMessage'
+      ) | t
+    "
+    [confirmLabel]="'courses.notebook.confirm.clearConfirm' | t"
+    [cancelLabel]="'courses.notebook.confirm.cancel' | t"
+    (confirmed)="confirmClearChat()"
+  />
+}

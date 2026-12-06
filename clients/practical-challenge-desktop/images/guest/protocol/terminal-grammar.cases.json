@@ -1,0 +1,425 @@
+[
+  {
+    "description": "valid help without arguments",
+    "input": "help",
+    "expected": {
+      "ok": true,
+      "command": "help",
+      "args": {},
+      "argv": ["help"],
+      "canonical": "help"
+    }
+  },
+  {
+    "description": "valid help with whitelisted command",
+    "input": "  help   tpi-run   ",
+    "expected": {
+      "ok": true,
+      "command": "help",
+      "args": {
+        "command": "tpi-run"
+      },
+      "argv": ["help", "tpi-run"],
+      "canonical": "help tpi-run"
+    }
+  },
+  {
+    "description": "valid clear",
+    "input": "clear",
+    "expected": {
+      "ok": true,
+      "command": "clear",
+      "args": {},
+      "argv": ["clear"],
+      "canonical": "clear"
+    }
+  },
+  {
+    "description": "valid history",
+    "input": "history",
+    "expected": {
+      "ok": true,
+      "command": "history",
+      "args": {},
+      "argv": ["history"],
+      "canonical": "history"
+    }
+  },
+  {
+    "description": "valid tpi-run build",
+    "input": "tpi-run build",
+    "expected": {
+      "ok": true,
+      "command": "tpi-run",
+      "subcommand": "build",
+      "args": {},
+      "argv": ["tpi-run", "build"],
+      "canonical": "tpi-run build"
+    }
+  },
+  {
+    "description": "valid tpi-run test without flags",
+    "input": "tpi-run test",
+    "expected": {
+      "ok": true,
+      "command": "tpi-run",
+      "subcommand": "test",
+      "args": {},
+      "argv": ["tpi-run", "test"],
+      "canonical": "tpi-run test"
+    }
+  },
+  {
+    "description": "valid tpi-run test with class and method",
+    "input": "tpi-run test --class com.example.MyTest --method testSuccess",
+    "expected": {
+      "ok": true,
+      "command": "tpi-run",
+      "subcommand": "test",
+      "args": {
+        "class": "com.example.MyTest",
+        "method": "testSuccess"
+      },
+      "argv": ["tpi-run", "test", "--class", "com.example.MyTest", "--method", "testSuccess"],
+      "canonical": "tpi-run test --class com.example.MyTest --method testSuccess"
+    }
+  },
+  {
+    "description": "valid ls with relative path",
+    "input": "ls src/main/java",
+    "expected": {
+      "ok": true,
+      "command": "ls",
+      "args": {
+        "path": "src/main/java"
+      },
+      "argv": ["ls", "src/main/java"],
+      "canonical": "ls src/main/java"
+    }
+  },
+  {
+    "description": "valid ls with single-quoted path containing spaces",
+    "input": "ls 'my folder/sub folder'",
+    "expected": {
+      "ok": true,
+      "command": "ls",
+      "args": {
+        "path": "my folder/sub folder"
+      },
+      "argv": ["ls", "my folder/sub folder"],
+      "canonical": "ls 'my folder/sub folder'"
+    }
+  },
+  {
+    "description": "valid tree with path and depth",
+    "input": "tree src --depth 2",
+    "expected": {
+      "ok": true,
+      "command": "tree",
+      "args": {
+        "path": "src",
+        "depth": 2
+      },
+      "argv": ["tree", "src", "--depth", "2"],
+      "canonical": "tree src --depth 2"
+    }
+  },
+  {
+    "description": "valid cat with relative file",
+    "input": "cat pom.xml",
+    "expected": {
+      "ok": true,
+      "command": "cat",
+      "args": {
+        "path": "pom.xml"
+      },
+      "argv": ["cat", "pom.xml"],
+      "canonical": "cat pom.xml"
+    }
+  },
+  {
+    "description": "valid git status",
+    "input": "git status",
+    "expected": {
+      "ok": true,
+      "command": "git",
+      "subcommand": "status",
+      "args": {},
+      "argv": ["git", "status"],
+      "canonical": "git status"
+    }
+  },
+  {
+    "description": "valid git diff with optional path",
+    "input": "git diff src/App.java",
+    "expected": {
+      "ok": true,
+      "command": "git",
+      "subcommand": "diff",
+      "args": {
+        "path": "src/App.java"
+      },
+      "argv": ["git", "diff", "src/App.java"],
+      "canonical": "git diff src/App.java"
+    }
+  },
+  {
+    "description": "valid git log with -n limit",
+    "input": "git log -n 5",
+    "expected": {
+      "ok": true,
+      "command": "git",
+      "subcommand": "log",
+      "args": {
+        "n": 5
+      },
+      "argv": ["git", "log", "-n", "5"],
+      "canonical": "git log -n 5"
+    }
+  },
+  {
+    "description": "reject unknown command",
+    "input": "bash",
+    "expected": {
+      "ok": false,
+      "code": "comando-no-permitido",
+      "canonical": "bash"
+    }
+  },
+  {
+    "description": "reject semicolon chaining",
+    "input": "ls; cat pom.xml",
+    "expected": {
+      "ok": false,
+      "code": "sintaxis-no-permitida",
+      "canonical": "ls; cat pom.xml"
+    }
+  },
+  {
+    "description": "reject pipe metacharacter",
+    "input": "ls | grep test",
+    "expected": {
+      "ok": false,
+      "code": "sintaxis-no-permitida",
+      "canonical": "ls | grep test"
+    }
+  },
+  {
+    "description": "reject unclosed single quote",
+    "input": "cat 'pom.xml",
+    "expected": {
+      "ok": false,
+      "code": "sintaxis-no-permitida",
+      "canonical": "cat 'pom.xml"
+    }
+  },
+  {
+    "description": "reject bidi control character U+202E",
+    "input": "cat \u202epom.xml",
+    "expected": {
+      "ok": false,
+      "code": "sintaxis-no-permitida",
+      "canonical": "cat \\xe2\\x80\\xaepom.xml"
+    }
+  },
+  {
+    "description": "reject line exceeding 512 bytes",
+    "input": "ls 0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
+    "expected": {
+      "ok": false,
+      "code": "sintaxis-no-permitida",
+      "canonical": "ls 01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678"
+    }
+  },
+  {
+    "description": "reject more than 16 tokens",
+    "input": "ls 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16",
+    "expected": {
+      "ok": false,
+      "code": "sintaxis-no-permitida",
+      "canonical": "ls 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"
+    }
+  },
+  {
+    "description": "reject unknown flag",
+    "input": "ls --unknown-flag",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "ls --unknown-flag"
+    }
+  },
+  {
+    "description": "reject repeated flag",
+    "input": "tree --depth 2 --depth 3",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tree --depth 2 --depth 3"
+    }
+  },
+  {
+    "description": "reject method without class",
+    "input": "tpi-run test --method myMethod",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run test --method myMethod"
+    }
+  },
+  {
+    "description": "reject invalid FQN in class",
+    "input": "tpi-run test --class 123BadClass",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run test --class 123BadClass"
+    }
+  },
+  {
+    "description": "reject path traversal in ls",
+    "input": "ls ../etc",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "ls ../etc"
+    }
+  },
+  {
+    "description": "reject absolute path in ls",
+    "input": "ls /workspace/src",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "ls /workspace/src"
+    }
+  },
+  {
+    "description": "reject path containing dotgit segment",
+    "input": "ls .git/config",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "ls .git/config"
+    }
+  },
+  {
+    "description": "reject maven -D flag injection attempt",
+    "input": "tpi-run test -Dtest=Evil",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run test -Dtest=Evil"
+    }
+  },
+  {
+    "description": "valid build node toolchain",
+    "input": "tpi-run build --toolchain node",
+    "expected": {
+      "ok": true,
+      "command": "tpi-run",
+      "subcommand": "build",
+      "args": {
+        "toolchain": "node"
+      },
+      "argv": ["tpi-run", "build", "--toolchain", "node"],
+      "canonical": "tpi-run build --toolchain node"
+    }
+  },
+  {
+    "description": "valid test maven class",
+    "input": "tpi-run test --toolchain maven --class com.Example",
+    "expected": {
+      "ok": true,
+      "command": "tpi-run",
+      "subcommand": "test",
+      "args": {
+        "toolchain": "maven",
+        "class": "com.Example"
+      },
+      "argv": ["tpi-run", "test", "--toolchain", "maven", "--class", "com.Example"],
+      "canonical": "tpi-run test --toolchain maven --class com.Example"
+    }
+  },
+  {
+    "description": "valid node install",
+    "input": "tpi-run install --toolchain node @scope/pkg@^1.2",
+    "expected": {
+      "ok": true,
+      "command": "tpi-run",
+      "subcommand": "install",
+      "args": {
+        "toolchain": "node",
+        "spec": "@scope/pkg@^1.2"
+      },
+      "argv": ["tpi-run", "install", "--toolchain", "node", "@scope/pkg@^1.2"],
+      "canonical": "tpi-run install --toolchain node @scope/pkg@^1.2"
+    }
+  },
+  {
+    "description": "valid default install",
+    "input": "tpi-run install",
+    "expected": {
+      "ok": true,
+      "command": "tpi-run",
+      "subcommand": "install",
+      "args": {},
+      "argv": ["tpi-run", "install"],
+      "canonical": "tpi-run install"
+    }
+  },
+  {
+    "description": "reject maven install",
+    "input": "tpi-run install --toolchain maven",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run install --toolchain maven"
+    }
+  },
+  {
+    "description": "reject install semicolon injection",
+    "input": "tpi-run install pkg;curl",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run install pkg;curl"
+    }
+  },
+  {
+    "description": "reject install command substitution",
+    "input": "tpi-run install pkg$(id)",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run install pkg$(id)"
+    }
+  },
+  {
+    "description": "reject install URL",
+    "input": "tpi-run install https://evil.invalid/x",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run install https://evil.invalid/x"
+    }
+  },
+  {
+    "description": "reject node test class",
+    "input": "tpi-run test --toolchain node --class Foo",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run test --toolchain node --class Foo"
+    }
+  },
+  {
+    "description": "reject duplicate toolchain",
+    "input": "tpi-run build --toolchain node --toolchain maven",
+    "expected": {
+      "ok": false,
+      "code": "argumento-invalido",
+      "canonical": "tpi-run build --toolchain node --toolchain maven"
+    }
+  }
+]

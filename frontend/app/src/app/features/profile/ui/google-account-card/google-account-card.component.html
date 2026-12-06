@@ -1,0 +1,90 @@
+<div class="srow">
+  <div class="srow-label">
+    <h3>{{ 'profile.googleAccount.title' | t }}</h3>
+    <app-help-hint [topic]="help.google" />
+  </div>
+
+  @if (linked()) {
+    <div class="srow-body">
+      <span>{{ email() }}</span>
+      <generic-badge tone="success">{{ 'profile.googleAccount.linked' | t }}</generic-badge>
+    </div>
+    <div class="srow-actions">
+      <generic-button
+        [block]="true"
+        variant="secondary"
+        size="sm"
+        [disabled]="busy()"
+        (click)="askUnlink()"
+      >
+        {{ 'profile.googleAccount.unlink' | t }}
+      </generic-button>
+    </div>
+  } @else if (codeStep()) {
+    <div class="srow-body">
+      <generic-input
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        [label]="'profile.googleAccount.codeLabel' | t"
+        [value]="code()"
+        [disabled]="busy()"
+        (valueChange)="code.set($event)"
+      />
+    </div>
+    <div class="srow-actions">
+      <generic-button
+        [block]="true"
+        variant="ghost"
+        size="sm"
+        [disabled]="busy()"
+        (click)="codeCancel.emit()"
+      >
+        {{ 'profile.googleAccount.cancel' | t }}
+      </generic-button>
+      <generic-button
+        [block]="true"
+        variant="primary"
+        size="sm"
+        [disabled]="busy()"
+        (click)="submitCode()"
+      >
+        {{ (busy() ? 'profile.busy.confirming' : 'profile.googleAccount.confirm') | t }}
+      </generic-button>
+    </div>
+  } @else {
+    <div class="srow-body">{{ 'profile.googleAccount.emptyTitle' | t }}</div>
+    <div class="srow-actions">
+      <app-google-button
+        [label]="'profile.googleAccount.link' | t"
+        gisText="signin_with"
+        variant="primary"
+        [block]="true"
+        [busy]="busy()"
+        (credential)="credential.emit($event)"
+        (unavailable)="unavailable.emit()"
+      />
+    </div>
+  }
+</div>
+
+<generic-confirm-modal
+  [(open)]="replacementShown"
+  [title]="'profile.googleAccount.replaceTitle' | t"
+  [message]="'profile.googleAccount.replaceText' | t"
+  [confirmLabel]="'profile.googleAccount.replaceAccept' | t"
+  [cancelLabel]="'profile.googleAccount.cancel' | t"
+  destructive
+  (confirmed)="replacementAccept.emit()"
+  (cancelled)="replacementCancel.emit()"
+/>
+
+<generic-confirm-modal
+  [(open)]="unlinkOpen"
+  [title]="'profile.googleAccount.unlinkTitle' | t"
+  [message]="'profile.googleAccount.unlinkText' | t"
+  [confirmLabel]="'profile.googleAccount.unlink' | t"
+  [cancelLabel]="'profile.googleAccount.cancel' | t"
+  destructive
+  (confirmed)="confirmUnlink()"
+/>

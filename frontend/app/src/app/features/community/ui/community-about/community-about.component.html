@@ -1,0 +1,47 @@
+<generic-section-card [title]="'community.about.title' | t" [headingLevel]="2" icon="book">
+  <div class="about-body">
+    @if (name(); as current) {
+      <p class="about-name">{{ current }}</p>
+    }
+
+    @if (statsLoading() && !stats()) {
+      <p class="visually-hidden" role="status">{{ 'community.about.stats.loading' | t }}</p>
+      <generic-skeleton [lines]="3" />
+    } @else if (statsFailed()) {
+      <generic-callout tone="warning">{{ 'community.about.stats.error' | t }}</generic-callout>
+    } @else if (stats()) {
+      <dl class="stats">
+        @for (row of rows(); track row.key) {
+          <div class="stat">
+            <generic-icon class="stat-icon" [name]="row.icon" [size]="18" aria-hidden="true" />
+            <dt class="stat-label">{{ 'community.about.stats.' + row.key | t }}</dt>
+            <dd class="stat-value">{{ row.value }}</dd>
+          </div>
+        }
+        <div class="stat">
+          <generic-icon class="stat-icon" name="clock" [size]="18" aria-hidden="true" />
+          <dt class="stat-label">{{ 'community.about.stats.median' | t }}</dt>
+          <dd class="stat-value stat-value-help">
+            @if (median(); as duration) {
+              {{ 'community.about.duration.' + duration.unit | t: { count: duration.count } }}
+            } @else {
+              <span aria-hidden="true">—</span>
+              <span class="visually-hidden">{{ 'community.about.stats.noMedian' | t }}</span>
+            }
+            <app-help-hint [topic]="help.firstResponse" />
+          </dd>
+        </div>
+      </dl>
+    }
+
+    @if (description()?.trim(); as desc) {
+      <section class="rules" aria-labelledby="about-rules-title">
+        <h3 class="rules-title" id="about-rules-title">
+          <generic-icon name="scroll" [size]="18" aria-hidden="true" />
+          {{ 'community.about.rules.title' | t }}
+        </h3>
+        <p class="rules-body">{{ desc }}</p>
+      </section>
+    }
+  </div>
+</generic-section-card>

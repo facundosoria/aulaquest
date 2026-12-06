@@ -1,0 +1,54 @@
+<div class="rubric">
+  <p class="mode">
+    <generic-badge tone="neutral" size="sm">
+      {{ 'practicalReview.rubric.mode.' + rubric().mode | t }}
+    </generic-badge>
+    @if (baseName(); as base) {
+      <span>{{ 'practicalReview.rubric.base' | t: { name: base } }}</span>
+    }
+  </p>
+
+  <dl class="facts">
+    @if (profileName(); as name) {
+      <div>
+        <dt>{{ 'practicalReview.rubric.profile' | t }}</dt>
+        <dd>{{ name }}</dd>
+      </div>
+    }
+    @if (threshold(); as value) {
+      <div>
+        <dt>{{ 'practicalReview.rubric.threshold' | t }}</dt>
+        <dd>{{ value }} %</dd>
+      </div>
+    }
+  </dl>
+
+  @if (rubric().weights.length > 0) {
+    <section aria-labelledby="rubric-weights-title">
+      <h3 id="rubric-weights-title" class="subtitle">{{ 'practicalReview.rubric.weights' | t }}</h3>
+      <ul class="weights">
+        @for (item of rubric().weights; track item.dimension) {
+          <li class="weight">
+            <span>{{ 'practicalReview.dimension.' + item.dimension | t }}</span>
+            <span class="number">{{ item.weight }} %</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section aria-labelledby="rubric-style-title">
+    <h3 id="rubric-style-title" class="subtitle">{{ 'practicalReview.rubric.styleChecks' | t }}</h3>
+    @if (rubric().styleChecks === null) {
+      <p class="muted">{{ 'practicalReview.rubric.styleChecksUnknown' | t }}</p>
+    } @else if (rubric().styleChecks?.length === 0) {
+      <p class="muted">{{ 'practicalReview.rubric.styleChecksNone' | t }}</p>
+    } @else {
+      <ul class="checks">
+        @for (check of styleCheckLabels(); track check.id) {
+          <li class="check">{{ check.label }}</li>
+        }
+      </ul>
+    }
+  </section>
+</div>

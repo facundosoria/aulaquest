@@ -1,0 +1,232 @@
+<div class="actions">
+  @if (showCoursePill()) {
+    <app-student-course-pill />
+  }
+  <app-home-course-pill />
+  @if (hasOrganizationContext()) {
+    <app-course-pill-menu [routePrefix]="routePrefix()" />
+    @if (adminHomeCourseScope.active()) {
+      <app-course-picker
+        class="admin-home-course-picker"
+        appearance="pill"
+        [inline]="true"
+        [labelHidden]="true"
+        [allowEmptyOptions]="true"
+        [selectOnTab]="true"
+        [label]="'admin.backoffice.home.course.label' | t"
+        [allLabel]="'admin.courseCatalog.allCourses' | t"
+        [allowAll]="adminHomeCourseScope.allowAll()"
+        [value]="adminHomeCourseScope.value()"
+        [extraIds]="adminHomeCourseScope.extraIds()"
+        [extraNames]="adminHomeCourseScope.extraNames()"
+        (valueChange)="adminHomeCourseScope.select($event)"
+      />
+    }
+    <!-- Messages and notifications go together: the student tour points at both at once. -->
+    <div class="inbox">
+      @if (hasChat()) {
+        <generic-popover
+          [triggerLabel]="
+            unreadTotal() > 0
+              ? ('chat.panel.triggerUnread' | t: { count: unreadLabel() })
+              : (chat.labelKey | t)
+          "
+          [panelLabel]="'chat.panel.title' | t"
+          placement="bottom"
+          alignment="end"
+          [width]="384"
+          [closeOnOutsideClick]="!chatExpanded()"
+          [closeOnFocusOut]="!chatExpanded()"
+          [open]="chatPanel.isOpen()"
+          (openChange)="onChatOpenChange($event)"
+        >
+          <span popoverTrigger class="tpi-btn tpi-btn-ghost tpi-btn-icon chat-trigger">
+            <generic-icon name="chat" [size]="18" />
+            @if (unreadTotal() > 0) {
+              <generic-badge tone="danger" size="sm" appCountBubble corner>
+                {{ unreadLabel() }}
+              </generic-badge>
+            }
+          </span>
+          <div class="chat-panel-host">
+            <!-- The chat panel arrives while the browser is idle, so the first opening is not a wait. -->
+            @defer (when chatPanel.isOpen(); prefetch on idle) {
+              <app-chat-panel-page (expandedChange)="chatExpanded.set($event)" />
+            }
+          </div>
+        </generic-popover>
+      }
+      <app-notification-bell [routePrefix]="routePrefix()" />
+    </div>
+  }
+
+  <div class="account" #account>
+    <button
+      #trigger
+      type="button"
+      class="me-chip"
+      data-wallet-target
+      aria-controls="account-menu"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="
+        ('navbar.account.open' | t: { name: fullName() }) +
+        (termsPending() ? '. ' + ('navbar.account.termsPending' | t) : '')
+      "
+      (click)="toggleMenu()"
+    >
+      @if (termsPending()) {
+        <app-notice-dot class="chip-dot" />
+      }
+      @if (photoUrl(); as url) {
+        <img class="me-photo" [src]="url" alt="" (error)="onPhotoError()" (load)="onPhotoLoad()" />
+      } @else {
+        <span class="tpi-initials" aria-hidden="true">{{ initials() }}</span>
+      }
+    </button>
+
+    @if (menuOpen()) {
+      <div class="menu" id="account-menu">
+        <div class="menu-head">
+          @if (photoUrl(); as url) {
+            <img class="me-photo avatar" [src]="url" alt="" (error)="onPhotoError()" />
+          } @else {
+            <span class="tpi-initials tpi-lg avatar" aria-hidden="true">{{ initials() }}</span>
+          }
+          <div class="menu-user">
+            <p class="menu-name">{{ fullName() }}</p>
+            <div class="menu-meta">
+              <span class="role-chip">{{ roleKey() | t }}</span>
+              @if (legajo(); as legajo) {
+                <span class="legajo">{{ 'navbar.account.legajo' | t: { number: legajo } }}</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <ul class="menu-group" role="list">
+          <li>
+            <a class="menu-item" [routerLink]="profilePath()" (click)="closeMenu()">
+              <svg class="tpi-icon" aria-hidden="true" focusable="false">
+                <use href="#nav-user" />
+              </svg>
+              {{ 'navbar.account.profile' | t }}
+              @if (termsPending()) {
+                <app-notice-dot class="item-dot" [label]="'navbar.account.termsPending' | t" />
+              }
+            </a>
+          </li>
+          @if (canEditCharacter()) {
+            <li>
+              <button
+                type="button"
+                genericButton
+                variant="ghost"
+                class="menu-item character-btn"
+                (click)="openCharacterModal()"
+              >
+                <svg class="tpi-icon" aria-hidden="true" focusable="false">
+                  <use href="#nav-shirt" />
+                </svg>
+                {{ 'navbar.account.character' | t }}
+              </button>
+            </li>
+          }
+          @if (managesAiKeys()) {
+            <li>
+              <a
+                class="menu-item"
+                [routerLink]="scopePath('/profile/ai-keys')"
+                (click)="closeMenu()"
+              >
+                <generic-icon name="key" [size]="18" />
+                {{ 'navbar.account.aiKeys' | t }}
+              </a>
+            </li>
+          }
+          @if (managesOwnAssistantKey()) {
+            <li>
+              <a
+                class="menu-item"
+                [routerLink]="scopePath('/profile/assistant-key')"
+                (click)="closeMenu()"
+              >
+                <generic-icon name="key" [size]="18" />
+                {{ 'navbar.account.assistantKey' | t }}
+              </a>
+            </li>
+          }
+          @if (viewsGitCredentials()) {
+            <li>
+              <a
+                class="menu-item"
+                [routerLink]="scopePath('/profile/git-credentials')"
+                (click)="closeMenu()"
+              >
+                <generic-icon name="terminal" [size]="18" />
+                {{ 'navbar.account.gitCredentials' | t }}
+              </a>
+            </li>
+          }
+          @if (isStudent()) {
+            @if (canOpenHarbor()) {
+              <li>
+                <a
+                  class="menu-item"
+                  [routerLink]="scopePath('/harbor')"
+                  [queryParams]="characterQueryParams()"
+                  (click)="closeMenu()"
+                >
+                  <svg class="tpi-icon" aria-hidden="true" focusable="false">
+                    <use href="#nav-shirt" />
+                  </svg>
+                  {{ 'navbar.account.character' | t }}
+                </a>
+              </li>
+            }
+            <li>
+              <a
+                class="menu-item"
+                [routerLink]="scopePath('/accounting/inventory')"
+                (click)="closeMenu()"
+              >
+                <svg class="tpi-icon" aria-hidden="true" focusable="false">
+                  <use href="#nav-backpack" />
+                </svg>
+                {{ 'navbar.account.equipment' | t }}
+              </a>
+            </li>
+          }
+        </ul>
+
+        <app-account-preferences (navigated)="closeMenu()" />
+
+        <div class="menu-foot">
+          <button genericButton variant="ghost" type="button" class="signout" (click)="onSignOut()">
+            <svg class="tpi-icon" aria-hidden="true" focusable="false">
+              <use href="#nav-logout" />
+            </svg>
+            {{ 'navbar.account.signOut' | t }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Same confirmation as signing out from the profile, so an accidental click keeps the session. -->
+<generic-confirm-modal
+  [(open)]="signOutConfirmOpen"
+  [title]="'navbar.account.signOutConfirmTitle' | t"
+  [message]="'navbar.account.signOutConfirmText' | t"
+  [confirmLabel]="'navbar.account.signOut' | t"
+  [cancelLabel]="'common.actions.cancel' | t"
+  destructive
+  (confirmed)="signOut.emit()"
+/>
+
+<!-- The editor draws the avatar in 3D: its code loads the first time the modal opens. -->
+@defer (when characterModalOpen()) {
+  @if (characterModalOpen()) {
+    <app-character-modal [(open)]="characterModalOpen" />
+  }
+}

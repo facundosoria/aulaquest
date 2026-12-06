@@ -1,0 +1,72 @@
+<div
+  class="bdf-bar"
+  role="search"
+  [attr.aria-label]="'courses.grades.breakdown.filters.region' | t"
+>
+  <div class="bdf-controls">
+    <generic-search-field
+      class="bdf-search"
+      [(value)]="search"
+      [label]="'courses.grades.breakdown.filters.searchLabel' | t"
+      [placeholder]="'courses.grades.breakdown.filters.searchPlaceholder' | t"
+      [clearLabel]="'courses.grades.breakdown.filters.clearSearch' | t"
+    />
+
+    <generic-popover
+      [(open)]="filtersOpen"
+      [triggerLabel]="filtersButtonLabel()"
+      [panelLabel]="'courses.grades.breakdown.filters.panelTitle' | t"
+      placement="bottom"
+      alignment="end"
+      [width]="320"
+    >
+      <span popoverTrigger class="bdf-trigger">
+        <generic-icon name="filter" [size]="14" label="" />
+        {{ 'courses.grades.toolbar.filtersButton' | t }}
+        @if (popoverFiltersCount() > 0) {
+          <generic-badge tone="primary" size="sm">{{ popoverFiltersCount() }}</generic-badge>
+        }
+      </span>
+
+      <div
+        class="bdf-panel"
+        role="group"
+        [attr.aria-label]="'courses.grades.breakdown.filters.panelTitle' | t"
+      >
+        <generic-select
+          [(value)]="type"
+          [label]="'courses.grades.breakdown.filters.typeLabel' | t"
+          [options]="typeOptions()"
+        />
+        <generic-select
+          [(value)]="result"
+          [label]="'courses.grades.breakdown.filters.resultLabel' | t"
+          [options]="resultOptions()"
+        />
+        <generic-select
+          [(value)]="progress"
+          [label]="'courses.grades.breakdown.filters.progressLabel' | t"
+          [options]="progressOptions()"
+        />
+        <generic-checkbox
+          [label]="'courses.grades.breakdown.filters.showUnattempted' | t"
+          [(checked)]="showUnattempted"
+        />
+        <div class="bdf-actions">
+          <generic-button variant="secondary" size="sm" (click)="filtersOpen.set(false)">
+            {{ 'common.actions.close' | t }}
+          </generic-button>
+        </div>
+      </div>
+    </generic-popover>
+  </div>
+
+  <div class="bdf-summary">
+    <p class="bdf-count" role="status">{{ countLabel() }}</p>
+    @if (activeFiltersCount() > 0) {
+      <generic-button variant="ghost" size="sm" (click)="clear()">
+        {{ 'common.actions.clearFilters' | t }} ({{ activeFiltersCount() }})
+      </generic-button>
+    }
+  </div>
+</div>

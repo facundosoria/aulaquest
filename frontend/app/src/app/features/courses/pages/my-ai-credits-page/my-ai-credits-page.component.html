@@ -1,0 +1,168 @@
+<section class="page">
+  <app-course-tab-header
+    headingId="my-ai-credits-title"
+    [heading]="'myAiCredits.title' | t"
+    [description]="'myAiCredits.description' | t"
+  />
+  @if (summary.error(); as error) {
+    @if (data()) {
+      <!-- The last balance stays below: a failed refresh is not an empty account. -->
+      <generic-callout tone="danger" density="compact" [title]="'aiCredits.errors.title' | t">
+        <p>{{ 'courseAiCredits.balance.refreshFailed' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="summary.reload()">
+          {{ 'aiCredits.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else {
+      <app-error-state
+        [title]="'aiCredits.errors.title' | t"
+        [description]="errorMessage(error)"
+        [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+        (retry)="summary.reload()"
+      />
+    }
+  }
+  @if (data(); as mine) {
+    <generic-section-card [title]="'myAiCredits.balanceTitle' | t" [headingLevel]="2">
+      <div class="figures">
+        @for (figure of figures(); track figure.key) {
+          <generic-stat
+            appearance="plain"
+            [size]="figure.key === 'available' ? 'display' : 'md'"
+            [label]="figure.label"
+            [value]="figure.value"
+          />
+        }
+      </div>
+      <p class="meta">{{ 'myAiCredits.updated' | t: { date: updated() } }}</p>
+    </generic-section-card>
+
+    @if (usage(); as points) {
+      <generic-section-card [title]="'myAiCredits.usage.title' | t" [headingLevel]="2">
+        @if (usageEmpty()) {
+          <generic-empty-state
+            [title]="'myAiCredits.usage.emptyTitle' | t"
+            [description]="'myAiCredits.usage.emptyDescription' | t"
+          />
+        } @else {
+          <generic-chart
+            type="bar"
+            [height]="220"
+            [data]="points"
+            [caption]="'myAiCredits.usage.caption' | t"
+            [valueFormat]="creditFormat"
+            [showValues]="true"
+          />
+        }
+      </generic-section-card>
+    }
+
+    <section class="history" aria-labelledby="my-credits-history">
+      <h2 id="my-credits-history" class="title" tabindex="-1">
+        {{ 'myAiCredits.history.title' | t }}
+      </h2>
+      @if (movements().length > 0 || filtered()) {
+        <div class="filters">
+          <app-list-filter-bar
+            [label]="'myAiCredits.history.filters' | t"
+            [activeCount]="filtered() ? 1 : 0"
+            (cleared)="clearRange()"
+          >
+            <generic-input
+              filters
+              type="date"
+              [label]="'aiCredits.period.from' | t"
+              [value]="context.from()"
+              (valueChange)="setRangeDay('from', $event)"
+              [error]="context.rangeError() ? ('aiCredits.period.invalid' | t) : ''"
+            />
+            <generic-input
+              filters
+              type="date"
+              [label]="'aiCredits.period.to' | t"
+              [value]="context.to()"
+              (valueChange)="setRangeDay('to', $event)"
+              [error]="context.rangeError() ? ('aiCredits.period.invalid' | t) : ''"
+            />
+          </app-list-filter-bar>
+        </div>
+      }
+      <span class="tpi-sr-only" role="status">
+        @if (history.isLoading()) {
+          {{ 'aiCredits.loading' | t }}
+        }
+      </span>
+      <div class="body" [attr.aria-busy]="history.isLoading()">
+        @if (history.error(); as error) {
+          @if (movements().length > 0) {
+            <generic-callout tone="danger" density="compact" [title]="'aiCredits.errors.title' | t">
+              <p>{{ errorMessage(error) }}</p>
+              @if (canRetry(error)) {
+                <generic-button action variant="ghost" size="sm" (click)="history.reload()">
+                  {{ 'aiCredits.retry' | t }}
+                </generic-button>
+              }
+            </generic-callout>
+          } @else {
+            <app-error-state
+              [title]="'aiCredits.errors.title' | t"
+              [description]="errorMessage(error)"
+              [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+              (retry)="history.reload()"
+            />
+          }
+        }
+        @if (history.isLoading() && !historyWindow()) {
+          <div class="skeleton" aria-hidden="true">
+            @for (item of skeletonRows; track item) {
+              <generic-skeleton variant="text" [lines]="1" />
+            }
+          </div>
+        } @else if (historyWindow() && movements().length === 0) {
+          @if (filtered()) {
+            <generic-empty-state
+              [title]="'common.states.filtered.title' | t"
+              [description]="'myAiCredits.history.emptyRange' | t"
+            >
+              <generic-button action variant="ghost" size="sm" (click)="clearRange()">
+                {{ 'common.actions.clearFilters' | t }}
+              </generic-button>
+            </generic-empty-state>
+          } @else {
+            <generic-empty-state
+              [title]="'aiCredits.history.emptyTitle' | t"
+              [description]="'myAiCredits.history.empty' | t"
+            />
+          }
+        } @else if (movements().length > 0) {
+          <app-credit-movement-list [movements]="movements()" audience="student" />
+        }
+        @if (page() > 0 || historyWindow()?.nextCursor || movements().length > pageSizeOptions[0]) {
+          <div class="pagination">
+            <generic-pagination
+              appAnnouncePagination
+              [page]="page()"
+              (pageChange)="goToPage($event)"
+              [pageSize]="pageSize()"
+              (pageSizeChange)="setPageSize($event)"
+              [pageSizeOptions]="pageSizeOptions"
+              [total]="history.navigationTotal()"
+              [summaryText]="('common.pagination.page' | t) + ' ' + (page() + 1)"
+              [noun]="'aiCredits.movements.noun' | t"
+              [showingLabel]="'common.pagination.showing' | t"
+              [ofLabel]="'common.pagination.of' | t"
+              [navLabel]="'common.pagination.nav' | t"
+              [previousLabel]="'common.pagination.previous' | t"
+              [nextLabel]="'common.pagination.next' | t"
+              [pageLabel]="'common.pagination.page' | t"
+              [pageSizeLabel]="'common.pagination.pageSize' | t"
+            />
+          </div>
+        }
+      </div>
+    </section>
+  } @else if (!summary.error()) {
+    <span class="tpi-sr-only" role="status">{{ 'aiCredits.loading' | t }}</span>
+    <generic-skeleton variant="card" />
+  }
+</section>

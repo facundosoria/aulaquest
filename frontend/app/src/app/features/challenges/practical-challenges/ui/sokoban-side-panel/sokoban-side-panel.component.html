@@ -1,0 +1,87 @@
+<aside class="panel" aria-labelledby="sokoban-title">
+  <header class="head">
+    <h1 id="sokoban-title" class="title">{{ 'sokoban.title' | t }}</h1>
+    <generic-button
+      variant="secondary"
+      size="sm"
+      [disabled]="busy()"
+      (click)="resetRequested.emit()"
+    >
+      <svg class="restart-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1" />
+        <path d="M13.8 1.8v3.4h-3.4" />
+      </svg>
+      {{ 'sokoban.panel.reset' | t }}
+    </generic-button>
+  </header>
+
+  <!-- Touch screens have no arrow keys: a cross of direction buttons, shown there by the CSS. -->
+  <div class="pad" role="group" [attr.aria-label]="'sokoban.panel.pad' | t">
+    @for (button of padButtons; track button.direction) {
+      <generic-button
+        [attr.data-direction]="button.direction"
+        variant="secondary"
+        iconOnly
+        [icon]="button.icon"
+        [ariaLabel]="'sokoban.panel.move.' + button.direction | t"
+        [disabled]="busy()"
+        (click)="moveRequested.emit(button.direction)"
+      />
+    }
+  </div>
+
+  <section class="blocks" aria-labelledby="sokoban-blocks-title">
+    <div class="blocks-head">
+      <h2 id="sokoban-blocks-title" class="blocks-title">{{ 'sokoban.panel.blocksTitle' | t }}</h2>
+      <p class="counter">
+        <span class="sr-only">
+          {{
+            'sokoban.panel.progressValue'
+              | t: { resolved: state().gatesResolved, total: state().totalGates }
+          }}
+        </span>
+        <span aria-hidden="true">
+          <strong class="counter-done">{{ state().gatesResolved }}</strong>
+          <span class="counter-total">/{{ state().totalGates }}</span>
+        </span>
+      </p>
+    </div>
+
+    <generic-progress
+      [value]="state().gatesResolved"
+      [max]="state().totalGates"
+      tone="success"
+      size="sm"
+      [label]="'sokoban.panel.progress' | t"
+      [valueText]="
+        'sokoban.panel.progressValue'
+          | t: { resolved: state().gatesResolved, total: state().totalGates }
+      "
+    />
+
+    <ul class="list">
+      @for (item of items(); track item.gate.id) {
+        <li class="block" [class.block-solved]="item.solved">
+          <span class="block-icon" aria-hidden="true">
+            <generic-icon [name]="item.solved ? 'check' : 'lock'" [size]="16" />
+          </span>
+          <span class="block-text">
+            <span class="block-topic">{{ item.gate.topic }}</span>
+            <span class="block-statement">{{ item.gate.description }}</span>
+          </span>
+          <span class="block-state">
+            {{ (item.solved ? 'sokoban.panel.solved' : 'sokoban.panel.pending') | t }}
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <footer class="score">
+    <p class="score-line">
+      <span class="score-label">{{ 'sokoban.panel.score' | t }}</span>
+      <strong class="score-value">{{ state().score }}</strong>
+    </p>
+    <p class="score-note">{{ 'sokoban.panel.scoreNote' | t }}</p>
+  </footer>
+</aside>

@@ -1,0 +1,192 @@
+<section class="conflicts-page" [attr.aria-busy]="totals.isLoading() || points.isLoading()">
+  <app-theory-nav />
+
+  <header class="page-header">
+    <generic-title [level]="2">{{ 'recalculationConflicts.title' | t }}</generic-title>
+    <p class="subtitle">{{ 'recalculationConflicts.subtitle' | t }}</p>
+  </header>
+
+  @if (notice(); as key) {
+    <p class="notice" role="status">{{ key | t }}</p>
+  }
+  @if (failed()) {
+    <generic-callout tone="danger" [title]="'recalculationConflicts.errorTitle' | t">
+      <p>{{ 'recalculationConflicts.resolveFailed' | t }}</p>
+    </generic-callout>
+  }
+
+  <p class="tpi-sr-only" role="status">
+    @if ((totals.isLoading() && !totals.value()) || (points.isLoading() && !points.value())) {
+      {{ 'recalculationConflicts.loading' | t }}
+    }
+  </p>
+  @if ((totals.isLoading() && !totals.value()) || (points.isLoading() && !points.value())) {
+    <div class="conflict-list" aria-busy="true">
+      @for (placeholder of [0, 1, 2]; track placeholder) {
+        <generic-skeleton variant="card" />
+      }
+    </div>
+  } @else if (totals.error() && points.error()) {
+    <app-error-state
+      [title]="'recalculationConflicts.loadErrorTitle' | t"
+      [description]="'recalculationConflicts.loadErrorDescription' | t"
+      [retryLabel]="'recalculationConflicts.retry' | t"
+      (retry)="reloadLists()"
+    />
+  } @else if (nothingPending()) {
+    <generic-empty-state [title]="'recalculationConflicts.emptyTitle' | t" />
+  } @else {
+    @if (totals.error() || (totals.value()?.length ?? 0) > 0) {
+      <section class="conflict-section" aria-labelledby="total-grades-title">
+        <generic-title [level]="3" id="total-grades-title">
+          {{ 'recalculationConflicts.totalGrades.title' | t }}
+        </generic-title>
+        <p class="section-hint">{{ 'recalculationConflicts.totalGrades.description' | t }}</p>
+        @if (totals.error()) {
+          <app-error-state
+            [title]="'recalculationConflicts.loadErrorTitle' | t"
+            [description]="'recalculationConflicts.loadErrorDescription' | t"
+            [retryLabel]="'recalculationConflicts.retry' | t"
+            (retry)="totals.reload()"
+          />
+        } @else {
+          <ul class="conflict-list">
+            @for (conflict of totals.value(); track conflict.attemptId) {
+              <li>
+                <generic-card padding="md">
+                  <article class="conflict">
+                    <header class="conflict-head">
+                      <h4>
+                        {{
+                          'recalculationConflicts.totalGrades.attempt'
+                            | t: { id: shortId(conflict.attemptId) }
+                        }}
+                      </h4>
+                      <span class="content-id">
+                        {{
+                          'recalculationConflicts.totalGrades.content'
+                            | t: { id: shortId(conflict.contentId) }
+                        }}
+                      </span>
+                    </header>
+                    <p class="grade-line">
+                      {{
+                        'recalculationConflicts.totalGrades.yours'
+                          | t: { grade: format(conflict.currentGrade, conflict.gradeScale) }
+                      }}
+                    </p>
+                    <p class="grade-line">
+                      {{
+                        'recalculationConflicts.totalGrades.calculated'
+                          | t: { grade: format(conflict.calculatedGrade, conflict.gradeScale) }
+                      }}
+                    </p>
+                    <div class="actions">
+                      <generic-button
+                        variant="primary"
+                        [disabled]="busy()"
+                        [attr.aria-label]="
+                          'recalculationConflicts.totalGrades.keepAria'
+                            | t: { id: shortId(conflict.attemptId) }
+                        "
+                        (click)="choose(conflict, 'KEEP_MANUAL')"
+                      >
+                        {{ 'recalculationConflicts.totalGrades.keep' | t }}
+                      </generic-button>
+                      <generic-button
+                        variant="ghost"
+                        [disabled]="busy()"
+                        [attr.aria-label]="
+                          'recalculationConflicts.totalGrades.useCalculatedAria'
+                            | t: { id: shortId(conflict.attemptId) }
+                        "
+                        (click)="choose(conflict, 'USE_CALCULATED')"
+                      >
+                        {{ 'recalculationConflicts.totalGrades.useCalculated' | t }}
+                      </generic-button>
+                    </div>
+                  </article>
+                </generic-card>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (points.error() || (points.value()?.length ?? 0) > 0) {
+      <section class="conflict-section" aria-labelledby="points-title">
+        <generic-title [level]="3" id="points-title">
+          {{ 'recalculationConflicts.points.title' | t }}
+        </generic-title>
+        <p class="section-hint">{{ 'recalculationConflicts.points.description' | t }}</p>
+        @if (points.error()) {
+          <app-error-state
+            [title]="'recalculationConflicts.loadErrorTitle' | t"
+            [description]="'recalculationConflicts.loadErrorDescription' | t"
+            [retryLabel]="'recalculationConflicts.retry' | t"
+            (retry)="points.reload()"
+          />
+        } @else {
+          <ul class="conflict-list">
+            @for (conflict of points.value(); track conflict.correctionId) {
+              <li>
+                <generic-card padding="md">
+                  <article class="conflict">
+                    <header class="conflict-head">
+                      <h4>
+                        {{
+                          'recalculationConflicts.points.answer'
+                            | t: { id: shortId(conflict.correctionId) }
+                        }}
+                      </h4>
+                      <span class="content-id">
+                        {{
+                          'recalculationConflicts.totalGrades.content'
+                            | t: { id: shortId(conflict.contentId) }
+                        }}
+                      </span>
+                    </header>
+                    <p class="statement">{{ conflict.statement }}</p>
+                    <p class="grade-line">
+                      {{
+                        'recalculationConflicts.points.yours'
+                          | t: { points: format(conflict.pointsObtained, conflict.gradeScale) }
+                      }}
+                    </p>
+                    <p class="grade-line">
+                      {{
+                        'recalculationConflicts.points.newMax'
+                          | t: { points: format(conflict.pendingPoints, conflict.gradeScale) }
+                      }}
+                    </p>
+                    <p class="grade-line">
+                      {{
+                        'recalculationConflicts.points.currentMax'
+                          | t: { points: format(conflict.currentPoints, conflict.gradeScale) }
+                      }}
+                    </p>
+                    <p class="hint">{{ 'recalculationConflicts.points.hint' | t }}</p>
+                  </article>
+                </generic-card>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+</section>
+
+@if (copy(); as texts) {
+  <generic-confirm-modal
+    [open]="true"
+    destructive
+    [title]="texts.title"
+    [message]="texts.message"
+    [confirmLabel]="'recalculationConflicts.totalGrades.confirm' | t"
+    [cancelLabel]="'recalculationConflicts.totalGrades.cancel' | t"
+    (confirmed)="confirmChoice()"
+    (cancelled)="cancelChoice()"
+  />
+}

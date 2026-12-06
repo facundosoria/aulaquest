@@ -1,0 +1,127 @@
+:host {
+  display: block;
+}
+
+.review {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.review-heading {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* One grid cell holds the rail and the code, one on top of the other. */
+.code-frame {
+  display: grid;
+}
+
+.code-frame > * {
+  grid-area: 1 / 1;
+}
+
+/*
+ * The rail covers the whole frame, so the sticky eye is bound by it: it rests under the shell header
+ * while the page scrolls and stops at the bottom of the frame. It lets clicks through to the code.
+ */
+.reveal-rail {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-3);
+  pointer-events: none;
+}
+
+/*
+ * No z-index of its own: being positioned paints it over the code, and the shell header keeps its
+ * layer above it. Held down with the pointer: no text selection or touch menu may cut the press.
+ */
+.reveal {
+  position: sticky;
+  top: calc(var(--shell-header-height) + var(--space-2));
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.code {
+  max-height: 32rem;
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+  overflow: auto;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  background: var(--tpi-surface);
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+}
+
+.code-revealed {
+  border-color: var(--tpi-primary);
+}
+
+.code-line {
+  display: grid;
+  grid-template-columns: 3.25rem auto 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding-right: var(--space-7);
+  border-left: 4px solid transparent;
+}
+
+.code-number {
+  justify-self: end;
+  color: var(--tpi-text-secondary);
+}
+
+.code-text {
+  white-space: pre;
+  color: var(--tpi-text);
+}
+
+.code-line-right {
+  border-left-color: var(--tpi-success);
+  background: color-mix(in srgb, var(--tpi-success) 12%, transparent);
+}
+
+.code-line-wrong {
+  border-left-color: var(--tpi-danger);
+  background: color-mix(in srgb, var(--tpi-danger) 12%, transparent);
+}
+
+.code-line-bug {
+  border-left-color: var(--tpi-primary);
+  background: color-mix(in srgb, var(--tpi-primary) 12%, transparent);
+}
+
+.code-line-right .code-text,
+.code-line-wrong .code-text,
+.code-line-bug .code-text {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.code-line-right .code-text {
+  text-decoration-color: var(--tpi-success);
+}
+
+.code-line-wrong .code-text {
+  text-decoration-color: var(--tpi-danger);
+}
+
+.code-line-bug .code-text {
+  text-decoration-color: var(--tpi-primary);
+}
+
+.code-tag {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .code-line {
+    transition: background-color 120ms ease;
+  }
+}

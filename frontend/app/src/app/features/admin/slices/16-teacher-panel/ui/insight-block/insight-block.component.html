@@ -1,0 +1,58 @@
+<generic-section-card [title]="heading()" [description]="note()" [headingLevel]="3">
+  <!-- Focusable from code only: a retry takes the focus here before its button leaves the page. -->
+  <div #body class="insight-body" tabindex="-1" [attr.aria-busy]="status() === 'loading'">
+    @switch (status()) {
+      @case ('loading') {
+        <generic-skeleton variant="text" [lines]="4" aria-hidden="true" />
+      }
+      @case ('empty') {
+        <generic-empty-state
+          [title]="emptyTitle() || ('admin.teacherPanel.insights.emptyTitle' | t)"
+          [description]="emptyBody() || ('admin.teacherPanel.insights.emptyBody' | t)"
+        />
+      }
+      @case ('forbidden') {
+        <generic-callout tone="warning" [title]="'admin.teacherPanel.insights.forbiddenTitle' | t">
+          <p>{{ 'admin.teacherPanel.insights.forbiddenBody' | t }}</p>
+        </generic-callout>
+      }
+      @case ('tooLarge') {
+        <!-- Asking again answers the same, so there is nothing to retry. -->
+        <generic-callout tone="warning" [title]="'admin.teacherPanel.insights.tooLargeTitle' | t">
+          <p>{{ 'admin.teacherPanel.insights.tooLargeBody' | t }}</p>
+        </generic-callout>
+      }
+      @case ('unavailable') {
+        <generic-callout
+          tone="warning"
+          [title]="'admin.teacherPanel.insights.unavailableTitle' | t"
+        >
+          <p>{{ 'admin.teacherPanel.insights.unavailableBody' | t }}</p>
+          <generic-button variant="ghost" size="sm" type="button" (click)="onRetry()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @case ('error') {
+        <!-- Empty kit title, as in the panel: the default one fails AA contrast on the dark theme.
+             The paragraph is the alert, so the callout is not a second live region around it. -->
+        <generic-callout tone="danger" [title]="''" [live]="false">
+          <p role="alert">
+            <strong>{{ 'admin.teacherPanel.insights.errorTitle' | t }}.</strong>
+            {{ 'admin.teacherPanel.insights.errorBody' | t }}
+          </p>
+          <generic-button variant="ghost" size="sm" type="button" (click)="onRetry()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @default {
+        <ng-content />
+      }
+    }
+  </div>
+  <!-- Mounted all along and out of the busy body, so a screen reader hears its text change. -->
+  <p class="tpi-sr-only" role="status">
+    {{ status() === 'loading' ? ('admin.teacherPanel.insights.loading' | t) : '' }}
+  </p>
+</generic-section-card>

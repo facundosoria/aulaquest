@@ -1,0 +1,77 @@
+<generic-popover
+  [(open)]="open"
+  [triggerLabel]="'profile.gitCredentials.assign.action' | t"
+  [panelLabel]="'profile.gitCredentials.assign.title' | t"
+  placement="bottom"
+  alignment="end"
+  [width]="280"
+>
+  <span popoverTrigger class="assign-trigger">
+    {{ 'profile.gitCredentials.assign.action' | t }}
+  </span>
+
+  <div
+    class="assign-panel"
+    role="dialog"
+    [attr.aria-label]="'profile.gitCredentials.assign.title' | t"
+  >
+    <div class="assign-header">
+      <h3 class="assign-title">{{ 'profile.gitCredentials.assign.title' | t }}</h3>
+    </div>
+
+    @if (groupsLoading() && groups().length === 0) {
+      <div class="assign-loading" aria-busy="true">
+        <generic-spinner size="sm" />
+      </div>
+    } @else {
+      <div class="assign-list" role="menu">
+        @for (group of groups(); track group.groupId) {
+          <generic-button
+            variant="ghost"
+            size="sm"
+            [block]="true"
+            class="assign-item"
+            [disabled]="busy()"
+            (click)="selectGroup(group.groupId)"
+          >
+            {{ group.name }}
+          </generic-button>
+        }
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [block]="true"
+          class="assign-item"
+          [disabled]="busy()"
+          (click)="selectGroup(null)"
+        >
+          {{ 'profile.gitCredentials.assign.noGroup' | t }}
+        </generic-button>
+      </div>
+    }
+
+    <hr class="assign-divider" />
+
+    <div class="assign-create">
+      <p class="assign-create-label">{{ 'profile.gitCredentials.assign.orNew' | t }}</p>
+      <div class="assign-create-form">
+        <generic-input
+          class="assign-create-input"
+          [ariaLabel]="'profile.gitCredentials.assign.nameLabel' | t"
+          [placeholder]="'profile.gitCredentials.assign.namePlaceholder' | t"
+          [(value)]="newGroupName"
+          [disabled]="busy()"
+          (keydown.enter)="createGroup()"
+        />
+        <generic-button
+          variant="primary"
+          size="sm"
+          [disabled]="busy() || !newGroupName().trim()"
+          (click)="createGroup()"
+        >
+          {{ 'profile.gitCredentials.assign.create' | t }}
+        </generic-button>
+      </div>
+    </div>
+  </div>
+</generic-popover>

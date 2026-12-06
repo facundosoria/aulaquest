@@ -1,0 +1,36 @@
+<generic-popover
+  [(open)]="open"
+  [triggerLabel]="'courses.participantsTable.manageGroupsAria' | t: { name: participantName() }"
+  [panelLabel]="'courses.participantsTable.cohortGroups' | t"
+  placement="bottom"
+  alignment="start"
+  [width]="260"
+>
+  <span popoverTrigger class="groups-trigger">
+    <span class="groups-summary">
+      @if (memberOf().length === 1) {
+        {{ memberOf()[0].name }}
+      } @else if (memberOf().length > 1) {
+        {{ 'courses.participantsTable.groupsCount' | t: { count: memberOf().length } }}
+      } @else {
+        {{ 'courses.participantsTable.noGroup' | t }}
+      }
+    </span>
+    <generic-icon name="chevron" [size]="12" label="" />
+  </span>
+
+  <fieldset class="groups-panel">
+    <legend class="groups-legend">{{ 'courses.participantsTable.cohortGroups' | t }}</legend>
+    @if (groups().length === 0) {
+      <p class="groups-empty">{{ 'courses.participantsTable.noGroups' | t }}</p>
+    } @else {
+      @for (grp of groups(); track grp.id) {
+        <generic-checkbox
+          [label]="grp.name"
+          [checked]="isMember(grp)"
+          (checkedChange)="groupToggle.emit(grp)"
+        />
+      }
+    }
+  </fieldset>
+</generic-popover>

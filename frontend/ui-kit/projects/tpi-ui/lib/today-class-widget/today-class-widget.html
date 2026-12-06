@@ -1,0 +1,215 @@
+<section class="tc-shell" aria-label="Clase de hoy" [attr.aria-busy]="loading() || null">
+  <header class="tc-header">
+    <h2 class="tc-title t-widget-title">{{ title() }}</h2>
+
+    @if (showCourse() ? activeCourse() : null; as selected) {
+    <div class="tc-dd">
+      <button
+        type="button"
+        class="tc-dd-btn t-meta"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="dropdownOpen()"
+        [attr.aria-label]="'Materia: ' + selected.name"
+        [disabled]="effectiveCourses().length <= 1"
+        (click)="toggleDropdown($event)"
+      >
+        <span class="tc-dd-label" [attr.title]="selected.name">{{ selected.name }}</span>
+        @if (effectiveCourses().length > 1) {
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+        }
+      </button>
+
+      @if (dropdownOpen()) {
+      <ul class="tc-dd-list" role="listbox" aria-label="Elegir materia">
+        @for (course of effectiveCourses(); track course.id) {
+        <li role="none">
+          <button
+            type="button"
+            role="option"
+            class="tc-dd-opt t-meta"
+            [attr.aria-selected]="course.id === selected.id"
+            (click)="selectCourse(course.id, $event)"
+          >
+            <span class="tc-dd-opt-name">{{ course.name }}</span>
+            @if (course.commission) {
+            <span class="tc-dd-opt-sub t-label">{{ course.commission }}</span>
+            }
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+    } @if (current(); as cls) { @if (cls.live) {
+    <button type="button" class="tc-quiet-btn t-meta" (click)="viewList.emit(cls.id)">
+      Ver lista completa
+    </button>
+    } } @if (showMenu()) {
+    <button
+      type="button"
+      class="tc-menu"
+      aria-label="Opciones de Clase de hoy"
+      (click)="menu.emit()"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="12" cy="5" r="2" />
+        <circle cx="12" cy="12" r="2" />
+        <circle cx="12" cy="19" r="2" />
+      </svg>
+    </button>
+    }
+  </header>
+
+  @if (loading()) {
+  <div class="tc-skeleton" role="status" aria-label="Cargando clase de hoy">
+    <span class="tc-skel-bar tc-skel-lg"></span>
+    <span class="tc-skel-bar tc-skel-md"></span>
+  </div>
+  } @else if (current(); as cls) {
+  <div class="tc-body">
+    @if (cls.live) {
+    <div class="tc-live-grid">
+      <div
+        class="tc-present"
+        role="img"
+        [attr.aria-label]="'Presentes ' + presentCount() + ' de ' + totalCount()"
+      >
+        <span class="t-label tc-muted">Presentes</span>
+        <div class="tc-present-line">
+          <span class="tc-present-num" [attr.data-digits]="presentDigits()">
+            {{ presentCount() }}
+          </span>
+          <span class="t-meta tc-muted tc-present-total">de {{ totalCount() }}</span>
+        </div>
+      </div>
+
+      <div class="tc-info">
+        <h3 class="tc-course" [attr.title]="cls.course">{{ cls.course }}</h3>
+        <span class="tc-meta t-meta">
+          {{ cls.commission }} · Asistencia por QR · {{ cls.room }}
+        </span>
+      </div>
+
+      <div class="tc-actions">
+        @if (qrValue()) {
+        <button
+          #qrTrigger
+          type="button"
+          genericButton
+          variant="primary"
+          class="tc-action-btn"
+          (click)="openQrModal()"
+        >
+          Mostrar QR
+        </button>
+        }
+        <button
+          type="button"
+          genericButton
+          variant="secondary"
+          class="tc-action-btn"
+          (click)="onCloseClass(cls.id)"
+        >
+          Cerrar clase
+        </button>
+      </div>
+    </div>
+    } @else {
+    <div class="tc-upcoming-grid">
+      <div class="tc-schedule">
+        <span class="t-label tc-muted">Horario</span>
+        <span class="tc-time">{{ cls.start }} — {{ cls.end }}</span>
+        @if (cls.studentsCount !== undefined) {
+        <span class="t-label tc-muted">{{ cls.studentsCount }} alumnos</span>
+        }
+      </div>
+
+      <div class="tc-info">
+        <h3 class="tc-course" [attr.title]="cls.course">{{ cls.course }}</h3>
+        <span class="tc-meta t-meta">{{ cls.commission }} · {{ cls.room }}</span>
+      </div>
+
+      <div class="tc-actions">
+        <button
+          type="button"
+          genericButton
+          variant="primary"
+          class="tc-action-btn"
+          (click)="takeAttendance.emit(cls.id)"
+        >
+          Tomar asistencia
+        </button>
+      </div>
+    </div>
+    }
+  </div>
+  } @else {
+  <div class="tc-empty">
+    <span class="t-item-title">Sin clases programadas hoy</span>
+    <span class="t-meta tc-muted">Cuando tengas una clase en el día, va a aparecer acá.</span>
+  </div>
+  }
+</section>
+
+@if (qrOpen() && qrValue() && current(); as cls) {
+<div
+  class="tc-qr-overlay"
+  role="dialog"
+  aria-modal="true"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+  [attr.aria-label]="'QR de asistencia para ' + cls.course"
+>
+  <div class="tc-qr-col tc-qr-left">
+    <div class="tc-qr-head">
+      <span class="tc-qr-badge t-label">■ ASISTENCIA</span>
+      <h2 class="tc-qr-course">{{ cls.course }}</h2>
+      <span class="tc-qr-sub t-meta">{{ cls.commission }} · {{ cls.room }}</span>
+    </div>
+
+    <div class="tc-qr-present">
+      <span class="t-label tc-qr-label">PRESENTES</span>
+      <div class="tc-present-line">
+        <span class="tc-qr-present-num">{{ presentCount() }}</span>
+        <span class="tc-qr-present-total">de {{ totalCount() }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tc-qr-center">
+    <div class="tc-qr-frame">
+      <generic-qr-code
+        [value]="qrValue()"
+        [label]="'Código QR de asistencia para ' + cls.course"
+        size="fill"
+      />
+    </div>
+  </div>
+
+  <div class="tc-qr-col tc-qr-right">
+    <button type="button" class="tc-qr-exit t-label" (click)="closeQrModal()">Salir · Esc</button>
+
+    <div class="tc-qr-controls">
+      <button
+        type="button"
+        genericButton
+        variant="primary"
+        class="tc-qr-btn-close"
+        (click)="onCloseClass(cls.id)"
+      >
+        Cerrar asistencia
+      </button>
+    </div>
+  </div>
+</div>
+}

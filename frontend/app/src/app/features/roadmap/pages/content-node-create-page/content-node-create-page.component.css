@@ -1,0 +1,197 @@
+/* The step strip of the page: the same look as the challenge node page. */
+app-content-node-create-page .cn-steps ol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-content-node-create-page .cn-step-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+app-content-node-create-page .cn-step-label {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+app-content-node-create-page .cn-step-item.is-active .cn-step-label {
+  color: var(--tpi-text);
+  font-weight: 600;
+}
+
+app-content-node-create-page .cn-step-line {
+  width: var(--space-6);
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--tpi-border);
+}
+
+app-content-node-create-page .cn-step-item.is-done + .cn-step-line {
+  background: var(--tpi-primary);
+}
+
+/* The blocks sit close under the title and the steps. */
+app-content-node-create-page {
+  --page-gap: var(--space-2);
+}
+
+app-content-node-create-page .cn-editor {
+  display: block;
+}
+
+/* A tab that is not on screen stays mounted but hidden: `display: block` above would show it. */
+app-content-node-create-page .cn-editor[hidden] {
+  display: none;
+}
+
+/* One tab per resource of the load. */
+app-content-node-create-page .cn-batch-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--tpi-border);
+}
+
+app-content-node-create-page .cn-batch-tab {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 16rem;
+  gap: var(--space-1);
+}
+
+app-content-node-create-page .cn-batch-tab-button {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+app-content-node-create-page .cn-batch-add {
+  display: flex;
+  justify-content: flex-end;
+}
+
+app-content-node-create-page .cn-batch-note {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+app-content-node-create-page .cn-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Narrow screens: the strip scrolls inside itself, never the page. */
+@media (width <= 40rem) {
+  app-content-node-create-page .cn-batch-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
+
+/* The form lines up with the title above it: the page already has its own margins. */
+app-content-node-create-page .cn-editor .inline-editor-body {
+  padding-block-start: var(--space-2);
+  padding-inline: 0;
+  overflow: visible;
+}
+
+/* Wide screens: the blocks of a step sit side by side so the step fits without long scrolling. */
+@media (width >= 64rem) {
+  app-content-node-create-page .cn-editor .editor-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: stretch;
+  }
+
+  /* Steps made of a header and cards (availability, prerequisites) stay in one column. */
+  app-content-node-create-page .cn-editor .editor-panel.config-panel,
+  app-content-node-create-page .cn-editor .editor-panel.rules-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The step name is already above: a header with only the title stays for screen readers. */
+  app-content-node-create-page .cn-editor .config-panel > .config-head:not(:has(generic-badge)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  app-content-node-create-page .cn-editor .editor-panel > .editor-section:only-child {
+    grid-column: 1 / -1;
+  }
+
+  /*
+   * Side-by-side blocks share one fixed height, so neither grows nor shrinks when something inside
+   * changes (a source picked, a hint shown): what does not fit scrolls inside its own block.
+   */
+  app-content-node-create-page .cn-editor .editor-panel > .editor-section:not(:only-child) {
+    box-sizing: border-box;
+    height: clamp(17rem, calc(100dvh - 23rem), 34rem);
+    overflow-y: auto;
+
+    /* Fields keep their natural spacing inside the fixed height instead of spreading out. */
+    align-content: start;
+  }
+}
+
+/* Cancel and next stay in view at the bottom of the window, like the challenge page. */
+app-content-node-create-page .cn-editor .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--tpi-border);
+  background: var(--tpi-bg);
+}
+
+@media (width <= 40rem) {
+  app-content-node-create-page .cn-step-item:not(.is-active) .cn-step-label {
+    display: none;
+  }
+
+  app-content-node-create-page .cn-step-line {
+    width: var(--space-3);
+  }
+}
+
+/* Steps centered in the header: the title stays at the left, the strip sits in the middle. */
+@media (width >= 64rem) {
+  app-content-node-create-page .title-row {
+    position: relative;
+  }
+
+  app-content-node-create-page .title-row > .actions {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+    justify-content: center;
+  }
+}
+
+/* The three choices of leaving with loose resources: stay, keep them, delete them. */
+app-content-node-create-page .cn-leave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

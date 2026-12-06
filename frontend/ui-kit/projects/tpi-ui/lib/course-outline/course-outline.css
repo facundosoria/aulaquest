@@ -1,0 +1,334 @@
+:host {
+  display: block;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.modules {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.module,
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    transform 0.14s var(--ease-out);
+}
+
+.module {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.module:hover,
+.lesson:hover:not(:disabled) {
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  transform: translateX(3px);
+}
+
+.lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 0 6px 18px;
+}
+
+.lesson {
+  padding: 6px 10px;
+  font-weight: 500;
+}
+
+.lesson.active {
+  background: color-mix(in srgb, var(--accent-primary-fill) 15%, transparent);
+  border-color: color-mix(in srgb, var(--accent-primary-fill) 35%, transparent);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.lesson:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+}
+
+.section > .module .label,
+.sub-head .label {
+  flex: 1 1 8rem;
+}
+
+.tag {
+  padding: 1px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-micro);
+  color: var(--text-muted);
+}
+
+.chev {
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-45deg);
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.chev.open {
+  transform: rotate(45deg);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--border-highlight);
+}
+
+.lesson.active .dot {
+  background: var(--accent-primary-fill);
+  border-color: var(--accent-primary-fill);
+}
+
+/* Section layout: modules with a `state`. */
+
+.section {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.section > .module {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--fs-body);
+}
+
+.section > .module:hover {
+  transform: none;
+}
+
+.section.is-current {
+  border-left: 3px solid var(--border-highlight);
+}
+
+.section.is-current > .module {
+  background: color-mix(in srgb, var(--accent-primary-fill) 15%, var(--bg-surface));
+}
+
+.section.is-locked > .module {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.section.is-locked > .module:hover {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.status {
+  flex: 0 1 auto;
+  margin-left: auto;
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.section.is-completed > .module .status {
+  color: var(--badge-success-text);
+  font-weight: 600;
+}
+
+.lead {
+  flex: none;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+.section .body {
+  padding: 4px 0 8px;
+}
+
+/* Subsections: no fill, thin bottom line, indented. */
+
+.sub-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 10px 16px 10px 40px;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sub-head:hover {
+  background: var(--bg-surface-alt);
+}
+
+.subsection .lessons {
+  padding-left: 40px;
+}
+
+/* Activity rows. */
+
+.activity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  padding: 4px 16px 4px 0;
+  border-radius: var(--radius-control);
+}
+
+.activity.is-next {
+  background: color-mix(in srgb, var(--accent-primary-fill) 8%, transparent);
+}
+
+.activity.active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-primary-fill) 35%, transparent);
+}
+
+.activity-open {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.activity:not(.is-locked):hover {
+  background: var(--bg-surface-alt);
+}
+
+.activity.is-next:hover {
+  background: color-mix(in srgb, var(--accent-primary-fill) 14%, transparent);
+}
+
+.activity-open:disabled {
+  cursor: not-allowed;
+}
+
+.activity.is-locked .activity-name {
+  color: var(--text-muted);
+}
+
+.type {
+  --outline-type-color: var(--text-secondary);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--outline-type-color) 22%, var(--bg-surface));
+  color: color-mix(in srgb, var(--outline-type-color) 35%, var(--text-primary));
+}
+
+.activity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.activity-name {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.activity-meta {
+  color: var(--text-secondary);
+  font-size: var(--fs-micro);
+}
+
+.activity-side {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 56px;
+}
+
+.activity-side:empty {
+  display: none;
+}
+
+.state {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.state-read {
+  color: var(--badge-success-text);
+  font-weight: 600;
+}
+
+.state-locked {
+  color: var(--text-muted);
+}
+
+.sub-head:focus-visible,
+.activity-open:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .module:hover,
+  .lesson:hover:not(:disabled) {
+    transform: none;
+  }
+}

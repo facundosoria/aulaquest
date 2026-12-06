@@ -1,0 +1,1007 @@
+/* Legacy rules: the professor screen, "Remove app data" and the shared base. The student flow lives in
+   styles/flow.css; every colour comes from styles/tokens.css. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 24px 32px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+.lead {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.system {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.summary {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.summary--ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.summary--fail {
+  border-color: var(--fail);
+  color: var(--fail);
+}
+
+.checks {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.check {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.check--pass {
+  border-left-color: var(--ok);
+}
+
+.check--fail {
+  border-left-color: var(--fail);
+}
+
+.check--skipped,
+.check--not-applicable {
+  border-left-color: var(--skip);
+}
+
+.check--not-applicable {
+  color: var(--muted);
+}
+
+.check--active {
+  border-left-color: var(--accent);
+}
+
+.check--pending {
+  border-left-color: var(--border);
+  color: var(--muted);
+}
+
+.setup-steps {
+  margin-bottom: 0;
+}
+
+.check__icon {
+  flex: none;
+  width: 24px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.check--pass .check__icon {
+  color: var(--ok);
+}
+
+.check--fail .check__icon {
+  color: var(--fail);
+}
+
+.check--skipped .check__icon,
+.check--not-applicable .check__icon {
+  color: var(--skip);
+}
+
+.check--active .check__icon {
+  color: var(--accent-link, var(--accent));
+}
+
+.check__title {
+  font-weight: 600;
+}
+
+.check__detail {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.check__remediation {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.button {
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.button--primary:active:not(:disabled) {
+  background: var(--accent-active);
+}
+
+.button--secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.button--secondary {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.actions--wrap {
+  flex-wrap: wrap;
+}
+
+.ide-panel {
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.ide-panel--ok {
+  border-left-color: var(--ok);
+}
+
+.ide-panel--fail {
+  border-left-color: var(--fail);
+}
+
+.ide-panel--busy {
+  border-left-color: var(--accent);
+}
+
+.ide-panel--neutral {
+  border-left-color: var(--skip);
+}
+
+.ide-panel__detail {
+  margin: 4px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.spinner {
+  margin-top: 12px;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.runner-panel {
+  margin: 24px 0 0;
+}
+
+.runner-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.runner-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.runner-table th,
+.runner-table td {
+  padding: 6px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+/* The command is the only cell allowed to wrap. */
+.runner-table td:nth-child(4) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.runner-table th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.runner-panel h3 {
+  margin: 20px 0 6px;
+  font-size: 15px;
+}
+
+.blocked-table td:first-child {
+  color: var(--fail);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.run--ok td:nth-child(5) {
+  color: var(--ok);
+}
+
+.run--fail td:nth-child(5),
+.run--fail td:nth-child(8) {
+  color: var(--fail);
+}
+
+.run--busy td:nth-child(5) {
+  color: var(--accent-link, var(--accent));
+}
+
+code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.ide-panel--warn {
+  border-left-color: var(--warn);
+}
+
+.notice {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.notice .button {
+  margin-left: 12px;
+  padding: 4px 12px;
+}
+
+.demo-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 6px 14px;
+  background: var(--warn);
+  color: var(--on-status);
+  font-weight: 600;
+  text-align: center;
+}
+
+.storage-banner {
+  margin: 0;
+  padding: 4px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85em;
+  text-align: center;
+}
+
+.weblink-panel {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.weblink-url {
+  display: inline-block;
+  margin: 6px 12px 0 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: monospace;
+  user-select: all;
+  word-break: break-all;
+}
+
+.manual-code {
+  margin: 16px 0;
+  max-width: 420px;
+}
+
+.manual-code input {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.consent-heading {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.consent-panel {
+  margin: 0 0 24px;
+}
+
+.consent-text {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 12px 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  line-height: 1.5;
+}
+
+.consent-text h3,
+.consent-text h4 {
+  margin: 12px 0 4px;
+}
+
+.consent-text p,
+.consent-text ul {
+  margin: 4px 0 8px;
+}
+
+/* Pantalla del profesor: formularios, tarjetas y editor. Mismos tokens que el resto, sin estilos en
+   línea (CSP). */
+main.main--wide {
+  max-width: 1100px;
+}
+
+.card {
+  min-width: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0 0 12px;
+}
+
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 4px;
+}
+
+.card__head h2 {
+  margin: 0;
+}
+
+.card__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card__hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.challenge-fields {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.challenge-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'meta'
+    'starter'
+    'public'
+    'private';
+}
+
+/* Con ancho suficiente: metadata y evaluación a la izquierda, el editor alto a la derecha. */
+@media (min-width: 960px) {
+  .challenge-layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      'meta starter'
+      'public public'
+      'private private';
+  }
+}
+
+.card--meta {
+  grid-area: meta;
+}
+
+.card--starter {
+  grid-area: starter;
+  display: flex;
+  flex-direction: column;
+}
+
+.card--public {
+  grid-area: public;
+}
+
+.card--private {
+  grid-area: private;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 16px;
+}
+
+.field:last-child {
+  margin-bottom: 0;
+}
+
+.field--grow {
+  flex: 1;
+}
+
+.field__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fail);
+}
+
+label {
+  font-weight: 600;
+}
+
+/* Not checkboxes or radios: a full-width checkbox stretched the "Remove app data" rows. */
+input:not([type='checkbox']):not([type='radio']),
+textarea,
+select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+input:disabled,
+textarea:disabled,
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+textarea {
+  resize: vertical;
+}
+
+textarea.code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.is-invalid {
+  border-color: var(--fail);
+}
+
+.button--small {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+/* Editor de código (Monaco): el alto lo da el contenedor, Monaco se ajusta solo. */
+.code-editor {
+  flex: 1;
+  min-height: 320px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.code-editor:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Reviewer mode: the log panel is read-only output, not an editor. */
+.review-log {
+  max-height: 280px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.review-code {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+#review-main > .actions {
+  margin-top: 24px;
+}
+
+#review-submission-title {
+  margin-bottom: 6px;
+}
+
+#review-commit {
+  margin: 0 0 8px;
+}
+
+#review-components {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.review-log-disclosure > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.review-log-disclosure > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.review-log-disclosure[open] > summary {
+  margin-bottom: 10px;
+}
+
+.review-tests {
+  display: grid;
+  gap: 16px;
+}
+
+.review-tests__head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.review-tests__head h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.review-tests__summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: right;
+}
+
+.test-progress {
+  height: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.test-progress__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 220ms ease;
+}
+
+.test-progress--pass .test-progress__fill {
+  background: var(--ok);
+}
+
+.test-progress--fail .test-progress__fill {
+  background: var(--fail);
+}
+
+.test-progress--indeterminate .test-progress__fill {
+  width: 35%;
+  animation: test-progress-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes test-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(285%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .test-progress--indeterminate .test-progress__fill {
+    animation: none;
+    width: 100%;
+    opacity: 0.45;
+  }
+
+  .test-progress__fill {
+    transition: none;
+  }
+}
+
+.review-tests__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-test {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.review-test__icon {
+  font-weight: 700;
+}
+
+.review-test--pass .review-test__icon {
+  color: var(--ok);
+}
+
+.review-test--fail {
+  border-color: var(--fail);
+}
+
+.review-test--fail .review-test__icon {
+  color: var(--fail);
+}
+
+.review-test__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-test__component {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+/* Casos de test: una tarjeta por caso. */
+.cases-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.case-card {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.case-card.is-invalid {
+  border-left-color: var(--fail);
+}
+
+.case-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+
+.case-card__title {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+
+.case-card__body {
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.case-card__body .field {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .case-card__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.case-card__name {
+  grid-column: 1 / -1;
+}
+
+input[readonly] {
+  background: var(--bg);
+  color: var(--muted);
+  cursor: default;
+}
+
+/* Starter: árbol del proyecto a la izquierda del editor. */
+.starter-layout {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.starter-layout > .field {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.starter-current {
+  margin: 0;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.file-tree {
+  flex: 0 0 200px;
+  max-height: 420px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.file-tree ul {
+  margin: 0;
+  padding-left: 14px;
+  list-style: none;
+}
+
+.file-tree > ul {
+  padding-left: 0;
+}
+
+.file-tree__dir {
+  display: block;
+  padding: 2px 4px;
+  color: var(--muted);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.file-tree__file {
+  display: block;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.file-tree__file:hover {
+  background: var(--surface);
+}
+
+.file-tree__file[aria-current='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.file-tree__file:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* "Remove app data": one row per workspace, the checkbox at its natural size beside its label. */
+.workspace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.workspace-row__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.workspace-row__check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.workspace-row__confirm {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* "Preparar mi equipo": the optional toolchains checkbox at its natural size beside its label. */
+.tutorial-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+.tutorial-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Review session: remaining TTL in the reviewer screen and the last-minutes extension. */
+.review-session {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  color: var(--muted);
+  font: 12px var(--mono);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.review-session__time {
+  white-space: nowrap;
+}
+
+.review-session.is-warning {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.review-session.is-warning .review-session__time {
+  font-weight: 700;
+}
+
+.review-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 60;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 16px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  background: var(--surface);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-card);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--bg) 70%, transparent);
+  transform: translateX(-50%);
+}

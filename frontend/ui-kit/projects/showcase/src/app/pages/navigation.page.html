@@ -1,0 +1,337 @@
+<!-- navigation -->
+<section id="navigation" class="tpi-card tpi-studs kit-section">
+  <h2>Navegación</h2>
+  <tpi-uses
+    [components]="['generic-account-menu', 'generic-app-shell', 'generic-avatar', 'generic-back-link', 'generic-breadcrumb', 'generic-dropdown', 'generic-link-card', 'generic-navbar', 'generic-page-header', 'generic-segmented', 'generic-sidebar', 'generic-tabs', 'generic-topbar', 'generic-view-toggle']"
+  />
+  <tpi-event [text]="navigationEvent()" />
+  <span class="kit-label">Sidebar</span>
+  <p class="tpi-hint lead">
+    Navegación principal de la app: riel de íconos a la izquierda y, en celular, barra inferior. Las
+    opciones secundarias (ajustes) van abajo, separadas.
+  </p>
+  <div class="kit-app-frame">
+    <generic-sidebar
+      [items]="[
+        { id: 'home', path: '#navigation', label: 'Inicio', icon: 'home' },
+        { id: 'courses', path: '#navigation', label: 'Cursos', icon: 'book' },
+        { id: 'ranking', path: '#navigation', label: 'Ranking', icon: 'trophy' }
+      ]"
+      [secondaryItems]="[{ id: 'settings', path: '#navigation', label: 'Ajustes', icon: 'sliders' }]"
+      [activeId]="navItem()"
+      [nativeNavigation]="false"
+      (itemClick)="navItem.set($event.id); navigationEvent.set('Sidebar: ' + $event.label)"
+    />
+    <div class="kit-app-content tpi-hint">Contenido de la página</div>
+  </div>
+  <span class="kit-label">Marco de la app (app shell)</span>
+  <p class="tpi-hint lead">
+    Riel de 96&nbsp;px, encabezado de 56&nbsp;px y panel de contenido redondeado. El riel se
+    despliega como panel flotante (248&nbsp;px) sin empujar el contenido; se cierra con «, Esc o un
+    clic afuera. Cambiá estilo y tema desde el encabezado del showcase.
+  </p>
+  <div class="kit-shell-frame">
+    <generic-app-shell
+      [items]="shellItems"
+      [secondaryItems]="shellSecondary"
+      [activeId]="shellActive()"
+      [(expanded)]="shellExpanded"
+      [nativeNavigation]="false"
+      [messages]="0"
+      [notifications]="6"
+      (itemSelected)="shellActive.set($event.id); navigationEvent.set('App shell: ' + $event.label)"
+      (notificationsClick)="navigationEvent.set('App shell: notificaciones')"
+      (messagesClick)="navigationEvent.set('App shell: mensajes')"
+    >
+      <svg
+        shellBrand
+        width="64"
+        height="43"
+        viewBox="0 0 64 43"
+        fill="none"
+        role="img"
+        aria-label="TUP"
+      >
+        <path
+          d="M3.18745 3.97688H37.3283V17.3988L37.1451 17.5529L35.2527 17.3988L35.1373 5.91561L5.52157 5.90069L5.34588 33.3064L5.52157 33.5251L37.1451 33.5823L37.3283 33.8035L37.3409 35.5434L3.26275 35.5732L3.18745 3.97688ZM17.3453 19.6358L17.5686 19.4544H28.3608L28.5842 19.6358L28.534 21.3757L28.3608 21.5L24.2472 21.6243L24.0941 32.6154H21.8353L21.7098 32.3121L21.6772 21.6243L17.5686 21.5L17.3453 19.6358ZM30.2933 19.6358L30.6196 19.4544H32.6274L32.7831 19.6358V27.0925L33.0616 28.5838L33.3804 29.2972L34.1333 30.0751L36.1412 30.6667L38.149 30.1696L38.7564 29.578L39.2709 28.5838L39.5294 26.5954V19.6358L39.9059 19.4544L41.9137 19.529L41.989 26.8439L41.7656 28.8324L40.9851 30.5723L39.6549 31.9045L37.898 32.6502L34.3843 32.6626L32.6274 31.8896L31.488 30.8208L30.7953 29.578L30.3385 27.5896L30.2933 19.6358ZM45.3973 19.6358L45.6784 19.4544L51.2 19.4146L53.4588 19.7601L55.4943 21.1272L56.5258 23.3642L56.5459 24.6069L56.1142 26.0983L55.4667 27.09L54.4627 27.9401L52.4549 28.6982L48.1882 28.805L47.9373 29.0188L47.8695 32.3121L47.6863 32.6626L45.6784 32.6353L45.3973 32.3121V19.6358ZM48.1882 21.5298L47.9096 21.8728L47.9373 26.6227L51.702 26.6749L52.9569 26.2051L53.7926 25.3526L54.011 24.6069L53.9608 23.4884L53.7751 22.8671L52.9569 22.0071L51.702 21.5597L48.1882 21.5298Z"
+          fill-rule="evenodd"
+          clip-rule="evenodd"
+          fill="#0271D2"
+        />
+      </svg>
+      <generic-breadcrumb
+        shellHeader
+        [showHome]="true"
+        [items]="[{ id: 'courses', label: 'Cursos', href: '#' }, { id: 'p4', label: 'Programación IV' }]"
+      />
+      <generic-account-menu shellAccount compact [user]="shellUser" [(open)]="shellAccountOpen">
+        <div class="kit-profile-panel">
+          <div class="kit-profile-head">
+            <generic-avatar name="Profesor1 Tpi" size="lg" />
+            <div class="kit-profile-id">
+              <strong>Profesor1 Tpi</strong>
+              <span class="kit-profile-role">Profesor</span>
+            </div>
+          </div>
+          <div class="kit-menu-col">
+            @for (link of profileLinks; track link.id) {
+            <generic-button
+              variant="ghost"
+              block
+              [icon]="link.icon"
+              (click)="navigationEvent.set('App shell: ' + link.label)"
+              >{{ link.label }}</generic-button
+            >
+            }
+          </div>
+          <div class="kit-profile-settings">
+            <div class="kit-profile-row">
+              <span class="kit-profile-key">Experiencia</span>
+              <generic-segmented
+                size="sm"
+                label="Experiencia"
+                [value]="appearance.appearance()"
+                (valueChange)="appearance.set($any($event))"
+                [options]="[
+                  { value: 'arcade', label: 'Arcade' },
+                  { value: 'sober', label: 'Sobrio' }
+                ]"
+              />
+            </div>
+            <div class="kit-profile-row">
+              <span class="kit-profile-key">Tema</span>
+              <generic-segmented
+                size="sm"
+                label="Tema"
+                [value]="theme.theme()"
+                (valueChange)="theme.set($any($event))"
+                [options]="[
+                  { value: 'dark', label: 'Oscuro' },
+                  { value: 'light', label: 'Claro' }
+                ]"
+              />
+            </div>
+            <div class="kit-profile-row">
+              <span class="kit-profile-key">Idioma</span>
+              <!-- Native select: a dropdown's overlay lives outside the account menu, so picking from it would count as an outside click and close the menu. -->
+              <generic-select
+                ariaLabel="Idioma"
+                [(value)]="shellLanguage"
+                [options]="[
+                  { value: 'es', label: 'Español' },
+                  { value: 'en', label: 'English' }
+                ]"
+              />
+            </div>
+            <generic-button
+              variant="link"
+              icon="palette"
+              (click)="navigationEvent.set('App shell: personalizar paleta')"
+              >Personalizar paleta en Mi Perfil →</generic-button
+            >
+          </div>
+          <generic-button
+            variant="ghost"
+            icon="logout"
+            block
+            destructive
+            (click)="navigationEvent.set('App shell: cerrar sesión'); shellAccountOpen.set(false)"
+            >Cerrar sesión</generic-button
+          >
+        </div>
+      </generic-account-menu>
+      <div class="kit-shell-content">
+        <h3>Mis cursos</h3>
+        <p class="tpi-hint">Contenido de la página dentro del panel del shell.</p>
+      </div>
+    </generic-app-shell>
+  </div>
+  <span class="kit-label">Barra superior (con sidebar)</span>
+  <p class="tpi-hint lead">
+    Una sola fila de 44&nbsp;px, sin fondo: el recorrido de la página a la izquierda y los avisos y
+    la cuenta a la derecha. La navegación entre páginas va en el sidebar de cada app
+    (<code>generic-sidebar</code>, como el índice de esta página). Tocá la campana o los mensajes
+    para marcarlos como leídos. El tema y el estilo no van en la barra: se cambian desde el menú de
+    la cuenta.
+  </p>
+  <generic-topbar
+    [notifications]="unreadNotifications()"
+    [messages]="unreadMessages()"
+    (notificationsClick)="unreadNotifications.set(0)"
+    (messagesClick)="unreadMessages.set(0)"
+  >
+    <generic-breadcrumb
+      [items]="[{ id: 'courses', label: 'Cursos', href: '#' }, { id: 'p4', label: 'Programación IV' }]"
+    />
+    <generic-account-menu end compact [user]="demoUser" [(open)]="topbarAccountOpen">
+      <div class="kit-menu-col">
+        <generic-button variant="ghost" size="sm">Mi perfil</generic-button>
+        <generic-button variant="ghost" size="sm" (click)="theme.toggle()"
+          >Tema: {{ theme.theme() === 'dark' ? 'oscuro' : 'claro' }}</generic-button
+        >
+        <generic-button variant="ghost" size="sm" (click)="appearance.toggle()"
+          >Estilo: {{ appearance.appearance() === 'arcade' ? 'arcade' : 'sobrio' }}</generic-button
+        >
+        <generic-button variant="ghost" size="sm">Salir</generic-button>
+      </div>
+    </generic-account-menu>
+  </generic-topbar>
+  <span class="kit-label">Barra completa (deprecada)</span>
+  <p class="tpi-hint lead">
+    Marca, perfil y modos (tema y estilo). Usá el sidebar y la barra superior.
+  </p>
+  <generic-navbar brandLabel="TUP">
+    <generic-avatar account name="Manuel Sosa" size="sm" />
+  </generic-navbar>
+  <span class="kit-label">Menú de cuenta</span>
+  <p class="tpi-hint lead">Abre el perfil y la sesión de la persona.</p>
+  <div class="row">
+    <generic-account-menu
+      [user]="{ name: 'Manuel Sosa', role: 'Profesor', initials: 'MS' }"
+      [(open)]="accountOpen"
+    >
+      <a href="#navigation">Mi perfil</a>
+      <a href="#navigation">Cerrar sesión</a>
+    </generic-account-menu>
+  </div>
+  <span class="kit-label">Pestañas</span>
+  <p class="tpi-hint lead">Cambian de sección dentro de la misma página.</p>
+  <generic-tabs
+    label="Secciones del banco de desafíos"
+    [(activeId)]="tab"
+    (tabChange)="navigationEvent.set('Pestaña: ' + $event.label)"
+    [tabs]="[
+      { id: 'catalog', label: 'Catálogo' },
+      { id: 'quizzes', label: 'Cuestionarios teóricos' },
+      { id: 'bank', label: 'Banco de preguntas' }
+    ]"
+  />
+  <span class="kit-label">Subpestañas (segundo nivel)</span>
+  <p class="tpi-hint lead">
+    Secciones dentro de una pestaña: van a la izquierda, debajo del primer nivel, más chicas y sin
+    subrayado.
+  </p>
+  <generic-tabs
+    level="secondary"
+    label="Secciones de Catálogo"
+    [(activeId)]="subTab"
+    (tabChange)="navigationEvent.set('Subpestaña: ' + $event.label)"
+    [tabs]="[
+      { id: 'published', label: 'Publicados' },
+      { id: 'drafts', label: 'Borradores' },
+      { id: 'archived', label: 'Archivados' }
+    ]"
+  />
+  <span class="kit-label">Filtros, vista y acciones</span>
+  <p class="tpi-hint lead">
+    El segmented filtra, el view-toggle alterna tarjetas y grilla, y el dropdown agrupa acciones: la
+    destructiva va al final, separada y en rojo.
+  </p>
+  <div class="row">
+    <generic-segmented
+      label="Estado de la oferta"
+      [(value)]="segment"
+      [options]="[
+        { value: 'all', label: 'Todas' },
+        { value: 'on', label: 'Activas' },
+        { value: 'off', label: 'Pausadas' }
+      ]"
+    />
+    <generic-view-toggle [(mode)]="view" />
+    <generic-dropdown
+      label="Acciones"
+      (itemSelect)="navigationEvent.set('Acción: ' + $event.label)"
+      [items]="[{ id: 'edit', label: 'Editar' }, { id: 'delete', label: 'Borrar', danger: true }]"
+    />
+    <generic-dropdown
+      iconOnly
+      label="Acciones de Ana Torres"
+      (itemSelect)="navigationEvent.set('Acción: ' + $event.label)"
+      [items]="[{ id: 'edit', label: 'Editar' }, { id: 'archive', label: 'Archivar', disabled: true }, { id: 'delete', label: 'Borrar', danger: true }]"
+    />
+  </div>
+  <span class="kit-label">Dónde estoy</span>
+  <p class="tpi-hint lead">"Volver" sube un nivel; la ruta muestra la jerarquía completa.</p>
+  <div class="row">
+    <generic-back-link href="#navigation" label="Volver a Cursos" />
+    <generic-breadcrumb
+      [showHome]="true"
+      (itemClick)="navigationEvent.set('Ruta: ' + $event.label)"
+      (homeClick)="navigationEvent.set('Ruta: Inicio')"
+      [items]="[{ id: 'courses', label: 'Cursos', href: '#' }, { id: 'p4', label: 'Programación IV' }]"
+    />
+  </div>
+  <span class="kit-label">Enlace a un comentario</span>
+  <p class="tpi-hint lead">La pista aparece al pasar el mouse o con el foco del teclado.</p>
+  <div class="row">
+    <generic-link-card
+      title="main.ts"
+      meta="Línea 12"
+      hint="Abrir comentario de evaluación"
+      ariaLabel="Abrir comentario en main.ts, línea 12"
+      (activate)="navigationEvent.set('Tarjeta: main.ts, línea 12')"
+    />
+    <generic-link-card title="util.ts" meta="Línea 3" [disabled]="true" />
+  </div>
+</section>
+
+<!-- steps -->
+<section id="steps" class="tpi-card tpi-studs kit-section">
+  <h2>Asistente por pasos y paginación</h2>
+  <tpi-uses
+    [components]="['generic-pagination', 'generic-stepper', 'generic-steps-carousel', 'generic-step-viewer']"
+  />
+  <tpi-event [text]="stepsEvent()" />
+  <span class="kit-label">Guía de ayuda paso a paso</span>
+  <p class="tpi-hint lead">
+    Una captura por paso, con la zona destacada enmarcada. Se recorre con los botones, las flechas
+    del teclado o un swipe; Enter sobre la captura abre el visor en grande.
+  </p>
+  <div style="max-width: 560px">
+    <generic-steps-carousel
+      [guide]="helpGuide"
+      showHelpCenterLink
+      (suggestionSelected)="stepsEvent.set('Sugerencia: ' + $event)"
+      (openScreen)="stepsEvent.set('Abrir pantalla: ' + $event)"
+      (viewInHelpCenter)="stepsEvent.set('Abrir Centro de Ayuda')"
+    />
+  </div>
+  <generic-stepper
+    [currentIndex]="1"
+    (stepClick)="stepsEvent.set('Paso: ' + $event.step.label)"
+    [steps]="[
+      { id: 'type', label: 'Tipo' },
+      { id: 'info', label: 'Información' },
+      { id: 'price', label: 'Precio y stock' },
+      { id: 'mech', label: 'Mecánica', locked: true }
+    ]"
+  />
+  <p class="tpi-hint lead">
+    "Otro…" al final del selector abre un campo con − y + para escribir un entero entre
+    <code>minPageSize</code> y <code>maxPageSize</code>. Enter o salir del campo aplica, Escape
+    descarta.
+  </p>
+  <generic-pagination
+    [(page)]="page"
+    [(pageSize)]="pageSize"
+    [pageSizeOptions]="[10, 20, 30, 50, 100]"
+    [maxPageSize]="200"
+    [total]="480"
+    noun="registros"
+  />
+  <span class="kit-label">Resumen en una línea</span>
+  <p class="tpi-hint lead">
+    <code>keepSummaryOnOneLine</code> no deja que el resumen se parta entre 641px y unos 830px de
+    ancho.
+  </p>
+  <div style="max-width: 700px">
+    <generic-pagination
+      [(page)]="page"
+      [(pageSize)]="pageSize"
+      [pageSizeOptions]="[10, 20, 30, 50, 100]"
+      [total]="480"
+      noun="registros"
+      keepSummaryOnOneLine
+    />
+  </div>
+</section>

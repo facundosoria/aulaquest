@@ -1,0 +1,107 @@
+@if (totalStudents() === 0) {
+  <generic-empty-state
+    [title]="'badges.stats.noStudentsTitle' | t"
+    [description]="'badges.stats.noStudentsDescription' | t"
+  />
+} @else {
+  <section class="overview">
+    <div class="headline">
+      <p class="percent">
+        <span class="percent-value">{{ percent() }}%</span>
+        <span class="percent-label">{{ 'badges.stats.ofPossible' | t }}</span>
+      </p>
+      <generic-text [muted]="true">
+        {{
+          'badges.stats.deliveredSummary'
+            | t
+              : {
+                  delivered: delivered(),
+                  possible: possible(),
+                  students: totalStudents(),
+                  average: average(),
+                }
+        }}
+      </generic-text>
+    </div>
+    <div class="split">
+      <div class="split-bar" role="img" [attr.aria-label]="'badges.stats.groupsLabel' | t">
+        <span class="split-part is-good" [style.flex-grow]="good()"></span>
+        <span class="split-part is-few" [style.flex-grow]="few()"></span>
+        <span class="split-part is-none" [style.flex-grow]="none()"></span>
+      </div>
+      <ul class="split-legend">
+        <li class="is-good">{{ 'badges.stats.groupGood' | t: { n: good() } }}</li>
+        <li class="is-few">{{ 'badges.stats.groupFew' | t: { n: few() } }}</li>
+        <li class="is-none">{{ 'badges.stats.groupNone' | t: { n: none() } }}</li>
+      </ul>
+    </div>
+  </section>
+
+  @if (review().length > 0) {
+    <section class="review" aria-labelledby="stats-review-title">
+      <generic-subtitle id="stats-review-title">
+        {{ 'badges.stats.reviewTitle' | t: { n: review().length } }}
+      </generic-subtitle>
+      <ul class="review-list">
+        @for (item of review(); track item.badgeId) {
+          <li class="review-item" [class.is-none]="item.earned === 0">
+            <div class="review-text">
+              <div class="review-name">
+                <generic-text>{{ item.name }}</generic-text>
+                <generic-badge [tone]="item.earned === 0 ? 'danger' : 'gold'" size="sm">
+                  {{
+                    item.earned === 0
+                      ? ('badges.stats.nobodyShort' | t)
+                      : ('badges.stats.earnedOfShort'
+                        | t: { earned: item.earned, total: item.total })
+                  }}
+                </generic-badge>
+              </div>
+              @if (item.rule) {
+                <generic-text [muted]="true">{{ item.rule }}</generic-text>
+              }
+            </div>
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [ariaLabel]="'badges.stats.viewDetailAria' | t: { name: item.name }"
+              (click)="openBadge.emit(item.badgeId)"
+            >
+              {{ 'badges.stats.viewDetail' | t }}
+            </generic-button>
+          </li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <generic-text [muted]="true">{{ 'badges.stats.allGood' | t }}</generic-text>
+  }
+
+  <generic-disclosure
+    class="all"
+    density="compact"
+    [title]="'badges.stats.allTitle' | t: { n: rows().length }"
+  >
+    <ul class="all-list">
+      @for (row of rows(); track row.badgeId) {
+        <li class="all-row">
+          <div class="all-name">
+            <generic-text>{{ row.name }}</generic-text>
+            @if (row.hidden) {
+              <generic-badge tone="neutral" size="sm">
+                {{ 'badges.catalog.hiddenTag' | t }}
+              </generic-badge>
+            }
+          </div>
+          <generic-text class="all-count" [muted]="row.earned === 0">
+            {{
+              row.earned === 0
+                ? ('badges.stats.nobody' | t)
+                : ('badges.stats.earnedOf' | t: { earned: row.earned, total: row.total })
+            }}
+          </generic-text>
+        </li>
+      }
+    </ul>
+  </generic-disclosure>
+}

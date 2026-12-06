@@ -1,0 +1,79 @@
+<div class="card tpi-studs">
+  @if (level() !== null || hasLives()) {
+  <div class="top-row">
+    @if (level() !== null) {
+    <div class="level">
+      <span class="level-label">{{ levelLabel() }}</span>
+      <span class="level-number">{{ level() }}</span>
+    </div>
+    } @if (hasLives()) {
+    <span
+      class="lives"
+      role="img"
+      [attr.aria-label]="livesLabel() + ': ' + lives() + '/' + maxLives()"
+    >
+      <generic-icon class="heart" name="heart" [size]="16" />
+      <span aria-hidden="true">{{ lives() }}/{{ maxLives() }}</span>
+    </span>
+    }
+  </div>
+  }
+
+  <div class="main">
+    <div
+      class="title"
+      [class.has-lives]="hasLives()"
+      role="heading"
+      [attr.aria-level]="headingLevel()"
+      [attr.title]="title()"
+    >
+      @if (href(); as url) {
+      <a
+        class="link"
+        [href]="url"
+        [attr.title]="title()"
+        [attr.aria-describedby]="status() ? statusId : null"
+        (click)="opened.emit($event)"
+        >{{ title() }}</a
+      >
+      } @else { {{ title() }} }
+    </div>
+
+    @if (status(); as courseStatus) {
+    <generic-course-status-badge
+      class="status"
+      [id]="statusId"
+      [status]="courseStatus"
+      [customLabel]="statusLabel()"
+      [attr.aria-hidden]="href() ? 'true' : null"
+      size="sm"
+    />
+    } @if (dates()) {
+    <p class="dates" [attr.title]="dates()">{{ dates() }}</p>
+    } @if (hasProgress()) {
+    <div class="footer">
+      <div
+        class="bar"
+        role="progressbar"
+        [attr.aria-valuenow]="percent()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuetext]="progressLabel() || null"
+        [attr.aria-label]="progressAriaLabel()"
+      >
+        <span class="segments" aria-hidden="true">
+          @for (on of segments(); track $index) {
+          <span [class.on]="on"></span>
+          }
+        </span>
+        <span class="track" aria-hidden="true">
+          <span class="fill" [style.width.%]="percent()"></span>
+        </span>
+      </div>
+      @if (progressLabel()) {
+      <p class="caption">{{ progressLabel() }}</p>
+      }
+    </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,1102 @@
+<section
+  class="quiz-page"
+  [class.is-embedded]="embedded()"
+  [class.is-adding]="wizard() && addOpen()"
+  [attr.aria-busy]="submitting()"
+>
+  <!-- Embedded, the page that holds the composer has the heading, the steps and the review. -->
+  @if (!embedded()) {
+    <header class="page-header">
+      <div class="page-title">
+        <!-- Back goes to the previous step; the first step has none. -->
+        @if (previousStepLabel(); as previous) {
+          <generic-button
+            class="back-button"
+            variant="ghost"
+            [title]="'myQuiz.composer.previousStep' | t"
+            (click)="goToStep(stepIndex() - 1)"
+          >
+            <span class="back-arrow" aria-hidden="true">←</span>
+            {{ previous }}
+          </generic-button>
+        }
+        <!-- The page keeps its heading; past step 1 the back button names where it goes instead. -->
+        <generic-title [level]="1" [class.sr-only]="stepIndex() > 0">
+          {{ headingTitle() }}
+        </generic-title>
+        @if (stepIndex() === 0) {
+          <app-help-hint [topic]="helpTopics.quizComposer" />
+        }
+      </div>
+
+      <!-- The navigation of the quiz lives in the footer, next to the score and the save. The
+         view (classic or arcade) is the student's to pick when the attempt opens. -->
+    </header>
+  }
+
+  @if (isEditing()) {
+    <generic-page-loading
+      [title]="'myQuiz.edit.loading' | t"
+      [level]="2"
+      [loading]="editLoad() === 'loading'"
+    />
+    @switch (editLoad()) {
+      @case ('ready') {
+        @if (editAttempts(); as attempts) {
+          <!-- A thin line that opens on demand: the warning matters, but it should not push the quiz down. -->
+          <generic-disclosure
+            class="attempts-notice"
+            density="compact"
+            icon="alert"
+            [title]="'myQuiz.edit.attemptsTitle' | t"
+            [summary]="
+              attempts.submitted > 0
+                ? ((attempts.submitted === 1
+                    ? 'myQuiz.edit.submittedCountOne'
+                    : 'myQuiz.edit.submittedCount'
+                  ) | t: { count: attempts.submitted })
+                : ''
+            "
+          >
+            @if (attempts.submitted > 0) {
+              <p>
+                {{
+                  (attempts.submitted === 1
+                    ? 'myQuiz.edit.submittedCountOne'
+                    : 'myQuiz.edit.submittedCount'
+                  ) | t: { count: attempts.submitted }
+                }}
+              </p>
+            }
+            @if (attempts.open > 0) {
+              <p>
+                {{
+                  (attempts.open === 1 ? 'myQuiz.edit.openCountOne' : 'myQuiz.edit.openCount')
+                    | t: { count: attempts.open }
+                }}
+              </p>
+            }
+            <p>{{ 'myQuiz.edit.addingQuestions' | t }}</p>
+            <p>{{ 'myQuiz.edit.correctingKey' | t }}</p>
+          </generic-disclosure>
+        }
+      }
+      @case ('forbidden') {
+        <generic-callout tone="danger" [title]="'myQuiz.edit.forbiddenTitle' | t">
+          <p>{{ 'myQuiz.edit.forbidden' | t }}</p>
+          <generic-button variant="secondary" size="sm" (click)="viewChallenge()">
+            {{ 'myQuiz.edit.forbiddenView' | t }}
+          </generic-button>
+          <generic-button variant="ghost" size="sm" (click)="leaveEdit()">
+            {{ 'challengeForm.backToCourse' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @case ('failed') {
+        <generic-callout tone="danger" [title]="'myQuiz.edit.failedTitle' | t">
+          <p>{{ 'myQuiz.edit.failed' | t }}</p>
+          <generic-button variant="secondary" size="sm" (click)="retryEdit()">
+            {{ 'myQuiz.edit.retry' | t }}
+          </generic-button>
+          <generic-button variant="ghost" size="sm" (click)="leaveEdit()">
+            {{ 'challengeForm.backToCourse' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+    }
+  }
+
+  @if (
+    !readOnly() &&
+    !canWriteQuiz() &&
+    courseContextReady() &&
+    (!isEditing() || editLoad() === 'ready')
+  ) {
+    <generic-callout tone="info" [title]="'myQuiz.readOnly.title' | t">
+      <p>{{ 'myQuiz.readOnly.description' | t }}</p>
+      @if (currentContentId(); as contentId) {
+        <a
+          genericButton
+          variant="secondary"
+          [routerLink]="['/challenges/theoretical/quizzes', contentId, 'preview']"
+          [queryParams]="previewQuery()"
+        >
+          {{ 'quizHistory.viewVersion' | t }}
+        </a>
+      }
+      @if (isEditing()) {
+        <a
+          genericButton
+          variant="secondary"
+          [routerLink]="['/challenges/theoretical/history', challengeId()]"
+          [queryParams]="historyQuery()"
+          (click)="leaveForHistory()"
+        >
+          {{ 'quizHistory.action' | t }}
+        </a>
+        @if (canDeactivate()) {
+          <generic-button
+            variant="danger"
+            [disabled]="checkingDeactivation() || deactivating()"
+            (click)="checkDeactivation()"
+          >
+            {{ 'myQuiz.deactivation.action' | t }}
+          </generic-button>
+        }
+      } @else {
+        <generic-button variant="secondary" (click)="leaveEdit()">
+          {{ 'challengeForm.backToCourse' | t }}
+        </generic-button>
+      }
+    </generic-callout>
+  }
+  @if (deactivationError()) {
+    <generic-callout tone="danger" [title]="'myQuiz.deactivation.blockedTitle' | t">
+      <p>{{ deactivationError() }}</p>
+    </generic-callout>
+  }
+  @if (isEditing() && conflicts().length > 0) {
+    <section class="conflicts" aria-labelledby="conflicts-title">
+      <h2 id="conflicts-title">{{ 'myQuiz.conflicts.title' | t }}</h2>
+      <ol>
+        @for (conflict of conflicts(); track conflict.correctionId) {
+          <li>
+            <p>{{ conflict.statement }}</p>
+            <p>
+              {{
+                'myQuiz.conflicts.points'
+                  | t
+                    : {
+                        obtained: conflictScore(conflict.pointsObtained, conflict.gradeScale),
+                        max: conflictScore(conflict.pendingPoints, conflict.gradeScale),
+                      }
+              }}
+            </p>
+            @if (canCorrect()) {
+              @if (selectedConflict() !== conflict.correctionId) {
+                <generic-button
+                  variant="secondary"
+                  size="sm"
+                  (click)="selectConflict(conflict.correctionId)"
+                >
+                  {{ 'myQuiz.conflicts.rectify' | t }}
+                </generic-button>
+              } @else {
+                <generic-input
+                  [label]="
+                    'myQuiz.conflicts.newPoints'
+                      | t: { max: conflictScore(conflict.pendingPoints, conflict.gradeScale) }
+                  "
+                  [value]="conflictPoints()"
+                  (valueChange)="conflictPoints.set($event)"
+                />
+                <generic-textarea
+                  [label]="'myQuiz.conflicts.reason' | t"
+                  [value]="conflictReason()"
+                  (valueChange)="conflictReason.set($event)"
+                />
+                @if (conflictError()) {
+                  <p role="alert">{{ conflictError() }}</p>
+                }
+                <generic-button
+                  variant="ghost"
+                  [disabled]="correctingConflict() !== null"
+                  (click)="cancelConflict()"
+                >
+                  {{ 'common.actions.cancel' | t }}
+                </generic-button>
+                <generic-button
+                  variant="primary"
+                  [disabled]="correctingConflict() !== null"
+                  (click)="rectifyConflict(conflict)"
+                >
+                  {{ 'myQuiz.conflicts.save' | t }}
+                </generic-button>
+              }
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  @if (showComposer()) {
+    @if (!embedded()) {
+      <nav class="compose-stepper" [attr.aria-label]="'myQuiz.composer.steps.label' | t">
+        <generic-stepper
+          [steps]="stepperSteps()"
+          [currentIndex]="stepIndex()"
+          (stepClick)="goToStep($event.index)"
+        />
+      </nav>
+    }
+
+    @if (step() === 'compose' || embedded()) {
+      <!-- In the wizard the score and «Cómo se responde» close the questions card; elsewhere they sit under it. -->
+      <ng-template #scoreFooter>
+        <app-quiz-score-footer
+          [wizard]="wizard()"
+          [readOnly]="readOnly()"
+          [totalCents]="totalCents()"
+          [fullScore]="fullScore()"
+          [withinTolerance]="sumWithinTolerance()"
+          [totalLabel]="totalLabel()"
+          [fullScoreLabel]="fullScoreLabel()"
+          [hasQuestions]="selected().length > 0"
+          [navigationOptions]="navigationOptions()"
+          [navigation]="navigation()"
+          [randomOrder]="randomOrder()"
+          [randomOrderHint]="randomOrderHint()"
+          [drawMode]="randomDraw()"
+          [drawAvailable]="drawBlocked() !== 'wizard'"
+          [drawDisabled]="drawBlocked() !== null"
+          [drawHelp]="(drawBlocked() ? 'myQuiz.draw.unsupportedHelp' : 'myQuiz.draw.help') | t"
+          [canSave]="canSave()"
+          [blockedReason]="
+            wizard()
+              ? (contentProblem()?.text ?? null)
+              : embedded()
+                ? null
+                : (problem()?.text ?? null)
+          "
+          [blockedPosition]="embedded() ? null : (problem()?.position ?? null)"
+          [submitError]="submitError()"
+          [reviewHidden]="embedded()"
+          [exitHidden]="embedded()"
+          (drawModeChange)="onRandomDrawChange($event)"
+          (navigationChange)="onNavigationChange($event)"
+          (randomOrderChange)="onRandomOrderChange($event)"
+          (review)="goToStep(1)"
+          (jump)="jumpToQuestion($event)"
+          (exit)="leaveEdit()"
+        >
+          @if (wizard()) {
+            <ng-container [ngTemplateOutlet]="drawPanel" />
+          }
+        </app-quiz-score-footer>
+      </ng-template>
+
+      <!-- The panel of «Agregar preguntas» takes its place while it is open. -->
+      <div class="workspace" [hidden]="wizard() && addOpen()">
+        <section class="quiz-panel" aria-labelledby="quiz-questions-title">
+          <header class="quiz-head">
+            <div class="quiz-head-title">
+              <h2 id="quiz-questions-title">
+                {{ 'myQuiz.questions.title' | t }}
+                <span class="question-count">({{ selected().length }})</span>
+              </h2>
+              <!-- A page that embeds the composer puts its own choice here (a challenge node: now or
+                   later), so it costs no line of its own above the questions. -->
+              <ng-content select="[quizHeadStart]" />
+            </div>
+            @if (wizard()) {
+              @if (selected().length > 0) {
+                <div class="head-buttons">
+                  <generic-view-toggle
+                    class="view-toggle"
+                    [(mode)]="listView"
+                    [groupLabel]="'myQuiz.composer.view.label' | t"
+                    [cardsLabel]="'myQuiz.composer.view.cards' | t"
+                    [cardsTitle]="'myQuiz.composer.view.cardsTitle' | t"
+                    [listLabel]="'myQuiz.composer.view.list' | t"
+                    [listTitle]="'myQuiz.composer.view.listTitle' | t"
+                  />
+                  @if (isEditing() && challengeId()) {
+                    <a
+                      genericButton
+                      variant="secondary"
+                      [routerLink]="['/challenges/theoretical/history', challengeId()]"
+                      [queryParams]="historyQuery()"
+                      (click)="leaveForHistory()"
+                    >
+                      {{ 'quizHistory.action' | t }}
+                    </a>
+                  }
+                  @if (!readOnly()) {
+                    <ng-container [ngTemplateOutlet]="addMenu" />
+                  }
+                </div>
+              }
+            } @else {
+              <div class="head-buttons">
+                <generic-view-toggle
+                  class="view-toggle"
+                  [(mode)]="listView"
+                  [groupLabel]="'myQuiz.composer.view.label' | t"
+                  [cardsLabel]="'myQuiz.composer.view.cards' | t"
+                  [cardsTitle]="'myQuiz.composer.view.cardsTitle' | t"
+                  [listLabel]="'myQuiz.composer.view.list' | t"
+                  [listTitle]="'myQuiz.composer.view.listTitle' | t"
+                />
+                @if (isEditing()) {
+                  @if (canDeactivate()) {
+                    <generic-button
+                      variant="danger"
+                      [disabled]="checkingDeactivation() || deactivating()"
+                      (click)="checkDeactivation()"
+                    >
+                      {{ 'myQuiz.deactivation.action' | t }}
+                    </generic-button>
+                  }
+                  <a
+                    genericButton
+                    variant="secondary"
+                    [routerLink]="['/challenges/theoretical/history', challengeId()]"
+                    [queryParams]="historyQuery()"
+                    (click)="leaveForHistory()"
+                  >
+                    {{ 'quizHistory.action' | t }}
+                  </a>
+                }
+                <generic-button
+                  variant="secondary"
+                  [attr.aria-expanded]="bankOpen()"
+                  (click)="bankOpen.set(true)"
+                >
+                  {{ 'myQuiz.composer.bankToggle' | t }}
+                </generic-button>
+                @if (canCreateAiQuiz()) {
+                  <!-- One review at a time: a second request would hide the first one. -->
+                  <generic-button
+                    variant="secondary"
+                    [disabled]="aiDraft() !== null"
+                    (click)="aiQuizOpen.set(true)"
+                  >
+                    {{ 'myQuiz.composer.aiQuiz' | t }}
+                  </generic-button>
+                }
+                <generic-button variant="primary" (click)="openNewQuestion()">
+                  {{ 'myQuiz.composer.newQuestion' | t }}
+                </generic-button>
+              </div>
+            }
+          </header>
+          <div class="quiz-list-frame">
+            <!-- In the wizard the AI drafts are reviewed in the «Agregar preguntas» panel. -->
+            @if (selected().length === 0 && (wizard() || !aiDraft())) {
+              @if (wizard()) {
+                <!-- Figma 2.8a, and in red once «Siguiente» needs a question (2.8d). -->
+                <generic-empty-state
+                  class="wizard-empty"
+                  [class.is-missing]="!readOnly() && contentMissing()"
+                  [tone]="!readOnly() && contentMissing() ? 'error' : 'neutral'"
+                  [title]="'myQuiz.wizard.emptyTitle' | t"
+                  [description]="
+                    readOnly()
+                      ? ''
+                      : ((contentMissing()
+                          ? 'myQuiz.wizard.emptyMissing'
+                          : 'myQuiz.wizard.emptyHint'
+                        ) | t)
+                  "
+                >
+                  <generic-icon icon name="quiz" [size]="32" />
+                  @if (!readOnly()) {
+                    <div action>
+                      <ng-container [ngTemplateOutlet]="addMenu" />
+                    </div>
+                  }
+                </generic-empty-state>
+              } @else {
+                <generic-empty-state [title]="'myQuiz.empty.title' | t">
+                  <generic-icon icon name="quiz" [size]="56" />
+                </generic-empty-state>
+              }
+            } @else {
+              <ol
+                class="question-list"
+                [class.is-grid]="listView() === 'cards'"
+                cdkDropList
+                [cdkDropListOrientation]="listView() === 'cards' ? 'mixed' : 'vertical'"
+                [cdkDropListLockAxis]="listView() === 'cards' ? null : 'y'"
+                (cdkDropListDropped)="dropQuestion($event)"
+              >
+                @for (row of questionRows(); track row.key; let index = $index) {
+                  <li
+                    [class.is-compact]="listView() === 'cards'"
+                    app-quiz-question-row
+                    cdkDrag
+                    [cdkDragDisabled]="wizard() || readOnly()"
+                    [attr.data-question-position]="row.position"
+                    [row]="row"
+                    [menuLayout]="wizard()"
+                    [readOnly]="readOnly()"
+                    [last]="row.position === selected().length"
+                    (move)="moveQuestion(index, $event)"
+                    (edit)="editQuestion(row.key)"
+                    (remove)="removeSelection(row.key)"
+                  >
+                    @if (!wizard()) {
+                      <button
+                        #dragHandle
+                        genericButton
+                        variant="quiet"
+                        size="sm"
+                        iconOnly
+                        type="button"
+                        class="drag-handle"
+                        cdkDragHandle
+                        [attr.aria-label]="
+                          'myQuiz.composer.moveQuestion' | t: { position: row.position }
+                        "
+                        [title]="'myQuiz.composer.moveHint' | t"
+                        (keydown.arrowup)="moveWithKeyboard($event, index, -1)"
+                        (keydown.arrowdown)="moveWithKeyboard($event, index, 1)"
+                      >
+                        <span aria-hidden="true">⠿</span>
+                      </button>
+                    }
+                  </li>
+                }
+              </ol>
+            }
+            <!-- "Crear con IA": the generated questions, in this same list and scroll, after the quiz ones. -->
+            @if (!wizard() && aiDraft(); as draft) {
+              @if (aiQuizCohortId(); as aiCohortId) {
+                <app-ai-draft-review
+                  [cohortId]="aiCohortId"
+                  [draft]="draft"
+                  [startAt]="selected().length"
+                  [view]="listView()"
+                  (draftChange)="aiDraft.set($event)"
+                  (added)="onAiDraftAdded($event)"
+                  (dismissed)="onAiDraftDismissed()"
+                />
+              }
+            }
+          </div>
+          @if (!wizard()) {
+            <ng-container [ngTemplateOutlet]="drawPanel" />
+          }
+          <ng-template #drawPanel>
+            @if (randomDraw() && selected().length > 0) {
+              <!-- Question pool: how many of these questions each student gets, and what each is worth. -->
+              <div class="draw-panel" role="group" [attr.aria-label]="'myQuiz.draw.panelLabel' | t">
+                <span class="draw-line">
+                  {{ 'myQuiz.draw.each' | t }}
+                  <span class="draw-stepper">
+                    <generic-button
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="readOnly() || drawLess() === null"
+                      [ariaLabel]="'myQuiz.draw.fewer' | t"
+                      (click)="onDrawStep(-1)"
+                    >
+                      −
+                    </generic-button>
+                    <output class="draw-count" aria-live="polite">{{ drawAmount() }}</output>
+                    <generic-button
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="readOnly() || drawMore() === null"
+                      [ariaLabel]="'myQuiz.draw.more' | t"
+                      (click)="onDrawStep(1)"
+                    >
+                      +
+                    </generic-button>
+                  </span>
+                  <!-- Figma 2.8f: the total and what each question is worth, in one quiet line. -->
+                  <span class="draw-share">
+                    {{ 'myQuiz.draw.of' | t: { total: selected().length } }} ·
+                    {{ 'myQuiz.draw.share' | t: { points: drawShareLabel() } }}
+                  </span>
+                </span>
+                @if (drawsAll()) {
+                  <!-- Inline, not a modal: with K = total the draw changes only the order. -->
+                  <p class="draw-all-notice" role="note">{{ 'myQuiz.draw.helpAll' | t }}</p>
+                }
+              </div>
+            }
+          </ng-template>
+          @if (wizard()) {
+            <ng-container [ngTemplateOutlet]="scoreFooter" />
+          }
+        </section>
+      </div>
+
+      <!-- The score of the quiz and how the student moves through it, next to the save. -->
+      @if (!wizard()) {
+        <ng-container [ngTemplateOutlet]="scoreFooter" />
+      }
+    } @else {
+      <!-- Step 2: everything the student gets, at a glance, and the only save. -->
+      @if (audienceSaveFailed()) {
+        <generic-callout tone="danger" [title]="'challengeAudience.saveFailed' | t">
+          <generic-button variant="primary" (click)="continueAfterAudienceFailure()">
+            {{ 'challengeAudience.continue' | t }}
+          </generic-button>
+        </generic-callout>
+      } @else {
+        @if (audienceCohortId(); as cohortId) {
+          @if (audienceReady()) {
+            <app-challenge-audience-picker
+              [courseCohortId]="cohortId"
+              [initial]="audienceSelection()"
+              (changed)="onAudienceChange($event)"
+            />
+          }
+        }
+        @if (audienceNobody()) {
+          <generic-callout
+            class="audience-validation"
+            tone="warning"
+            [title]="'challengeAudience.nobodyPicked' | t"
+          />
+        }
+        <app-quiz-review-step
+          [rows]="questionRows()"
+          [navigationLabel]="navigationLabel()"
+          [randomOrderLabel]="randomOrderLabel()"
+          [scoreLabel]="
+            'myQuiz.composer.scoreValue' | t: { sum: totalLabel(), total: fullScoreLabel() }
+          "
+          [details]="reviewDetails()"
+          [openDetails]="openDetails()"
+          [gradeScale]="gradeScale()"
+          [canSave]="canSave()"
+          [submitting]="submitting()"
+          [submitError]="submitError()"
+          (toggleDetail)="toggleDetail($event)"
+          (retryDetail)="retryPreview($event)"
+          (back)="goToStep(0)"
+          (save)="save()"
+        />
+      }
+    }
+  }
+</section>
+
+<!-- The wizard's «Agregar preguntas» (Figma 2.8a): it opens the panel of Figma 2.11. -->
+<ng-template #addMenu>
+  <generic-button variant="primary" size="sm" (click)="openAddPanel()">
+    <generic-icon name="plus" [size]="16" aria-hidden="true" />
+    {{ 'myQuiz.wizard.add.label' | t }}
+  </generic-button>
+</ng-template>
+
+@if (wizard() && !readOnly() && addOpen()) {
+  <app-quiz-add-panel
+    [tab]="addTab()"
+    (tabChange)="onAddTab($event)"
+    [aiAvailable]="canCreateAiQuiz()"
+    [picked]="pickedLines()"
+    [written]="writtenCount()"
+    [adding]="addingPicked()"
+    [confirmBlocked]="addConfirmBlocked()"
+    (closed)="requestCloseAdd()"
+    (confirm)="confirmPicked()"
+    (remove)="removePicked($event)"
+  >
+    <!-- Figma 2.11a / 2.11b: a unique question, as the editor's; it waits in «Elegidas». -->
+    <div addWrite class="add-write">
+      @if (editor(); as state) {
+        @if (state.staged) {
+          <!-- Figma 2.11a: the category is optional; with none in the course it says how to make one. -->
+          <div class="add-category">
+            <div class="add-category-row">
+              <generic-select
+                class="add-category-select"
+                [label]="'myQuiz.wizard.panel.category' | t"
+                [options]="stagedCategoryOptions()"
+                [value]="stagedCategory()"
+                (valueChange)="setStagedCategory($event)"
+              />
+              <!-- The subcategories of the category chosen, beside it; only when it has some. -->
+              @if (stagedSubcategoryOptions().length > 0) {
+                <generic-select
+                  class="add-category-select"
+                  [label]="'myQuiz.wizard.panel.subcategory' | t"
+                  [options]="stagedSubcategoryOptions()"
+                  [value]="stagedSubcategory()"
+                  (valueChange)="setStagedSubcategory($event)"
+                />
+              }
+              <generic-button variant="secondary" size="sm" (click)="categoriesOpen.set(true)">
+                {{ 'myQuiz.bank.createCategory' | t }}
+              </generic-button>
+            </div>
+            @if (courseCategories().length === 0) {
+              <p class="add-write-hint">{{ 'myQuiz.wizard.panel.noCategoriesHint' | t }}</p>
+            }
+          </div>
+          <generic-select
+            [required]="true"
+            [label]="'myQuiz.wizard.panel.type' | t"
+            [hint]="typesHint()"
+            [options]="typeSelectOptions()"
+            [value]="state.type ?? ''"
+            (valueChange)="chooseNewType($event)"
+          />
+          <ng-container
+            [ngTemplateOutlet]="editorForms"
+            [ngTemplateOutletContext]="{ $implicit: state }"
+          />
+          @if (editorProblems().length) {
+            <generic-callout tone="danger" [title]="'myQuiz.composer.editorProblems' | t">
+              <ul class="editor-problems">
+                @for (problem of editorProblems(); track problem) {
+                  <li>{{ problem }}</li>
+                }
+              </ul>
+            </generic-callout>
+          }
+          <div class="add-write-foot">
+            <p class="add-write-hint" role="status">
+              {{
+                (addedAndNextCount()
+                  ? 'myQuiz.wizard.panel.written'
+                  : 'myQuiz.wizard.panel.writeHint'
+                ) | t
+              }}
+            </p>
+            @let steps = editorSteps();
+            @if (steps && steps.index > 0) {
+              <generic-button variant="secondary" size="sm" (click)="previousEditorStep()">
+                {{ 'theoryForm.steps.back' | t }}
+              </generic-button>
+            }
+            @if (steps && steps.index < steps.count - 1) {
+              <generic-button variant="secondary" size="sm" (click)="nextEditorStep()">
+                {{ 'theoryForm.steps.next' | t }}
+              </generic-button>
+            } @else {
+              <generic-button
+                variant="secondary"
+                size="sm"
+                [disabled]="!editorReady() || editorCourseLoading()"
+                (click)="confirmEditor()"
+              >
+                {{ 'myQuiz.wizard.panel.addQuestion' | t }}
+              </generic-button>
+            }
+          </div>
+        }
+      }
+    </div>
+    <!-- Figma 2.11c: the bank, ticked; «Crear pregunta» writes into the bank as always. -->
+    <div addBank>
+      <app-quiz-bank-panel
+        [picker]="true"
+        [rows]="bankRows()"
+        [searchInput]="bankSearchInput()"
+        [typeOptions]="typeOptions()"
+        [typeValue]="selectedTypeValue()"
+        [categoryOptions]="categoryOptions()"
+        [categoryValue]="selectedCategoryValue()"
+        [subcategoryOptions]="subcategoryOptions()"
+        [subcategoryValue]="selectedSubcategoryValue()"
+        [loading]="bank.isLoading() && !lastBankPage()"
+        [refreshing]="bank.isLoading() && !!lastBankPage()"
+        [failed]="!!bank.error() && !lastBankPage()"
+        [empty]="bankIsEmpty()"
+        [hasFilters]="bankHasFilters()"
+        [page]="bankPage()"
+        [pageSize]="bankPageSize()"
+        [total]="bankTotal()"
+        [checkedCount]="bankChecked().size"
+        [gradeScale]="gradeScale()"
+        [creating]="bankCreating()"
+        [createError]="bankCreateError()"
+        (searchChange)="onBankSearchInput($event)"
+        (typeChange)="onTypeChange($event)"
+        (categoryChange)="onCategoryChange($event)"
+        (subcategoryChange)="onSubcategoryChange($event)"
+        (checkChange)="onBankCheck($event.item, $event.checked)"
+        (fitChange)="onBankFit($event)"
+        (pageChange)="goToBankPage($event)"
+        (pageSizeChange)="onBankPageSizeChange($event)"
+        (retry)="bank.reload()"
+        (clearFilters)="clearBankFilters()"
+        (create)="createFromBank()"
+        (manageCategories)="categoriesOpen.set(true)"
+      />
+    </div>
+    <!-- Figma 2.11d / 2.11f: the generation form of today, then its drafts to tick. -->
+    <div addAi class="add-ai">
+      @if (aiQuizCohortId(); as aiCohortId) {
+        @if (aiDraft(); as draft) {
+          <div class="ai-summary">
+            <span>
+              {{ 'myQuiz.wizard.panel.aiSummary' | t: { count: draft.draft.questions.length } }}
+            </span>
+            <generic-button
+              variant="quiet"
+              size="sm"
+              [disabled]="addingPicked()"
+              (click)="regenerateAi()"
+            >
+              {{ 'myQuiz.wizard.panel.aiAgain' | t }}
+            </generic-button>
+          </div>
+          <app-ai-draft-review
+            layout="picker"
+            [cohortId]="aiCohortId"
+            [draft]="draft"
+            [(picked)]="aiPicked"
+            (draftChange)="aiDraft.set($event)"
+            (added)="onAiDraftAdded($event)"
+          />
+        } @else if (aiTabVisited()) {
+          <app-ai-quiz-dialog
+            [embedded]="true"
+            [open]="true"
+            [cohortId]="aiCohortId"
+            [context]="aiQuizContext()"
+            [suggestedDocumentIds]="suggestedDocumentIds()"
+            [suggestedDocumentNames]="suggestedDocumentNames()"
+            (generated)="onAiDraftGenerated($event)"
+            (reviewDraft)="onAiQuizReviewDraft($event)"
+          />
+        }
+      }
+    </div>
+  </app-quiz-add-panel>
+}
+
+@if (addDiscardPending()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'myQuiz.wizard.panel.discard.title' | t"
+    [message]="'myQuiz.wizard.panel.discard.message' | t"
+    [confirmLabel]="'myQuiz.wizard.panel.discard.confirm' | t"
+    [cancelLabel]="'myQuiz.wizard.panel.discard.stay' | t"
+    (confirmed)="closeAdd()"
+    (cancelled)="addDiscardPending.set(false)"
+  />
+}
+
+<!-- The bank, on demand: search, filter by type, look at a question and add it to the quiz. -->
+<generic-drawer
+  side="right"
+  size="xl"
+  class="bank-drawer"
+  [(open)]="bankOpen"
+  [title]="'myQuiz.composer.bankTitle' | t"
+  [closeLabel]="'myQuiz.composer.closeBank' | t"
+>
+  <app-quiz-bank-panel
+    [rows]="bankRows()"
+    [searchInput]="bankSearchInput()"
+    [typeOptions]="typeOptions()"
+    [typeValue]="selectedTypeValue()"
+    [categoryOptions]="categoryOptions()"
+    [categoryValue]="selectedCategoryValue()"
+    [subcategoryOptions]="subcategoryOptions()"
+    [subcategoryValue]="selectedSubcategoryValue()"
+    [canAddAll]="!!bankCategory()"
+    [addingAll]="addingAll()"
+    [addAllFailed]="addAllFailed()"
+    [loading]="bank.isLoading() && !lastBankPage()"
+    [refreshing]="bank.isLoading() && !!lastBankPage()"
+    [failed]="!!bank.error() && !lastBankPage()"
+    [empty]="bankIsEmpty()"
+    [hasFilters]="bankHasFilters()"
+    [page]="bankPage()"
+    [pageSize]="bankPageSize()"
+    [total]="bankTotal()"
+    [checkedCount]="bankChecked().size"
+    [gradeScale]="gradeScale()"
+    [creating]="bankCreating()"
+    [createError]="bankCreateError()"
+    (searchChange)="onBankSearchInput($event)"
+    (typeChange)="onTypeChange($event)"
+    (categoryChange)="onCategoryChange($event)"
+    (subcategoryChange)="onSubcategoryChange($event)"
+    (addAll)="addAllOfFilter()"
+    (add)="addItem($event)"
+    (checkChange)="onBankCheck($event.item, $event.checked)"
+    (addChecked)="addChecked()"
+    (clearChecked)="clearBankChecked()"
+    (previewChange)="onPreviewChange($event.item, $event.open)"
+    (fitChange)="onBankFit($event)"
+    (pageChange)="goToBankPage($event)"
+    (pageSizeChange)="onBankPageSizeChange($event)"
+    (retry)="bank.reload()"
+    (clearFilters)="clearBankFilters()"
+    (create)="createFromBank()"
+    (manageCategories)="categoriesOpen.set(true)"
+    (back)="bankOpen.set(false)"
+  />
+</generic-drawer>
+
+<!-- HU110: the categories of the course, created and managed from the bank without leaving the quiz. -->
+<app-item-categories-drawer
+  [(open)]="categoriesOpen"
+  (renamed)="bank.reload()"
+  (deleted)="onCategoryDeleted($event)"
+/>
+
+<!--
+  HU122: the question is written beside the panel of types, over the quiz that stays blurred
+  behind; each type keeps its own form while the editor is open.
+-->
+<!-- The forms of the editor: in the drawer below, or in the «Escribir» tab of the wizard's panel. -->
+<ng-template #editorForms let-state>
+  @if (state.type && !editorReady()) {
+    @if (editorLoadFailed()) {
+      <generic-callout tone="danger" [title]="'myQuiz.preview.error' | t" />
+      <generic-button variant="ghost" size="sm" (click)="retryPreview(state.key)">
+        {{ 'myQuiz.preview.retry' | t }}
+      </generic-button>
+    } @else {
+      <generic-spinner size="sm" [label]="'myQuiz.preview.loading' | t" />
+    }
+  }
+  <!--
+        A new opening builds the forms again from their seed; a type kept stays as it was. The
+        one-item @for is not an alias (@let would not do): tracking by session is what throws the
+        forms away when a new opening replaces an editor that was still open.
+      -->
+  @for (session of [state.session]; track session) {
+    @for (type of editorTypes(); track type) {
+      <div class="editor-slot" [hidden]="type !== state.type">
+        <app-theory-item-form
+          class="editor-form"
+          [type]="type"
+          [item]="
+            state.key === null ? (type === state.seed?.type ? editorSeed() : null) : editorItem()
+          "
+          [fieldErrors]="type === state.type ? state.fieldErrors : {}"
+          [key]="'editor-' + session + '-' + type"
+          [courseHasAi]="courseHasAi()"
+          [courseAiUnconfirmed]="editorCourseAiUnconfirmed()"
+          (stepsChange)="recordEditorSteps(type, $event)"
+          (courseAiRetry)="retryEditorCourseAi()"
+        />
+      </div>
+    }
+  }
+</ng-template>
+
+@if (workspaceEditor(); as state) {
+  <app-question-workspace
+    [open]="editorOpen()"
+    [title]="editorTitle()"
+    [subtitle]="editorSubtitle()"
+    [closeLabel]="'myQuiz.composer.closeEditor' | t"
+    [typesLabel]="'myQuiz.composer.chooseType' | t"
+    [editorLabel]="editorTitle()"
+    [choices]="questionTypeChoices()"
+    [value]="state.type"
+    [locked]="state.key !== null"
+    (picked)="chooseNewType($event)"
+    (closed)="requestCloseEditor()"
+    (keydown.control.enter)="addAndNextShortcut($event)"
+    (keydown.meta.enter)="addAndNextShortcut($event)"
+  >
+    <ng-container ngProjectAs="[editor]">
+      <ng-container
+        [ngTemplateOutlet]="editorForms"
+        [ngTemplateOutletContext]="{ $implicit: state }"
+      />
+      @if (state.intoBank) {
+        <!-- HU110: the question goes into the categories chosen here; none is fine. -->
+        @if (courseCategories().length > 0) {
+          <!-- Without categories in the course the picker would only say so: it is left out. -->
+          <div class="category-pick">
+            <app-item-category-picker
+              [heading]="'theoryBankUi.categories.editorTitle' | t"
+              [categories]="courseCategories()"
+              [label]="'theoryBankUi.categories.pickerLabel' | t"
+              [(selected)]="bankCategoryIds"
+            />
+          </div>
+        }
+        @if (bankCreating() > 0) {
+          <p class="editor-status" role="status">
+            {{ 'myQuiz.bank.creatingQuestions' | t: { count: bankCreating() } }}
+          </p>
+        } @else if (bankAdded()) {
+          <p class="editor-status" role="status">
+            {{ 'myQuiz.composer.questionAdded' | t: { statement: bankAdded() } }}
+          </p>
+        }
+        @if (bankCreateError()) {
+          <generic-callout tone="danger" [title]="bankCreateError()">
+            @if (bankFailed()) {
+              <generic-button action variant="ghost" size="sm" (click)="recoverFailedQuestion()">
+                {{ 'myQuiz.bank.recoverQuestion' | t }}
+              </generic-button>
+            }
+          </generic-callout>
+        }
+      }
+      <!--
+        After "Agregar y crear otra" the form is blank: this says the last one went in. The region
+        is always rendered and only its text changes, which is what screen readers announce.
+      -->
+      <p class="editor-status" role="status">
+        @if (addedAndNextCount(); as count) {
+          {{ 'myQuiz.composer.addedAndNext' | t: { count } }}
+        }
+      </p>
+      @if (editorProblems().length) {
+        <generic-callout tone="danger" [title]="'myQuiz.composer.editorProblems' | t">
+          <ul class="editor-problems">
+            @for (problem of editorProblems(); track problem) {
+              <li>{{ problem }}</li>
+            }
+          </ul>
+          <button
+            action
+            genericIconButton
+            type="button"
+            size="sm"
+            [attr.aria-label]="'myQuiz.composer.closeEditorProblems' | t"
+            (click)="dismissEditorProblems()"
+          >
+            <generic-icon name="close" [size]="16" />
+          </button>
+        </generic-callout>
+      }
+    </ng-container>
+    <ng-container ngProjectAs="[editorActions]">
+      <generic-button variant="quiet" (click)="requestCloseEditor()">
+        {{ 'myQuiz.composer.cancelEdit' | t }}
+      </generic-button>
+      @let steps = editorSteps();
+      @if (steps && steps.index > 0) {
+        <generic-button variant="secondary" class="step-back" (click)="previousEditorStep()">
+          {{ 'theoryForm.steps.back' | t }}
+        </generic-button>
+      }
+      <!-- An open question the AI corrects is added from its last step; before it, "Next". -->
+      @if (steps && steps.index < steps.count - 1) {
+        <generic-button variant="primary" class="step-next" (click)="nextEditorStep()">
+          {{ 'theoryForm.steps.next' | t }}
+        </generic-button>
+      } @else {
+        @if (state.key === null && !state.intoBank) {
+          <!-- Many questions in a row: add this one and keep the editor, blank, on the same type. -->
+          <button
+            genericButton
+            variant="secondary"
+            type="button"
+            class="add-and-next"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            [disabled]="!editorReady() || editorCourseLoading()"
+            (click)="confirmEditor(true)"
+          >
+            {{ 'myQuiz.composer.addAndNext' | t }}
+          </button>
+        }
+        <generic-button
+          variant="primary"
+          [disabled]="!editorReady() || editorCourseLoading()"
+          (click)="confirmEditor()"
+        >
+          {{
+            (state.key === null ? 'myQuiz.composer.addToQuiz' : 'myQuiz.composer.keepChanges') | t
+          }}
+        </generic-button>
+      }
+    </ng-container>
+  </app-question-workspace>
+}
+
+@if (editorDiscardPending()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'myQuiz.composer.discardEdit.title' | t"
+    [message]="'myQuiz.composer.discardEdit.message' | t"
+    [confirmLabel]="'myQuiz.composer.discardEdit.confirm' | t"
+    [cancelLabel]="'myQuiz.composer.discardEdit.stay' | t"
+    (confirmed)="discardEditor()"
+    (cancelled)="keepEditing()"
+  />
+}
+
+@if (drawAllHeld()) {
+  <!-- With K = total the draw changes only the order: asked before saving, saved with no draw rules if continued. -->
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'myQuiz.draw.allTitle' | t"
+    [message]="'myQuiz.draw.allMessage' | t"
+    [confirmLabel]="'myQuiz.draw.allContinue' | t"
+    [cancelLabel]="'myQuiz.draw.allBack' | t"
+    (confirmed)="saveWithoutDraw()"
+    (cancelled)="cancelDrawAll()"
+  />
+}
+
+@if (pendingNavigation()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'myQuiz.leave.title' | t"
+    [message]="'myQuiz.leave.description' | t"
+    [confirmLabel]="'myQuiz.leave.confirm' | t"
+    [cancelLabel]="'myQuiz.leave.stay' | t"
+    (confirmed)="confirmNavigation()"
+    (cancelled)="cancelNavigation()"
+  >
+    <p>{{ 'myQuiz.leave.warning' | t }}</p>
+  </generic-confirm-modal>
+}
+
+<!-- HU51 (CI-66): confirm the bank edits that recalculate grades before writing anything. -->
+@if (impact(); as summary) {
+  <app-recalculation-confirm
+    [(open)]="isConfirmOpen"
+    [impact]="summary"
+    [studentImpact]="studentImpact()"
+    [confirmKey]="'theoryBankUi.impact.confirmQuiz'"
+    [(reason)]="reason"
+    (confirmed)="confirmRecalculation()"
+    (cancelled)="cancelRecalculation()"
+  />
+}
+
+@if (pointsImpactSummary(); as summary) {
+  <app-recalculation-confirm
+    [open]="true"
+    [impact]="summary"
+    [confirmKey]="'theoryBankUi.impact.confirmQuiz'"
+    [withReason]="false"
+    (confirmed)="confirmPoints()"
+    (cancelled)="cancelPoints()"
+  />
+}
+@if (confirmDeactivationOpen()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'myQuiz.deactivation.confirmTitle' | t"
+    [message]="'myQuiz.deactivation.confirmMessage' | t"
+    [confirmLabel]="'myQuiz.deactivation.confirm' | t"
+    [cancelLabel]="'myQuiz.deactivation.cancel' | t"
+    (confirmed)="deactivate()"
+    (cancelled)="confirmDeactivationOpen.set(false)"
+  />
+}
+<!-- "Crear con IA": asks for a whole quiz and brings its questions here, ready to review. It lives only while open. -->
+@if (aiQuizOpen() && aiQuizCohortId(); as aiCohortId) {
+  <app-ai-quiz-dialog
+    [cohortId]="aiCohortId"
+    [context]="aiQuizContext()"
+    [suggestedDocumentIds]="suggestedDocumentIds()"
+    [suggestedDocumentNames]="suggestedDocumentNames()"
+    [autoGenerate]="autoGenerateAi()"
+    [suggestedDocumentsReady]="suggestedDocumentsReady()"
+    [retryDelaysMs]="aiRetryDelaysMs()"
+    [(open)]="aiQuizOpen"
+    (generated)="onAiDraftGenerated($event)"
+    (retryExhausted)="aiRetryExhausted.emit()"
+    (reviewDraft)="onAiQuizReviewDraft($event)"
+  />
+}
+
+<!-- Saving with generated questions still to review: go on without them, or go back to them. -->
+@if (aiSaveHeld()) {
+  <generic-confirm-modal
+    [open]="true"
+    [title]="'myQuiz.aiPending.title' | t: { count: aiPendingCount() }"
+    [message]="'myQuiz.aiPending.message' | t"
+    [confirmLabel]="'myQuiz.aiPending.confirm' | t"
+    [cancelLabel]="'myQuiz.aiPending.review' | t"
+    (confirmed)="saveWithoutAiQuestions()"
+    (cancelled)="reviewAiQuestions()"
+  />
+}

@@ -1,0 +1,753 @@
+openapi: 3.0.3
+info:
+  title: Backoffice - Reports (Sprint 2 skeleton)
+  version: 0.1.0
+  description: |
+    Skeleton of the Sprint 2 report endpoints of the Backoffice (Tema 12), published with S2-00.
+    It fixes paths, roles and request/response shapes. **Each endpoint owner completes their own
+    operations** (descriptions, examples, error cases) in the PR that implements it.
+
+    **STATUS: SKELETON.** Shapes mirror the DTOs of `reporting/dtos/{dynamic,panel,kpi}`. The
+    Every report response carries a `freshness` field (`DataFreshness`, HU10) computed at read time.
+
+    General rules:
+    - Routes are served under `/api/backoffice` (Gateway prefix). Roles come from the Gateway v3
+      headers: `ADMIN`, `GESTOR`, `PROFESSOR`, `STUDENT`, `MS`.
+    - A PROFESSOR only reads the courses they teach (403 otherwise). `ALL` scope is reserved to ADMIN.
+    - There is no teacher dimension and no ranking between teachers or courses (D-06).
+    - Errors use the `ErrorApi` DTO: `{timestamp, status, error, message}`.
+    - JSON bodies use **snake_case** names (`course_id`, `group_by`, `as_of`), as the platform
+      convention `snake-case-wire` asks (#115). Path and query parameters, headers and enum values
+      keep their case: `{courseId}` and `WEEKLY_ACTIVITY` do not change.
+  x-contract-status: skeleton
+servers:
+  - url: http://localhost:8080
+    description: Local
+tags:
+  - name: Teacher panel
+    description: HU12 - panel of one course.
+  - name: KPIs
+    description: HU13 - CSAT KPIs.
+  - name: Dynamic reports
+    description: US-15 - metrics catalog, templates and runs.
+paths:
+  /api/backoffice/reports/courses/{courseId}/teacher:
+    get:
+      tags: [Teacher panel]
+      operationId: getTeacherPanel
+      summary: Teacher panel of a course
+      description: 'Roles: `ADMIN`, `PROFESSOR` (own course only).'
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: Panel of the course.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherPanelResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/backoffice/reports/courses/{courseId}/kpis:
+    get:
+      tags: [KPIs]
+      operationId: getCourseKpis
+      summary: CSAT KPIs of a course
+      description: >-
+        Roles: `ADMIN`, `PROFESSOR` (own course only). For every role the values are shown only with at
+        least PAR-18 answers and once the survey closed (RF-ENC-13). Otherwise only `responses` is
+        returned: `distribution` is empty and the percentages and `abstentions` are null.
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: KPIs of the course, or why they are hidden.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsatKpi'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/backoffice/reports/platform:
+    get:
+      tags: [KPIs]
+      operationId: getPlatformKpis
+      summary: Platform KPIs, consolidated
+      description: >-
+        Role: `ADMIN` only. The first entry is the consolidated, with `course_id` `ALL` (no real course
+        can have that id); then one entry per course, sorted by `course_id` and never ranked. Each course
+        follows the same visibility rules as the course view, and the consolidated adds only the courses
+        whose values are shown. Every entry carries the same `freshness`. The list is not paginated: a screen
+        that shows a table reads `POST /platform/courses/query`, and one that needs only the consolidated
+        reads `GET /platform/kpis`.
+      responses:
+        '200':
+          description: The consolidated KPIs followed by the breakdown by course.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CsatKpi'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/backoffice/reports/platform/kpis:
+    get:
+      tags: [KPIs]
+      operationId: getPlatformConsolidatedKpis
+      summary: Platform KPIs, consolidated only
+      description: >-
+        Role: `ADMIN` with a trusted organization context. The same consolidated as the first entry of
+        `GET /platform` (`course_id` `ALL`), without the list of every course: for a screen that shows only
+        the platform figures. It adds only the courses whose values are shown.
+      responses:
+        '200':
+          description: The consolidated KPIs of the organization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsatKpi'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The trusted organization context is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApi'
+  /api/backoffice/reports/platform/courses/query:
+    post:
+      tags: [KPIs]
+      operationId: getPlatformCourseKpiPage
+      summary: Page of the platform KPIs by course
+      description: >-
+        Role: `ADMIN` with a trusted organization context. The courses of `GET /platform`, without the
+        consolidated, filtered and sorted before they are paged, so `total_elements` counts every matching
+        course and not only the page. It is a POST because the screen may send thousands of course ids, which
+        do not fit a query string; it only reads. The names and dates of the courses live in Courses: the
+        screen sends in `course_ids` the ids that match its search, in the order it wants them when it sorts by
+        name. A course id that is not of the organization is not listed. Each course follows the same
+        visibility rules as the course view. The body is required: every field in it is optional, so send
+        `{}` to take the defaults. A `page` past the end is not an error: it returns an empty `content` with the
+        real totals. Each call computes the KPIs of every course and only then filters, sorts and pages, so the
+        page bounds what travels, not the cost.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseKpiPageRequest'
+      responses:
+        '200':
+          description: One page of the KPIs by course.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsatKpiPage'
+        '400':
+          description: Invalid `course_ids`, `status`, `sort`, `page` or `size`, or a missing or malformed body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApi'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The trusted organization context is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApi'
+  /api/backoffice/reports/metrics:
+    get:
+      tags: [Dynamic reports]
+      operationId: listReportMetrics
+      summary: Metrics catalog
+      description: >-
+        Roles: `ADMIN`, `PROFESSOR`. Closed allow-list: free expressions are never accepted. Each entry names
+        the theme that supplies the metric and whether it is `AVAILABLE`, `AWAITING_CONTRACT` (it waits for the
+        contract with that theme, whose state is read on every request) or `NOT_PROVIDED` (the source does not
+        supply it). The entries follow the declaration order of `ReportMetric`.
+      responses:
+        '200':
+          description: Every allowed metric with its source and availability.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportMetricInfo'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/backoffice/reports/templates:
+    get:
+      tags: [Dynamic reports]
+      operationId: listReportTemplates
+      summary: Templates of the caller
+      description: >-
+        Roles: `ADMIN`, `PROFESSOR`. Only the caller's own templates, favorites first and then by name.
+        Nobody sees the templates of someone else, the ADMIN included. A template whose stored definition
+        names a metric that left the catalog is left out of the list. The list already carries the whole
+        `config` of each template, so there is no `GET /templates/{id}`.
+      responses:
+        '200':
+          description: Templates owned by the caller.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportTemplate'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Dynamic reports]
+      operationId: createReportTemplate
+      summary: Save a template
+      description: >-
+        Roles: `ADMIN`, `PROFESSOR`. The caller becomes the owner and the `id` of the request is ignored. A
+        PROFESSOR can only save on a course they teach and cannot save a template of the platform (no
+        course). The `course_id` of the template and the one of its configuration must be the same when both
+        are sent. Metrics and dimensions are a closed list: an unknown one answers 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportTemplate'
+      responses:
+        '201':
+          description: Template saved. The `Location` header points to it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/backoffice/reports/templates/{id}:
+    put:
+      tags: [Dynamic reports]
+      operationId: replaceReportTemplate
+      summary: Replace a template
+      description: >-
+        Roles: `ADMIN`, `PROFESSOR`. Only the owner. The new course is checked like when saving. A template of
+        someone else answers 404, as if it did not exist.
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportTemplate'
+      responses:
+        '200':
+          description: Template replaced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Dynamic reports]
+      operationId: deleteReportTemplate
+      summary: Delete a template
+      description: >-
+        Roles: `ADMIN`, `PROFESSOR`. Only the owner, whatever the course of the template, so a professor can
+        clean up templates of courses they no longer teach.
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      responses:
+        '204':
+          description: Template deleted.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/backoffice/reports/templates/{id}/favorite:
+    patch:
+      tags: [Dynamic reports]
+      operationId: setReportTemplateFavorite
+      summary: Mark or unmark a favorite
+      description: 'Roles: `ADMIN`, `PROFESSOR`. Only the owner. A template of someone else answers 404.'
+      parameters:
+        - $ref: '#/components/parameters/TemplateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportTemplateFavoriteRequest'
+      responses:
+        '200':
+          description: Template updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/backoffice/reports/run:
+    post:
+      tags: [Dynamic reports]
+      operationId: runReport
+      summary: Run a dynamic report
+      description: |
+        Roles: `ADMIN`, `PROFESSOR`. Send either `template_id` or `config`, never both. Also served
+        under the alias `/api/reports/run`.
+
+        **Scope.** `course_id` null means the whole platform and is for `ADMIN` only. A `PROFESSOR` must
+        name a course they teach; any other course, and the platform, answer 403. The course of a saved
+        template is authorized again every time it runs.
+
+        **Period.** `from` and `to` are optional and inclusive, as days of `America/Argentina/Cordoba`.
+        Without dates the period is the last 30 days up to today; with only `to`, the 30 days that end
+        on it; with only `from`, from that day up to today. A period over 180 days answers 422.
+
+        **Rows.** One row per group. Without `sort` or `order`, the rows follow the dimensions of
+        `group_by` in the order given (risk levels by urgency, the rest by their text). A value without
+        data is `null`.
+
+        **Order and filters.** They apply to every row before the page is cut, so `total_elements`
+        counts the rows that match and `unfiltered_elements` the rows of the report.
+        - `sort`: up to 5 keys, each a metric or a dimension of the report with an optional `,asc` or
+          `,desc`, the first key first. A row without the value of a metric goes last in both
+          directions. A dimension sorts by its value as text (`10` before `9`).
+        - `order`: without `sort`, the rows follow these values of one dimension and the others go
+          after them. It never filters a row: a screen that sorts by a name kept elsewhere sends the ids
+          in that order.
+        - `include`: for each filter, the row must take one of its values (AND between filters).
+        - `include_any`: the row must meet at least one of these filters (OR), for instance a free
+          search resolved to the values of each dimension. Absent or `[]` keeps every row; a filter with
+          `values: []` matches no row.
+        - `exclude`: leaves out the rows that take one of the values.
+        - `ranges`: bounds of a metric (`min`, `max`, `min_exclusive`); a row without the value never
+          meets a bound, and `min` over `max` keeps no row.
+        Every key must be a metric or a `group_by` dimension of the report, or the run answers 400
+        `BACKOFFICE_REPORT_FILTER_NOT_ALLOWED`. A sort on a metric that cannot be computed today changes
+        nothing, and a range on it keeps no row. The 403 of the scope is checked before these keys.
+
+        **Metrics.** A metric that cannot be computed today (the catalog does not offer it, or the
+        engine has no source for it yet) comes back in `unavailable_metrics` and gets no column: it is
+        missing from `metrics` and from `values`. The metric x dimension matrix is still checked on
+        every requested metric, executable or not: a dimension a metric does not admit, or a missing
+        required one (`RISK_DISTRIBUTION` needs `RISK_LEVEL`), answers 400.
+
+        **Limits.** A run that covers more than 20000 attempts answers 422: narrow the period or the
+        course.
+
+        **Freshness.** The executable metrics read their students and risk levels from the read model,
+        so `freshness` is the one of the read model (as in the teacher panel): it is stale when the
+        sources stop publishing and also when the projection falls behind. A run where no metric is
+        executable reads nothing and answers the ingestion freshness of the themes it asked for.
+
+        **Paging.** `page` and `size` are optional: a body without them uses the defaults of the
+        schema (0 and 50).
+
+        An unknown metric or dimension, a negative page, a size outside 1 to 1000, a config without
+        metrics, a blank `course_id`, a period that ends before it starts, a `null` element in `sort`,
+        `include`, `include_any`, `exclude` or `ranges`, a key out of the report
+        (`BACKOFFICE_REPORT_FILTER_NOT_ALLOWED`), or sending both or neither of `template_id` and
+        `config` answers 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRunRequest'
+      responses:
+        '200':
+          description: One page of the result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRunResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: >-
+            `template_id` names a template that does not exist or belongs to someone else. The answer is
+            the same in both cases, also for an ADMIN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorApi'
+        '422':
+          $ref: '#/components/responses/UnprocessableReport'
+components:
+  parameters:
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      schema:
+        type: string
+    TemplateId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+  responses:
+    BadRequest:
+      description: Invalid request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+    Forbidden:
+      description: The caller may not read that scope.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+    NotFound:
+      description: The resource does not exist or is not the caller's. The answer is the same in both cases.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+    UnprocessableReport:
+      description: >-
+        The request is well formed but the report cannot run: its period covers more than 180 days, it
+        covers more than 20000 attempts, or the saved template is no longer a valid report.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorApi'
+  schemas:
+    ErrorApi:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+    FreshnessStatus:
+      type: string
+      enum: [FRESH, STALE, NO_EVENTS]
+    SourceFreshness:
+      type: object
+      properties:
+        source_team: { type: string, example: T03 }
+        status: { $ref: '#/components/schemas/FreshnessStatus' }
+        last_event_at: { type: string, format: date-time, nullable: true }
+        minutes_since_last_event: { type: integer, format: int64, nullable: true }
+    DataFreshness:
+      type: object
+      description: Freshness of the data behind a report, computed at read time against PAR-23.
+      properties:
+        as_of: { type: string, format: date-time, nullable: true }
+        stale: { type: boolean }
+        threshold_minutes: { type: integer }
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/SourceFreshness' }
+    RiskLevel:
+      type: string
+      enum: [GREEN, YELLOW, RED]
+    ReportDimension:
+      type: string
+      enum: [WEEK, CHALLENGE, RISK_LEVEL, COURSE]
+    ReportMetric:
+      type: string
+      enum:
+        - ACTIVE_STUDENTS
+        - WEEKLY_ACTIVITY
+        - RESOLUTION_PACE
+        - APPROVAL_RATE
+        - FAILURE_RATE
+        - AVG_RESOLUTION_TIME
+        - AI_TUTOR_USAGE
+        - XP_EARNED
+        - RISK_DISTRIBUTION
+        - CSAT_SATISFIED_PCT
+        - CSAT_DETRACTOR_PCT
+        - SURVEY_RESPONSES
+        - SURVEY_ABSTENTIONS
+        - PROMOTION_RATE
+        - DROPOUT_RATE
+        - LATE_SUBMISSIONS
+    MetricAvailability:
+      type: string
+      enum: [AVAILABLE, AWAITING_CONTRACT, NOT_PROVIDED]
+      description: >-
+        AVAILABLE: usable now. AWAITING_CONTRACT: depends on a contract with another theme that is not agreed
+        yet. NOT_PROVIDED: the source does not supply the data, even with the contract agreed.
+    ReportMetricInfo:
+      type: object
+      properties:
+        metric: { $ref: '#/components/schemas/ReportMetric' }
+        source_team: { type: string, description: 'Theme that supplies the data, e.g. T03. T12 is this Backoffice.' }
+        availability: { $ref: '#/components/schemas/MetricAvailability' }
+        note: { type: string, nullable: true, description: Caveat for the user, or null when there is none. }
+    ReportConfig:
+      type: object
+      required: [metrics]
+      properties:
+        course_id: { type: string, nullable: true }
+        metrics:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ReportMetric' }
+        group_by:
+          type: array
+          items: { $ref: '#/components/schemas/ReportDimension' }
+        risk_levels:
+          type: array
+          items: { $ref: '#/components/schemas/RiskLevel' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+    ReportTemplate:
+      type: object
+      required: [name, config]
+      properties:
+        id: { type: integer, format: int64, nullable: true, readOnly: true }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        course_id: { type: string, nullable: true, maxLength: 64, description: 'Null for a template of the platform (ADMIN only).' }
+        config: { $ref: '#/components/schemas/ReportConfig' }
+        favorite: { type: boolean, default: false, description: 'Omitted means false.' }
+    ReportTemplateFavoriteRequest:
+      type: object
+      required: [favorite]
+      properties:
+        favorite: { type: boolean }
+    ReportRunRequest:
+      type: object
+      description: Exactly one of `template_id` or `config` must be sent.
+      oneOf:
+        - required: [template_id]
+        - required: [config]
+      properties:
+        template_id: { type: integer, format: int64 }
+        config: { $ref: '#/components/schemas/ReportConfig' }
+        page: { type: integer, minimum: 0, default: 0, description: 'Zero-based page.' }
+        size: { type: integer, minimum: 1, maximum: 1000, default: 50, description: 'Rows per page.' }
+        sort:
+          type: array
+          maxItems: 5
+          items: { type: string, pattern: '^[A-Za-z_]+(,(?i)(asc|desc))?$', example: 'FAILURE_RATE,desc' }
+        order: { $ref: '#/components/schemas/ReportDimensionFilter' }
+        include:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ReportDimensionFilter' }
+        include_any:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ReportDimensionFilter' }
+        exclude:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ReportDimensionFilter' }
+        ranges:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/ReportRange' }
+    ReportDimensionFilter:
+      type: object
+      required: [dimension, values]
+      properties:
+        dimension: { $ref: '#/components/schemas/ReportDimension' }
+        values:
+          type: array
+          maxItems: 5000
+          items: { type: string, minLength: 1 }
+    ReportRange:
+      type: object
+      required: [metric]
+      properties:
+        metric: { $ref: '#/components/schemas/ReportMetric' }
+        min: { type: number, nullable: true }
+        max: { type: number, nullable: true }
+        min_exclusive: { type: boolean, nullable: true, description: 'true leaves out the value equal to min.' }
+    ReportRow:
+      type: object
+      properties:
+        dimensions:
+          type: object
+          additionalProperties: { type: string }
+        values:
+          type: object
+          description: One entry per executable metric; null when the group has no data for it.
+          additionalProperties: { type: number, nullable: true }
+    ReportRunResponse:
+      type: object
+      properties:
+        metrics:
+          type: array
+          items: { $ref: '#/components/schemas/ReportMetric' }
+        group_by:
+          type: array
+          items: { $ref: '#/components/schemas/ReportDimension' }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/ReportRow' }
+        unavailable_metrics:
+          type: array
+          items: { $ref: '#/components/schemas/ReportMetric' }
+        page: { type: integer }
+        size: { type: integer }
+        total_elements: { type: integer, format: int64, description: 'Rows that match the filters.' }
+        unfiltered_elements: { type: integer, format: int64, description: 'Rows of the report before the filters.' }
+        freshness: { $ref: '#/components/schemas/DataFreshness' }
+    CourseKpiPageRequest:
+      type: object
+      description: Every field is optional.
+      properties:
+        course_ids:
+          type: array
+          maxItems: 5000
+          description: >-
+            Courses to list, in the order to show them when no `sort` is given. Absent lists every course of
+            the organization; empty lists none.
+          items: { type: string, minLength: 1, maxLength: 64 }
+        status:
+          type: string
+          description: Only the courses whose values are in this status, any case. Absent or blank applies no filter.
+          enum: [AVAILABLE, INSUFFICIENT_SAMPLE, AVAILABLE_AFTER_COURSE_CLOSE, NO_DATA]
+          example: AVAILABLE
+        sort:
+          type: string
+          description: >-
+            One of `course_id`, `satisfied_pct`, `detractor_pct`, `responses`, `abstentions`, `nps`,
+            `participation` or `status`, optionally followed by `,asc` or `,desc`. A hidden value goes last in
+            both directions and ties keep the order of `course_ids`, or the course id when it is absent. `status`
+            sorts by the order of the enum (`AVAILABLE`, `INSUFFICIENT_SAMPLE`, `AVAILABLE_AFTER_COURSE_CLOSE`,
+            `NO_DATA`), not alphabetically, and `,desc` reverses it. Absent keeps the order of `course_ids`, or
+            the course id when `course_ids` is absent. The server accepts any case; the canonical form is lower case.
+          pattern: '^(course_id|satisfied_pct|detractor_pct|responses|abstentions|nps|participation|status)(,(asc|desc))?$'
+          example: satisfied_pct,desc
+        page: { type: integer, minimum: 0, maximum: 1000000, default: 0, description: Zero-based page index. }
+        size: { type: integer, minimum: 1, maximum: 100, default: 20, description: Items per page. }
+    CsatKpiPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/CsatKpi' }
+        page: { type: integer }
+        size: { type: integer }
+        total_elements: { type: integer, format: int64, description: Courses that match the filters. }
+        total_pages: { type: integer }
+    ParticipationKpi:
+      type: object
+      nullable: true
+      properties:
+        eligible:
+          type: integer
+          nullable: true
+        submissions:
+          type: integer
+          nullable: true
+        rate_pct:
+          type: number
+          nullable: true
+    NpsKpi:
+      type: object
+      nullable: true
+      properties:
+        score:
+          type: number
+          nullable: true
+        promoters_pct:
+          type: number
+          nullable: true
+        passives_pct:
+          type: number
+          nullable: true
+        detractors_pct:
+          type: number
+          nullable: true
+        responses:
+          type: integer
+          format: int64
+        distribution:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+    CsatTargets:
+      type: object
+      nullable: true
+      properties:
+        satisfied_pct:
+          type: number
+          nullable: true
+        detractor_pct:
+          type: number
+          nullable: true
+    StudentActivitySummary:
+      type: object
+      properties:
+        course_id: { type: string }
+        student_id: { type: string }
+        last_activity_at: { type: string, format: date-time }
+        attempts: { type: integer }
+        passed: { type: integer, description: Attempts that passed }
+        failed: { type: integer, description: Attempts that failed }
+        challenges_passed: { type: integer, description: Challenges passed; the base of the approval rate }
+        challenges_failed:
+          type: integer
+          description: Challenges failed with no attempts left; the base of the failure rate
+        lives_exhausted: { type: integer }
+        risk_level: { $ref: '#/components/schemas/RiskLevel' }
+        risk_factors: { type: string }
+        risk_computed_at: { type: string, format: date-time }
+        previous_risk_level: { $ref: '#/components/schemas/RiskLevel' }
+    TeacherPanelResponse:
+      type: object
+      properties:
+        course_id: { type: string }
+        students:
+          type: array
+          items: { $ref: '#/components/schemas/StudentActivitySummary' }
+        risk_distribution:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+        course_approval_rate: { type: number, nullable: true }
+        freshness: { $ref: '#/components/schemas/DataFreshness' }
+    CsatKpi:
+      type: object
+      properties:
+        course_id: { type: string }
+        status:
+          type: string
+          enum: [AVAILABLE, INSUFFICIENT_SAMPLE, AVAILABLE_AFTER_COURSE_CLOSE, NO_DATA]
+          description: Why the values are shown or hidden. NO_DATA means no survey summary reached the Backoffice yet.
+        distribution:
+          type: object
+          additionalProperties: { type: integer, format: int64 }
+        responses: { type: integer, format: int64 }
+        abstentions:
+          type: integer
+          format: int64
+          nullable: true
+          description: Null while the values are hidden, never zero (RF-ENC-13).
+        satisfied_pct: { type: number, nullable: true }
+        detractor_pct: { type: number, nullable: true }
+        insufficient_sample: { type: boolean, description: 'Fewer answers than PAR-18.' }
+        available_after_course_close:
+          type: boolean
+          description: Enough answers, but the survey has not closed yet. The name is frozen; it is the survey closing that counts.
+        freshness: { $ref: '#/components/schemas/DataFreshness' }
+        participation:
+          $ref: '#/components/schemas/ParticipationKpi'
+        nps:
+          $ref: '#/components/schemas/NpsKpi'
+        targets:
+          $ref: '#/components/schemas/CsatTargets'

@@ -1,0 +1,42 @@
+<app-auth-shell [title]="'auth.activate.title' | t">
+  @switch (status()) {
+    @case ('success') {
+      <div class="notice">
+        <div class="notice-icon">🎉</div>
+        <p>{{ 'auth.activate.success' | t }}</p>
+      </div>
+      <div class="notice" role="status">
+        <!-- ui-review: a short, timed wait before the login opens, not the load of a page. -->
+        <generic-spinner size="md" [label]="'auth.activate.redirecting' | t" />
+        <p>{{ 'auth.activate.redirecting' | t }}</p>
+      </div>
+      <a genericButton variant="link" size="sm" class="submit" [routerLink]="loginUrl">
+        {{ 'auth.activate.login' | t }}
+      </a>
+    }
+    @case ('error') {
+      <div class="notice">
+        <div class="notice-icon">⚠️</div>
+        <p role="alert" class="notice-error">{{ errorKey() | t }}</p>
+      </div>
+      <a genericButton variant="ghost" size="lg" class="submit" [routerLink]="resendActivationUrl">
+        {{ 'auth.activate.requestLink' | t }}
+      </a>
+    }
+    @default {
+      <div class="notice">
+        <div class="notice-icon">📧</div>
+        <p>{{ 'auth.activate.prompt' | t }}</p>
+      </div>
+      <generic-button
+        variant="primary"
+        size="lg"
+        class="submit"
+        [disabled]="status() === 'loading'"
+        (click)="activate()"
+      >
+        {{ (status() === 'loading' ? 'auth.activate.activating' : 'auth.activate.activate') | t }}
+      </generic-button>
+    }
+  }
+</app-auth-shell>

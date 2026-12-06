@@ -1,0 +1,128 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* The kit chart and table already draw their own card; this wrapper only lays them out. */
+.dashboard-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chart-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.chart-title {
+  margin: 0;
+  color: var(--tpi-text);
+}
+
+/* With a fixed height the chart view is a grid as tall as the view, and so is the host of the kit
+   chart inside it: its card (the only child) stretches to the bottom, with the free room of a
+   caption of one line under the caption, inside the card. Without a fixed height both stay
+   blocks and the chart is as tall as the kit draws it. */
+.chart-view.is-fixed-height,
+.chart-view.is-fixed-height generic-chart {
+  display: grid;
+}
+
+/* Horizontal bar chart layout. It is drawn here, not by the kit, so it takes the card of the kit
+   chart (same surface, border and corners) to look like the views next to it. */
+.dashboard-horizontal-chart {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-3);
+  min-height: 220px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface-alt);
+}
+
+/* With a fixed height the bars scroll inside it instead of making the chart taller. The box is
+   focusable then, so the keyboard can scroll it. */
+.dashboard-horizontal-chart.is-fixed-height {
+  min-height: 0;
+  overflow-y: auto;
+
+  /* Centred while the bars fit; from the top, so the first one is reachable, when they do not. */
+  justify-content: safe center;
+}
+
+.dashboard-horizontal-chart.is-fixed-height:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.horizontal-bars-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.horizontal-bar-item {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 11rem) 1fr minmax(3rem, auto);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.horizontal-bar-label {
+  font-size: var(--fs-ui);
+  color: var(--tpi-text);
+  overflow-wrap: anywhere;
+  text-align: end;
+  font-weight: 500;
+}
+
+.horizontal-bar-track-wrap {
+  width: 100%;
+}
+
+.horizontal-bar-progress {
+  display: block;
+  width: 100%;
+}
+
+.horizontal-bar-value {
+  font-size: var(--fs-ui);
+  color: var(--tpi-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.horizontal-bars-caption {
+  margin-top: var(--space-3);
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+  text-align: center;
+}
+
+@media (width <= 640px) {
+  .chart-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .horizontal-bar-item {
+    grid-template-columns: minmax(5rem, 8rem) 1fr auto;
+    gap: var(--space-2);
+  }
+}

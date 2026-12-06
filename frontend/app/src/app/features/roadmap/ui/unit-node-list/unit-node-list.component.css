@@ -1,0 +1,350 @@
+:host {
+  display: block;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.group-count {
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+}
+
+/* The chevron turns when the folded block of done nodes is open. */
+.done-chevron {
+  display: inline-flex;
+}
+
+.done-chevron-open {
+  transform: rotate(180deg);
+}
+
+.node-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  /* Long titles (file names) must wrap inside the card instead of overflowing the panel */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.node-card:not(.node-card-locked) {
+  cursor: pointer;
+}
+
+.node-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.node-type {
+  flex-shrink: 0;
+  color: var(--tpi-primary);
+}
+
+/* The exam mark rides above the title, never by colour alone. */
+.exam-cloud {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: -0.3rem;
+}
+
+.node-card-locked .node-type {
+  color: var(--tpi-text-secondary);
+}
+
+.node-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--tpi-text);
+}
+
+.node-status-badge {
+  margin-left: auto;
+  flex-shrink: 0;
+  max-width: min(100%, 18rem);
+  white-space: normal;
+  text-align: left;
+}
+
+/* Width of the status column of a locked node; the breakpoint below repeats it (media queries
+   cannot read custom properties). */
+.node-card-locked {
+  --locked-status-width: 36rem;
+}
+
+.node-card-locked .node-title {
+  color: var(--tpi-text-secondary);
+}
+
+.node-card-locked .node-status-badge {
+  display: flex;
+  flex: 0 1 var(--locked-status-width);
+  max-width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
+}
+
+@media (width <= 36rem) {
+  .node-card-locked .node-status-badge {
+    flex-basis: 100%;
+  }
+}
+
+/* The title is the link of the row: it reads as the title, and shows focus for the keyboard. */
+.node-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.node-title-link:hover {
+  text-decoration: none;
+}
+
+/* The native link handles the whole visible node, including its metadata and empty space. */
+.node-title-link::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: '';
+}
+
+.node-title-link:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+.node-meta,
+.node-reason,
+.node-pending,
+.node-fog {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.node-availability {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--tpi-text-secondary);
+}
+
+/* Semantic gold: --tpi-warning is dark slate in the light theme and would read as plain text. */
+.node-availability-warning {
+  color: var(--accent-gold-semantic);
+}
+
+.node-availability-danger {
+  color: var(--tpi-danger);
+}
+
+.node-pending {
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+/* Keep the lock explanation under the status column instead of starting at the icon. */
+.node-card-locked .node-reason,
+.node-card-locked .node-pending,
+.node-card-locked .node-fog {
+  align-self: flex-end;
+  width: min(100%, var(--locked-status-width));
+  text-align: left;
+}
+
+/* Text cue for the current and the next node: color alone would not tell them apart. */
+.node-here,
+.node-next {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--tpi-primary);
+}
+
+/* A long node name must wrap inside the card instead of pushing the button out of the panel. */
+.node-action {
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 48rem) {
+  .node-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+.compact-nodes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.compact-node {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-1);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+
+.compact-node:last-child {
+  border-bottom: 0;
+}
+
+.compact-node-selected {
+  background: var(--bg-surface-alt);
+  border-radius: var(--radius-control);
+}
+
+/* The name takes what the buttons leave on its line; it never pushes them out. */
+.compact-node-copy {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+/* Icons and buttons keep their size: only the copy gives way. */
+.compact-node > :not(.compact-node-copy) {
+  flex-shrink: 0;
+}
+
+/* The exam cloud starts at the same edge as the 16px icons; it is wider, so it spills into the gap. */
+.compact-node > generic-tooltip > .exam-cloud {
+  width: 16px;
+  margin-top: 0;
+  justify-content: flex-start;
+}
+
+.compact-node .exam-cloud app-exam-cloud {
+  flex-shrink: 0;
+  width: 1.3rem;
+  height: 1rem;
+}
+
+.compact-node-name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-small);
+}
+
+/* Short written notice, readable without a tooltip. */
+.availability-chip {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid color-mix(in srgb, var(--tpi-primary) 38%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tpi-primary) 10%, transparent);
+  color: var(--tpi-primary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+/*
+ * The written notice always takes a line of its own under the row, so the date is never squeezed
+ * and the name never shrinks to make room for it: a full-line basis cannot share the first line.
+ */
+.compact-node > .availability-chip {
+  flex: 0 0 100%;
+  order: 1;
+}
+
+/* The date stays in one piece; only if the panel is really narrow does it break, at a space. */
+.availability-chip > span:not(.visually-hidden) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+.availability-chip-gold {
+  border-color: color-mix(in srgb, var(--accent-gold-semantic) 50%, transparent);
+  background: color-mix(in srgb, var(--accent-gold-semantic) 14%, transparent);
+  color: var(--accent-gold-semantic);
+}
+
+.availability-chip-danger {
+  border-color: color-mix(in srgb, var(--tpi-danger) 50%, transparent);
+  background: color-mix(in srgb, var(--tpi-danger) 14%, transparent);
+  color: var(--tpi-danger);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

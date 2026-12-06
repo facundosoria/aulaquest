@@ -1,0 +1,50 @@
+@if (interactive()) {
+<div class="grid">
+  @for (badge of badges(); track badge.id) {
+  <button
+    type="button"
+    class="tpi-card tpi-studs tpi-badge-tile interactive"
+    [class.locked]="!badge.earned"
+    [attr.aria-label]="ariaLabelFor(badge)"
+    [attr.aria-describedby]="badge.description ? descriptionId(badge) : null"
+    (click)="onClick(badge)"
+  >
+    <ng-container *ngTemplateOutlet="content; context: { $implicit: badge }" />
+  </button>
+  }
+</div>
+} @else {
+<ul class="grid" role="list">
+  @for (badge of badges(); track badge.id) {
+  <li class="tpi-card tpi-studs tpi-badge-tile" [class.locked]="!badge.earned">
+    <ng-container *ngTemplateOutlet="content; context: { $implicit: badge }" />
+  </li>
+  }
+</ul>
+}
+
+<ng-template #content let-badge>
+  @if (badge.imageUrl) {
+  <img class="art art-image" [src]="badge.imageUrl" [alt]="badge.imageAlt ?? ''" />
+  } @else if (badge.art) {
+  <generic-insignia-icon
+    class="art"
+    [kind]="badge.art"
+    [color]="badge.color ?? 'var(--accent-primary-fill)'"
+  />
+  } @else if (badge.iconName) {
+  <generic-icon class="art" [name]="badge.iconName" [size]="28" />
+  }
+  <span class="name">{{ badge.label }}</span>
+  @if (badge.description) {
+  <span class="desc" [id]="descriptionId(badge)">{{ badge.description }}</span>
+  }
+  <span class="tpi-chips">
+    <span
+      class="tpi-badge tpi-sm"
+      [class.tpi-badge-success]="badge.earned"
+      [class.tpi-badge-outline]="!badge.earned"
+      >{{ statusFor(badge) }}</span
+    >
+  </span>
+</ng-template>

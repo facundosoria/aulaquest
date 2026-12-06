@@ -1,0 +1,81 @@
+/*
+ * Same look as the kit's course pill (generic-course-pill with no level), but as wide as its menu
+ * with the chevron at the right edge, so it does not change size with the picked course.
+ */
+.course-pill {
+  inline-size: 20rem;
+  max-inline-size: 90vw;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.pill:hover {
+  background: var(--bg-surface-alt);
+}
+
+.pill[aria-expanded='true'] {
+  border-color: var(--accent-primary);
+}
+
+.pill:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* As wide as the chevron, so the name is centered on the whole pill. */
+.pill::before {
+  flex: none;
+  inline-size: 16px;
+  content: '';
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-align: center;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+  transform: rotate(90deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.pill[aria-expanded='true'] .chevron {
+  transform: rotate(-90deg);
+}
+
+.menu {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .chevron {
+    transition: none;
+  }
+}

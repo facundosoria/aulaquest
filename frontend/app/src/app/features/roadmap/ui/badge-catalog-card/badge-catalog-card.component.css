@@ -1,0 +1,111 @@
+:host {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+/* A grid host stretches the kit card's own box to the row height; `block` would leave it at its
+   content height and the cards of one row would end at different heights. */
+.card {
+  display: grid;
+  height: 100%;
+}
+
+/* Three stacked rows; the footer is pushed to the bottom so cards of one grid row line up. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4.5rem;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.insignia {
+  display: block;
+  flex: 0 0 4.5rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: contain;
+}
+
+/* Long descriptions are cut at three lines so they cannot make one card taller than its row. */
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+
+  /* Same row height with or without actions. */
+  min-height: 2.5rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* The title button covers the whole card, so the card is one click target. It reads as the
+   plain title: same color and weight, no link look. */
+.open {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  background: transparent;
+}
+
+.open:hover {
+  color: inherit;
+  text-decoration: none;
+  background: transparent;
+}
+
+.open::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: '';
+}
+
+/* What the teacher can do on the card stays above that area and keeps its own click. */
+.title app-help-hint,
+.footer {
+  position: relative;
+  z-index: 1;
+}

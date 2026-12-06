@@ -1,0 +1,34 @@
+<ul class="dimensions" role="list">
+  @for (dimension of dimensions(); track dimension.key) {
+    <li class="dimension">
+      <h3 class="name">
+        {{ dimension.title }}
+        <span class="weight">
+          {{
+            dimension.weight === null
+              ? ('courses.calibration.rubricEditor.noWeight' | t)
+              : ('courses.calibration.rubric.preview.weight' | t: { weight: dimension.weight })
+          }}
+        </span>
+      </h3>
+      @if (dimension.criterion) {
+        <p class="criterion">{{ dimension.criterion }}</p>
+      }
+      <dl class="anchors">
+        @for (level of levels; track level) {
+          <!-- ui-review: a template @let, not visible text -->
+          @let anchor = dimension.anchors?.[level];
+          <div class="anchor">
+            <dt>
+              {{ levelKey(level) | t }}
+              @if (anchor?.reference_score !== null && anchor?.reference_score !== undefined) {
+                · {{ anchor?.reference_score }}
+              }
+            </dt>
+            <dd>{{ anchor?.behavior || ('courses.calibration.rubric.preview.noAnchor' | t) }}</dd>
+          </div>
+        }
+      </dl>
+    </li>
+  }
+</ul>

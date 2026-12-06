@@ -1,0 +1,208 @@
+<section class="page" aria-labelledby="html-page-title">
+  <header class="page-header">
+    <app-back-link [to]="backLink()" [label]="'courses.htmlPage.backShort' | t" />
+    @if (context(); as where) {
+      <p class="eyebrow">{{ where }}</p>
+    }
+    <generic-title [level]="2">
+      <span id="html-page-title">
+        {{ (editing() ? 'courses.htmlPage.editTitle' : 'courses.htmlPage.title') | t }}
+      </span>
+    </generic-title>
+    <p class="lead">{{ 'courses.htmlPage.lead' | t }}</p>
+  </header>
+
+  @if (resource.isLoading() || loadingPage()) {
+    <app-form-skeleton
+      layout="editor"
+      [label]="(loadingPage() ? 'courses.htmlPage.loadingPage' : 'courses.htmlPage.loading') | t"
+    />
+  } @else if (resource.error()) {
+    <generic-callout tone="danger" [title]="'courses.htmlPage.loadErrorTitle' | t">
+      <p>{{ 'courses.htmlPage.loadErrorBody' | t }}</p>
+      <div class="callout-actions">
+        <generic-button variant="secondary" size="sm" (click)="resource.reload()">
+          {{ 'courses.common.retry' | t }}
+        </generic-button>
+      </div>
+    </generic-callout>
+  } @else if (pageFailed()) {
+    <generic-callout tone="danger" [title]="'courses.htmlPage.loadPageErrorTitle' | t">
+      <p>{{ 'courses.htmlPage.loadPageErrorBody' | t }}</p>
+      <div class="callout-actions">
+        <generic-button variant="secondary" size="sm" (click)="reloadPage()">
+          {{ 'courses.common.retry' | t }}
+        </generic-button>
+      </div>
+    </generic-callout>
+  } @else if (!canWrite()) {
+    <generic-callout tone="info" [title]="'courses.htmlPage.readOnlyTitle' | t">
+      <p>{{ 'courses.htmlPage.readOnlyBody' | t }}</p>
+    </generic-callout>
+  } @else {
+    <!-- 1. What the page is called and where its code comes from: one row, one line of sight. -->
+    <div class="fields">
+      <generic-input
+        class="title-field"
+        [label]="'courses.htmlPage.pageTitle' | t"
+        [placeholder]="'courses.htmlPage.pageTitlePlaceholder' | t"
+        [value]="title()"
+        [error]="titleError()"
+        [disabled]="saving()"
+        [maxlength]="titleMaxLength"
+        (valueChange)="title.set($event)"
+      />
+      <generic-button
+        class="file-button"
+        variant="secondary"
+        [block]="true"
+        [disabled]="saving()"
+        (click)="filePickerOpen.set(true)"
+      >
+        <generic-icon name="upload" [size]="16" />
+        {{ 'courses.htmlPage.loadFile' | t }}
+      </generic-button>
+    </div>
+    @if (fileError()) {
+      <p class="error" role="alert">{{ fileError() }}</p>
+    }
+
+    <!-- 2. The page is written in its code or in the visual editor. -->
+    <div class="workspace">
+      <generic-card class="pane" padding="md">
+        <section class="pane-body" aria-labelledby="html-page-editor-title">
+          <header class="pane-head">
+            <h3 class="pane-title" id="html-page-editor-title">
+              {{ 'courses.htmlPage.editor' | t }}
+            </h3>
+            <generic-segmented
+              size="sm"
+              [label]="'courses.htmlPage.modeLabel' | t"
+              [options]="modeOptions()"
+              [value]="mode()"
+              (valueChange)="setMode($event)"
+            />
+          </header>
+          @if (mode() === 'code') {
+            @defer {
+              <app-monaco-editor
+                class="code-editor"
+                language="html"
+                [theme]="monacoTheme()"
+                [value]="html()"
+                [readOnly]="saving()"
+                [ariaLabel]="'courses.htmlPage.codeLabel' | t"
+                (valueChange)="setHtml($event)"
+              />
+            } @placeholder {
+              <div class="editor-loading">
+                <generic-spinner size="sm" [label]="'courses.htmlPage.loadingEditor' | t" />
+              </div>
+            }
+          } @else {
+            <editor
+              id="html-page-editor"
+              licenseKey="gpl"
+              [disabled]="saving()"
+              [init]="editorConfig"
+              [modelEvents]="modelEvents"
+              [ngModel]="html()"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="setHtml($event)"
+            />
+          }
+          <p class="pane-foot">
+            <span>
+              {{
+                (mode() === 'code' ? 'courses.htmlPage.codeHint' : 'courses.htmlPage.editorHint')
+                  | t
+              }}
+            </span>
+            <span class="size" [class.error]="tooLarge()">
+              {{ 'courses.htmlPage.size' | t: { size: sizeKb(), max: maxKb } }}
+            </span>
+          </p>
+        </section>
+      </generic-card>
+    </div>
+
+    @if (hasRemovals()) {
+      <generic-callout tone="warning" [title]="'courses.htmlPage.removedTitle' | t">
+        <p>{{ 'courses.htmlPage.removedBody' | t }}</p>
+        <ul class="removed">
+          @if (removed().scripts) {
+            <li>{{ 'courses.htmlPage.removed.scripts' | t: { count: removed().scripts } }}</li>
+          }
+          @if (removed().embeds) {
+            <li>{{ 'courses.htmlPage.removed.embeds' | t: { count: removed().embeds } }}</li>
+          }
+          @if (removed().handlers) {
+            <li>{{ 'courses.htmlPage.removed.handlers' | t: { count: removed().handlers } }}</li>
+          }
+          @if (removed().unsafeUrls) {
+            <li>
+              {{ 'courses.htmlPage.removed.unsafeUrls' | t: { count: removed().unsafeUrls } }}
+            </li>
+          }
+        </ul>
+      </generic-callout>
+    }
+
+    @if (tooLarge()) {
+      <generic-callout tone="danger" [title]="'courses.htmlPage.tooLargeTitle' | t">
+        <p>{{ 'courses.htmlPage.tooLarge' | t: { max: maxKb } }}</p>
+      </generic-callout>
+    }
+
+    @if (saveError()) {
+      <generic-callout tone="danger" [title]="'courses.htmlPage.errors.title' | t">
+        <p>{{ saveError() }}</p>
+      </generic-callout>
+    }
+
+    <!-- 3. The one action of the screen closes the reading path, bottom right. -->
+    <footer class="actions">
+      <p class="actions-note">
+        {{ (canSave() ? 'courses.htmlPage.readyNote' : 'courses.htmlPage.pendingNote') | t }}
+      </p>
+      <div class="actions-buttons">
+        <generic-button variant="ghost" [block]="true" [disabled]="saving()" (click)="cancel()">
+          {{ 'courses.common.cancel' | t }}
+        </generic-button>
+        <generic-button variant="primary" [block]="true" [disabled]="!canSave()" (click)="save()">
+          {{ (saving() ? 'courses.htmlPage.saving' : 'courses.htmlPage.save') | t }}
+        </generic-button>
+      </div>
+    </footer>
+  }
+</section>
+
+<generic-file-modal
+  [(open)]="filePickerOpen"
+  [files]="[]"
+  [title]="'courses.htmlPage.picker.title' | t"
+  [subtitle]="'courses.htmlPage.picker.subtitle' | t"
+  [dropzoneLabel]="'courses.htmlPage.picker.dropzoneLabel' | t"
+  [dropzoneHint]="'courses.htmlPage.picker.dropzoneHint' | t"
+  [maxSizeHint]="maxSizeHint"
+  [rejectionMessage]="rejectionMessage"
+  accept=".html,.htm,text/html"
+  [multiple]="false"
+  [maxSizeMb]="pickerMaxMb"
+  (filesChange)="pickFile($event)"
+>
+  <generic-button footer variant="ghost" type="button" (click)="filePickerOpen.set(false)">
+    {{ 'courses.common.cancel' | t }}
+  </generic-button>
+</generic-file-modal>
+
+<generic-confirm-modal
+  [open]="leaveConfirmationOpen()"
+  [title]="'courses.htmlPage.leave.title' | t"
+  [message]="'courses.htmlPage.leave.body' | t"
+  [confirmLabel]="'courses.htmlPage.leave.confirm' | t"
+  [cancelLabel]="'courses.htmlPage.leave.cancel' | t"
+  [destructive]="true"
+  (confirmed)="confirmLeave()"
+  (cancelled)="cancelLeave()"
+/>

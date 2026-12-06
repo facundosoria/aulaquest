@@ -1,0 +1,40 @@
+<generic-section-card
+  [title]="title()"
+  [description]="description()"
+  [headingLevel]="headingLevel()"
+>
+  <p>{{ period() }}</p>
+  <div class="metrics">
+    @for (metric of metrics(); track metric.key) {
+      <generic-stat
+        [label]="labelPrefix() + metric.key | t"
+        [value]="metric.text"
+        [hint]="metric.hint"
+      />
+    }
+  </div>
+  @if (!simple()) {
+    <p>
+      {{
+        'aiCredits.tokens.attempts'
+          | t
+            : {
+                recorded: usage().recordedAttempts,
+                partial: usage().partialAttempts,
+                unknown: usage().unknownAttempts,
+                pending: usage().pendingAttempts,
+              }
+      }}
+    </p>
+  }
+  @if (usage().hasEstimates) {
+    <generic-badge tone="gold" appearance="soft" size="sm">
+      {{ 'aiCredits.tokens.estimates' | t }}
+    </generic-badge>
+  }
+  @if (usage().hasLegacyUsage) {
+    <generic-badge tone="neutral" appearance="outline" size="sm">
+      {{ 'aiCredits.tokens.legacy' | t }}
+    </generic-badge>
+  }
+</generic-section-card>

@@ -1,0 +1,35 @@
+@if (interactive()) {
+  <generic-tooltip [text]="'community.thread.comments.add' | t">
+    <button
+      type="button"
+      genericButton
+      variant="quiet"
+      size="sm"
+      class="comment-button"
+      [attr.aria-label]="
+        (label() === 'conversation'
+          ? 'community.thread.comments.toggleConversationAria'
+          : 'community.thread.comments.toggleAria'
+        ) | t: { count: count() }
+      "
+      [attr.aria-expanded]="expanded()"
+      (click)="toggled.emit()"
+    >
+      <generic-icon name="chat" [size]="16" aria-hidden="true" />
+      <span class="comment-count" aria-hidden="true">{{ count() }}</span>
+    </button>
+  </generic-tooltip>
+} @else {
+  <span class="comment-stat">
+    <generic-icon name="chat" [size]="16" aria-hidden="true" />
+    <span class="tpi-sr-only">
+      {{
+        (label() === 'conversation'
+          ? 'community.thread.comments.countConversationAria'
+          : 'community.thread.comments.countAria'
+        ) | t: { count: count() }
+      }}
+    </span>
+    <span class="comment-count" aria-hidden="true">{{ count() }}</span>
+  </span>
+}

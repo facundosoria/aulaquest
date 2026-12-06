@@ -1,0 +1,642 @@
+<section class="ranking-page" [class.immersive]="fullScreen()">
+  <!-- Keep the cover only while the 3D world loads; characters can appear progressively. -->
+  @if (fullScreen() && !podiumSettled()) {
+    <div class="page-loading page-loading-cover" aria-busy="true">
+      <!-- three.js comes with the loader: deferred, so the preloaded ranking route does not carry it. -->
+      @defer (on immediate) {
+        <app-avatar-run-loader
+          [label]="loading() ? 'ranking.page.loading' : 'ranking.podium3d.loading'"
+        />
+      }
+    </div>
+  }
+  <ng-template #pageHeader>
+    <!-- Like the wallet: the course picker on the row of the title, a short description below.
+       The order of the ranking is a filter-bar field (staff). -->
+    <header class="page-header">
+      <div class="head-row">
+        <div class="title-row">
+          <generic-title [level]="1">{{ 'ranking.page.title' | t }}</generic-title>
+          <app-help-hint [topic]="helpTopics.promo" />
+        </div>
+        @if (staff() && courseId()) {
+          <generic-tooltip [text]="'ranking.settings.open' | t">
+            <a
+              genericButton
+              variant="ghost"
+              [iconOnly]="true"
+              routerLink="settings"
+              [attr.aria-label]="'ranking.settings.open' | t"
+            >
+              <generic-icon name="sliders" [size]="18" aria-hidden="true" />
+            </a>
+          </generic-tooltip>
+        }
+        @if (isStudent() && (sceneAvailable() || (fullStudentRanking() && me()))) {
+          <div class="ranking-header-actions">
+            @if (fullStudentRanking() && me()) {
+              <generic-button variant="secondary" size="sm" (click)="goToMyPosition()">
+                {{ 'ranking.page.goToMyPosition' | t }}
+              </generic-button>
+            }
+            @if (sceneAvailable()) {
+              <generic-button
+                class="scene-btn"
+                variant="secondary"
+                size="sm"
+                (click)="setScene(true)"
+              >
+                {{ 'ranking.podium3d.sceneView' | t }}
+              </generic-button>
+            }
+          </div>
+        }
+      </div>
+      <generic-subtitle class="subtitle">
+        {{
+          (fullStudentRanking()
+            ? 'ranking.settings.publishedPreview'
+            : isStudent()
+              ? 'ranking.page.subtitle.student'
+              : 'ranking.page.subtitle.staff'
+          ) | t
+        }}
+      </generic-subtitle>
+    </header>
+  </ng-template>
+
+  <!-- The tab is the scene: the podium fills it, the title and the course sit over it, and the
+       rest of the ranking (position, filters, list) opens in a panel beside it. -->
+  @if (immersive()) {
+    <div class="scene-layer">
+      @if (celebrating()) {
+        <app-confetti />
+      }
+      <app-ranking-podium-3d
+        [presentationKey]="courseId()"
+        [presentationBlocked]="panelOpen()"
+        [steps]="podiumStage()"
+        [inspectedTier]="inspectedTier()"
+        [rows]="podiumRows()"
+        [cutoffs]="podiumCutoffs()"
+        [courseName]="courseName() ?? null"
+        [me]="podiumMe()"
+        (stepOpened)="openPodiumTier($event)"
+        (settled)="podiumSettled.set(true)"
+        (back)="leaveScene()"
+      />
+    </div>
+    <div class="hud-top">
+      <div class="hud-head">
+        <ng-container [ngTemplateOutlet]="pageHeader" />
+      </div>
+      <div class="hud-actions">
+        @if (me(); as m) {
+          <span class="hud-me">
+            {{ m.displayPosition }} / {{ total() }} ·
+            @if (currentOrder() === 'SCORE') {
+              {{
+                m.avgScore !== null
+                  ? ('ranking.page.meScore' | t: { score: m.avgScore })
+                  : ('ranking.page.noScore' | t)
+              }}
+            } @else {
+              {{ 'ranking.page.meXp' | t: { xp: m.xp } }}
+            }
+          </span>
+        }
+        <button
+          type="button"
+          id="ranking-panel-toggle"
+          genericButton
+          variant="gold"
+          size="sm"
+          aria-controls="ranking-panel"
+          [attr.aria-expanded]="panelOpen()"
+          (click)="togglePanel()"
+        >
+          {{ (panelOpen() ? 'ranking.podium3d.closeList' : 'ranking.podium3d.openList') | t }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <div
+    class="ranking-body"
+    id="ranking-panel"
+    [class.panel]="immersive()"
+    [class.open]="panelOpen()"
+    [attr.role]="immersive() ? 'region' : null"
+    [attr.aria-label]="immersive() ? ('ranking.podium3d.panelLabel' | t) : null"
+    [attr.inert]="immersive() && !panelOpen() ? '' : null"
+    tabindex="-1"
+    (keydown.escape)="closePanel()"
+  >
+    @if (!immersive()) {
+      <ng-container [ngTemplateOutlet]="pageHeader" />
+    }
+
+    <!-- Toolbar: Search + Group filter + Cards/List view toggle. It stays on
+       screen while the ranking loads or fails, so the filters do not jump (T-45.9). -->
+    @if (courseId()) {
+      <!-- Staff search by name or file number; a student sees the others anonymous (RF-RNK-03). -->
+      <div
+        class="ranking-toolbar"
+        [class.bare]="!staff()"
+        [attr.role]="staff() ? 'search' : null"
+        [attr.aria-label]="staff() ? ('ranking.page.filter.searchLabel' | t) : null"
+      >
+        <div class="toolbar-filters">
+          @if (staff()) {
+            <generic-search-field
+              [clearLabel]="'kit.search.clear' | t"
+              class="filter-search"
+              [label]="'ranking.page.filter.searchLabel' | t"
+              [showLabel]="true"
+              [placeholder]="
+                (groupsMode()
+                  ? 'ranking.groups.searchPlaceholder'
+                  : 'ranking.page.filter.searchPlaceholder'
+                ) | t
+              "
+              [value]="searchQuery()"
+              (valueChange)="onSearchChange($event)"
+            />
+          }
+          <!-- The ranking of groups compares the whole course: no group filter there. -->
+          @if (groupOptions().length > 0 && !groupsMode()) {
+            <generic-select
+              class="filter-select group-select"
+              [label]="'ranking.page.group.label' | t"
+              [options]="selectOptions()"
+              [value]="selectedGroup()"
+              (valueChange)="onGroupChange($event)"
+            />
+          }
+          @if (
+            roadmapRankingChoices().length > 0 &&
+            (!isStudent() || roadmapRankingChoices().length > 1)
+          ) {
+            <generic-select
+              class="filter-select"
+              [label]="'ranking.page.roadmap.label' | t"
+              [options]="roadmapRankOptions()"
+              [value]="isStudent() ? rankingRoadmapId() : selectedRoadmapId()"
+              (valueChange)="selectedRoadmapId.set($event)"
+            />
+          }
+          @if (staff()) {
+            <generic-button
+              class="clear-filters"
+              variant="ghost"
+              size="sm"
+              [disabled]="!hasActiveFilters()"
+              (click)="clearFilters()"
+            >
+              {{ 'ranking.page.filter.clear' | t }}
+            </generic-button>
+          }
+        </div>
+        <div class="toolbar-end">
+          <!-- Staff look at the students, or at the groups the professor set up, by their averages. -->
+          @if (hasGroupRanking()) {
+            <generic-segmented
+              size="sm"
+              [label]="'ranking.groups.viewLabel' | t"
+              [options]="groupModeOptions()"
+              [value]="groupsMode() ? 'groups' : 'students'"
+              (valueChange)="onGroupsMode($event)"
+            />
+          }
+          @if (staff()) {
+            <generic-button
+              class="export-btn"
+              variant="secondary"
+              size="sm"
+              [disabled]="lines().length === 0 || exportingCsv()"
+              (click)="exportCsv()"
+            >
+              {{
+                (exportingCsv() ? 'ranking.page.export.exporting' : 'ranking.page.export.csv') | t
+              }}
+            </generic-button>
+            @if (exportFailed()) {
+              <generic-callout tone="warning" role="status">
+                {{ 'ranking.page.export.failed' | t }}
+              </generic-callout>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    @if (!courseId()) {
+      <!-- The sidebar opens /ranking without a course: the user picks one of theirs first. -->
+      @if (myCourses.isLoading() || choices().length === 1) {
+        <div aria-busy="true">
+          <p class="visually-hidden" role="status">{{ 'ranking.picker.loading' | t }}</p>
+          <generic-skeleton variant="card" />
+        </div>
+      } @else if (myCourses.error()) {
+        <app-error-state
+          [title]="'ranking.picker.errorTitle' | t"
+          [description]="'ranking.picker.errorBody' | t"
+          [retryLabel]="'ranking.picker.retry' | t"
+          (retry)="myCourses.reload()"
+        />
+      } @else if (choices().length === 0) {
+        <generic-empty-state
+          [title]="'ranking.picker.emptyTitle' | t"
+          [description]="'ranking.picker.emptyBody' | t"
+        />
+      } @else {
+        <app-ranking-course-picker
+          [courses]="myCourses.value()?.content ?? []"
+          [student]="isStudent()"
+          [params]="queryParams()"
+          [standings]="courseStandings()"
+          (stateChange)="onPickerChange($event)"
+          (opened)="onCourseChange($event)"
+        />
+      }
+    } @else if (loading() && !fullScreen()) {
+      <div class="page-loading" aria-busy="true">
+        <generic-spinner size="lg" [label]="'ranking.page.loading' | t" />
+      </div>
+    } @else if (failure(); as f) {
+      <!-- T-45.7: each cause says what happened; the ones that may pass offer a retry, the rest
+         the course picker. -->
+      <generic-empty-state [title]="f.title | t" [description]="f.body | t">
+        @if (f.retry) {
+          <generic-button action variant="secondary" size="sm" (click)="retry()">
+            {{ 'ranking.page.retry' | t }}
+          </generic-button>
+        } @else {
+          <a action genericButton variant="secondary" size="sm" routerLink="/ranking">
+            {{ 'ranking.page.pickCourse' | t }}
+          </a>
+        }
+      </generic-empty-state>
+    } @else {
+      @if (dataNotice(); as notice) {
+        <generic-callout class="data-notice" [tone]="notice.tone">
+          {{ notice.key | t: notice.params }}
+        </generic-callout>
+      }
+      @if (identityIncomplete()) {
+        <generic-callout class="identity-notice" tone="warning">
+          {{ 'ranking.page.identityIncomplete' | t }}
+        </generic-callout>
+      }
+
+      @if (groupsMode()) {
+        <app-ranking-groups
+          [groups]="rankedGroups()"
+          [order]="currentOrder()"
+          (opened)="openGroup.set($event)"
+        />
+      } @else {
+        @if (!zonesActive()) {
+          <p class="zones-off">{{ 'ranking.page.zonesOff' | t }}</p>
+        }
+
+        @if (filteredLines().length === 0) {
+          <generic-empty-state
+            [title]="'ranking.page.emptyFiltered.title' | t"
+            [description]="'ranking.page.emptyFiltered.description' | t"
+          ></generic-empty-state>
+        } @else {
+          @if (staff()) {
+            <!-- The page's pager owns navigation; the table displays only its current rows. -->
+            <generic-table
+              class="staff-table"
+              [attr.aria-busy]="updating() ? 'true' : null"
+              rowKey="key"
+              [caption]="'ranking.page.title' | t"
+              [emptyMessage]="'ranking.page.emptyFiltered.title' | t"
+              [columns]="staffColumns()"
+              [rows]="tableRows()"
+              [searchable]="false"
+              [pageSize]="tableRows().length"
+              [manualSort]="true"
+              [sortKey]="tableSortKey()"
+              [sortDir]="tableSortDirection()"
+              [rowTone]="staffRowTone"
+              [rowToneLabels]="rowToneLabels()"
+              [separatorRow]="isCutRow"
+              [selectedRowKey]="selectedRowKey()"
+              (rowClick)="openStaffRow($event)"
+              (sortChange)="onTableSort($event)"
+            >
+              <ng-template genericTableSeparator let-row>
+                <span class="cut-rule" [class]="'cut-' + row['cut']">
+                  {{
+                    row['cut'] === 'p90'
+                      ? ('ranking.page.cut.p90Position'
+                        | t: { position: row['cutPlace'], total: total() })
+                      : ('ranking.page.cut.p10Position'
+                        | t: { position: row['cutPlace'], total: total() })
+                  }}
+                </span>
+              </ng-template>
+              <ng-template genericTableCell="pos" let-row>
+                <app-ranking-place
+                  [position]="row['pos']"
+                  [shared]="!!row['shared']"
+                  [sharedPosition]="row['sharedPosition']"
+                  [tiebreakKey]="row['tiebreak'] ?? null"
+                />
+              </ng-template>
+              <ng-template genericTableCell="name" let-row>
+                <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                @let line = lineOf(row);
+                <span class="who">
+                  <generic-avatar size="sm" [src]="photoOf(line)" [name]="line.label" />
+                  <span class="who-text">
+                    <button
+                      type="button"
+                      genericButton
+                      variant="link"
+                      class="who-open"
+                      [attr.aria-label]="'ranking.detail.open' | t: { name: line.label }"
+                      (click)="openDetail(line)"
+                    >
+                      <span class="who-name">{{ line.label }}</span>
+                    </button>
+                  </span>
+                </span>
+              </ng-template>
+              <ng-template genericTableCell="xp" let-row>
+                @if (currentOrder() === 'SCORE' && lineOf(row).avgScore === null) {
+                  {{ 'ranking.page.noScore' | t }}
+                } @else {
+                  {{ row['xp'] }}
+                }
+              </ng-template>
+              <ng-template genericTableCell="mandatory" let-row>
+                {{ row['mandatory'] }} %
+              </ng-template>
+              <ng-template genericTableCell="standing" let-row>
+                @let line = lineOf(row);
+                <generic-badge [tone]="standingTone(line.standing)" size="sm">
+                  {{ stateKey(line.standing) | t }}
+                </generic-badge>
+              </ng-template>
+            </generic-table>
+          } @else {
+            <!--
+              A student's table: the current page, with the cutoffs and the places the list skips as
+              full-width separators. It never pages itself (the pager below does), and its titles do
+              not sort: a student's ranking only goes by XP.
+              TODO(ui-kit#K3): the own row only gets the primary tone when it is in no zone, and
+              loses the bold it had, because a row takes one tone; and a separator can't be hidden
+              from assistive technology, so the skipped-places rule is an empty row for it.
+            -->
+            <generic-table
+              class="student-table"
+              rowKey="key"
+              [caption]="'ranking.page.title' | t"
+              [emptyMessage]="'ranking.page.emptyFiltered.title' | t"
+              [columns]="studentColumns()"
+              [rows]="studentRows()"
+              [searchable]="false"
+              [pageSize]="studentRows().length"
+              [rowTone]="studentRowTone"
+              [rowToneLabels]="studentRowToneLabels()"
+              [separatorRow]="isStudentSeparatorRow"
+            >
+              <ng-template genericTableSeparator let-row>
+                @if (row['cut']) {
+                  <span class="cut-rule" [class]="'cut-' + row['cut']">
+                    {{
+                      row['cut'] === 'p90'
+                        ? ('ranking.page.cut.p90Position'
+                          | t: { position: row['cutPlace'], total: total() })
+                        : ('ranking.page.cut.p10Position'
+                          | t: { position: row['cutPlace'], total: total() })
+                    }}
+                  </span>
+                } @else {
+                  <span class="rank-gap" aria-hidden="true"></span>
+                }
+              </ng-template>
+              <ng-template genericTableCell="pos" let-row>
+                @if (!row['omitPosition']) {
+                  <app-ranking-place
+                    [position]="row['displayPosition'] ?? row['pos']"
+                    [shared]="!!row['shared']"
+                    [sharedPosition]="row['sharedPosition'] ?? null"
+                    [tiebreakKey]="row['tiebreak'] ?? null"
+                  />
+                }
+              </ng-template>
+              <ng-template genericTableCell="name" let-row>
+                <!-- ui-review: Angular @let template variable declaration, not user-facing text -->
+                @if (row['hidden']) {
+                  <span class="blurred" aria-hidden="true">
+                    {{ 'ranking.page.hidden.student' | t }}
+                  </span>
+                  <span class="visually-hidden">{{ 'ranking.page.hidden.data' | t }}</span>
+                } @else {
+                  @let line = lineOf(row);
+                  @let hideName = !line.isMe && hidePeerIdentity();
+                  @let label = hideName ? ('ranking.page.hidden.student' | t) : line.label;
+                  <span class="who">
+                    @if (!hideName) {
+                      <generic-avatar size="sm" [src]="photoOf(line)" [name]="label" />
+                    }
+                    <span class="who-text">
+                      <button
+                        type="button"
+                        genericButton
+                        variant="link"
+                        class="who-open"
+                        [attr.id]="line.isMe ? 'ranking-my-row' : null"
+                        [attr.aria-label]="'ranking.detail.open' | t: { name: label }"
+                        (click)="openDetail(line)"
+                      >
+                        <span
+                          [class.blurred]="hideName"
+                          [attr.aria-hidden]="hideName ? true : null"
+                        >
+                          {{ label }}
+                        </span>
+                      </button>
+                      @if (line.isMe) {
+                        <generic-badge tone="primary" size="sm">
+                          {{ 'ranking.page.you' | t }}
+                        </generic-badge>
+                      }
+                    </span>
+                  </span>
+                }
+              </ng-template>
+              <ng-template genericTableCell="level" let-row>
+                @if (row['hidden'] || studentFieldHidden(row, 'level')) {
+                  <span class="hidden-metric" aria-hidden="true"></span>
+                } @else {
+                  {{ row['level'] ?? '—' }}
+                }
+              </ng-template>
+              <ng-template genericTableCell="xp" let-row>
+                @if (row['hidden'] || studentFieldHidden(row, 'xp')) {
+                  <span class="hidden-metric hidden-metric-wide" aria-hidden="true"></span>
+                } @else {
+                  {{ row['xp'] ?? '—' }}
+                }
+              </ng-template>
+              <ng-template genericTableCell="badges" let-row>
+                @if (row['hidden'] || studentFieldHidden(row, 'badges')) {
+                  <span class="hidden-metric" aria-hidden="true"></span>
+                } @else {
+                  {{ row['badges'] ?? '—' }}
+                }
+              </ng-template>
+              <ng-template genericTableCell="percentile" let-row>
+                @if (row['hidden'] || studentFieldHidden(row, 'percentile')) {
+                  <span class="hidden-metric hidden-metric-medium" aria-hidden="true"></span>
+                } @else {
+                  {{ row['percentile'] ?? '—' }}
+                }
+              </ng-template>
+              <ng-template genericTableCell="standing" let-row>
+                @if (row['hidden'] || studentFieldHidden(row, 'standing')) {
+                  <span class="hidden-metric hidden-metric-medium" aria-hidden="true"></span>
+                } @else {
+                  @switch (row['standing']) {
+                    @case ('promo') {
+                      <generic-badge tone="success" size="sm">
+                        <span aria-hidden="true">★</span>
+                        {{ 'ranking.page.state.promo' | t }}
+                      </generic-badge>
+                    }
+                    @case ('risk') {
+                      <generic-badge tone="danger" size="sm">
+                        <span aria-hidden="true">▲</span>
+                        {{ 'ranking.page.state.risk' | t }}
+                      </generic-badge>
+                    }
+                    @default {
+                      <generic-badge tone="neutral" size="sm">
+                        <span aria-hidden="true">●</span>
+                        {{ 'ranking.page.state.regular' | t }}
+                      </generic-badge>
+                    }
+                  }
+                }
+              </ng-template>
+            </generic-table>
+          }
+
+          @if (
+            staff() || fullStudentRanking() || configuredStudentView()?.visibility === 'COMPACT'
+          ) {
+            <div class="pagination">
+              @if (staff() || fullStudentRanking()) {
+                <generic-pagination
+                  appAnnouncePagination
+                  [(page)]="page"
+                  [total]="pageTotal()"
+                  [(pageSize)]="pageSize"
+                  (pageSizeChange)="page.set(0)"
+                  [pageSizeOptions]="pageSizeOptions"
+                  [noun]="'ranking.page.noun' | t"
+                  [showingLabel]="'common.pagination.showing' | t"
+                  [ofLabel]="'common.pagination.of' | t"
+                  [pageSizeLabel]="'common.pagination.pageSize' | t"
+                  [navLabel]="'common.pagination.nav' | t"
+                  [previousLabel]="'common.pagination.previous' | t"
+                  [nextLabel]="'common.pagination.next' | t"
+                  [pageLabel]="'common.pagination.page' | t"
+                />
+              } @else {
+                <generic-pagination
+                  [page]="0"
+                  [total]="1"
+                  [pageSize]="1"
+                  [pageSizeOptions]="[]"
+                  [showSummary]="false"
+                  [navLabel]="'common.pagination.nav' | t"
+                  [previousLabel]="'common.pagination.previous' | t"
+                  [nextLabel]="'common.pagination.next' | t"
+                  [pageLabel]="'common.pagination.page' | t"
+                />
+              }
+            </div>
+          }
+        }
+      }
+    }
+  </div>
+
+  @if (openGroup(); as group) {
+    <generic-drawer
+      side="right"
+      size="md"
+      [open]="true"
+      [title]="'ranking.groups.detailTitle' | t"
+      [closeLabel]="'ranking.detail.close' | t"
+      (closed)="openGroup.set(null)"
+    >
+      <app-ranking-group-detail
+        [group]="group"
+        [total]="rankedGroups().length"
+        [order]="currentOrder()"
+      />
+    </generic-drawer>
+  }
+
+  @if (selectedRow(); as sel) {
+    @if (immersive() && inspectedTier()) {
+      <div class="character-scrim" aria-hidden="true"></div>
+      <aside
+        class="character-inspection"
+        role="region"
+        [attr.aria-label]="'ranking.detail.characterTitle' | t"
+        (keydown.escape)="closeCharacter()"
+      >
+        <div class="character-inspection-top">
+          <span>{{ 'ranking.detail.characterTitle' | t }}</span>
+          <button type="button" genericButton variant="gold" size="sm" (click)="closeCharacter()">
+            {{ 'ranking.podium3d.backToPodium' | t }}
+          </button>
+        </div>
+        <app-ranking-detail
+          class="character-parchment"
+          [row]="sel"
+          [hiddenFields]="configuredStudentView()?.hiddenFields ?? []"
+          [cinematic]="true"
+          [courseId]="courseId()"
+          [total]="total()"
+          [gap]="selectedGap()"
+          [streak]="selectedStreakInput()"
+          [maxLives]="selectedMaxLives()"
+          [coins]="selectedCoins()"
+          [order]="currentOrder()"
+        />
+      </aside>
+    } @else {
+      <generic-drawer
+        side="right"
+        size="md"
+        [open]="true"
+        [title]="'ranking.detail.title' | t"
+        [closeLabel]="'ranking.detail.close' | t"
+        (closed)="selected.set(null)"
+      >
+        <app-ranking-detail
+          [row]="sel"
+          [rules]="view()?.rules"
+          [hiddenFields]="configuredStudentView()?.hiddenFields ?? []"
+          [courseId]="courseId()"
+          [total]="total()"
+          [gap]="selectedGap()"
+          [streak]="selectedStreakInput()"
+          [maxLives]="selectedMaxLives()"
+          [coins]="selectedCoins()"
+          [order]="currentOrder()"
+        />
+      </generic-drawer>
+    }
+  }
+</section>

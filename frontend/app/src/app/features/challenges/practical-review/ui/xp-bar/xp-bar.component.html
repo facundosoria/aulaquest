@@ -1,0 +1,138 @@
+<div class="bar-block" [class.is-alternating]="segments().length + (penalty() ? 1 : 0) > 1">
+  @if (groups().length > 0) {
+    <div class="bar-labels" aria-hidden="true">
+      @for (group of groups(); track group.key) {
+        <span class="bar-label" [style.flex-grow]="groupGrow(group)">
+          {{ group.label }} · {{ group.xpText }} XP
+        </span>
+      }
+    </div>
+  }
+
+  <div class="bar-interaction" (mouseleave)="onSegmentHover(null)">
+    <div class="bar-stage">
+      @if (activeSegment(); as active) {
+        <p
+          class="bar-active"
+          [class.is-below]="activeSide() === 'below'"
+          role="status"
+          aria-live="polite"
+          data-testid="bar-active"
+          [style.--xp-label-left.%]="activeSegmentCenter()"
+          [style.--segment-color]="active.color"
+        >
+          @if (interactive()) {
+            <!-- ui-kit#501: replace with the interactive XP bar active-label action. -->
+            <button
+              type="button"
+              class="bar-active-trigger"
+              [attr.aria-label]="actionAria(active)"
+              (click)="activateSegment(active)"
+              (blur)="onActiveActionBlur($event)"
+            >
+              <span
+                class="chip-dot"
+                aria-hidden="true"
+                [class.is-boost]="active.striped"
+                [style.--segment-color]="active.color"
+              ></span>
+              <span class="bar-active-name">{{ active.name }}</span>
+              <strong class="bar-active-xp num">
+                {{ active.striped ? '+' : '' }}{{ active.xpText }} XP
+              </strong>
+            </button>
+          } @else {
+            <span class="bar-active-static">
+              <span
+                class="chip-dot"
+                aria-hidden="true"
+                [class.is-boost]="active.striped"
+                [style.--segment-color]="active.color"
+              ></span>
+              <span class="bar-active-name">{{ active.name }}</span>
+              <strong class="bar-active-xp num">
+                {{ active.striped ? '+' : '' }}{{ active.xpText }} XP
+              </strong>
+              <span class="bar-active-note">
+                {{ 'practicalReview.outcome.bar.detailUnavailable' | t }}
+              </span>
+            </span>
+          }
+        </p>
+      }
+
+      <div class="bar" role="group" [attr.aria-label]="ariaLabel()">
+        @if (fillPercent() !== 0) {
+          <div
+            class="bar-fill"
+            [class.is-animated]="isBarAnimated()"
+            [style.width.%]="fillPercent() ?? 100"
+            [style.--penalty-share]="penaltyWidth() / 100"
+            [style.--penalty-reveal]="penaltyReveal()"
+          >
+            <!-- What was earned; the penalty cuts it back from the end, down to the net total. -->
+            <div class="bar-earned" [class.has-penalty]="penalty() !== null">
+              @for (segment of segments(); track segment.id; let index = $index) {
+                <!-- ui-kit#501: replace with interactive proportional XP segments. -->
+                <button
+                  type="button"
+                  class="segment"
+                  [class.is-boost]="segment.striped"
+                  [class.is-active]="activeSegment()?.id === segment.id"
+                  [style.--segment-color]="segment.color"
+                  [style.--reveal]="revealOf(index)"
+                  [style.flex-grow]="growOf(segment)"
+                  [attr.aria-label]="segmentAria(segment)"
+                  (click)="activateSegment(segment)"
+                  (mouseenter)="onSegmentHover(segment.id)"
+                  (focus)="onSegmentFocus(segment.id)"
+                  (blur)="onSegmentBlur($event)"
+                ></button>
+              }
+            </div>
+            @if (penalty()) {
+              <!-- ui-kit#501: replace with interactive proportional XP segments. -->
+              <button
+                type="button"
+                class="segment is-penalty"
+                [class.is-active]="activeSegment()?.id === penaltyId"
+                [style.width.%]="penaltyWidth()"
+                [attr.aria-label]="penaltyAria()"
+                (click)="activatePenalty()"
+                (mouseenter)="onSegmentHover(penaltyId)"
+                (focus)="onSegmentFocus(penaltyId)"
+                (blur)="onSegmentBlur($event)"
+              ></button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (showLegend()) {
+    <ul class="legend">
+      @for (segment of segments(); track segment.id) {
+        <li class="chip">
+          <span
+            class="chip-dot"
+            aria-hidden="true"
+            [class.is-boost]="segment.striped"
+            [style.--segment-color]="segment.color"
+          ></span>
+          <span class="chip-name">{{ segment.name }}</span>
+          <strong class="chip-xp num">
+            {{ segment.striped ? '+' : '' }}{{ segment.xpText }} XP
+          </strong>
+        </li>
+      }
+      @if (penalty(); as penalty) {
+        <li class="chip">
+          <span class="chip-dot is-penalty" aria-hidden="true"></span>
+          <span class="chip-name">{{ penalty.name }}</span>
+          <strong class="chip-xp num">{{ penalty.xpText }} XP</strong>
+        </li>
+      }
+    </ul>
+  }
+</div>

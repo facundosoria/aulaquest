@@ -1,0 +1,391 @@
+/*
+ * No view encapsulation: the formatted area is built by ProseMirror, outside Angular's reach, so
+ * every rule starts with the host selector to stay inside this component.
+ */
+generic-markdown-editor {
+  display: block;
+}
+
+generic-markdown-editor textarea.tpi-control {
+  height: auto;
+  min-height: 160px;
+  padding: 10px 12px;
+  resize: vertical;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+}
+
+generic-markdown-editor .panel[hidden] {
+  display: none;
+}
+
+generic-markdown-editor .preview {
+  min-height: 160px;
+  padding: 10px 12px;
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+generic-markdown-editor .preview:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+generic-markdown-editor .plain {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+generic-markdown-editor .empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+generic-markdown-editor .foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The live region stays mounted while empty; cancel the field gap it would leave behind. */
+generic-markdown-editor .foot:not(:has(.tpi-hint, .tpi-err)) {
+  margin-top: -5px;
+}
+
+generic-markdown-editor .tpi-messages {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+generic-markdown-editor .count {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* wysiwyg variant: one box holding the toolbar, the link field and the formatted area. */
+generic-markdown-editor .wysiwyg-box {
+  display: flex;
+  flex-direction: column;
+  border: var(--border-width) solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-weight: 400;
+}
+
+generic-markdown-editor .wysiwyg-box:hover {
+  border-color: var(--border-highlight);
+}
+
+generic-markdown-editor .wysiwyg-box:focus-within {
+  border-color: var(--border-highlight);
+  box-shadow: 0 0 0 3px var(--focus-glow);
+}
+
+generic-markdown-editor .wysiwyg-box.is-invalid {
+  border-color: var(--accent-danger);
+}
+
+generic-markdown-editor .wysiwyg-box.is-disabled {
+  border-color: var(--border-subtle);
+}
+
+generic-markdown-editor .tabs-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--border-control);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+  border-top-left-radius: var(--radius-control);
+  border-top-right-radius: var(--radius-control);
+  background: var(--bg-app);
+}
+
+generic-markdown-editor .tabs-toolbar-row:hover {
+  border-color: var(--border-highlight);
+}
+
+generic-markdown-editor .tabs-toolbar-row:focus-within,
+generic-markdown-editor .editor.has-tabs-toolbar:has(textarea:focus-visible) .tabs-toolbar-row {
+  border-color: var(--border-highlight);
+}
+
+generic-markdown-editor .tabs-toolbar-row.is-invalid {
+  border-color: var(--accent-danger);
+}
+
+generic-markdown-editor .tabs-toolbar-row.is-disabled {
+  border-color: var(--border-subtle);
+}
+
+generic-markdown-editor .tabs-toolbar-row .toolbar {
+  border-bottom: 0;
+  padding: 0;
+}
+
+generic-markdown-editor .tabs-toolbar-row .bar-end {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+generic-markdown-editor .editor.has-tabs-toolbar textarea.tpi-control,
+generic-markdown-editor .editor.has-tabs-toolbar .preview {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+generic-markdown-editor .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+
+generic-markdown-editor .tool:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+generic-markdown-editor .tool[aria-pressed='true'] {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+generic-markdown-editor .tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+generic-markdown-editor .glyph {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1;
+}
+
+generic-markdown-editor .glyph-bold {
+  font-weight: 800;
+}
+
+generic-markdown-editor .glyph-italic {
+  font-style: italic;
+}
+
+generic-markdown-editor .glyph-mono {
+  font-family: var(--font-mono);
+}
+
+generic-markdown-editor .link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+
+generic-markdown-editor .link-field {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+generic-markdown-editor .surface {
+  position: relative;
+  min-height: 160px;
+  padding: 10px 12px;
+}
+
+/* Placeholder: drawn from the attribute while the document is empty; ignored by assistive
+   technology, which gets aria-placeholder on the editable element instead. */
+generic-markdown-editor .surface.is-empty[data-placeholder]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+generic-markdown-editor .surface .milkdown {
+  min-height: inherit;
+}
+
+generic-markdown-editor .surface .ProseMirror {
+  min-height: 140px;
+  outline: none;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+generic-markdown-editor .surface .ProseMirror[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Content: the rules generic-markup-view uses for the same elements, so what is typed looks like what is shown. */
+/* An image is drawn as its description (or address) and never loaded: see `inertImages` in the engine. */
+generic-markdown-editor .surface .ProseMirror [data-type='image'] {
+  font-style: italic;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* A task item draws its state with the same marks as generic-markup-view (☐ and ☑). The item takes
+   the list's left padding so the box sits where a bullet would, and a click on that padding is the
+   box: see `taskClick` in the engine. */
+generic-markdown-editor .surface .ProseMirror li[data-item-type='task'] {
+  position: relative;
+  margin-left: calc(-1 * var(--space-5));
+  padding-left: var(--space-5);
+  list-style: none;
+}
+
+generic-markdown-editor .surface .ProseMirror li[data-item-type='task']::before {
+  content: '\2610';
+  position: absolute;
+  left: 0;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+generic-markdown-editor
+  .surface
+  .ProseMirror
+  li[data-item-type='task'][data-checked='true']::before {
+  content: '\2611';
+}
+
+generic-markdown-editor
+  .surface
+  .ProseMirror[aria-disabled='true']
+  li[data-item-type='task']::before {
+  cursor: default;
+}
+
+/* A table scrolls sideways instead of widening the field. */
+generic-markdown-editor .surface .ProseMirror table {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 var(--space-3);
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+
+generic-markdown-editor .surface .ProseMirror :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+generic-markdown-editor .surface .ProseMirror th {
+  background: var(--bg-surface-alt);
+  font-weight: 600;
+}
+
+generic-markdown-editor .surface .ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+generic-markdown-editor .surface .ProseMirror > :last-child {
+  margin-bottom: 0;
+}
+
+generic-markdown-editor .surface .ProseMirror :is(p, ul, ol, blockquote, pre, hr) {
+  margin: 0 0 var(--space-3);
+}
+
+generic-markdown-editor .surface .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--space-4) 0 var(--space-2);
+  font-family: var(--font-display);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+generic-markdown-editor .surface .ProseMirror h1,
+generic-markdown-editor .surface .ProseMirror h2 {
+  font-size: var(--fs-h2);
+}
+
+generic-markdown-editor .surface .ProseMirror h3 {
+  font-size: var(--fs-h3);
+}
+
+generic-markdown-editor .surface .ProseMirror :is(h4, h5, h6) {
+  font-size: var(--fs-lead);
+}
+
+generic-markdown-editor .surface .ProseMirror :is(ul, ol) {
+  padding-left: var(--space-5);
+}
+
+generic-markdown-editor .surface .ProseMirror li + li {
+  margin-top: var(--space-1);
+}
+
+generic-markdown-editor .surface .ProseMirror li > :is(ul, ol, pre) {
+  margin: var(--space-1) 0 0;
+}
+
+generic-markdown-editor .surface .ProseMirror li > p {
+  margin: 0;
+}
+
+generic-markdown-editor .surface .ProseMirror a {
+  color: var(--accent-primary-text);
+  text-underline-offset: 2px;
+}
+
+generic-markdown-editor .surface .ProseMirror code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+}
+
+generic-markdown-editor .surface .ProseMirror pre {
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-surface-alt);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+generic-markdown-editor .surface .ProseMirror pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+generic-markdown-editor .surface .ProseMirror blockquote {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+generic-markdown-editor .surface .ProseMirror blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+generic-markdown-editor .surface .ProseMirror hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}

@@ -1,0 +1,66 @@
+@if (forbidden()) {
+  <app-manage-forbidden-state />
+} @else {
+  @if (embedded()) {
+    <p class="tpi-sr-only" tabindex="-1">{{ 'marketplace.chests.manage.editSubtitle' | t }}</p>
+    <ng-container [ngTemplateOutlet]="body" />
+  } @else {
+    <app-page
+      [title]="'marketplace.chests.manage.editTitle' | t"
+      [subtitle]="'marketplace.chests.manage.editSubtitle' | t"
+      [backLink]="link(courseId(), 'chests', chestId())"
+      [backLabel]="'marketplace.chests.manage.detail.titleFallback' | t"
+    >
+      <ng-container [ngTemplateOutlet]="body" />
+    </app-page>
+  }
+  <ng-template #body>
+    @if (closed()) {
+      <app-course-closed-notice audience="professor" />
+    } @else if (professorReadOnly()) {
+      <generic-callout tone="info" [title]="'marketplace.chests.manage.readOnlyTitle' | t">
+        {{ 'marketplace.chests.manage.readOnlyEdit' | t }}
+      </generic-callout>
+    } @else if (chestResource.isLoading() && !session.chest()) {
+      <div class="loading-state">
+        <generic-skeleton variant="card" />
+      </div>
+    } @else if (loadErrorMessage(); as message) {
+      <app-error-state
+        [title]="'marketplace.chests.manage.loadFailedTitle' | t"
+        [description]="message"
+        [retryLabel]="'marketplace.manage.retry' | t"
+        (retry)="reloadChest()"
+      />
+    } @else if (session.chest(); as chest) {
+      <app-chest-editor
+        [layout]="embedded() ? 'single' : 'steps'"
+        [courseId]="courseId()"
+        [initialChest]="chest"
+        [offerIcons]="offerIcons()"
+        [prizePicker]="prizePicker"
+        [createOfferLink]="createOfferLink()"
+        [serverErrors]="session.serverErrors()"
+        [busy]="session.busy()"
+        [saveError]="session.error()"
+        [reloaded]="session.reloaded()"
+        (submitted)="session.submit($event)"
+        (reloadRequested)="session.reload()"
+        (cancelled)="goBack()"
+      />
+    }
+  </ng-template>
+}
+
+@if (leave.pendingUrl()) {
+  <generic-confirm-modal
+    destructive
+    [open]="true"
+    [title]="'marketplace.unsavedLeave.title' | t"
+    [message]="'marketplace.unsavedLeave.message' | t"
+    [confirmLabel]="'marketplace.unsavedLeave.confirm' | t"
+    [cancelLabel]="'marketplace.unsavedLeave.stay' | t"
+    (confirmed)="leave.confirm()"
+    (cancelled)="leave.stay()"
+  />
+}

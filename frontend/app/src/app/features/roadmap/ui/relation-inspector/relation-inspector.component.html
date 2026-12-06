@@ -1,0 +1,84 @@
+<!-- Escape inside the editor closes it and returns focus to its row. -->
+<div
+  class="edge-editor panel-body"
+  role="group"
+  aria-labelledby="graph-panel-title"
+  (keydown)="onKeydown($event)"
+>
+  <div class="view-head">
+    <button
+      type="button"
+      genericIconButton
+      size="sm"
+      [attr.aria-label]="'graphEditor.edge.back' | t"
+      (click)="back.emit()"
+    >
+      ←
+    </button>
+    <h3 id="graph-panel-title" class="kicker" tabindex="-1" [attr.aria-label]="text()">
+      {{ 'graphEditor.edge.kicker' | t }}
+    </h3>
+  </div>
+
+  @if (view(); as flow) {
+    <!-- Who depends on whom: origin, the relation as an arrow, destination. -->
+    <div class="edge-flow" [attr.data-kind]="kind()">
+      <p class="edge-end">
+        <span class="edge-role">{{ 'graphEditor.edge.origin' | t }}</span>
+        <span class="edge-name" [attr.title]="flow.top">{{ flow.top }}</span>
+      </p>
+      <p class="edge-link" aria-hidden="true">
+        <span class="edge-line"></span>
+        <span class="edge-badge">{{ flow.verb }}</span>
+        <span class="edge-arrow">{{ flow.arrow }}</span>
+      </p>
+      <p class="edge-end">
+        <span class="edge-role">{{ 'graphEditor.edge.destination' | t }}</span>
+        <span class="edge-name" [attr.title]="flow.bottom">{{ flow.bottom }}</span>
+      </p>
+    </div>
+  }
+
+  @if (kind() === 'info') {
+    <p class="hint">{{ 'graphEditor.edge.infoExplain' | t }}</p>
+    <generic-input
+      type="text"
+      autocomplete="off"
+      [label]="'graphEditor.edge.label' | t"
+      [placeholder]="'graphEditor.edge.labelPlaceholder' | t"
+      [maxlength]="labelMax()"
+      [disabled]="saving()"
+      [value]="label()"
+      (valueChange)="labelChange.emit($event)"
+    />
+    <generic-checkbox
+      [label]="'graphEditor.edge.visible' | t"
+      [disabled]="saving()"
+      [checked]="visible()"
+      (checkedChange)="visibleChange.emit($event)"
+    />
+    @if (error()) {
+      <p class="hint is-error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions">
+      <generic-button variant="ghost" size="sm" [disabled]="saving()" (click)="remove.emit()">
+        {{ 'graphEditor.edge.removeRelation' | t }}
+      </generic-button>
+      <generic-button
+        variant="primary"
+        size="sm"
+        [disabled]="!dirty() || saving()"
+        (click)="save.emit()"
+      >
+        {{ 'graphEditor.footer.save' | t }}
+      </generic-button>
+    </div>
+  } @else {
+    <p class="hint">{{ 'graphEditor.edge.belongsOrigin' | t }}</p>
+    <div class="actions">
+      <generic-button variant="primary" size="sm" (click)="editRule.emit()">
+        {{ 'graphEditor.edge.editRuleShort' | t }}
+      </generic-button>
+    </div>
+  }
+</div>

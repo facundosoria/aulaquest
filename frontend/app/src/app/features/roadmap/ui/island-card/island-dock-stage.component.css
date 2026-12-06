@@ -1,0 +1,161 @@
+/* The emblem: the island seen in a ring of wood, with its model inside the ring and a halo around it. */
+:host {
+  position: relative;
+  flex-shrink: 0;
+  width: 5rem;
+  height: 5rem;
+  border: 6px solid transparent;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+        circle at 50% 72%,
+        color-mix(in srgb, var(--frame) 50%, transparent),
+        transparent 64%
+      )
+      padding-box,
+    radial-gradient(circle at 50% 30%, var(--scene-fx), var(--scene)) padding-box,
+    var(--ring) border-box;
+  box-shadow:
+    inset 0 0 14px color-mix(in srgb, black 55%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--stone-edge) 55%, black),
+    0 0 20px var(--ring-glow),
+    0 5px 0 2px color-mix(in srgb, var(--stone-edge) 55%, black);
+}
+
+/* What grows on the ring: leaves, icicles, cracks that glow. */
+:host::after {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  z-index: 2;
+  background: var(--ring-deco) center / contain no-repeat;
+  pointer-events: none;
+}
+
+.island-aura {
+  position: absolute;
+  inset: -38%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--frame) 70%, transparent),
+    color-mix(in srgb, var(--frame) 22%, transparent) 55%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+
+.island-emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 124%;
+  height: 124%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px color-mix(in srgb, black 45%, transparent));
+
+  /* the island is not in the middle of its picture: it is moved back by what was measured */
+  translate: calc(var(--emblem-dx, 0%) * -1) calc(var(--emblem-dy, 0%) * -1);
+  transform: translate(-50%, -50%);
+  transition: scale 0.2s ease-out;
+}
+
+:host(.locked) .island-emblem {
+  filter: grayscale(0.9) brightness(0.65)
+    drop-shadow(0 4px 3px color-mix(in srgb, black 45%, transparent));
+}
+
+.island-stage-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 3px solid var(--rim);
+  border-radius: 50%;
+  background: color-mix(in srgb, black 72%, transparent);
+  box-shadow: 0 3px 6px color-mix(in srgb, black 50%, transparent);
+  color: var(--danger-ink);
+  transform: translate(-50%, -50%);
+}
+
+.island-medal {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 2.5px solid var(--medal-edge);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--medal-hi),
+    var(--medal-mid) 60%,
+    var(--medal-lo)
+  );
+  box-shadow:
+    0 2px 4px color-mix(in srgb, black 50%, transparent),
+    0 0 10px color-mix(in srgb, var(--medal-mid) 80%, transparent);
+  color: var(--medal-ink);
+}
+
+.island-medal::before,
+.island-medal::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  z-index: -1;
+  width: 8px;
+  height: 11px;
+  background: var(--medal-ribbon);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+}
+
+.island-medal::before {
+  left: 5px;
+  transform: rotate(8deg);
+}
+
+.island-medal::after {
+  right: 5px;
+  transform: rotate(-8deg);
+}
+
+:host(.complete) .island-aura {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--medal-hi) 75%, transparent),
+    transparent 72%
+  );
+}
+
+@media (width >= 640px) {
+  :host {
+    width: 5.2rem;
+    height: 5.2rem;
+  }
+}
+
+@media (width < 640px) {
+  :host {
+    width: 4.4rem;
+    height: 4.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .island-aura {
+    animation: island-breathe 3.6s ease-in-out infinite;
+  }
+
+  .island-emblem {
+    animation: island-float 3.8s ease-in-out infinite;
+  }
+}

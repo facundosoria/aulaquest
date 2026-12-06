@@ -1,0 +1,50 @@
+<generic-table
+  [caption]="'admin.academicSummary.table.caption' | t"
+  [columns]="columns()"
+  [rows]="courses()"
+  [searchable]="false"
+  [pageSize]="courses().length || 1"
+  rowKey="courseId"
+  [emptyMessage]="'admin.academicSummary.table.noMatch' | t"
+  (sortChange)="onSort($event)"
+>
+  <ng-template genericTableCell="courseName" let-row>
+    <div class="course-name-cell">
+      <span class="course-title">{{ row.courseName }}</span>
+    </div>
+  </ng-template>
+
+  <ng-template genericTableCell="activeStudents" let-row>
+    <span>{{ row.activeStudents ?? '—' }}</span>
+  </ng-template>
+
+  <ng-template genericTableCell="approvalRate" let-row>
+    <span>{{ formatPct(row.approvalRate) }}</span>
+  </ng-template>
+
+  <ng-template genericTableCell="failureRate" let-row>
+    <span>{{ formatPct(row.failureRate) }}</span>
+  </ng-template>
+
+  <ng-template genericTableCell="promotionRate" let-row>
+    <span>{{ formatPct(row.promotionRate) }}</span>
+  </ng-template>
+
+  <ng-template genericTableCell="dropoutRate" let-row>
+    <span>{{ formatPct(row.dropoutRate) }}</span>
+  </ng-template>
+
+  <ng-template genericTableCell="lateSubmissions" let-row>
+    <span>{{ row.lateSubmissions ?? '—' }}</span>
+  </ng-template>
+
+  <ng-template genericTableCell="actions" let-row>
+    <generic-dropdown
+      iconOnly
+      align="right"
+      [label]="'admin.academicSummary.table.actionsAria' | t: { name: row.courseName }"
+      [items]="menuItems()"
+      (itemSelect)="onAction(row, $event.id)"
+    />
+  </ng-template>
+</generic-table>

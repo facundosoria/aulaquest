@@ -1,0 +1,216 @@
+:host {
+  display: block;
+  min-width: 0;
+  height: 100%;
+}
+
+/*
+ * The shared chat body draws its log, its status and its composer as children of its host, which
+ * has `display: contents`. So they are flex items of this column, and `order` places what is
+ * specific here (failure, quick options, counter) around the composer. The body is not modified.
+ */
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-3);
+}
+
+::ng-deep app-assistant-chat-body .assistant-chat-log {
+  flex: 1 1 auto;
+  min-height: 8rem;
+  overflow-y: auto;
+}
+
+::ng-deep app-assistant-chat-body .assistant-chat-composer {
+  order: 4;
+}
+
+/* While the opening card is shown, keep the shared status line for screen readers only so the
+   "preparing" message is not repeated below the typing dots. */
+.panel-body.is-preparing ::ng-deep app-assistant-chat-body .assistant-chat-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (width < 52rem) {
+  /* Leave room on the right so the shell's floating help bubble never covers the Send button. */
+  ::ng-deep app-assistant-chat-body .assistant-chat-composer {
+    padding-inline-end: var(--floating-help-clearance, 5.5rem);
+  }
+}
+
+/* Above the chat: the question of how to guide the teacher, and then the mode in use. */
+.mode-card {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--tpi-primary);
+  border-radius: var(--tpi-radius-md);
+  background: var(--tpi-surface-alt);
+
+  h2 {
+    margin: 0;
+    font-size: var(--fs-body);
+  }
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+
+  button {
+    white-space: normal;
+    height: auto;
+    min-height: 2rem;
+    padding: var(--space-1) var(--space-3);
+    line-height: 1.35;
+  }
+}
+
+.choice-recommended {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.recommended {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--tpi-radius-sm);
+  background: color-mix(in srgb, currentcolor 18%, transparent);
+  color: inherit;
+  font-size: var(--fs-micro, 0.75rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mode-line {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.progress {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.spin {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin {
+    animation: copilot-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes copilot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.failure {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.actions,
+.advance,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.advance {
+  order: 2;
+  position: sticky;
+  bottom: 0;
+}
+
+.chips {
+  order: 3;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* The chat is the narrow column now: one full-width, wrapping option per row. */
+.chip {
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: start;
+  height: auto;
+  min-height: 2rem;
+  padding: var(--space-1) var(--space-3);
+  line-height: 1.35;
+}
+
+.advance button {
+  width: 100%;
+}
+
+.composer-meta {
+  order: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.focus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--tpi-radius-sm);
+  background: var(--tpi-surface-alt);
+  color: var(--tpi-primary);
+}
+
+.counter {
+  font-variant-numeric: tabular-nums;
+
+  &.is-near {
+    color: var(--tpi-warning);
+  }
+}
+
+.near {
+  margin-inline-start: var(--space-1);
+  font-weight: 600;
+}

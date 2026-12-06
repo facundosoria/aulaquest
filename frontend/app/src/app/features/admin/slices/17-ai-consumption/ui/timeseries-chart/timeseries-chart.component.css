@@ -1,0 +1,202 @@
+﻿/* Block, so it can be measured: the chart sets --track-height to fill the window. */
+:host {
+  display: block;
+}
+
+.chart {
+  display: grid;
+  gap: var(--space-2);
+  container-type: inline-size;
+}
+
+/* Color key: one word each, small, on the right above the columns; the meaning is in the help. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  list-style: none;
+}
+
+.legend-item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.legend-swatch {
+  flex: none;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background: var(--accent-primary-fill);
+  border-radius: 2px;
+}
+
+.legend-swatch.tone-partial {
+  background: var(--accent-gold-fill);
+}
+
+.legend-swatch.tone-clipped {
+  background: var(--accent-secondary-fill);
+}
+
+.legend-swatch.tone-upcoming {
+  background: var(--tpi-border-strong, var(--tpi-border));
+}
+
+/* One column per period, the same width each; on a phone they scroll sideways instead of squeezing. */
+.cols {
+  display: grid;
+  grid-auto-columns: minmax(3.75rem, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  margin: 0;
+  overflow-x: auto;
+  list-style: none;
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.col {
+  min-inline-size: 0;
+}
+
+.col-button {
+  display: grid;
+  grid-template-rows: auto var(--track-height, 8rem) auto;
+  gap: var(--space-1);
+  inline-size: 100%;
+  padding: var(--space-1);
+  font: inherit;
+  color: var(--tpi-text);
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+}
+
+.col-button:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.col-button:hover,
+.col.is-selected .col-button {
+  background: var(--tpi-bg);
+  border-color: var(--tpi-border);
+}
+
+.col-amount,
+.col-label {
+  overflow: hidden;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-amount {
+  font-weight: 600;
+}
+
+.col-label {
+  color: var(--tpi-text-secondary);
+}
+
+.is-incomplete .col-label {
+  font-style: italic;
+}
+
+/* The baseline of the chart: every column grows from it. */
+.col-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-block-end: 1px solid var(--tpi-border-strong, var(--tpi-border));
+}
+
+.col-bar {
+  inline-size: min(100%, 2.5rem);
+  min-block-size: 2px;
+  background: var(--accent-primary-fill);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+
+.tone-partial .col-bar {
+  background: var(--accent-gold-fill);
+}
+
+.tone-clipped .col-bar {
+  background: var(--accent-secondary-fill);
+}
+
+.tone-upcoming .col-bar {
+  background: var(--tpi-border-strong, var(--tpi-border));
+}
+
+/* Room for the exact figures of the picked period, kept even while none is picked. */
+.detail-slot {
+  min-block-size: 9.5rem;
+}
+
+@container (min-width: 60rem) {
+  .detail-slot {
+    min-block-size: 5.75rem;
+  }
+}
+
+/* The exact figures of the picked period, under the chart. */
+.detail {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.detail-title {
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.detail-item {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.detail-item dt {
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+}
+
+.detail-item dd {
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--tpi-text);
+}
+
+/* Eight figures in one line when there is room, in two lines of four when there is not. */
+@container (min-width: 60rem) {
+  .detail-list {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}

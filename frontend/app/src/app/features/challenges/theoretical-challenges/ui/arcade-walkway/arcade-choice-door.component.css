@@ -1,0 +1,587 @@
+:host(.door.choice-door) {
+  width: 14cqh;
+  height: 20cqh;
+}
+
+:host(.door.choice-door.drawn) {
+  width: 10cqh;
+  height: 18cqh;
+  border-width: 0.9cqh;
+}
+
+:host(.choice-door.chosen) {
+  filter: drop-shadow(0 0 1.5cqh var(--walk-gold));
+}
+
+:host(.choice-door.locked) {
+  filter: grayscale(0.8) brightness(0.7);
+}
+
+:host(.skinned) {
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+:host(.door.choice-door.skinned) {
+  width: calc(var(--px) * 32);
+  height: calc(var(--px) * 32);
+}
+
+:host(.choice-door.skinned.chosen) {
+  margin-bottom: calc(var(--px) * -2);
+}
+
+:host(.skinned.near) {
+  outline: 0;
+  filter: drop-shadow(0 0 1cqh var(--walk-neon));
+}
+
+/* Set the stone into the grass at the same depth in both flower states. */
+:host(.choice-door.skinned.meadow-checkpoint) {
+  margin-bottom: calc(var(--px) * -3);
+}
+
+:host(.choice-door.skinned.meadow-checkpoint)::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: var(--checkpoint-art) center bottom / contain no-repeat;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 88%,
+    84% 88%,
+    84% 91%,
+    69% 91%,
+    69% 88%,
+    59% 88%,
+    59% 94%,
+    41% 94%,
+    41% 88%,
+    22% 88%,
+    22% 91%,
+    9% 91%,
+    9% 88%,
+    0 88%
+  );
+}
+
+/* The same grass as the platform grows across the foot of the stone. */
+:host(.choice-door.skinned.meadow-checkpoint)::after {
+  position: absolute;
+  inset: auto 0 calc(var(--px) * 2);
+  height: calc(var(--px) * 5);
+  content: '';
+  pointer-events: none;
+  background-image: url('/assets/theoretical-challenges/arcade/cliffs/props/platform-top.png');
+  background-size: calc(var(--px) * 32) calc(var(--px) * 32);
+  background-position: top center;
+  clip-path: polygon(
+    0 60%,
+    9% 60%,
+    9% 40%,
+    16% 40%,
+    16% 60%,
+    25% 60%,
+    25% 80%,
+    40% 80%,
+    40% 60%,
+    47% 60%,
+    47% 80%,
+    69% 80%,
+    69% 60%,
+    78% 60%,
+    78% 40%,
+    87% 40%,
+    87% 60%,
+    100% 60%,
+    100% 100%,
+    0 100%
+  );
+}
+
+:host(.choice-door.skinned.meadow-checkpoint.chosen:not(.locked)),
+:host(.choice-door.skinned.meadow-checkpoint.near:not(.locked)) {
+  filter: none;
+}
+
+/* The light is painted inside the obelisk's markings, not around its silhouette. */
+:host(.choice-door.skinned.desert-checkpoint) {
+  margin-bottom: calc(var(--px) * -3);
+}
+
+/* Raised platforms have a thicker sand cap than the flat background ground. */
+:host(.choice-door.skinned.desert-checkpoint.desert-elevated) {
+  margin-bottom: calc(var(--px) * -2);
+}
+
+:host(.choice-door.skinned.desert-checkpoint.chosen),
+:host(.choice-door.skinned.desert-checkpoint.near) {
+  filter: none;
+}
+
+:host(.choice-door.skinned.desert-checkpoint.locked) {
+  filter: grayscale(0.8) brightness(0.7);
+}
+
+:host(.choice-door.skinned.desert-checkpoint.chosen)::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: url('/assets/theoretical-challenges/arcade/pyramids/props/obelisk-light.png') center /
+    contain no-repeat;
+  opacity: 0;
+  animation: obelisk-light 900ms ease-out forwards;
+}
+
+:host(.choice-door.skinned.desert-checkpoint.chosen)::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: url('/assets/theoretical-challenges/arcade/pyramids/props/obelisk-sand.png') center /
+    contain no-repeat;
+  animation: obelisk-sand-fall 900ms steps(8) forwards;
+}
+
+@keyframes obelisk-sand-fall {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--px) * 4));
+  }
+}
+
+@keyframes obelisk-light {
+  0% {
+    opacity: 0;
+  }
+
+  55% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.door-sign {
+  position: absolute;
+  top: -6.5cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 5cqh;
+  padding: 0.3cqh 1cqh;
+  font-family: var(--font-retro, monospace);
+  font-size: 4cqh;
+  text-align: center;
+  color: var(--walk-gold);
+  background: var(--walk-night);
+  white-space: nowrap;
+  border: 0.5cqh solid var(--walk-ink);
+}
+
+:host(.choice-door.chosen) .door-sign {
+  color: var(--walk-night);
+  background: var(--walk-gold);
+}
+
+:host(.choice-door.near) .door-sign {
+  color: var(--walk-night);
+  background: var(--walk-ink);
+}
+
+.gap-tag {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: auto;
+  top: -12cqh;
+  padding: 0.3cqh 1cqh;
+  font-family: var(--font-retro, monospace);
+  font-size: 2.8cqh;
+  color: var(--walk-gold);
+  background: var(--walk-night);
+  white-space: nowrap;
+}
+
+/*
+ * The gold of the chest, from its mouth as it opens: a spray of coins that rise, spin on their
+ * edge and fall with gravity, over a flash of light. It plays once per question.
+ */
+.gold {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.petals {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.petal {
+  position: absolute;
+  width: 1.4cqh;
+  height: 1.8cqh;
+  background: var(--tpi-text);
+  opacity: 0;
+  animation: coin-rise 1.2s steps(8) forwards;
+  animation-delay: var(--delay);
+}
+
+.coin {
+  position: absolute;
+  left: -1.6cqh;
+  top: -1.6cqh;
+  width: 3.2cqh;
+  height: 3.2cqh;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--walk-gold) 40%, white) 0 18%,
+    var(--walk-gold) 19% 100%
+  );
+  border: 0.45cqh solid var(--walk-ink);
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    coin-rise 1.2s cubic-bezier(0.2, 0.7, 0.4, 1) forwards,
+    coin-spin 0.32s steps(4) infinite;
+  animation-delay: var(--delay), var(--delay);
+}
+
+.glint {
+  position: absolute;
+  left: -6cqh;
+  top: -6cqh;
+  width: 12cqh;
+  height: 12cqh;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--walk-gold) 40%, white) 0,
+    color-mix(in srgb, var(--walk-gold) 55%, transparent) 35%,
+    transparent 70%
+  );
+  border-radius: 50%;
+  opacity: 0;
+  animation: glint 0.6s ease-out forwards;
+}
+
+/* Up fast, slowing at the top, then down past the mouth of the chest while fading out. */
+@keyframes coin-rise {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  40% {
+    opacity: 1;
+    translate: calc(var(--dx) * 0.6) calc(var(--rise) * -1);
+  }
+
+  100% {
+    opacity: 0;
+    translate: var(--dx) 9cqh;
+  }
+}
+
+@keyframes coin-spin {
+  0% {
+    scale: 1 1;
+  }
+
+  50% {
+    scale: 0.15 1;
+  }
+
+  100% {
+    scale: 1 1;
+  }
+}
+
+@keyframes glint {
+  0% {
+    opacity: 0.9;
+    scale: 0.3;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.choice-door.skinned.desert-checkpoint.chosen)::after {
+    display: none;
+  }
+
+  :host(.choice-door.skinned.desert-checkpoint.chosen)::before {
+    display: none;
+  }
+
+  .gold,
+  .petals {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :host(.skinned.near) {
+    outline: 2px solid Highlight;
+  }
+}
+
+:host(.choice-door.skinned.cemetery-checkpoint) {
+  width: calc(var(--px) * 42);
+  height: calc(var(--px) * 42);
+  margin-bottom: calc(var(--px) * -2);
+}
+
+:host(.choice-door.skinned.cemetery-checkpoint.chosen),
+:host(.choice-door.skinned.cemetery-checkpoint.near) {
+  filter: none;
+}
+
+.ghosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.ghost {
+  position: absolute;
+  left: 38%;
+  top: 40%;
+  width: calc(var(--px) * 9);
+  height: calc(var(--px) * 12);
+  background: url('/assets/theoretical-challenges/arcade/cemetery/props/checkpoint-ghost.svg')
+    center / contain no-repeat;
+  image-rendering: pixelated;
+  opacity: 0;
+  animation: cemetery-ghost-rise 1.4s steps(12) forwards;
+}
+
+.ghost.second {
+  left: 58%;
+  animation-delay: 180ms;
+}
+
+@keyframes cemetery-ghost-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--px) * -24));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghosts {
+    display: none;
+  }
+}
+
+/* Keep the quarantine post legible beside the character in both states. */
+:host(.door.choice-door.skinned.zombie-checkpoint) {
+  width: calc(var(--px) * 78);
+  height: calc(var(--px) * 52);
+  margin-bottom: calc(var(--px) * -5);
+  filter: saturate(0.7) brightness(0.82);
+}
+
+:host(.door.choice-door.skinned.zombie-checkpoint.zombie-elevated) {
+  margin-bottom: calc(var(--px) * -6);
+}
+
+:host(.choice-door.skinned.zombie-checkpoint.chosen),
+:host(.choice-door.skinned.zombie-checkpoint.near) {
+  filter: saturate(0.7) brightness(0.82);
+}
+
+:host(.choice-door.skinned.zombie-checkpoint.locked) {
+  filter: grayscale(0.8) brightness(0.65);
+}
+
+/* A muted marker becomes a planted flag when the answer is saved. */
+:host(.door.choice-door.skinned.space-checkpoint) {
+  width: calc(var(--px) * 40);
+  height: calc(var(--px) * 56);
+  margin-bottom: 0;
+  filter: grayscale(1) brightness(0.65);
+}
+
+:host(.door.choice-door.skinned.space-checkpoint.chosen),
+:host(.door.choice-door.skinned.space-checkpoint.near) {
+  filter: none;
+}
+
+/* The pole stays planted while only the fabric moves. */
+:host(.door.choice-door.skinned.space-checkpoint)::before,
+:host(.door.choice-door.skinned.space-checkpoint)::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: var(--space-flag) center bottom / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+:host(.door.choice-door.skinned.space-checkpoint)::before {
+  clip-path: inset(0 80% 0 0);
+}
+
+:host(.door.choice-door.skinned.space-checkpoint)::after {
+  clip-path: inset(0 0 48% 20%);
+  transform-origin: 20% 25%;
+  animation: lunar-flag-wave 2s ease-in-out infinite alternate;
+}
+
+@keyframes lunar-flag-wave {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0.96);
+  }
+}
+
+.lunar-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dust-particle {
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  width: calc(var(--px) * 3);
+  height: calc(var(--px) * 3);
+  background: var(--tpi-text-secondary);
+  opacity: 0;
+  animation: lunar-dust-rise 800ms steps(6) forwards;
+}
+
+.dust-particle:nth-child(2) {
+  left: 10%;
+  animation-delay: 60ms;
+}
+
+.dust-particle:nth-child(3) {
+  left: 29%;
+  animation-delay: 100ms;
+}
+
+.dust-particle:nth-child(4) {
+  left: 15%;
+  animation-delay: 140ms;
+}
+
+.dust-particle:nth-child(5) {
+  left: 25%;
+  animation-delay: 180ms;
+}
+
+@keyframes lunar-dust-rise {
+  0% {
+    opacity: 0.8;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--px) * -12));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.door.choice-door.skinned.space-checkpoint)::after {
+    animation: none;
+  }
+
+  .lunar-dust {
+    display: none;
+  }
+}
+
+/* A short spray of pixel sparks signals the chest opening without suggesting a reward. */
+.pirate-sparks {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pirate-spark {
+  position: absolute;
+  width: calc(var(--px) * 5);
+  height: calc(var(--px) * 5);
+  background: var(--walk-gold);
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    60% 40%,
+    100% 40%,
+    100% 60%,
+    60% 60%,
+    60% 100%,
+    40% 100%,
+    40% 60%,
+    0 60%,
+    0 40%,
+    40% 40%
+  );
+  opacity: 0;
+  animation: pirate-spark-rise 650ms steps(6) forwards;
+  animation-delay: var(--delay);
+}
+
+@keyframes pirate-spark-rise {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--rise) * -0.65));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pirate-sparks {
+    display: none;
+  }
+}

@@ -1,0 +1,31 @@
+<button
+  type="button"
+  class="card"
+  [disabled]="disabled()"
+  [attr.aria-label]="label()"
+  [style.max-width]="maxWidth() ?? null"
+  (click)="activate.emit()"
+>
+  <generic-icon class="lead" [name]="icon()" [size]="20" iconRendering="line" />
+  <span class="text">
+    <span class="head">
+      <span class="title">{{ title() }}</span>
+      @if (meta()) {
+      <span class="meta">· {{ meta() }}</span>
+      }
+    </span>
+    @if (hint()) {
+    <span class="hint-wrap"><span class="hint">{{ hint() }}</span></span>
+    }
+  </span>
+  <span class="trailing" aria-hidden="true">
+    @for (name of trailingIcons(); track $index) {
+    <generic-icon
+      [name]="name"
+      [size]="16"
+      iconRendering="line"
+      [class.arrow]="name === 'arrow-right'"
+    />
+    }
+  </span>
+</button>

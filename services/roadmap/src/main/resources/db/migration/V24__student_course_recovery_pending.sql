@@ -1,0 +1,11 @@
+-- PR-C / T-15.4: proyección local del estado de recuperación de vidas.
+-- La escribe el consumidor de movimientos de vidas de Accounting (eventos
+-- LIFE_CREDITED / LIFE_DEBITED) leyendo las vidas libres del alumno.
+-- Es INFORMATIVA: no alimenta la decisión del Gate ni la elegibilidad, que
+-- siguen leyendo Accounting en el momento del pedido.
+-- Booleano NOT NULL con default para backfillear las filas existentes; SQL
+-- estándar, aplica igual en PostgreSQL (producción) y en H2 modo PostgreSQL (tests).
+-- LIMITACIÓN CONOCIDA: el default NO refleja el estado real; una matrícula
+-- existente queda en false hasta que llegue un movimiento nuevo de ese alumno
+-- (LIFE_CREDITED / LIFE_DEBITED), momento en que se recalcula de forma absoluta.
+ALTER TABLE student_course ADD COLUMN recovery_pending BOOLEAN NOT NULL DEFAULT false;

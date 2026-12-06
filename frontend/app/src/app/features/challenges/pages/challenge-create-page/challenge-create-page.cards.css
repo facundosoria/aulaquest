@@ -1,0 +1,486 @@
+/* Intentional cascade from the exact mockup port: repeated selectors and specificities
+   encode later state overrides; mockup ID hooks, !important states, and duplicate properties
+   preserve its JS-targeted controls and visual priority. */
+/* stylelint-disable no-descending-specificity, no-duplicate-selectors, selector-id-pattern, declaration-no-important, declaration-block-no-duplicate-properties */
+
+/* one grid for both cards: label on top, control, one line of help; every control is 40px tall and fills its cell */
+.create-page [hidden] {
+  display: none !important;
+}
+
+.create-page .grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+  align-content: start;
+}
+
+.create-page .grid2 .full {
+  grid-column: 1/-1;
+}
+
+/* card headers: a tinted band with a divider, an icon and a short subtitle, so each block reads as a section at a glance */
+.create-page .board .card {
+  padding: 0 var(--space-4) var(--space-4);
+  overflow: visible;
+}
+
+.create-page .board .card > .cardh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 -20px var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--tpi-surface-2);
+  border-bottom: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.create-page .board .cardh h2 {
+  margin: 0;
+  font-size: var(--fs-title-2);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.create-page .ch-ic {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-ui);
+  background: var(--tpi-primary-soft);
+  color: var(--tpi-primary);
+  border: 1px solid var(--tpi-primary);
+}
+
+.create-page .board .card > .cardh {
+  position: relative;
+}
+
+.create-page .board .cardh h2 {
+  border-radius: var(--radius-control);
+}
+
+.create-page .actions .btn-cancel {
+  background: none;
+  border: 1px solid var(--tpi-border-strong);
+  color: var(--tpi-text);
+}
+
+.create-page .actions .btn-cancel:hover {
+  background: var(--tpi-surface-2);
+}
+
+.create-page .actions .btn {
+  height: 44px;
+  padding: 0 var(--space-4);
+}
+
+.create-page .headrow .sp {
+  flex: 1;
+}
+
+.create-page .io-open {
+  height: 34px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-small);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.create-page .io-open.on {
+  border-color: var(--tpi-primary);
+  background: var(--tpi-primary-soft);
+}
+
+.create-page #based,
+.create-page #resetAll {
+  display: none !important;
+}
+
+/* the content column must never grow with the strip: it scrolls inside instead of pushing the page wider */
+.create-page .page,
+.create-page .e,
+.create-page .board,
+.create-page .strip {
+  min-width: 0;
+}
+
+/* template strip: one row above the cards; each template is a draggable chip with a visible grip */
+.create-page .e {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* both cards share the height of the taller one; they do not stretch to the bottom of the screen.
+   Anything a card does not use stays at its bottom, never between fields */
+.create-page .board {
+  align-items: stretch;
+  align-self: start;
+  width: 100%;
+}
+
+/* each card lives inside its own host element: the card fills it, so both columns end on the same line */
+.create-page .board > * > .card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.create-page .practical-only.is-off {
+  visibility: hidden;
+}
+
+.create-page .when-row.is-off {
+  display: none;
+}
+
+/* footer: buttons only, no bar, as on the rest of the platform */
+.create-page .actions {
+  background: none;
+  backdrop-filter: none;
+  border-top: 0;
+}
+
+.create-page .strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.create-page .tools {
+  display: none !important;
+}
+
+.create-page .bin {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 36px;
+  padding: 0 var(--space-4);
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  border: 1.5px dashed var(--tpi-danger);
+  border-radius: var(--radius-pill);
+  color: var(--tpi-danger);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  background: var(--tpi-danger-soft);
+  z-index: 3;
+  transition: transform 0.12s;
+}
+
+.create-page .toast {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.create-page .toast.on {
+  display: flex;
+}
+
+/* visible focus everywhere, for keyboard users only. The kit controls draw their own ring. */
+.create-page
+  :where(button, a, input, select, textarea, [tabindex]):not(.tpi-control):focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* the number inputs show their unit on the right: the native spinner would sit on top of it */
+.create-page input.tpi-control[type='number'] {
+  appearance: textfield;
+}
+
+.create-page input.tpi-control[type='number']::-webkit-inner-spin-button,
+.create-page input.tpi-control[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.create-page .seg[role='radiogroup'] button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* items: a real switch button (Space and Enter toggle it); the hidden checkbox keeps the value the form sends */
+.create-page button.switch {
+  width: 100%;
+  color: var(--tpi-text);
+  font: inherit;
+  text-align: left;
+}
+
+.create-page button.switch:hover {
+  border-color: var(--tpi-border-strong);
+}
+
+.create-page button.switch:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.create-page .switch[aria-checked='true'] .track {
+  background: var(--tpi-primary);
+  border-color: var(--tpi-primary);
+}
+
+.create-page .switch[aria-checked='true'] .track::after {
+  left: 18px;
+  background: var(--tpi-text);
+}
+
+.create-page .spin:has(input:focus-visible) {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.create-page .spin input:focus-visible {
+  outline: none;
+}
+
+/* import / export drawer: one section per goal, each with an icon, a sentence on what it is for, and visible feedback */
+.create-page .io {
+  gap: 0;
+  padding: 0;
+}
+
+.create-page .io-sec {
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.create-page .io-lead {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  line-height: 1.4;
+}
+
+.create-page .io-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: var(--space-3);
+  border: 1.5px dashed var(--tpi-border-strong);
+  border-radius: var(--radius-control);
+  text-align: center;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.create-page .io-drop span {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.create-page .io-drop u {
+  color: var(--tpi-primary);
+  text-decoration: none;
+}
+
+.create-page .io-drop:hover,
+.create-page .io-drop.over {
+  border-color: var(--tpi-primary);
+  background: var(--tpi-primary-soft);
+}
+
+.create-page .io-paste {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+  margin-top: var(--space-2);
+}
+
+.create-page .io-paste textarea {
+  flex: 1;
+  height: 44px;
+  min-height: 44px;
+  resize: none;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+}
+
+.create-page .io-paste .btn {
+  height: 44px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.create-page .io-sample {
+  align-self: flex-start;
+  font-size: var(--fs-micro);
+  margin-top: var(--space-1);
+}
+
+.create-page .io-report {
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+  background: var(--tpi-surface-2);
+}
+
+.create-page .io-rh {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.create-page .io-rh b {
+  font-size: var(--fs-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.create-page .badge.danger {
+  background: var(--tpi-danger-soft);
+  color: var(--tpi-danger);
+}
+
+.create-page .io-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.create-page .io-actions .btn,
+.create-page .io-row .btn {
+  height: 34px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-small);
+}
+
+.create-page .io-report .report {
+  font-size: var(--fs-small);
+  gap: var(--space-1);
+  max-height: 210px;
+  overflow: auto;
+}
+
+.create-page .io-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.create-page .io-steps li {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.create-page .io-steps .n {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  background: var(--tpi-surface-3);
+  border: 1px solid var(--tpi-border-strong);
+}
+
+.create-page .io-steps b {
+  display: block;
+  font-size: var(--fs-small);
+}
+
+.create-page .io-steps small {
+  display: block;
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+  margin-top: var(--space-1);
+}
+
+.create-page .io-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.create-page .io-file {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-muted);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.create-page .io-foot {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--tpi-border);
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+}
+
+.create-page .type-seg {
+  height: 40px;
+}
+
+.create-page .type-seg button {
+  flex: 1;
+}
+
+.create-page .grid2 .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.create-page .grid2 .field > select,
+.create-page .grid2 .field > input,
+.create-page .grid2 .spin {
+  width: 100%;
+}
+
+.create-page .grid2 .field {
+  position: relative;
+}
+
+.create-page .grid2 .lbl {
+  align-self: flex-start;
+}
+
+/* Notices under a field (theory grading, AI permission and Evaluator): plain text that stays
+   on screen. Field help is the "i" of each label (app-field-help). */
+.create-page .grid2 .hint {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.create-page .grid2 .hint:empty,
+.create-page .grid2 .hint:has(> span:empty) {
+  display: none;
+}

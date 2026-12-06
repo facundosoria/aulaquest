@@ -1,0 +1,87 @@
+<ng-template #stepTextTemplate>
+  @if (stepText(); as text) {
+  <p class="step-text">
+    @if (text.bold) {<strong>{{ text.bold }}</strong> } @for (seg of text.segments; track $index) {
+    @if (seg.bold) {<strong>{{ seg.text }}</strong>} @else {{{ seg.text }}} }
+  </p>
+  @if (text.details.length) {
+  <ul class="step-details">
+    @for (detail of text.details; track $index) {
+    <li>
+      @for (seg of detail; track $index) { @if (seg.bold) {<strong>{{ seg.text }}</strong>} @else
+      {{{ seg.text }}} }
+    </li>
+    }
+  </ul>
+  } }
+</ng-template>
+<generic-modal
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="title()"
+  [closeLabel]="closeLabel()"
+  size="xl"
+  (closed)="onClosed()"
+>
+  @if (current(); as step) {
+  <div class="viewer">
+    <p class="tpi-sr-only" role="status" aria-live="polite">{{ progressText() }}</p>
+    @if (step.image; as image) {
+    <div class="stage">
+      @if (imageTemplate(); as tmpl) {
+      <ng-container
+        *ngTemplateOutlet="tmpl; context: { $implicit: image, image: image, step: step, index: index() }"
+      />
+      } @else if (image.status === 'unavailable') {
+      <span class="image-unavailable">
+        <span>{{ imageUnavailableLabel() }}</span>
+      </span>
+      } @else if (image.src) {
+      <img
+        [src]="image.src"
+        [alt]="image.alt"
+        draggable="false"
+        (error)="onImageError(image.src)"
+      />
+      } @if (showHighlights()) { @for (zone of image.highlights ?? []; track $index) {
+      <span
+        class="highlight"
+        aria-hidden="true"
+        [style.left.%]="zone.x"
+        [style.top.%]="zone.y"
+        [style.width.%]="zone.width"
+        [style.height.%]="zone.height"
+      ></span>
+      } }
+    </div>
+    <div class="caption">
+      <ng-container *ngTemplateOutlet="stepTextTemplate" />
+    </div>
+    } @else {
+    <div class="no-image">
+      <ng-container *ngTemplateOutlet="stepTextTemplate" />
+    </div>
+    }
+  </div>
+  } @else {
+  <p class="empty">{{ emptyLabel() }}</p>
+  }
+  <div footer class="nav">
+    <generic-button
+      #previousButton
+      class="prev"
+      variant="secondary"
+      [disabled]="index() === 0"
+      (click)="previous()"
+      >{{ previousLabel() }}</generic-button
+    >
+    <generic-button
+      #nextButton
+      class="next"
+      variant="primary"
+      [disabled]="index() >= steps().length - 1"
+      (click)="next()"
+      >{{ nextLabel() }}</generic-button
+    >
+  </div>
+</generic-modal>

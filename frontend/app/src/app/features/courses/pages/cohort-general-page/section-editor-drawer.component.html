@@ -1,0 +1,181 @@
+@if (presentation() === 'drawer') {
+  <generic-drawer
+    [closeLabel]="'common.actions.close' | t"
+    [open]="true"
+    size="lg"
+    [title]="'sectionDrawer.title' | t"
+    [subtitle]="section().title"
+    (closed)="close()"
+  >
+    <generic-tabs idPrefix="section-drawer" [tabs]="tabs()" [(activeId)]="activeTab" />
+    <ng-container [ngTemplateOutlet]="body" />
+
+    <div footer class="dialog-actions">
+      @if (saveError()) {
+        <p class="save-error" role="alert">{{ saveError() }}</p>
+      }
+      <generic-button variant="secondary" size="sm" [disabled]="saving()" (click)="close()">
+        {{ 'entityEditor.cancel' | t }}
+      </generic-button>
+      <generic-button size="sm" [disabled]="saving()" (click)="save()">
+        {{ (saving() ? 'sectionDrawer.saving' : 'sectionDrawer.save') | t }}
+      </generic-button>
+    </div>
+  </generic-drawer>
+} @else {
+  <!-- In a page the steps and the buttons are the page's; the error is shown here. -->
+  @if (saveError()) {
+    <generic-callout tone="danger">{{ saveError() }}</generic-callout>
+  }
+  <ng-container [ngTemplateOutlet]="body" />
+}
+
+<ng-template #body>
+  <!-- The form keeps every part in the DOM and shows the one of the tab, so nothing typed is lost. -->
+  <div class="editor-panel">
+    <app-section-settings-editor
+      #sectionSettings
+      [section]="effectiveSection()"
+      [embedded]="true"
+      panelPrefix="section-drawer"
+      [parts]="editorPart()"
+      [saving]="saving()"
+      [subsectionCount]="subsections().length"
+      [inheriting]="inheriting()"
+      [inheritFeedback]="inheritFeedback()"
+      (inheritPresentation)="inheritPresentation($event)"
+      (saved)="save()"
+    >
+      <div sectionAccess class="group-content">
+        @if (roadmapGroupIds().length >= 2) {
+          <fieldset class="group-selection">
+            <legend>{{ 'sectionDrawer.visibility.groupsLegend' | t }}</legend>
+            @for (group of roadmapGroups(); track group.id) {
+              <generic-checkbox
+                [label]="group.name"
+                [checked]="selectedGroupIds().includes(group.id)"
+                [disabled]="saving()"
+                (checkedChange)="setSelectedGroup(group.id, $event)"
+              />
+            }
+          </fieldset>
+        }
+        <div class="date-grid">
+          <generic-input
+            type="datetime-local"
+            [label]="'courses.restrictionEditor.from' | t"
+            [value]="toLocalValue(visibleFrom())"
+            [disabled]="saving()"
+            (valueChange)="setVisibleFrom($event)"
+          />
+          <generic-input
+            type="datetime-local"
+            [label]="'courses.restrictionEditor.until' | t"
+            [value]="toLocalValue(visibleUntil())"
+            [disabled]="saving()"
+            (valueChange)="setVisibleUntil($event)"
+          />
+        </div>
+        <p class="field-help">{{ 'sectionDrawer.visibility.hint' | t }}</p>
+        @if (visibilityError()) {
+          <generic-callout tone="danger">{{ visibilityError() }}</generic-callout>
+        }
+      </div>
+
+      <!-- Same head as the accordions beside it, so the titles line up; nothing to fold. -->
+      <generic-disclosure
+        sectionExtra
+        flush
+        density="compact"
+        [collapsible]="false"
+        [title]="'sectionDrawer.map.title' | t"
+      >
+        <generic-select
+          [label]="'sectionDrawer.map.biome' | t"
+          [hint]="'sectionDrawer.map.biomeHint' | t"
+          [options]="biomeOptions()"
+          [value]="biome()"
+          [disabled]="!unit() || saving()"
+          (valueChange)="setBiome($event)"
+        />
+      </generic-disclosure>
+    </app-section-settings-editor>
+
+    <div
+      role="tabpanel"
+      id="section-drawer-panel-rules"
+      aria-labelledby="section-drawer-tab-rules"
+      [hidden]="activeTab() !== 'rules'"
+    >
+      @if (activeTab() === 'rules') {
+        <section class="block">
+          <h3 class="block-title">{{ 'sectionDrawer.rules.title' | t }}</h3>
+          @if (!unit()) {
+            <generic-callout tone="info">{{ 'sectionDrawer.rules.noUnit' | t }}</generic-callout>
+          } @else {
+            <p class="field-help">{{ 'sectionDrawer.rules.intro' | t }}</p>
+            @if (ruleOptions().elements.length === 0) {
+              <generic-callout tone="info">{{ 'sectionDrawer.rules.empty' | t }}</generic-callout>
+            }
+
+            <generic-input
+              class="xp-field"
+              type="number"
+              [stepper]="false"
+              inputmode="numeric"
+              [min]="0"
+              [label]="'graphEditor.unlock.xpAria' | t"
+              [placeholder]="'graphEditor.unlock.xpPlaceholder' | t"
+              [hint]="'requirementsPicker.xpHint' | t"
+              [error]="invalidRuleMinXp() ? ('requirementsPicker.xpInvalid' | t) : ''"
+              [value]="ruleMinXpText()"
+              [disabled]="saving()"
+              (valueChange)="setRuleMinXp($event)"
+            />
+            <div class="rule-actions">
+              @if (selecting()) {
+                <generic-button variant="ghost" size="sm" (click)="cancelRuleSelection()">
+                  {{ 'entityEditor.rulesPicker.cancelSelection' | t }}
+                </generic-button>
+              }
+              <generic-button
+                size="sm"
+                [variant]="selecting() ? 'secondary' : 'primary'"
+                (click)="toggleRuleSelection()"
+              >
+                {{
+                  (selecting()
+                    ? 'entityEditor.rulesPicker.finishSelection'
+                    : 'entityEditor.rulesPicker.startSelection'
+                  ) | t
+                }}
+              </generic-button>
+            </div>
+
+            <app-prerequisite-picker
+              [label]="'entityEditor.rulesPicker.unitsLabel' | t"
+              [sections]="ruleOptions().sections"
+              [selected]="ruleLeafIds()"
+              [selecting]="selecting()"
+              (toggled)="toggleRuleLeaf($event)"
+              (cleared)="cancelRuleSelection()"
+            />
+
+            <app-requirements-rule-panel
+              class="rule-panel"
+              [rows]="ruleRows()"
+              [marked]="ruleMarked()"
+              [mode]="ruleMode()"
+              [editing]="selecting()"
+              [summary]="ruleSummary()"
+              (mark)="markRuleOperand($event)"
+              (group)="groupRuleOperands($event)"
+              (remove)="removeRuleOperand($event)"
+              (modeChange)="setRuleMode($event)"
+            />
+          }
+        </section>
+      }
+    </div>
+  </div>
+</ng-template>

@@ -1,0 +1,239 @@
+<!-- V2 off or a course without a V2 economy shows nothing here; a denial is told in place. -->
+@if (present()) {
+  <section class="funding" aria-labelledby="credit-economy-title">
+    <div class="section-head">
+      <h2 id="credit-economy-title">{{ 'aiCredits.economy.title' | t }}</h2>
+      @if (economy.hasValue()) {
+        <generic-badge size="sm" tone="neutral">{{ modeKey() | t }}</generic-badge>
+      }
+    </div>
+    <p>{{ 'aiCredits.economy.description' | t }}</p>
+
+    @if (economyAccess() === 'forbidden' || economyAccess() === 'unauthenticated') {
+      <generic-callout tone="info" density="compact">
+        {{ 'aiCredits.economy.access.' + economyAccess() + '.teacher' | t }}
+      </generic-callout>
+    } @else if (economy.error(); as error) {
+      <app-error-state
+        [title]="'aiCredits.errors.title' | t"
+        [description]="errorMessage(error)"
+        [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+        (retry)="economy.reload()"
+      />
+    } @else if (economy.hasValue()) {
+      @if (economy.value(); as position) {
+        <app-credit-economy-finances [finances]="position.finances" />
+      }
+    } @else if (economy.isLoading()) {
+      <p role="status">{{ 'aiCredits.loading' | t }}</p>
+    }
+
+    @if (requestBlocked()) {
+      <!-- The service asks a funding capability Identity may not grant yet: said, not hidden. -->
+      <generic-callout tone="info" density="compact">
+        {{ 'aiCredits.economy.form.permissionMissing' | t }}
+      </generic-callout>
+    }
+
+    @if (requestsShown()) {
+      <section aria-labelledby="funding-requests-title">
+        <h3 id="funding-requests-title">{{ 'aiCredits.economy.requests.title' | t }}</h3>
+        <p>{{ 'aiCredits.economy.requests.hint' | t }}</p>
+        @if (requestsAccess() === 'forbidden' || requestsAccess() === 'unauthenticated') {
+          <generic-callout tone="info" density="compact">
+            {{ 'aiCredits.economy.access.' + requestsAccess() + '.teacher' | t }}
+          </generic-callout>
+        } @else if (requests.error(); as error) {
+          <app-error-state
+            [title]="'aiCredits.errors.title' | t"
+            [description]="errorMessage(error)"
+            [retryLabel]="canRetry(error) ? ('aiCredits.retry' | t) : null"
+            (retry)="requests.reload()"
+          />
+        } @else if (requests.isLoading() && !requests.hasValue()) {
+          <p role="status">{{ 'aiCredits.loading' | t }}</p>
+        } @else {
+          <generic-table
+            rowKey="id"
+            [columns]="columns()"
+            [rows]="rows()"
+            [searchable]="false"
+            [caption]="'aiCredits.economy.requests.title' | t"
+            [emptyMessage]="'aiCredits.economy.requests.empty' | t"
+          >
+            <ng-template genericTableCell="approval" let-row>
+              <generic-badge size="sm" [tone]="row.approvalTone">
+                {{ row.approvalKey | t }}
+              </generic-badge>
+            </ng-template>
+            <ng-template genericTableCell="backing" let-row>
+              {{ row.backingKey | t }}
+              @if (row.reasonKey) {
+                <span class="reason">{{ row.reasonKey | t }}</span>
+              }
+            </ng-template>
+            <!-- ui-review: only a pending request offers its cancellation, so the kit row menu (the same on every row) does not fit. -->
+            <ng-template genericTableCell="actions" let-row>
+              @if (row.cancellable) {
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="cancelSaving() || cancelHeld()"
+                  (click)="openCancel(row.id)"
+                >
+                  {{ 'aiCredits.economy.cancel.action' | t }}
+                </generic-button>
+              }
+            </ng-template>
+          </generic-table>
+        }
+
+        @if (cancelling()) {
+          <div class="cancel" role="group" [attr.aria-label]="'aiCredits.economy.cancel.title' | t">
+            <generic-input
+              [label]="'aiCredits.economy.cancel.evidence' | t"
+              [hint]="'aiCredits.economy.form.evidenceHint' | t"
+              [error]="cancelEvidenceError()"
+              [maxlength]="referenceMax"
+              [disabled]="cancelSaving() || cancelHeld()"
+              [(value)]="cancelEvidence"
+            />
+            @if (cancelFailure(); as failure) {
+              <generic-callout tone="danger" role="alert">
+                {{ failureText(failure, cancelHeld()) }}
+              </generic-callout>
+            }
+            <div class="actions">
+              @if (cancelHeld()) {
+                <generic-button
+                  variant="ghost"
+                  [disabled]="cancelSaving()"
+                  (click)="discardHeld('cancel')"
+                >
+                  {{ 'aiCredits.economy.held.discard' | t }}
+                </generic-button>
+              } @else {
+                <generic-button variant="ghost" [disabled]="cancelSaving()" (click)="closeCancel()">
+                  {{ 'aiCredits.economy.cancel.back' | t }}
+                </generic-button>
+              }
+              <!-- ui-review: withdrawing a funding request cannot be undone. -->
+              <generic-button
+                variant="danger"
+                [disabled]="cancelSaving()"
+                (click)="confirmCancel()"
+              >
+                {{
+                  (cancelSaving()
+                    ? 'aiCredits.economy.cancel.saving'
+                    : cancelHeld()
+                      ? 'aiCredits.economy.held.retry'
+                      : 'aiCredits.economy.cancel.confirm'
+                  ) | t
+                }}
+              </generic-button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <generic-section-card
+        [title]="'aiCredits.economy.form.title' | t"
+        [headingLevel]="3"
+        [description]="'aiCredits.economy.form.description' | t"
+      >
+        @if (economy.hasValue() && !managed()) {
+          <generic-callout tone="info">
+            {{ 'aiCredits.economy.form.trackingNotice' | t }}
+          </generic-callout>
+        }
+        @if (keys.error()) {
+          <!-- A failed read of the keys keeps what was typed: retrying only reads them again. -->
+          <generic-callout tone="danger">
+            <p>{{ 'aiCredits.economy.form.keysUnavailable' | t }}</p>
+            <generic-button
+              action
+              variant="ghost"
+              [disabled]="keys.isLoading()"
+              (click)="keys.reload()"
+            >
+              {{ 'aiCredits.retry' | t }}
+            </generic-button>
+          </generic-callout>
+        } @else if (!keys.isLoading() && !keyOptions().length) {
+          <generic-callout tone="info">
+            {{ 'aiCredits.economy.form.noKeys' | t }}
+          </generic-callout>
+        }
+        <form class="form" novalidate (submit)="$event.preventDefault(); submit()">
+          <generic-select
+            [label]="'aiCredits.economy.form.credential' | t"
+            [placeholder]="'aiCredits.economy.form.credentialPlaceholder' | t"
+            [hint]="'aiCredits.economy.form.credentialHint' | t"
+            [error]="credentialError()"
+            [options]="keyOptions()"
+            [disabled]="saving() || !managed() || !keyOptions().length || requestHeld()"
+            [required]="true"
+            [(value)]="credential"
+          />
+          <generic-input
+            [label]="'aiCredits.economy.form.amount' | t"
+            [hint]="'aiCredits.economy.form.amountHint' | t"
+            [error]="amountError()"
+            prefix="USD"
+            inputmode="decimal"
+            [required]="true"
+            [disabled]="saving() || !managed() || requestHeld()"
+            [(value)]="amount"
+          />
+          <generic-input
+            [label]="'aiCredits.economy.form.evidence' | t"
+            [hint]="'aiCredits.economy.form.evidenceHint' | t"
+            [error]="evidenceError()"
+            [maxlength]="referenceMax"
+            [required]="true"
+            [disabled]="saving() || !managed() || requestHeld()"
+            [(value)]="evidence"
+          />
+          @if (failure(); as failure) {
+            <generic-callout tone="danger" role="alert">
+              {{ failureText(failure, requestHeld()) }}
+            </generic-callout>
+          }
+          <div class="actions">
+            @if (requestHeld()) {
+              <generic-button
+                variant="ghost"
+                [disabled]="saving()"
+                (click)="discardHeld('request')"
+              >
+                {{ 'aiCredits.economy.held.discard' | t }}
+              </generic-button>
+            }
+            <generic-button type="submit" [disabled]="saving() || (!managed() && !requestHeld())">
+              {{
+                (saving()
+                  ? 'aiCredits.economy.form.saving'
+                  : requestHeld()
+                    ? 'aiCredits.economy.held.retry'
+                    : 'aiCredits.economy.form.submit'
+                ) | t
+              }}
+            </generic-button>
+          </div>
+        </form>
+      </generic-section-card>
+    }
+
+    <nav class="links" [attr.aria-label]="'aiCredits.economy.links.label' | t">
+      <a genericButton variant="link" routerLink="/profile/ai-keys">
+        {{ 'aiCredits.economy.links.keys' | t }}
+      </a>
+      @if (marketLink(); as link) {
+        <a genericButton variant="link" [routerLink]="link">
+          {{ 'aiCredits.economy.links.market' | t }}
+        </a>
+      }
+    </nav>
+  </section>
+}

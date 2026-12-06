@@ -1,0 +1,82 @@
+<div class="hud zoom-tools" role="group" [attr.aria-label]="'graphEditor.canvas.zoomTools' | t">
+  <button
+    type="button"
+    genericButton
+    variant="quiet"
+    size="sm"
+    [attr.aria-label]="'graphEditor.graph.zoomOut' | t"
+    (click)="zoomRequested.emit(1 / 1.15)"
+  >
+    −
+  </button>
+  @if (hasSource()) {
+    <button type="button" genericButton variant="quiet" size="sm" (click)="createRequested.emit()">
+      {{ 'graphEditor.connect.create' | t }}
+    </button>
+  }
+  @if (hasSource()) {
+    <button type="button" genericButton variant="quiet" size="sm" (click)="cancelRequested.emit()">
+      {{ 'graphEditor.overview.cancel' | t }}
+    </button>
+  }
+  @if (hasSource() && hasTarget()) {
+    <button type="button" genericButton variant="quiet" size="sm" (click)="confirmRequested.emit()">
+      {{ 'graphEditor.overview.confirm' | t }}
+    </button>
+  }
+  <span class="zoom-value" aria-live="polite">{{ zoomPercent() }}%</span>
+  <button
+    type="button"
+    genericButton
+    variant="quiet"
+    size="sm"
+    [attr.aria-label]="'graphEditor.graph.zoomIn' | t"
+    (click)="zoomRequested.emit(1.15)"
+  >
+    +
+  </button>
+  <button
+    type="button"
+    genericButton
+    variant="quiet"
+    size="sm"
+    [attr.aria-label]="'graphEditor.canvas.fit' | t"
+    [attr.title]="'graphEditor.canvas.fit' | t"
+    (click)="fitRequested.emit()"
+  >
+    <svg
+      class="hud-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    </svg>
+  </button>
+  <generic-segmented
+    class="hud-shape"
+    size="sm"
+    [label]="'graphEditor.nodeShape.label' | t"
+    [options]="shapeOptions()"
+    [value]="nodeShape()"
+    (valueChange)="shapeChanged.emit($event)"
+  />
+  @if (manualEditing()) {
+    <button
+      type="button"
+      genericButton
+      variant="quiet"
+      size="sm"
+      (click)="resetLayoutRequested.emit()"
+    >
+      {{ 'graphEditor.canvas.resetLayout' | t }}
+    </button>
+  }
+  <p class="hud-legend">
+    <span class="hud-swatch" aria-hidden="true"></span>
+    {{ 'graphEditor.legend.hud' | t }}
+  </p>
+</div>

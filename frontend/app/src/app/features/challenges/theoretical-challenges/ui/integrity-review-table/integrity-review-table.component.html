@@ -1,0 +1,52 @@
+<generic-card padding="none">
+  <generic-table
+    rowKey="evaluationId"
+    [caption]="caption()"
+    [columns]="columns()"
+    [rows]="rows()"
+    [searchable]="false"
+    [compact]="compact()"
+    [pageSize]="rowsPerScreen"
+    [emptyMessage]="'integrity.emptyTitle' | t"
+  >
+    <ng-template genericTableCell="challenge" let-row>
+      <!-- Cut to one line: the whole title is in the tooltip, reachable with the keyboard too. -->
+      <generic-tooltip [text]="row['challenge']" position="top">
+        <span class="challenge" tabindex="0">{{ row['challenge'] }}</span>
+      </generic-tooltip>
+    </ng-template>
+    <ng-template genericTableCell="attempt" let-row>
+      <span class="nowrap">{{ row['attempt'] }}</span>
+    </ng-template>
+    <ng-template genericTableCell="flaggedQuestions" let-row>
+      <span class="nowrap">{{ row['flaggedQuestions'] }}</span>
+    </ng-template>
+    <ng-template genericTableCell="student" let-row>
+      @if (row['student']) {
+        <generic-tooltip [text]="row['student']" position="top">
+          <span class="student-name" tabindex="0">{{ row['student'] }}</span>
+        </generic-tooltip>
+      } @else {
+        <span class="muted">{{ 'integrity.studentUnavailable' | t }}</span>
+      }
+    </ng-template>
+    <ng-template genericTableCell="openAlerts" let-row>
+      <generic-badge tone="gold" appearance="soft" size="sm">{{ row['openAlerts'] }}</generic-badge>
+    </ng-template>
+    <ng-template genericTableCell="submittedAt" let-row>
+      <time class="nowrap" [attr.datetime]="row['submittedAt']">{{ row['submittedLabel'] }}</time>
+    </ng-template>
+    <ng-template genericTableCell="action" let-row>
+      <a
+        genericButton
+        variant="secondary"
+        size="sm"
+        [routerLink]="[row['evaluationId']]"
+        queryParamsHandling="preserve"
+        [attr.aria-label]="row['reviewLabel']"
+      >
+        {{ 'integrity.viewDetail' | t }}
+      </a>
+    </ng-template>
+  </generic-table>
+</generic-card>

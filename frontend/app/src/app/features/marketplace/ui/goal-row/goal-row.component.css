@@ -1,0 +1,212 @@
+:host {
+  /* A subgrid of the list (see the component): the list owns the tracks and is the container. */
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Same frame as the offers grid row (ui/catalog-offer). */
+.row {
+  --goal: var(--accent-primary-fill);
+
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 5.75rem;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Highlight on hover and focus, no lift: the same as the catalog list rows (ui/shop-offer-card).
+   background-color, not the shorthand, so the arcade studs (a background-image) stay. */
+.row:hover,
+.row:focus-within {
+  background-color: var(--bg-surface-alt);
+  border-color: var(--border-highlight);
+}
+
+.row.tone-gold {
+  --goal: var(--accent-gold-fill);
+}
+
+.art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  background: color-mix(in srgb, var(--goal) 14%, var(--bg-surface-alt));
+  border-right: 1px solid var(--border-subtle);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* One line: a long title, even without spaces, is cut instead of widening the row. */
+.name {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/*
+ * The contributors track is fixed (room for "999 contributors" plus the icon), so the
+ * closing date starts at the same place whatever the count or its plural.
+ */
+.facts {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+}
+
+/* The progress takes the whole first line; contributors and closing share the second. */
+.facts .progress {
+  grid-column: 1 / -1;
+}
+
+/*
+ * The progress label is drawn by generic-progress above its bar (it also names the bar for
+ * screen readers), so the amounts share that first line from the right column.
+ */
+.facts .progress dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+}
+
+.facts .progress generic-progress {
+  grid-area: 1 / 1 / 2 / -1;
+}
+
+.amounts {
+  z-index: 1;
+  display: inline-flex;
+  grid-area: 1 / 2;
+  align-items: center;
+  align-self: start;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.amounts strong {
+  color: var(--text-primary);
+}
+
+/* The contributors stay on one line; when the facts are narrow, the time left goes under the date. */
+.contributors {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.closing .date,
+.closing .remaining {
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+}
+
+/* Cancelled or failed: the art loses its colour, like a paused offer (ui/catalog-offer). */
+.row.is-inactive .art app-item-art {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * Below the width the four tracks need (the art, a 12rem title, the facts with the time left
+ * under the date and a draft's four buttons on two lines), the art sits beside the header and
+ * the facts and actions stack below it, as in the offers rows. The row leaves the subgrid.
+ * Keep in sync with ui/auction-row and the list tracks of both pages.
+ */
+@container (width < 60rem) {
+  :host {
+    display: block;
+  }
+
+  .row {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+
+  .art {
+    grid-row: span 3;
+  }
+
+  .facts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  }
+
+  .facts,
+  .actions {
+    grid-column: 2;
+    padding: 0 var(--space-4) var(--space-3) 0;
+    justify-content: flex-start;
+  }
+
+  .main {
+    padding-right: var(--space-4);
+  }
+}
+
+.goal-benefit-row {
+  margin-top: var(--space-1);
+}
+
+/* On a phone the label and the amounts no longer fit side by side: the amounts take their own line. */
+@container (width < 26rem) {
+  .facts .progress dd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .facts .progress generic-progress,
+  .facts .progress .amounts {
+    grid-area: auto;
+  }
+}

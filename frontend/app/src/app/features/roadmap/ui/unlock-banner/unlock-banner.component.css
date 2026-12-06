@@ -1,0 +1,77 @@
+/* Sign of an unlock: over its target when the engine knows the screen point, bottom centre
+   otherwise. It never blocks the world around it, only the card itself is clickable. */
+.unlock-banner {
+  position: absolute;
+  z-index: 45;
+  max-width: min(22rem, calc(100% - 2rem));
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
+.unlock-banner-centred {
+  bottom: 7rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.unlock-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  pointer-events: auto;
+}
+
+/* Decorative mark: the yellow ring that also pulses in the world. The text carries the meaning. */
+.unlock-mark {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--accent-gold);
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--accent-gold) 30%, transparent);
+  animation: unlock-mark-pulse 1.2s ease-in-out infinite;
+}
+
+.unlock-copy {
+  min-width: 0;
+}
+
+.unlock-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.unlock-name {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--tpi-text);
+}
+
+.unlock-unit {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+@keyframes unlock-mark-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unlock-mark {
+    animation: none;
+  }
+}

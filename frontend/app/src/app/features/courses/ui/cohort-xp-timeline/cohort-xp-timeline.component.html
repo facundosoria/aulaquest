@@ -1,0 +1,190 @@
+@if (!showFilters() && state() === 'error') {
+  @if (forbidden()) {
+    <app-error-state
+      [title]="'dashboards.course.summary.xp.forbidden.title' | t"
+      [description]="'dashboards.course.summary.xp.forbidden.description' | t"
+    />
+  } @else {
+    <app-error-state
+      [title]="'dashboards.course.summary.xp.error.title' | t"
+      [description]="'dashboards.course.summary.xp.error.description' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retry.emit()"
+    />
+  }
+} @else {
+  <app-cohort-summary-section
+    [attr.aria-busy]="state() === 'loading'"
+    icon="star"
+    [title]="title()"
+    [summary]="summary()"
+    [(open)]="open"
+  >
+    @if (showFilters()) {
+      <div class="xp-timeline-actions" disclosureActions>
+        <generic-segmented
+          size="sm"
+          [label]="'dashboards.course.summary.xp.filters.view' | t"
+          [options]="viewOptions()"
+          [value]="viewMode()"
+          (valueChange)="setViewMode($event)"
+        />
+        <generic-select
+          class="xp-filter-unit"
+          [label]="'dashboards.course.summary.xp.filters.unit' | t"
+          [labelHidden]="true"
+          [options]="unitOptions()"
+          [value]="periodUnit()"
+          (valueChange)="onUnitChange($event)"
+        />
+        <generic-select
+          class="xp-filter-target"
+          [label]="'dashboards.course.summary.xp.filters.range' | t"
+          [labelHidden]="true"
+          [options]="targetOptions()"
+          [value]="selectedTarget()"
+          (valueChange)="onTargetChange($event)"
+        />
+      </div>
+    }
+
+    @if (state() === 'error') {
+      @if (forbidden()) {
+        <app-error-state
+          [title]="'dashboards.course.summary.xp.forbidden.title' | t"
+          [description]="'dashboards.course.summary.xp.forbidden.description' | t"
+        />
+      } @else {
+        <app-error-state
+          [title]="'dashboards.course.summary.xp.error.title' | t"
+          [description]="'dashboards.course.summary.xp.error.description' | t"
+          [retryLabel]="'common.actions.retry' | t"
+          (retry)="retry.emit()"
+        />
+      }
+    } @else if (periodParams(); as period) {
+      <p class="note">
+        @if (showFilters()) {
+          {{
+            'dashboards.course.summary.xp.periodSummary'
+              | t: { range: selectedTargetLabel(), to: period.to }
+          }}
+        } @else {
+          {{ periodKey() | t: period }}
+        }
+      </p>
+      @if (hasBeenOpened()) {
+        @if (showFilters() && !hasNonZeroData()) {
+          <generic-empty-state
+            [title]="'dashboards.course.summary.xp.' + emptyStateReason() + '.title' | t"
+            [description]="
+              'dashboards.course.summary.xp.' + emptyStateReason() + '.description' | t
+            "
+          />
+        } @else if (showFilters() && viewMode() === 'table') {
+          <div class="xp-figma-table-wrap">
+            <!-- ui-kit#2752: GenericTable does not support inline progress bars and delta-colored cells -->
+            <table class="xp-figma-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ periodColumnKey() | t }}</th>
+                  <th scope="col">{{ 'dashboards.course.summary.xp.xpColumn' | t }}</th>
+                  <th scope="col">{{ changeColumnKey() | t }}</th>
+                  <th scope="col" class="num">
+                    {{ 'dashboards.course.summary.xp.accumulatedColumn' | t }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of figmaTableRows(); track row.label) {
+                  <tr>
+                    <td [class.xp-row-current]="row.isCurrent">{{ row.label }}</td>
+                    <td class="xp-bar-cell">
+                      <span class="xp-bar-value">{{ row.xpText }}</span>
+                      <span class="xp-bar-track" aria-hidden="true">
+                        <span
+                          class="xp-bar-fill"
+                          [class.xp-bar-fill-current]="row.isCurrent"
+                          [style.width.%]="row.barPct"
+                        ></span>
+                      </span>
+                    </td>
+                    <td
+                      [class.xp-delta-positive]="row.deltaTone === 'positive'"
+                      [class.xp-delta-negative]="row.deltaTone === 'negative'"
+                      [class.xp-delta-muted]="row.deltaTone === 'neutral'"
+                    >
+                      {{ row.deltaText }}
+                    </td>
+                    <td class="num xp-accumulated">{{ row.accumulatedText }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (showFilters()) {
+          @let chart = figmaBarChart();
+          <div class="xp-figma-chart" role="img" [attr.aria-label]="caption()">
+            <div class="xp-figma-yaxis" aria-hidden="true">
+              <span>{{ chart.maxText }}</span>
+              <span>{{ chart.midText }}</span>
+              <span>{{ chart.zeroText }}</span>
+            </div>
+            <div class="xp-figma-plot">
+              <div class="xp-figma-grid" aria-hidden="true">
+                <div class="xp-figma-gridline"></div>
+                <div class="xp-figma-gridline"></div>
+                <div class="xp-figma-gridline"></div>
+              </div>
+              <div class="xp-figma-bars">
+                @for (bar of chart.bars; track bar.label) {
+                  <div class="xp-figma-col">
+                    <div class="xp-figma-bar-area">
+                      @if (bar.value > 0) {
+                        <div
+                          class="xp-figma-bar"
+                          [class.xp-figma-bar-current]="bar.isCurrent"
+                          [style.height.%]="bar.heightPct"
+                          [attr.title]="bar.label + ': ' + bar.valueText"
+                        ></div>
+                      }
+                    </div>
+                    <span class="xp-figma-xlabel" [class.xp-figma-xlabel-current]="bar.isCurrent">
+                      {{ bar.label }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        } @else {
+          <app-dashboard-accessible-chart
+            [chartType]="activeChartType()"
+            [caption]="caption()"
+            [chartData]="chartData()"
+            [tableData]="tableData()"
+            [valueFormat]="valueFormat()"
+            [height]="chartHeight"
+          />
+        }
+      }
+    } @else if (emptyKey(); as reason) {
+      <generic-empty-state
+        [title]="'dashboards.course.summary.xp.' + reason + '.title' | t"
+        [description]="emptyDescriptionKey(reason) | t"
+      />
+    } @else {
+      <generic-skeleton />
+    }
+    @if (generatedAt(); as updated) {
+      <p class="note updated">
+        {{ 'dashboards.course.summary.xp.updatedAt' | t: { date: updated } }}
+      </p>
+    }
+  </app-cohort-summary-section>
+  @if (state() === 'loading') {
+    <span class="tpi-sr-only" role="status">
+      {{ 'dashboards.course.summary.xp.loading' | t }}
+    </span>
+  }
+}

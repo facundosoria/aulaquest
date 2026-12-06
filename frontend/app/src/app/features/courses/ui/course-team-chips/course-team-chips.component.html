@@ -1,0 +1,25 @@
+<div class="teaching-team" [attr.aria-label]="'courses.card.teachingTeam' | t">
+  @if (showLabel()) {
+    <span class="team-label">{{ 'courses.card.teachingTeamLabel' | t }}</span>
+  }
+  <div class="professors-chips">
+    @for (prof of members(); track $index) {
+      <generic-tooltip
+        class="prof-chip"
+        [class.is-current-user]="prof.isCurrentUser"
+        [text]="prof.email || label(prof)"
+      >
+        <span class="prof-avatar">{{ initial(label(prof)) }}</span>
+        <span class="prof-name">
+          {{ label(prof) }}
+          @if (prof.isCurrentUser) {
+            <strong class="you-badge">{{ 'courses.card.you' | t }}</strong>
+          }
+        </span>
+        @if (prof.role) {
+          <span class="prof-role">({{ prof.role }})</span>
+        }
+      </generic-tooltip>
+    }
+  </div>
+</div>

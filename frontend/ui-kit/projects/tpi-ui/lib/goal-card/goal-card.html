@@ -1,0 +1,58 @@
+<article class="card">
+  <div class="art tone-{{ artTone() }}">
+    <span class="art-icon goal-badge">
+      <ng-content select="[art]">
+        <generic-icon name="trophy" rendering="line" [size]="44" />
+      </ng-content>
+    </span>
+    @if (showContribution()) {
+    <span class="corner corner-start own">{{ contributionText() }}</span>
+    }
+    <span class="corner corner-end">
+      @if (isClosed()) { @if (closedOn()) {
+      <span class="closed-on">{{ closedOn() }}</span>
+      } } @else if (status() === 'paused') {
+      <span class="timer">{{ text().statuses.paused }}</span>
+      } @else if (end()) {
+      <generic-countdown-timer
+        class="timer"
+        size="sm"
+        format="duration"
+        [endsAt]="endsAt()"
+        [label]="text().timeLeft"
+      />
+      }
+    </span>
+  </div>
+  @if (safeTarget() > 0) {
+  <generic-progress
+    class="bar"
+    size="sm"
+    [value]="safeRaised()"
+    [max]="safeTarget()"
+    [tone]="tone()"
+    [ariaLabel]="text().progress(raisedText(), targetText())"
+  />
+  }
+  <div class="body">
+    <div class="head">
+      <h3 class="name">{{ name() }}</h3>
+      <generic-badge size="sm" [tone]="badgeTone()">
+        {{ text().statuses[status()] }}
+      </generic-badge>
+    </div>
+    @if (rewardLabel()) {
+    <p class="meta">{{ rewardLabel() }}</p>
+    }
+    <div class="foot goal-foot">
+      <p class="amount">
+        <generic-item-icon kind="coin" [size]="26" />
+        <span class="tpi-num">{{ raisedText() }} / {{ targetText() }}</span>
+      </p>
+      <div class="actions"><ng-content select="[actions]" /></div>
+      @if (progressLabel()) {
+      <p class="meta progress-text">{{ progressLabel() }}</p>
+      }
+    </div>
+  </div>
+</article>

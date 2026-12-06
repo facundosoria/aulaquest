@@ -1,0 +1,176 @@
+<section class="settings-page" aria-labelledby="h-system-settings">
+  <!-- The help sits beside the heading, never inside it, so the page keeps its own name. -->
+  <header class="page-head">
+    <div class="page-title">
+      <div class="head-title-wrap">
+        <generic-title id="h-system-settings" [level]="1">
+          {{ 'admin.settings.title' | t }}
+        </generic-title>
+        @if (canManageSystemSettings()) {
+          <app-help-hint [topic]="help.overview" />
+        }
+      </div>
+      <generic-subtitle>{{ 'admin.settings.subtitle' | t }}</generic-subtitle>
+    </div>
+    @if (!isReadOnly()) {
+      <div class="head-actions">
+        <generic-button variant="primary" (click)="openCreateDrawer()">
+          + {{ 'admin.settings.createConfigButton' | t }}
+        </generic-button>
+        <app-help-hint [topic]="parameterHelp.catalog" />
+      </div>
+    }
+  </header>
+
+  @if (canManageSystemSettings() ? isLoaded() : gitOnly()) {
+    <app-system-settings-form
+      [draft]="draft()"
+      [errors]="errors()"
+      [languageOptions]="languageOptions()"
+      [timeZoneOptions]="timeZoneOptions()"
+      [dateTimeFormatOptions]="dateTimeFormatOptions()"
+      [numberLocaleOptions]="numberLocaleOptions()"
+      [viewModeOptions]="viewModeOptions()"
+      [pageSizeOptions]="pageSizeOptions()"
+      [pageSize]="pageSizeField()"
+      [preview]="preview()"
+      [currentBrandName]="currentBrandName()"
+      [currentLogoUrl]="currentLogoUrl()"
+      [dirty]="dirty()"
+      [saving]="saving()"
+      [pendingSummary]="pendingSummary()"
+      [savedNote]="savedNote()"
+      [help]="help"
+      [showSystemSettings]="canManageSystemSettings()"
+      [organizationGit]="organizationGit()"
+      [showOrganizationGit]="canManageOrganizationGit()"
+      (organizationGitLink)="linkOrganizationGit()"
+      (organizationGitRetry)="retryOrganizationGit()"
+      [gitLink]="gitLink()"
+      [showGitLink]="canManageOrganizationGitLink()"
+      [mascot]="mascot()"
+      [showMascot]="canManageOrganizationMascot()"
+      [trustedDevices]="trustedDevices()"
+      [showTrustedDevices]="canManageTrustedDevices()"
+      (fieldChange)="onFieldChange($event)"
+      (gitLinkChange)="onGitLinkChange($event)"
+      (gitLinkRetry)="retryGitLink()"
+      (mascotChange)="onMascotChange($event)"
+      (mascotRetry)="retryMascot()"
+      (trustedDevicesChange)="onTrustedDevicesChange($event)"
+      (trustedDevicesBlur)="onTrustedDevicesBlur()"
+      (trustedDevicesRetry)="retryTrustedDevices()"
+      (pageSizeCustomChange)="onPageSizeCustomChange($event)"
+      (limitChange)="onLimitChange($event)"
+      (limitBlur)="onLimitBlur($event)"
+      (domainBlur)="onDomainBlur()"
+      (domainsChange)="onDomainsChange($event)"
+      (save)="save()"
+      (discard)="requestDiscard()"
+    />
+
+    <!-- Discarding drops every unsaved change: `destructive`, so the focus starts on
+         «Seguir editando». -->
+    <generic-confirm-modal
+      class="discard-confirmation"
+      destructive
+      [open]="confirmingDiscard()"
+      [title]="'admin.settings.discardConfirm.title' | t"
+      [message]="'admin.settings.discardConfirm.description' | t"
+      [confirmLabel]="'admin.settings.actions.discard' | t"
+      [cancelLabel]="'admin.settings.leave.stay' | t"
+      (confirmed)="confirmDiscard()"
+      (cancelled)="cancelDiscard()"
+    >
+      <p class="leave-pending">{{ pendingSummary() }}</p>
+    </generic-confirm-modal>
+
+    @if (canManageSystemSettings()) {
+      <!-- Asked outside the preview, so the preview never scrolls on its own. Cancelling steps back
+         to editing and puts the focus on the save button; confirming applies the changes.
+         `destructive`: the change reaches every user, so the focus starts on «Seguir editando»
+         and two Enters in a row never apply it by accident. -->
+      <generic-confirm-modal
+        class="save-confirmation"
+        destructive
+        [open]="showConfirmation()"
+        [title]="'admin.settings.confirm.title' | t"
+        [message]="'admin.settings.confirm.description' | t"
+        [confirmLabel]="'admin.settings.confirm.apply' | t"
+        [cancelLabel]="'admin.settings.confirm.cancel' | t"
+        (confirmed)="confirmSave()"
+        (cancelled)="cancelSave()"
+      >
+        <dl class="confirm-changes">
+          @for (change of sensitiveChanges(); track change.label) {
+            <div class="confirm-change">
+              <dt>{{ change.label }}</dt>
+              <dd>{{ 'admin.settings.confirm.from' | t: { value: change.from } }}</dd>
+              <dd class="confirm-to">
+                {{ 'admin.settings.confirm.to' | t: { value: change.to } }}
+              </dd>
+            </div>
+          }
+        </dl>
+      </generic-confirm-modal>
+    }
+  } @else if (canManageSystemSettings() && hasLoadError()) {
+    <generic-empty-state
+      role="status"
+      [title]="'admin.settings.load.errorTitle' | t"
+      [description]="'admin.settings.load.errorDescription' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="retry()">
+        {{ 'admin.settings.load.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (canManageSystemSettings()) {
+    <div class="loading" aria-busy="true">
+      <p class="tpi-sr-only" role="status">{{ 'admin.settings.load.loading' | t }}</p>
+      @for (group of skeletonGroups(); track group) {
+        <div class="loading-group" aria-hidden="true">
+          <generic-skeleton variant="title" />
+          <generic-skeleton variant="text" [lines]="3" />
+        </div>
+      }
+    </div>
+  }
+
+  @if (canManageSystemSettings() && pendingLeave()) {
+    <generic-confirm-modal
+      destructive
+      [open]="true"
+      [title]="'admin.settings.leave.title' | t"
+      [message]="'admin.settings.leave.description' | t"
+      [confirmLabel]="'admin.settings.leave.confirm' | t"
+      [cancelLabel]="'admin.settings.leave.stay' | t"
+      (confirmed)="confirmLeave()"
+      (cancelled)="cancelLeave()"
+    >
+      <p class="leave-pending">{{ pendingSummary() }}</p>
+    </generic-confirm-modal>
+  }
+
+  @if (canExportOrganizationSummary()) {
+    <app-organization-period-report-section />
+  }
+
+  @if (canCreateParameters()) {
+    <app-parameter-create-drawer
+      [open]="isCreateDrawerOpen()"
+      defaultClassification="SYSTEM"
+      [organizationMode]="organizationMode()"
+      [(ownerMicroservice)]="capabilityOwner"
+      [capabilities]="capabilities()"
+      [catalogVersion]="capabilityCatalogVersion()"
+      [rejectedCapabilities]="rejectedCapabilities()"
+      [capabilitiesLoading]="capabilitiesLoading()"
+      [capabilitiesFailed]="capabilitiesFailed()"
+      [submitting]="isCreatingParameter()"
+      [requestError]="createParameterError()"
+      (retryCapabilities)="retryCapabilities()"
+      (created)="onCreateParameter($event)"
+      (cancelled)="closeCreateDrawer()"
+    />
+  }
+</section>

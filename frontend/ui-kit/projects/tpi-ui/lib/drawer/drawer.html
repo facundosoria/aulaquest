@@ -1,0 +1,55 @@
+@if (open()) {
+<div class="overlay" [class.non-modal]="!modal()" role="presentation" popover="manual">
+  @if (modal()) {
+  <div
+    class="backdrop"
+    (mousedown)="$event.preventDefault()"
+    (click)="onBackdrop()"
+    aria-hidden="true"
+  ></div>
+  }
+  <div
+    class="panel side-{{ side() }} size-{{ effectiveSize() }}"
+    #panel
+    role="dialog"
+    [style.width]="customWidth()"
+    [style.--drawer-width]="customWidth()"
+    [attr.aria-modal]="modal() ? 'true' : null"
+    [attr.aria-label]="title() || ariaLabel() || null"
+    tabindex="-1"
+  >
+    @if (title() || subtitle()) {
+    <div class="tpi-drawer-head">
+      <div>
+        @if (title()) {
+        <h2>{{ title() }}</h2>
+        } @if (subtitle()) {
+        <p>{{ subtitle() }}</p>
+        }
+      </div>
+      <ng-container *ngTemplateOutlet="closeBtn" />
+    </div>
+    } @else if (dismissable()) {
+    <ng-container *ngTemplateOutlet="closeBtn" />
+    }
+    <div class="tpi-drawer-body"><ng-content /></div>
+    <div class="tpi-drawer-foot"><ng-content select="[footer]" /></div>
+  </div>
+</div>
+}
+
+<ng-template #closeBtn>
+  @if (dismissable()) {
+  <button
+    type="button"
+    class="tpi-icon-btn tpi-sm"
+    [class.close]="!title() && !subtitle()"
+    [attr.aria-label]="closeLabel()"
+    (click)="close()"
+  >
+    <svg class="tpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  </button>
+  }
+</ng-template>

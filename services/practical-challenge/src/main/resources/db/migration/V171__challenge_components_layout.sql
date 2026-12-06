@@ -1,0 +1,11 @@
+-- The projection of a challenge created with a web stack moved under the root of its backend component
+-- (components/api), where the desktop mounts it. A row provisioned before that move keeps the project at the
+-- workdir the deployment configures, where the toolchain used to run, so the exchange cannot assume one layout:
+-- this column records which one the provisioning produced, and the pairing reads it because it reads no tree.
+--
+-- DEFAULT false is the layout of every row provisioned before the move, which are the ones this migration sees.
+-- A deployment upgrading from a release that already had the move must also run the one-off
+-- docs/app_doc/sql/components-layout-backfill.sql with the instant that release was deployed, so the rows it
+-- provisioned are marked and their variants receive the flag of their base. Everything provisioned afterwards is
+-- recorded by the provisioning job.
+ALTER TABLE practical_challenges ADD COLUMN components_layout boolean NOT NULL DEFAULT false;

@@ -1,0 +1,230 @@
+@if (editNodes()) {
+  @if (contentsResource.error()) {
+    <!-- The nodes below are built from these resources: a failed read must not pass for none. -->
+    <generic-callout tone="danger" [title]="'courses.resources.loadErrorTitle' | t">
+      <p>{{ 'courses.resources.loadErrorBody' | t }}</p>
+      <generic-button variant="ghost" size="sm" (click)="contentsResource.reload()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+  <!-- Whoever edits the course sees the resources as the reading nodes of the roadmap. -->
+  <app-roadmap-section-nodes
+    [sectionTitle]="sectionTitle()"
+    [roadmapOnly]="roadmapOnly()"
+    [roadmapUnitId]="roadmapOnly() ? roadmapUnitId() : null"
+    [resources]="resources()"
+    [canLeaveToCreate]="true"
+    [courseSectionId]="roadmapOnly() ? (linkedCourseSectionId() ?? '') : courseSectionId()"
+    [aiEnabled]="aiEnabled()"
+    (addResource)="openSectionResources($event)"
+    (openResource)="openFileById($event)"
+    (resourceUploaded)="reloadContents()"
+    (openChallenge)="viewChallenge($event)"
+    (removeResource)="removeResource($event)"
+    [resourceDetail]="repositoryTree"
+  />
+  <!-- The folders of a repository, drawn by the roadmap under the row of its reading. -->
+  <ng-template #repositoryTree let-resource>
+    <app-repository-folder-tree
+      [contentId]="resource.id"
+      [cohortId]="courseCohortId()"
+      [sectionId]="resource.courseSectionId"
+      [label]="'courses.repositoryTree.aria' | t: { title: resource.title }"
+    />
+  </ng-template>
+  @if (repositoryDrawerOpen()) {
+    <!-- «Repositorio de GitHub» of a unit of its own roadmap: a side sheet over this page. -->
+    <app-repository-selection-drawer
+      [cohortId]="courseCohortId()"
+      (finished)="onRepositoryFinished()"
+    />
+  }
+} @else {
+  <!-- The student reads the unit as one list in the order of the roadmap, like the professor. -->
+  @if (studentLoading()) {
+    <app-section-resource-list [contents]="[]" [showHeading]="false" [isLoading]="true" />
+  } @else {
+    <div class="student-nodes">
+      @for (segment of studentSegments(); track $index; let segmentIndex = $index) {
+        @if (segment.kind === 'challenges') {
+          <ul class="challenge-list" [attr.aria-busy]="opening()" (mouseleave)="clearFocus()">
+            @for (node of segment.nodes; track node.id) {
+              @let role = dependencyRoleOf(node.id);
+              <li
+                [id]="'student-roadmap-node-' + node.id"
+                tabindex="-1"
+                [class.dep-focus]="role === 'focus'"
+                [class.dep-prerequisite]="role === 'prerequisite'"
+                [class.dep-dimmed]="role === 'dimmed'"
+                (mouseenter)="focusNode(node.id)"
+                (focusin)="focusNode(node.id)"
+                (focusout)="onRowFocusOut($event)"
+                [class.node-resolved]="studentNodeState(node) === 'resolved'"
+                [class.node-available]="studentNodeState(node) === 'available'"
+                [class.node-blocked]="studentNodeState(node) === 'blocked'"
+                [class.node-loading]="studentNodeState(node) === 'loading'"
+                [attr.aria-busy]="studentNodeState(node) === 'loading'"
+              >
+                <span class="node-icon" aria-hidden="true">
+                  <generic-icon [name]="challengeIconName(node)" [size]="20" />
+                </span>
+                <span class="node-copy">
+                  @if (studentNodeState(node) === 'resolved') {
+                    <span class="node-title">{{ node.name }}</span>
+                  } @else if (studentNodeState(node) === 'available') {
+                    <generic-button
+                      class="node-title-link"
+                      variant="link"
+                      size="sm"
+                      [disabled]="isChallengeLocked(node.id)"
+                      (click)="openChallenge(node)"
+                    >
+                      <span class="node-name">{{ node.name }}</span>
+                    </generic-button>
+                  } @else if (studentNodeState(node) === 'blocked') {
+                    <span class="node-state-heading-blocked">
+                      <generic-icon
+                        class="node-state-icon"
+                        name="lock"
+                        [size]="16"
+                        aria-hidden="true"
+                      />
+                      <span class="node-name">{{ node.name }}</span>
+                    </span>
+                  } @else {
+                    <span class="node-name">{{ node.name }}</span>
+                  }
+                  @if (challengeDetails(node); as details) {
+                    <span class="node-details">{{ details }}</span>
+                  }
+                  @if (prerequisiteChips().get(node.id); as dependencies) {
+                    <app-prerequisite-chips
+                      [prerequisites]="dependencies.chips"
+                      [modeKey]="dependencies.modeKey"
+                      (chosen)="goToPrerequisite($event)"
+                    />
+                  }
+                </span>
+                <span class="node-side">
+                  @if (studentNodeState(node) === 'blocked') {
+                    <generic-status-label
+                      tone="warning"
+                      [label]="'roadmapNodes.studentStatus.blocked' | t"
+                      [detail]="blockedDetail(node)"
+                    />
+                  } @else if (studentNodeState(node) === 'loading') {
+                    <generic-status-label
+                      tone="neutral"
+                      [label]="'roadmapNodes.studentStatus.loading' | t"
+                    />
+                  } @else if (challengeStatus(node); as status) {
+                    <generic-status-label
+                      [label]="status.label"
+                      [detail]="status.detail"
+                      [tone]="status.tone"
+                    />
+                  }
+                  @if (studentNodeState(node) === 'resolved') {
+                    <span class="node-actions">
+                      @if (!isRecovery(node)) {
+                        <generic-button variant="ghost" size="sm" (click)="viewAttempts(node)">
+                          {{ 'hexWorld.viewAttempts' | t }}
+                        </generic-button>
+                      }
+                      @if (isRecovery(node)) {
+                        @if (repeatRefusalOf(node); as refusal) {
+                          <span class="node-repeat-reason">{{ blockReasonLabel(refusal) }}</span>
+                        } @else {
+                          <generic-button
+                            variant="gold"
+                            size="sm"
+                            [disabled]="isChallengeLocked(node.id)"
+                            (click)="openChallenge(node)"
+                          >
+                            {{ 'hexWorld.recoverLife' | t }}
+                          </generic-button>
+                        }
+                      }
+                    </span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        } @else if (!contentsResource.error()) {
+          <app-section-resource-list
+            [showIndexingNotice]="true"
+            [contents]="contents()"
+            [entries]="segment.entries"
+            [showHeading]="false"
+            [resourceRoles]="resourceRoles()"
+            (rowFocused)="onResourceFocus($event)"
+            [showCompletion]="segmentIndex === firstReadingSegment() && showCompletion()"
+            [completionLabel]="completionLabel()"
+            [completionDescription]="completionDescription()"
+            [completionChecked]="completionChecked()"
+            [completionDisabled]="completionDisabled()"
+            [extraDetails]="resourceRequirements()"
+            (openFileRequested)="openFile($event)"
+            (prerequisiteChosen)="goToPrerequisite($event)"
+            (completionRequested)="completionRequested.emit()"
+            [canMarkRead]="canMarkRead()"
+            [markingKeys]="markingKeys()"
+            (markReadRequested)="markRead($event)"
+          />
+        }
+      }
+      @if (firstReadingSegment() < 0 && !contentsResource.error()) {
+        <!-- No reading to list yet: the list still says it is loading, or holds the completion. -->
+        <app-section-resource-list
+          [showIndexingNotice]="true"
+          [contents]="contents()"
+          [entries]="[]"
+          [showHeading]="false"
+          [isLoading]="contentsResource.isLoading()"
+          [resourceRoles]="resourceRoles()"
+          (rowFocused)="onResourceFocus($event)"
+          [showCompletion]="showCompletion()"
+          [completionLabel]="completionLabel()"
+          [completionDescription]="completionDescription()"
+          [completionChecked]="completionChecked()"
+          [completionDisabled]="completionDisabled()"
+          [extraDetails]="resourceRequirements()"
+          (openFileRequested)="openFile($event)"
+          (prerequisiteChosen)="goToPrerequisite($event)"
+          (completionRequested)="completionRequested.emit()"
+        />
+      }
+    </div>
+  }
+  <!-- Always mounted so assistive technology hears the opening announcement. -->
+  <p class="challenge-status" role="status" data-testid="challenge-opening">
+    @if (opening()) {
+      {{ 'attemptPreparing.opening' | t }}
+    }
+  </p>
+  @if (contentsResource.error()) {
+    <!-- A failed read is not an empty section: say so, with a retry. -->
+    <generic-callout tone="danger" [title]="'courses.resources.loadErrorTitle' | t">
+      <p>{{ 'courses.resources.loadErrorBody' | t }}</p>
+      <generic-button variant="ghost" size="sm" (click)="contentsResource.reload()">
+        {{ 'common.actions.retry' | t }}
+      </generic-button>
+    </generic-callout>
+  }
+}
+
+<app-challenge-entry-confirm
+  [open]="entryConfirmation() !== null"
+  [items]="entryItems()"
+  [blocked]="entryBlocked()"
+  [otherRow]="entryConfirmation()?.otherRow ?? []"
+  [row]="entryConfirmation()?.row ?? null"
+  [acceptsItems]="entryConfirmation()?.acceptsItems ?? true"
+  [exact]="entryConfirmation()?.exact ?? false"
+  [courseId]="entryConfirmation()?.command?.courseId ?? ''"
+  (confirmed)="confirmEntry()"
+  (enteredWithoutItems)="enterWithoutItems()"
+  (cancelled)="cancelEntry()"
+/>

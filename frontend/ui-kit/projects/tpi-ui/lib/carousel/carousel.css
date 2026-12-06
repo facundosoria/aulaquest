@@ -1,0 +1,132 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.carousel {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.viewport:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.is-disabled .viewport {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The edge mask lives on an inner box so it does not also fade the focus ring. */
+.mask {
+  height: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent);
+}
+
+.track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track {
+    transition: transform 0.2s ease;
+  }
+}
+
+.track.is-dragging {
+  transition: none;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  font-family: var(--font-body);
+  font-size: var(--fs-body, 1rem);
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.option[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Selected is bold plus an underline, so the state is not colour alone. */
+.option[aria-selected='true'] {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.option[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: var(--accent-primary-fill);
+}
+
+/* Side hit areas: out of the Tab order, the keyboard works on the list itself. */
+.arrow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.arrow.prev {
+  left: 0;
+  justify-content: flex-start;
+}
+
+.arrow.next {
+  right: 0;
+  justify-content: flex-end;
+}
+
+.arrow.prev generic-icon {
+  transform: rotate(180deg);
+}
+
+.arrow:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}

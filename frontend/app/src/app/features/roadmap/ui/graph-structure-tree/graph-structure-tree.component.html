@@ -1,0 +1,100 @@
+<div class="tree-head">
+  <div class="tree-actions">
+    <button
+      genericButton
+      variant="quiet"
+      size="sm"
+      type="button"
+      (click)="allExpanded() ? collapseAll.emit() : expandAll.emit()"
+    >
+      {{ (allExpanded() ? 'graphEditor.tree.collapseAll' : 'graphEditor.tree.expandAll') | t }}
+    </button>
+  </div>
+</div>
+<div role="tree" [attr.aria-label]="'graphEditor.tree.label' | t">
+  @for (item of visibleItems(); track item.kind + item.id) {
+    <div class="tree-row" role="none" [class.selected]="selectedId() === item.id">
+      <button
+        genericButton
+        variant="quiet"
+        size="sm"
+        type="button"
+        role="treeitem"
+        class="tree-item"
+        [class.selected]="selectedId() === item.id"
+        [class.section]="item.kind === 'section' && item.level === 1"
+        [class.subsection]="item.kind === 'section' && item.level > 1"
+        [attr.aria-level]="item.level"
+        [attr.aria-expanded]="item.hasChildren ? isExpanded(item) : null"
+        [attr.aria-selected]="selectedId() === item.id"
+        [attr.tabindex]="tabStopId() === item.id ? 0 : -1"
+        [style.--depth]="item.level - 1"
+        [attr.title]="item.name"
+        [attr.data-tree-id]="item.id"
+        (keydown)="onKeydown($event, item)"
+        (click)="select.emit({ id: item.id, kind: item.kind }); onToggle(item)"
+      >
+        <span class="fold" aria-hidden="true">
+          {{ item.hasChildren ? (isExpanded(item) ? '⌄' : '›') : '' }}
+        </span>
+        @if (item.kind === 'section' && item.level === 1) {
+          <span class="section-dot" aria-hidden="true"></span>
+        } @else if (item.kind === 'section') {
+          <span class="zone-icon" aria-hidden="true"></span>
+        } @else {
+          <svg
+            class="node-icon"
+            [attr.data-type]="item.nodeType"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            @switch (item.nodeType) {
+              @case ('theory') {
+                <path
+                  d="M4 5h6a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H4zM20 5h-4a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h4z"
+                />
+              }
+              @case ('practical-challenge') {
+                <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16" />
+              }
+              @case ('boss') {
+                <path d="m4 7 4 4 4-7 4 7 4-4-2 12H6z" />
+              }
+              @case ('milestone') {
+                <path d="m12 3 2.8 5.7L21 10l-4.5 4.4 1 6.1-5.5-3-5.5 3 1-6.1L3 10l6.2-1.3z" />
+              }
+              @default {
+                <path d="M12 3 3 12l9 9 9-9z" />
+              }
+            }
+          </svg>
+        }
+        <span class="tree-name">{{ item.name }}</span>
+      </button>
+      @if (item.kind === 'node' && nodeMenus().get(item.id); as menu) {
+        <generic-dropdown
+          iconOnly
+          align="right"
+          [label]="'graphEditor.nodeActions.menu' | t: { name: item.name }"
+          [items]="menu"
+          (itemSelect)="nodeAction.emit({ id: item.id, action: $event.id })"
+        />
+      }
+      @if (item.kind === 'section' && sectionMenus().get(item.id); as menu) {
+        <generic-dropdown
+          iconOnly
+          align="right"
+          [label]="'graphEditor.sectionActions.menu' | t: { name: item.name }"
+          [items]="menu"
+          (itemSelect)="sectionAction.emit({ id: item.id, action: $event.id })"
+        />
+      }
+      @if (item.kind === 'section') {
+        <span class="tree-count">{{ item.count }}</span>
+      }
+    </div>
+  }
+</div>

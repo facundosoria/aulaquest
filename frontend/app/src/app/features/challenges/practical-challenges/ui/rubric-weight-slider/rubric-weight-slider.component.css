@@ -1,0 +1,375 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.weight {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.weight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  line-height: 1.25;
+}
+
+.weight-label {
+  color: var(--tpi-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+/* Optional projected extra (an action or a summary): it sits right after the name. */
+.weight-extra {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+
+.weight-value {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hit area: taller than the rail so the bar is easy to click and drag. */
+.track {
+  --handle-size: 1.125rem;
+
+  padding: 0 calc(var(--handle-size) / 2);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  border-radius: var(--radius-control);
+}
+
+.track:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.rail-area {
+  position: relative;
+  height: 1.25rem;
+}
+
+.rail,
+.fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 0.5rem;
+  border-radius: 999px;
+  transform: translateY(-50%);
+}
+
+.rail {
+  width: 100%;
+  background: var(--tpi-border);
+}
+
+.fill {
+  background: var(--weight-color, var(--tpi-primary));
+  transition: width 0.18s var(--ease-out);
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 0.5rem;
+  background: var(--tpi-surface);
+  opacity: 0.7;
+  transform: translate(-50%, -50%);
+}
+
+.handle {
+  position: absolute;
+  top: 50%;
+  width: var(--handle-size);
+  height: var(--handle-size);
+  border: 2px solid var(--weight-color, var(--tpi-primary));
+  border-radius: 50%;
+  background: var(--tpi-surface);
+  box-shadow: var(--shadow-btn);
+  transform: translate(-50%, -50%);
+  transition:
+    left 0.18s var(--ease-out),
+    transform 0.12s var(--ease-out);
+}
+
+.track:hover .handle {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* Compact size: a thinner rail and a smaller handle. */
+.track.track-sm {
+  --handle-size: 0.875rem;
+}
+
+.track.track-sm .rail-area {
+  height: 1rem;
+}
+
+.track.track-sm .rail,
+.track.track-sm .fill,
+.track.track-sm .tick {
+  height: 0.375rem;
+}
+
+/* Reference point (a minimum): a line across the rail, with its short label under the bar. */
+.track.track-marked {
+  padding-bottom: 1.125rem;
+}
+
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 1rem;
+  border-radius: 2px;
+  background: var(--tpi-warning);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.track.track-sm .marker {
+  height: 0.75rem;
+}
+
+.marker-label {
+  position: absolute;
+  top: calc(100% + 0.125rem);
+  left: 50%;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* Near an end, the label stays inside the bar instead of overflowing it. */
+.marker-label.marker-label-start {
+  left: 0;
+  transform: none;
+}
+
+.marker-label.marker-label-end {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.track.track-dragging .fill,
+.track.track-dragging .handle {
+  transition: none;
+}
+
+.track.track-dragging .handle {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+
+.weight-disabled {
+  opacity: 0.6;
+}
+
+.weight-disabled .track {
+  cursor: default;
+}
+
+.weight-disabled .track:hover .handle {
+  transform: translate(-50%, -50%);
+}
+
+.weight-description {
+  margin: 0;
+  line-height: 1.25;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill,
+  .handle {
+    transition: none;
+  }
+}
+
+/* Stepper layout: label, big value between minus and plus, note below. */
+.stepper-block {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  justify-content: end;
+  gap: 0.25rem 0.75rem;
+}
+
+.stepper-heading {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stepper {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--tpi-primary);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface);
+}
+
+.stepper .stepper-button.stepper-button {
+  width: 2.25rem;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 0;
+  font-size: var(--fs-h3);
+}
+
+.stepper-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 4.5rem;
+  padding: 0 0.5rem;
+  border-inline: 1px solid var(--tpi-border);
+  color: var(--tpi-primary);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper-value:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: -2px;
+}
+
+.stepper-note {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  text-align: start;
+}
+
+@media (width <= 40rem) {
+  .stepper-block {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+
+  .stepper-heading,
+  .stepper,
+  .stepper-note {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .stepper-note {
+    justify-self: center;
+    text-align: center;
+  }
+}
+
+/* Track layout: only the bar; the name and the description are read by assistive tech. */
+.track-block {
+  min-width: 0;
+}
+
+.track-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Field layout: label, a free bar and the box with the exact number, note below. */
+.field-block {
+  display: grid;
+  grid-template-columns: max-content minmax(8rem, 14rem) max-content;
+  align-items: center;
+  justify-content: end;
+  gap: 0.25rem 0.75rem;
+}
+
+.field-heading {
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.field-control {
+  display: contents;
+}
+
+.field-block .track {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.field-input {
+  grid-column: 3;
+  grid-row: 1;
+  width: 7rem;
+}
+
+.field-note {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  justify-self: start;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+@media (width <= 40rem) {
+  .field-block {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    justify-content: stretch;
+  }
+
+  .field-heading,
+  .field-note {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .field-block .track,
+  .field-input {
+    grid-row: auto;
+  }
+
+  .field-block .track {
+    grid-column: 1;
+  }
+
+  .field-input {
+    grid-column: 2;
+  }
+}

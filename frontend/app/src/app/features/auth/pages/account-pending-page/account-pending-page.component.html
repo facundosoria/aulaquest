@@ -1,0 +1,110 @@
+<div class="account-pending">
+  <div class="account-pending-card">
+    <div class="account-pending-emoji" aria-hidden="true">
+      @if (isPendingEmail()) {
+        📧
+      } @else {
+        ⏳
+      }
+    </div>
+
+    <generic-title [level]="1" class="account-pending-title">
+      {{
+        (isPendingEmail()
+          ? 'auth.accountPending.emailTitle'
+          : 'auth.accountPending.validatingTitle'
+        ) | t
+      }}
+    </generic-title>
+
+    <p class="account-pending-subtitle">
+      {{
+        (isPendingEmail()
+          ? 'auth.accountPending.emailSubtitle'
+          : 'auth.accountPending.validatingSubtitle'
+        ) | t
+      }}
+    </p>
+
+    <p class="account-pending-copy">
+      {{
+        (isPendingEmail() ? 'auth.accountPending.emailCopy' : 'auth.accountPending.validatingCopy')
+          | t
+      }}
+    </p>
+
+    @switch (checkState()) {
+      @case ('still-pending') {
+        <div class="account-pending-alert account-pending-alert-warning">
+          {{
+            (isPendingEmail()
+              ? 'auth.accountPending.stillPendingEmail'
+              : 'auth.accountPending.stillPending'
+            ) | t
+          }}
+        </div>
+      }
+      @case ('now-active') {
+        <div class="account-pending-alert account-pending-alert-success">
+          {{ 'auth.accountPending.nowActive' | t }}
+        </div>
+      }
+      @case ('error') {
+        <generic-callout
+          density="compact"
+          tone="danger"
+          [title]="'auth.accountPending.checkErrorTitle' | t"
+        >
+          <p>{{ 'auth.accountPending.checkErrorDescription' | t }}</p>
+          <generic-button action variant="secondary" size="sm" (click)="statusResource.reload()">
+            {{ 'auth.accountPending.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+    }
+
+    @if (checkState() === 'now-active') {
+      <generic-button
+        variant="secondary"
+        size="lg"
+        class="account-pending-action"
+        (click)="reLogin()"
+      >
+        {{ 'auth.accountPending.reLogin' | t }}
+      </generic-button>
+    } @else {
+      <generic-button
+        variant="primary"
+        size="lg"
+        class="account-pending-action"
+        [disabled]="checkState() === 'checking'"
+        (click)="checkStatus()"
+      >
+        {{
+          (checkState() === 'checking'
+            ? 'auth.accountPending.checking'
+            : 'auth.accountPending.check'
+          ) | t
+        }}
+      </generic-button>
+      <generic-button
+        variant="ghost"
+        size="md"
+        class="account-pending-action"
+        (click)="requestLogout()"
+      >
+        {{ 'auth.accountPending.logout' | t }}
+      </generic-button>
+    }
+  </div>
+
+  <generic-confirm-modal
+    [(open)]="logoutConfirmOpen"
+    [title]="'auth.accountPending.logoutConfirm.title' | t"
+    [message]="'auth.accountPending.logoutConfirm.text' | t"
+    [confirmLabel]="'auth.accountPending.logoutConfirm.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    destructive
+    (confirmed)="confirmLogout()"
+  />
+</div>

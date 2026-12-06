@@ -1,0 +1,72 @@
+<div class="step-review">
+  <p class="step-hint">
+    {{
+      (isFrozen()
+        ? 'marketplace.chests.editor.review.hintFrozen'
+        : 'marketplace.chests.editor.review.hint'
+      ) | t
+    }}
+  </p>
+
+  <div class="review">
+    <generic-section-card
+      fill
+      [title]="'marketplace.chests.manage.detail.summaryTitle' | t"
+      [headingLevel]="3"
+    >
+      <!-- 3 lowers the kit's minimum column to 12rem, so the facts take two columns (CA3). -->
+      <generic-data-list dense [items]="facts()" [columns]="3">
+        <ng-template genericDataValue="average">
+          @if (averageView(); as avg) {
+            <span class="average">
+              <span class="tpi-num average-coins">
+                <generic-item-icon kind="coin" [size]="16" />
+                {{ avg.value }}
+              </span>
+              <span class="average-hint">{{ avg.ofPrice }}</span>
+              @if (avg.abovePrice) {
+                <generic-badge size="sm" tone="gold">
+                  {{ 'marketplace.chests.manage.detail.groups.abovePrice' | t }}
+                </generic-badge>
+              }
+            </span>
+          } @else {
+            <span class="average-hint">
+              {{ 'marketplace.chests.manage.detail.groups.noAverage' | t }}
+            </span>
+          }
+        </ng-template>
+      </generic-data-list>
+    </generic-section-card>
+
+    <generic-section-card
+      fill
+      [title]="'marketplace.chests.editor.review.warningsTitle' | t"
+      [description]="'marketplace.chests.editor.review.warningsHint' | t"
+      [headingLevel]="3"
+    >
+      <!-- It scrolls with many warnings, so the keyboard can reach it too. -->
+      <ul
+        class="checks"
+        tabindex="0"
+        [attr.aria-label]="'marketplace.chests.editor.review.warningsTitle' | t"
+      >
+        <li class="check is-ok">
+          <generic-icon name="check" [size]="16" />
+          <span>{{ prizesText() }}</span>
+        </li>
+        @for (text of warnings(); track $index) {
+          <li class="check is-warning">
+            <generic-icon name="alert" [size]="16" />
+            <span>{{ text }}</span>
+          </li>
+        } @empty {
+          <li class="check is-ok">
+            <generic-icon name="check" [size]="16" />
+            <span>{{ 'marketplace.chests.editor.review.noWarnings' | t }}</span>
+          </li>
+        }
+      </ul>
+    </generic-section-card>
+  </div>
+</div>

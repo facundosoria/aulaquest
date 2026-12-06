@@ -1,0 +1,258 @@
+<section
+  cdkDropListGroup
+  class="bp-panel"
+  [class.opening]="phase() === 'opening'"
+  [class.revealed]="phase() === 'revealed'"
+>
+  @if (stageMounted() && accounting().value(); as course) {
+    <app-challenge-intro-backpack-stage
+      class="stage-overlay"
+      [class.exiting]="phase() === 'revealed'"
+      [active]="stageMounted()"
+      [backpack]="course.backpack"
+      [courseName]="course.courseName"
+      (opened)="reveal()"
+      (animationend)="onStageAnimationEnd($event)"
+    />
+  }
+  <div class="bp-scroll">
+    <div class="bp-top">
+      <header class="head">
+        <h2 class="head-title">{{ 'courses.challengeIntro.backpack.inside' | t }}</h2>
+      </header>
+
+      @if (
+        active() &&
+        !accounting().isLoading() &&
+        !accounting().error() &&
+        !accounting().noCourse() &&
+        accounting().value()
+      ) {
+        <div class="phrase-zone" aria-live="off">
+          @for (index of phraseRenderKey(); track index) {
+            <p class="phrase-text">
+              <span class="phrase-copy">
+                {{ 'courses.challengeIntro.backpack.phrases.' + phraseSet() + '.' + index | t }}
+              </span>
+            </p>
+          }
+        </div>
+      }
+
+      @if (accounting().isLoading() && !accounting().value()) {
+        <generic-spinner [label]="'courses.challengeIntro.backpack.loading' | t" />
+      } @else if (accounting().error() || accounting().noCourse()) {
+        <app-error-state
+          [title]="'courses.challengeIntro.backpack.title' | t"
+          [description]="'courses.challengeIntro.backpack.loadError' | t"
+          [retryLabel]="'worldMenu.retry' | t"
+          (retry)="accounting().reload()"
+        />
+      }
+    </div>
+
+    @if (
+      !(accounting().isLoading() && !accounting().value()) &&
+      !accounting().error() &&
+      !accounting().noCourse()
+    ) {
+      <div class="bp-bottom" [class.dragging]="dragging()">
+        <section
+          class="saved-block"
+          [attr.aria-label]="'courses.challengeIntro.backpack.savedTitle' | t"
+        >
+          <div class="saved-title-row">
+            <h3>{{ 'courses.challengeIntro.backpack.savedTitle' | t }}</h3>
+            <app-help-hint [topic]="savedHelp" />
+          </div>
+          <div
+            class="saved-chips"
+            cdkDropList
+            cdkDropListSortingDisabled
+            [cdkDropListEnterPredicate]="canEnterSaved"
+            (cdkDropListDropped)="dropOnSaved($event)"
+          >
+            @for (entry of savedItems(); track entry.unitId) {
+              <generic-tooltip [text]="tip(entry.item)" position="top">
+                <!-- ui-kit#249: drag-and-drop item slot -->
+                <button
+                  type="button"
+                  class="slot saved-chip drag-item"
+                  cdkDrag
+                  [cdkDragData]="{
+                    from: 'saved',
+                    unitId: entry.unitId,
+                    scope: entry.item.scope,
+                    usableInExams: entry.item.usableInExams,
+                  }"
+                  [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+                  [cdkDragDisabled]="saving()"
+                  [disabled]="saving()"
+                  (cdkDragStarted)="dragging.set(true)"
+                  (cdkDragEnded)="dragging.set(false)"
+                  [attr.aria-label]="
+                    'courses.challengeIntro.backpack.reapply' | t: { name: entry.item.name }
+                  "
+                  (click)="reapply(entry)"
+                >
+                  <generic-item-icon
+                    [kind]="entry.item.art.kind"
+                    [tier]="entry.item.art.tier"
+                    [variant]="entry.item.art.variant ?? 'default'"
+                    [size]="24"
+                  />
+                  <span class="undo-indicator" aria-hidden="true">
+                    <generic-icon name="undo" [size]="12" />
+                  </span>
+                </button>
+              </generic-tooltip>
+            } @empty {
+              <span class="slot saved-placeholder" aria-hidden="true">
+                <generic-icon name="plus" [size]="14" />
+              </span>
+            }
+          </div>
+        </section>
+        <div class="compartments" data-testid="intro-backpack-rows" [attr.aria-busy]="saving()">
+          @for (row of rows(); track row.row; let rowIndex = $index) {
+            <div class="compartment" [attr.data-row]="row.row">
+              <generic-badge
+                [tone]="row.section.tone"
+                [appearance]="row.section.appearance"
+                size="sm"
+              >
+                {{ row.section.labelKey | t }}
+              </generic-badge>
+              <div class="slots">
+                @for (cell of row.cells; track $index; let cellIndex = $index) {
+                  @if (cell.item && cell.id) {
+                    <div
+                      class="slot filled"
+                      [class.pop]="justEquipped().has(cell.id)"
+                      [style.--i]="rowIndex * 3 + cellIndex"
+                    >
+                      <div
+                        class="drop"
+                        cdkDropList
+                        cdkDropListSortingDisabled
+                        [cdkDropListData]="{ row: row.row, index: cellIndex }"
+                        [cdkDropListEnterPredicate]="canEnterSlot"
+                        (cdkDropListDropped)="dropOnSlot($event)"
+                      >
+                        <generic-tooltip [text]="cell.tip" position="top">
+                          <!-- ui-kit#249: drag-and-drop item slot -->
+                          <button
+                            type="button"
+                            class="slot-action glow"
+                            cdkDrag
+                            [cdkDragData]="{
+                              from: 'slot',
+                              unitId: cell.id,
+                              scope: cell.item.scope,
+                              usableInExams: cell.item.usableInExams,
+                            }"
+                            [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+                            [cdkDragDisabled]="saving()"
+                            (cdkDragStarted)="dragging.set(true)"
+                            (cdkDragEnded)="dragging.set(false)"
+                            [attr.data-glow]="cell.glow"
+                            [disabled]="saving()"
+                            [attr.aria-label]="
+                              'courses.challengeIntro.backpack.remove' | t: { name: cell.item.name }
+                            "
+                            (click)="remove(row.row, $index, cell.id)"
+                          >
+                            <generic-item-icon
+                              [kind]="cell.item.art.kind"
+                              [tier]="cell.item.art.tier"
+                              [variant]="cell.item.art.variant ?? 'default'"
+                              [size]="24"
+                            />
+                            @if (cell.blocked) {
+                              <span class="lock-indicator" aria-hidden="true">
+                                <generic-icon name="lock" [size]="12" />
+                              </span>
+                            }
+                            <span class="sparkles" aria-hidden="true">
+                              <i></i>
+                              <i></i>
+                              <i></i>
+                              <i></i>
+                            </span>
+                          </button>
+                        </generic-tooltip>
+                      </div>
+                    </div>
+                  } @else {
+                    <div
+                      class="drop"
+                      cdkDropList
+                      cdkDropListSortingDisabled
+                      [cdkDropListData]="{ row: row.row, index: cellIndex }"
+                      [cdkDropListEnterPredicate]="canEnterSlot"
+                      (cdkDropListDropped)="dropOnSlot($event)"
+                    >
+                      <span
+                        class="slot"
+                        role="img"
+                        [attr.aria-label]="row.freeLabel"
+                        [style.--i]="rowIndex * 3 + cellIndex"
+                      ></span>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (reservedItems().count > 0) {
+          <p class="reserved-line">
+            <generic-icon name="lock" [size]="14" />
+            <generic-tooltip [text]="reservedItems().names" position="top">
+              <span>
+                {{
+                  'courses.challengeIntro.backpack.reserved' +
+                    (reservedItems().count === 1 ? 'One' : 'Many')
+                    | t: { count: reservedItems().count }
+                }}
+              </span>
+            </generic-tooltip>
+          </p>
+        }
+
+        @if (saveError(); as key) {
+          <p class="error" role="alert">{{ key | t }}</p>
+        }
+
+        <footer class="bp-footer">
+          <button
+            #backButton
+            type="button"
+            genericButton
+            variant="ghost"
+            size="sm"
+            class="back"
+            [attr.aria-label]="'courses.challengeIntro.backpack.back' | t"
+            (click)="back.emit()"
+          >
+            <generic-icon name="arrow-left" [size]="16" />
+            {{ 'common.actions.back' | t }}
+          </button>
+          <a
+            genericButton
+            class="full-link"
+            variant="ghost"
+            size="sm"
+            data-testid="intro-backpack-full"
+            [routerLink]="[inventoryPath()]"
+            [queryParams]="{ course: courseId(), returnTo: returnTo() }"
+          >
+            {{ 'courses.challengeIntro.backpack.full' | t }}
+            <generic-icon name="arrow-right" [size]="16" />
+          </a>
+        </footer>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,178 @@
+<section
+  class="cal-shell"
+  [class.is-1x1]="size() === '1x1'"
+  [attr.aria-label]="'Calendario ' + headerTitle()"
+  [attr.aria-busy]="loading() || null"
+>
+  <header class="cal-header">
+    <h2 class="cal-title t-widget-title">{{ headerTitle() }}</h2>
+
+    <div class="cal-nav">
+      <button
+        type="button"
+        class="cal-icon-btn"
+        [attr.aria-label]="navLabels().prev"
+        (click)="stepMonth(-1)"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="cal-icon-btn"
+        [attr.aria-label]="navLabels().next"
+        (click)="stepMonth(1)"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+      @if (showMenu()) {
+      <button
+        type="button"
+        class="cal-icon-btn cal-menu"
+        aria-label="Opciones de Calendario"
+        (click)="menu.emit()"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="5" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="12" cy="19" r="2" />
+        </svg>
+      </button>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+  <div class="cal-skeleton" role="status" aria-label="Cargando calendario">
+    <span class="cal-skel-row"></span>
+    <span class="cal-skel-row"></span>
+    @if (size() === '2x2') {
+    <span class="cal-skel-row"></span>
+    <span class="cal-skel-row"></span>
+    }
+  </div>
+  } @else {
+  <div class="cal-weekdays" aria-hidden="true">
+    @for (wd of weekdays(); track wd) {
+    <span>{{ wd }}</span>
+    }
+  </div>
+
+  <div class="cal-grid" role="grid" [attr.aria-label]="headerTitle()">
+    @for (cell of displayedCells(); track cell.key) {
+    <div
+      class="cal-cell-wrap"
+      [attr.data-cell-key]="cell.key"
+      (mouseenter)="cell.events.length > 0 && showTooltip(cell.key)"
+      (mouseleave)="hideTooltip(cell.key)"
+      (focusout)="onCellFocusOut($event, cell.key)"
+    >
+      <button
+        type="button"
+        class="cal-day"
+        [class.is-other]="cell.otherMonth"
+        [class.is-past]="cell.isPast && !cell.otherMonth"
+        [class.is-today]="cell.isToday"
+        [class.has-events]="cell.events.length > 0"
+        [class.is-pinned]="activePinnedKey() === cell.key"
+        [attr.aria-label]="cell.ariaLabel || null"
+        [attr.aria-current]="cell.isToday ? 'date' : null"
+        [attr.aria-expanded]="cell.events.length > 0 ? activePinnedKey() === cell.key : null"
+        [attr.aria-haspopup]="cell.events.length > 0 ? 'dialog' : null"
+        [attr.tabindex]="cell.otherMonth ? -1 : 0"
+        (click)="togglePin(cell)"
+        (focus)="cell.events.length > 0 && showTooltip(cell.key)"
+        (blur)="hideTooltip(cell.key)"
+      >
+        <span class="cal-dn">{{ cell.day }}</span>
+        @if (cell.dotTypes.length > 0) {
+        <span class="cal-dots" aria-hidden="true">
+          @for (type of cell.dotTypes; track type) {
+          <span class="cal-dot" [attr.data-type]="type"></span>
+          }
+        </span>
+        }
+      </button>
+
+      @if (isPopupOpen(cell)) { @let isPinned = activePinnedKey() === cell.key; @let hiddenCount =
+      hiddenEventCount(cell);
+      <div
+        class="cal-tip"
+        [class.is-pinned]="isPinned"
+        [class.is-above]="cell.rowIndex >= 3"
+        [class.is-left]="cell.colIndex <= 1"
+        [class.is-right]="cell.colIndex >= 5"
+        [attr.role]="isPinned ? 'dialog' : 'tooltip'"
+        [attr.aria-label]="isPinned ? cell.tooltipDate : null"
+      >
+        <div class="cal-tip-head">
+          <span class="cal-tip-date t-label">{{ cell.tooltipDate }}</span>
+          @if (isPinned) {
+          <button
+            type="button"
+            class="cal-tip-close"
+            [attr.aria-label]="closePopoverLabel()"
+            (click)="closePinned()"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+          }
+        </div>
+        <div
+          class="cal-tip-list"
+          [attr.role]="isPinned && pinnedListScrollable() ? 'region' : null"
+          [attr.aria-label]="isPinned && pinnedListScrollable() ? eventsListLabel(cell) : null"
+          [attr.tabindex]="isPinned && pinnedListScrollable() ? 0 : null"
+        >
+          @for (ev of visibleEvents(cell); track $index) {
+          <div class="cal-tip-ev">
+            <span class="cal-tip-bar" [attr.data-type]="ev.type" aria-hidden="true"></span>
+            <div class="cal-tip-copy">
+              <span class="cal-tip-title">{{ ev.title }}</span>
+              <span class="cal-tip-detail t-label">
+                {{ typeLabels()[ev.type] }}@if (ev.detail) { · {{ ev.detail }}}
+              </span>
+            </div>
+          </div>
+          }
+        </div>
+        @if (hiddenCount > 0) {
+        <span class="cal-tip-more t-label">{{ moreEventsLabel(hiddenCount) }}</span>
+        }
+      </div>
+      }
+    </div>
+    }
+  </div>
+  }
+</section>

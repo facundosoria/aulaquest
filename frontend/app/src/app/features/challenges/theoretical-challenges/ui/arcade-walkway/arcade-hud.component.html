@@ -1,0 +1,147 @@
+<div class="hud">
+  <div class="hud-start">
+    <button
+      type="button"
+      class="pixel-button speed-toggle"
+      [disabled]="disabled()"
+      [attr.aria-label]="speedAriaLabel()"
+      [title]="'arcadeWalkway.speedTitle' | t"
+      (click)="cycleSpeed.emit()"
+      (keydown.enter)="$event.stopPropagation()"
+      (keydown.space)="$event.stopPropagation()"
+    >
+      {{ speedLabel() }}
+    </button>
+    <span class="hud-count">
+      {{ 'arcadeWalkway.answered' | t: { answered: answeredCount(), total: questionCount() } }}
+    </span>
+    @if ((autopilot() || submitted()) && chips().length > 1) {
+      <ol class="chips" [attr.aria-label]="'arcadeWalkway.chipsLabel' | t">
+        @if (lastChipPage() > 0 && chipPage() > 0) {
+          <li>
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              variant="secondary"
+              class="chip-page chips-previous"
+              [attr.aria-label]="'common.pagination.previous' | t"
+              (click)="pageChips(-1)"
+              (keydown.enter)="$event.stopPropagation()"
+              (keydown.space)="$event.stopPropagation()"
+            >
+              ‹
+            </button>
+          </li>
+        }
+        @for (chip of visibleChips(); track chip.number) {
+          <li>
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              [variant]="chip.answered ? 'primary' : 'secondary'"
+              class="chip"
+              [class.answered]="chip.answered"
+              [class.current]="chip.current"
+              [class.outcome-correct]="chip.outcome === 'correct'"
+              [class.outcome-partial]="chip.outcome === 'partial'"
+              [class.outcome-incorrect]="
+                chip.outcome === 'incorrect' || chip.outcome === 'penalized'
+              "
+              [class.outcome-pending]="chip.outcome === 'pending'"
+              [disabled]="!canJump() || submitted()"
+              [attr.aria-current]="chip.current ? 'step' : null"
+              [attr.aria-label]="
+                (chip.outcome
+                  ? 'arcadeWalkway.chipOutcome.' + chip.outcome
+                  : chip.answered
+                    ? 'arcadeWalkway.chipAnswered'
+                    : 'arcadeWalkway.chipPending'
+                ) | t: { number: chip.number }
+              "
+              (click)="jump.emit(chip.number - 1)"
+              (keydown.enter)="$event.stopPropagation()"
+              (keydown.space)="$event.stopPropagation()"
+            >
+              {{ chip.number }}
+            </button>
+          </li>
+        }
+        @if (chipPage() < lastChipPage()) {
+          <li>
+            <button
+              type="button"
+              genericButton
+              size="sm"
+              variant="secondary"
+              class="chip-page chips-next"
+              [attr.aria-label]="'common.pagination.next' | t"
+              (click)="pageChips(1)"
+              (keydown.enter)="$event.stopPropagation()"
+              (keydown.space)="$event.stopPropagation()"
+            >
+              ›
+            </button>
+          </li>
+        }
+      </ol>
+    }
+  </div>
+  <p class="tour-status" aria-live="polite" [hidden]="!tourStatus()">{{ tourStatus() }}</p>
+  <!-- Gone while a pad or a dialog is open: it would lie over the "Entregar" of the machine. -->
+  @if (!submitted() && !busy() && !autopilot()) {
+    <button type="button" class="pixel-button" (click)="goToNext.emit()">
+      {{ nextLabel() }}
+    </button>
+  }
+</div>
+
+<!-- Only on a touch screen: elsewhere they are hidden and inert, so nothing focusable hides from a screen reader. -->
+<div class="touch-controls" [hidden]="!touchControls()" [attr.inert]="touchControls() ? null : ''">
+  <button
+    type="button"
+    tabindex="-1"
+    [attr.aria-label]="'theoretical.arcade.walkway.touchLeft' | t"
+    (pointerdown)="move.emit(-1)"
+    (pointerup)="releaseMove.emit()"
+    (pointerleave)="releaseMove.emit()"
+  >
+    ◀
+  </button>
+  <button type="button" tabindex="-1" (click)="interact.emit()">
+    {{ 'arcadeWalkway.talk' | t }}
+  </button>
+  <button
+    type="button"
+    tabindex="-1"
+    [attr.aria-label]="'theoretical.arcade.walkway.touchRight' | t"
+    (pointerdown)="move.emit(1)"
+    (pointerup)="releaseMove.emit()"
+    (pointerleave)="releaseMove.emit()"
+  >
+    ▶
+  </button>
+  @if (hasTerrain()) {
+    <button
+      type="button"
+      tabindex="-1"
+      [attr.aria-label]="'theoretical.arcade.walkway.touchUp' | t"
+      (pointerdown)="climb.emit(1)"
+      (pointerup)="releaseClimb.emit()"
+      (pointerleave)="releaseClimb.emit()"
+    >
+      ▲
+    </button>
+    <button
+      type="button"
+      tabindex="-1"
+      [attr.aria-label]="'theoretical.arcade.walkway.touchDown' | t"
+      (pointerdown)="climb.emit(-1)"
+      (pointerup)="releaseClimb.emit()"
+      (pointerleave)="releaseClimb.emit()"
+    >
+      ▼
+    </button>
+  }
+</div>

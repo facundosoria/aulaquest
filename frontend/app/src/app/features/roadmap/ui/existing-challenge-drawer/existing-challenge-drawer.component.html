@@ -1,0 +1,112 @@
+<generic-drawer
+  [(open)]="open"
+  side="right"
+  size="lg"
+  [modal]="true"
+  [title]="'challengeNodeCreate.existingDrawer.title' | t"
+  [subtitle]="'challengeNodeCreate.existingDrawer.subtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <div class="drawer-body">
+    <generic-input
+      autocomplete="off"
+      [label]="'challengeNodeCreate.existingDrawer.searchLabel' | t"
+      [labelHidden]="true"
+      [placeholder]="'challengeNodeCreate.existingDrawer.searchPlaceholder' | t"
+      [disabled]="status() !== 'ready'"
+      [value]="query()"
+      (valueChange)="setQuery($event)"
+    />
+
+    <generic-segmented
+      [label]="'challengeNodeCreate.existingDrawer.filterLabel' | t"
+      [options]="filterOptions()"
+      [fullWidth]="true"
+      [disabled]="status() !== 'ready'"
+      [value]="filter()"
+      (valueChange)="setFilter($event)"
+    />
+
+    @switch (status()) {
+      @case ('loading') {
+        <div class="drawer-state" aria-busy="true">
+          <generic-spinner size="sm" [label]="'challengeNodeCreate.existing.loading' | t" />
+          <span aria-hidden="true">{{ 'challengeNodeCreate.existing.loading' | t }}</span>
+        </div>
+      }
+      @case ('error') {
+        <generic-callout tone="danger" density="compact">
+          {{ 'challengeNodeCreate.existing.loadError' | t }}
+          <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+            {{ 'common.actions.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @case ('empty') {
+        <generic-empty-state [description]="'challengeNodeCreate.existingDrawer.empty' | t" />
+      }
+      @case ('ready') {
+        @if (filteredItems().length === 0) {
+          <div role="status" aria-live="polite">
+            <generic-empty-state [description]="'challengeNodeCreate.existing.noResults' | t" />
+          </div>
+        } @else {
+          <span class="tpi-sr-only" [id]="listLabelId">
+            {{ 'challengeNodeCreate.existingDrawer.listLabel' | t }}
+          </span>
+          <div genericRadioList class="challenge-list" [attr.aria-labelledby]="listLabelId">
+            @for (row of rows(); track row.challengeId) {
+              <generic-list-item
+                clickable
+                [attr.data-challenge-id]="row.challengeId"
+                [class.is-selected]="pending() === row.challengeId"
+                [selected]="pending() === row.challengeId"
+                [icon]="row.icon"
+                [title]="row.title"
+                [meta]="row.meta"
+                (itemClick)="selectChallenge(row.challengeId)"
+              >
+                <!-- Trailing content is outside GenericListItem's radio button; the full summary is
+                     exposed on the radio via aria-label, so hide trailing to avoid duplicate readout. -->
+                <div trailing class="row-trailing" aria-hidden="true">
+                  <span class="row-difficulty">{{ row.difficultyLabel }}</span>
+                  <span class="row-xp">{{ row.xpText }}</span>
+                </div>
+              </generic-list-item>
+            }
+          </div>
+          @if (showPager()) {
+            <div class="pager-row">
+              <generic-pagination
+                appAnnouncePagination
+                [page]="currentPage()"
+                [pageSize]="pageSize()"
+                [pageSizeOptions]="pageSizeOptions"
+                [total]="filteredItems().length"
+                [noun]="'challengeNodeCreate.existingDrawer.pagination.noun' | t"
+                [showingLabel]="'challengeNodeCreate.existingDrawer.pagination.showing' | t"
+                [ofLabel]="'challengeNodeCreate.existingDrawer.pagination.of' | t"
+                [pageSizeLabel]="'challengeNodeCreate.existingDrawer.pagination.pageSize' | t"
+                [navLabel]="'challengeNodeCreate.existingDrawer.pagination.nav' | t"
+                [previousLabel]="'challengeNodeCreate.existingDrawer.pagination.previous' | t"
+                [nextLabel]="'challengeNodeCreate.existingDrawer.pagination.next' | t"
+                [pageLabel]="'challengeNodeCreate.existingDrawer.pagination.page' | t"
+                (pageChange)="setPage($event)"
+                (pageSizeChange)="setPageSize($event)"
+              />
+            </div>
+          }
+        }
+      }
+    }
+  </div>
+
+  <div footer class="drawer-footer">
+    <generic-button variant="ghost" (click)="cancel()">
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" [disabled]="!canConfirm()" (click)="confirm()">
+      {{ 'challengeNodeCreate.existingDrawer.confirm' | t }}
+    </generic-button>
+  </div>
+</generic-drawer>

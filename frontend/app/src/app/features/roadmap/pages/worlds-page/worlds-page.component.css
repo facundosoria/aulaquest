@@ -1,0 +1,518 @@
+:host {
+  display: block;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.worlds {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--tpi-bg);
+  color: var(--tpi-text);
+  user-select: none;
+}
+
+.worlds-hud-layer {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+
+  /* A touch of the border grey keeps the fade from glaring white in light mode. */
+  --worlds-hud-tint: color-mix(in srgb, var(--tpi-bg) 85%, var(--tpi-border));
+
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--worlds-hud-tint) 88%, transparent) 0%,
+    color-mix(in srgb, var(--worlds-hud-tint) 55%, transparent) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.worlds-hud-left,
+.worlds-hud-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.worlds-hud-left {
+  flex: 1 1 auto;
+  gap: var(--space-3);
+}
+
+.worlds-hud-right {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.worlds-action {
+  flex: none;
+  color: var(--tpi-text-secondary);
+}
+
+.worlds-action:hover {
+  color: var(--tpi-text);
+}
+
+.worlds-action:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.worlds-status {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.worlds-level {
+  flex: 1 1 18rem;
+  min-width: 14rem;
+  max-width: 22rem;
+}
+
+.worlds-streak {
+  flex: none;
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid var(--tpi-border);
+}
+
+.worlds-group {
+  flex: 0 1 10rem;
+  min-width: 8.5rem;
+}
+
+.worlds-group-pick {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+}
+
+.worlds-heading {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.worlds-back {
+  flex: none;
+  color: var(--tpi-text-secondary);
+}
+
+.worlds-back:hover {
+  color: var(--tpi-text);
+}
+
+.worlds-back:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.worlds-title {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  line-height: 1.2;
+
+  /* .rm-dark pins --accent-gold-fill to a pale gold; the HUD gradient follows the app theme, so use the app-level alias. */
+  color: var(--tpi-warning);
+}
+
+.worlds-map-icon {
+  display: inline-flex;
+  flex: none;
+  filter: drop-shadow(0 2px 0 var(--tpi-border)) drop-shadow(0 4px 3px var(--tpi-bg));
+  transform: perspective(6rem) rotateX(18deg) rotateZ(-8deg);
+}
+
+.worlds-title-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.worlds-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.worlds-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.worlds-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.worlds-canvas:active {
+  cursor: grabbing;
+}
+
+.worlds-hint {
+  position: absolute;
+  bottom: var(--tpi-space-3, 0.75rem);
+  left: var(--tpi-space-3, 0.75rem);
+  z-index: 10;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--tpi-radius-md, 0.5rem);
+  background: color-mix(in srgb, var(--tpi-bg) 60%, transparent);
+  backdrop-filter: blur(4px);
+  font-family: var(--font-ui);
+  font-size: var(--fs-micro);
+  color: color-mix(in srgb, var(--tpi-text) 80%, transparent);
+  pointer-events: none;
+}
+
+/* Route without WebGL: the same islands in the same order, joined by one drawn line, so the
+   student still reads a path instead of a list. */
+.worlds-route-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-5) var(--space-3);
+  overflow: hidden;
+}
+
+.worlds-route-hint {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+}
+
+.worlds-route-scroll {
+  overflow-x: auto;
+}
+
+.worlds-route {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+}
+
+/* The path itself: one dashed line behind the stops, from the start to the goal. */
+.worlds-route::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--space-5) + 1.25rem);
+  right: 0;
+  left: 0;
+  height: 3px;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--accent-gold) 0 10px,
+    transparent 10px 18px
+  );
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.route-stop {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 5.5rem;
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--tpi-bg) 70%, transparent);
+  color: var(--tpi-text);
+  font-family: var(--font-ui);
+  text-align: center;
+}
+
+.route-stop:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+.route-marker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--accent-gold);
+  border-radius: 9999px;
+  background: var(--tpi-bg);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.route-stop-complete .route-marker {
+  border-color: var(--accent-success);
+}
+
+/* A locked stop keeps its number and its state in words: the dashed ring is not the only signal. */
+.route-stop-locked .route-marker {
+  border-style: dashed;
+}
+
+.route-name {
+  max-width: 7rem;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.route-state {
+  font-size: var(--fs-micro);
+  color: var(--tpi-text-secondary);
+}
+
+/* Start and goal say it in words, not only with an icon or a colour. */
+.route-end {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--accent-gold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.route-end-icon {
+  position: absolute;
+  top: calc(var(--space-2) * -1);
+  right: calc(var(--space-2) * -1);
+  color: var(--accent-gold);
+}
+
+@media (width <= 30rem) {
+  .worlds-route {
+    gap: var(--space-2);
+  }
+
+  .route-stop {
+    min-width: 4.5rem;
+  }
+
+  .route-name {
+    max-width: 5.5rem;
+  }
+}
+
+.toast {
+  position: fixed;
+  top: 4rem;
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tpi-text) 20%, transparent);
+  border-radius: var(--tpi-radius-lg, 0.75rem);
+  background: var(--accent-primary-fill);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(4px);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--text-primary);
+  transform: translateX(-50%);
+  animation: toast-bounce 1s infinite;
+}
+
+/* Bounces with a transform so it never triggers layout. Each step repeats the
+       horizontal centering of .toast, which the animation would otherwise replace. */
+@keyframes toast-bounce {
+  0%,
+  100% {
+    transform: translate(-50%, -0.25rem);
+  }
+
+  50% {
+    transform: translate(-50%, 0);
+  }
+}
+
+/* The global reduced-motion baseline cannot override the animation shorthand above
+       (WCAG 2.2.2 / 2.3.3). The toast stays centred through its base transform. */
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+@media (width >= 40rem) {
+  .worlds-title {
+    font-size: var(--fs-h2);
+  }
+}
+
+/* On narrow screens the band stops floating: it stacks above the map instead of covering
+       it, so the islands keep the full width of the diorama. */
+@media (width <= 72rem) {
+  .worlds-hud-layer {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--tpi-bg);
+    border-bottom: 1px solid color-mix(in srgb, var(--tpi-text) 10%, transparent);
+  }
+
+  .worlds-hud-left,
+  .worlds-hud-right {
+    width: 100%;
+  }
+
+  .worlds-hud-left {
+    flex-wrap: wrap;
+  }
+
+  .worlds-heading {
+    flex: 1 1 14rem;
+  }
+
+  .worlds-group {
+    flex: 1 1 9rem;
+  }
+
+  .worlds-hud-right {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .worlds-status {
+    flex: 1 1 100%;
+  }
+
+  .worlds-level {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.worlds-route-compact {
+  flex: none;
+  height: auto;
+  max-height: 12rem;
+  padding: var(--space-2) var(--space-3);
+}
+
+.worlds-route-compact .worlds-route {
+  padding-block: var(--space-2);
+}
+
+.worlds-sections {
+  position: absolute;
+  z-index: 15;
+  top: 5.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  max-width: calc(100% - var(--space-4));
+  padding: var(--space-2) var(--space-3);
+  background: var(--tpi-bg);
+  border-radius: var(--radius-card);
+}
+
+.worlds-sections [role='status'] {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.worlds-passage {
+  position: absolute;
+  z-index: 25;
+  bottom: 6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - var(--space-4));
+}
+
+@media (width <= 640px) {
+  .worlds-sections {
+    top: 8rem;
+    gap: var(--space-1);
+    width: max-content;
+    flex-wrap: wrap;
+  }
+}
+
+.worlds-stage-fallback {
+  padding-block-start: 11rem;
+}
+
+.worlds-zone-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.worlds-zone-controls-3d {
+  position: absolute;
+  inset: auto var(--space-3) 12rem;
+  z-index: 35;
+  clip-path: inset(50%);
+}
+
+.worlds-route-compact:focus-within,
+.worlds-zone-controls-3d:focus-within {
+  clip-path: none;
+  background: var(--tpi-bg);
+}
+
+.worlds-loading-page {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+.worlds-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tpi-bg);
+  pointer-events: auto;
+}

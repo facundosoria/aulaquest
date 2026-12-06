@@ -1,0 +1,29 @@
+<ng-template #rail let-list>
+  @for (item of list; track item.id) {
+  <a
+    class="tpi-rail-item"
+    [href]="item.path"
+    [attr.aria-label]="item.count === undefined ? item.label : item.label + ', ' + item.count"
+    [attr.aria-current]="item.id === activeId() ? 'page' : null"
+    [attr.data-tooltip]="item.label"
+    (click)="select(item, $event)"
+  >
+    <generic-icon [name]="item.icon" [size]="20" />
+    <span class="tpi-rail-label">{{ item.label }}</span>
+    @if (item.count !== undefined) {
+    <span class="tpi-nav-count" aria-hidden="true">{{ item.count }}</span>
+    }
+  </a>
+  }
+</ng-template>
+<nav class="tpi-sidebar" [attr.aria-label]="navLabel()">
+  <div class="tpi-sidebar-brand"><ng-content select="[sidebarBrand]" /></div>
+  <div class="tpi-sidebar-primary">
+    <ng-container *ngTemplateOutlet="rail; context: { $implicit: items() }" />
+  </div>
+  @if (secondaryItems().length) {
+  <div class="tpi-sidebar-secondary">
+    <ng-container *ngTemplateOutlet="rail; context: { $implicit: secondaryItems() }" />
+  </div>
+  }
+</nav>

@@ -1,0 +1,37 @@
+<aside class="agent-note" [attr.aria-label]="'community.agentNote.label' | t">
+  <generic-card padding="sm">
+    <div class="agent-note-body">
+      <header class="agent-note-header">
+        <span class="agent-note-name">{{ 'agent.name' | t }}</span>
+        <generic-badge tone="secondary" appearance="soft" size="sm">
+          {{ 'agent.badge' | t }}
+        </generic-badge>
+      </header>
+      <!-- The page announces the changes of the note in one live region, so this is plain text. -->
+      @if (status() === 'PENDING' && timedOut()) {
+        <div class="agent-note-timeout">
+          <generic-callout tone="warning" density="compact" [live]="false">
+            {{ 'community.agentNote.timeout.message' | t }}
+            <generic-button action variant="ghost" size="sm" (click)="keepWaiting()">
+              {{ 'community.agentNote.timeout.keepWaiting' | t }}
+            </generic-button>
+          </generic-callout>
+        </div>
+      } @else if (status() === 'PENDING') {
+        <p #waitingLine class="agent-note-status" tabindex="-1">
+          <generic-spinner [label]="'kit.loading' | t" size="sm" aria-hidden="true" />
+          <span>{{ statusKey() | t }}</span>
+        </p>
+      } @else if (hasText()) {
+        <app-community-markdown
+          class="agent-note-text"
+          [source]="text()"
+          [topHeadingLevel]="topHeadingLevel()"
+        />
+        <app-agent-sources [citations]="note().citations ?? []" />
+      } @else {
+        <p class="agent-note-status">{{ statusKey() | t }}</p>
+      }
+    </div>
+  </generic-card>
+</aside>

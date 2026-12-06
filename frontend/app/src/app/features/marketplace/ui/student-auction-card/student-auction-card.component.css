@@ -1,0 +1,342 @@
+:host {
+  /* The card paints its own border from the stage colour; the content keeps the neutral one. */
+  --auction-border-base: var(--border-subtle);
+  --auction-surface-base: var(--bg-surface);
+  --sem: var(--good);
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+}
+
+:host:has(.is-row) {
+  display: block;
+  height: auto;
+}
+
+/* Urgency by the share of the auction time already gone: it tints the card, the badge and the bar. */
+:host([data-stage='yellow']) {
+  --sem: var(--stage-yellow);
+}
+
+:host([data-stage='red']) {
+  --sem: var(--urgent);
+}
+
+:host([data-stage='bordo']) {
+  --sem: color-mix(in srgb, var(--urgent) 58%, black);
+}
+
+:host([data-stage='closed']) {
+  --sem: var(--text-muted);
+}
+
+generic-card.auction-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+
+  --border-subtle: color-mix(in srgb, var(--sem) 70%, var(--auction-border-base));
+}
+
+generic-card.auction-card.is-row {
+  flex: none;
+  height: auto;
+}
+
+/* A list row highlights on hover and focus (no lift), like the catalog list rows: the kit card
+   paints its fill and border from these inherited tokens, and the content below gets the originals
+   back so only the card surface changes. */
+generic-card.auction-card.is-row:hover,
+generic-card.auction-card.is-row:focus-within {
+  --bg-surface: var(--bg-surface-alt);
+
+  /* Keeps the stage colour (yellow, red, bordo) and leans it towards the highlight. */
+  --border-subtle: color-mix(in srgb, var(--sem) 70%, var(--border-highlight));
+}
+
+/* A closed row has no stage colour to keep, so it takes the plain highlight. */
+:host([data-stage='closed']) generic-card.auction-card.is-row:hover,
+:host([data-stage='closed']) generic-card.auction-card.is-row:focus-within {
+  --border-subtle: var(--border-highlight);
+}
+
+/* A closed auction goes grey; the text keeps its full contrast, only the art fades. */
+:host([data-stage='closed']) generic-card.auction-card {
+  filter: grayscale(1);
+}
+
+/* Sober swaps the card shadow for a soft glow in the stage colour on hover; arcade keeps the kit's
+   depth shadow and only lifts (below), like every market card. */
+:host-context([data-appearance='sober']) generic-card.auction-card:not(.is-row):hover {
+  --shadow-card: 0 10px 24px -12px color-mix(in srgb, var(--sem) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    transition: transform var(--duration-base, 0.15s) var(--ease-out, ease);
+  }
+
+  :host(:hover:not(:has(.is-row))) {
+    transform: translateY(-3px);
+  }
+}
+
+.auction {
+  --border-subtle: var(--auction-border-base);
+  --bg-surface: var(--auction-surface-base);
+
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  background: color-mix(in srgb, var(--sem) 7%, transparent);
+}
+
+p,
+dl,
+dt,
+dd,
+h3 {
+  margin: 0;
+  padding: 0;
+}
+
+/* Art band: the item over a tint of the stage colour. */
+
+/* An inset tile with rounded corners: it never covers the card frame or its top accent. */
+.art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 7.5rem;
+  overflow: hidden;
+  margin: var(--space-2);
+  border-radius: var(--tpi-radius-md);
+  background: color-mix(in srgb, var(--sem) 16%, var(--bg-surface-alt));
+}
+
+.art > app-item-art,
+.art > generic-item-icon {
+  flex: none;
+  max-width: 100%;
+}
+
+:host([data-stage='closed']) .art generic-item-icon {
+  opacity: 0.6;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  box-sizing: border-box;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mode {
+  flex-shrink: 0;
+}
+
+.mode-content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.name {
+  display: -webkit-box;
+  min-height: 2.7em;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 auto;
+}
+
+.facts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.facts dt {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.facts dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.amount {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.hidden {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2);
+}
+
+.actions > * {
+  width: 100%;
+}
+
+/* Rules modal. */
+.rules-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lot-summary,
+.rules-summary {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--tpi-primary);
+}
+
+.lot-desc {
+  margin: 0;
+  font-size: var(--fs-micro);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rules-desc {
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+
+.rules-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Five stacked rows on the left (badges, name, summary, description, facts) beside the art; time and actions span them. */
+.auction.is-row {
+  display: grid;
+  grid-template-rows: repeat(5, auto);
+  grid-template-columns: 6rem minmax(0, 1fr) minmax(16rem, 24rem) auto;
+  align-content: center;
+  column-gap: var(--space-4);
+  height: auto;
+}
+
+.is-row .art {
+  grid-row: 1 / -1;
+  grid-column: 1;
+  align-self: stretch;
+  height: auto;
+  min-height: 5.5rem;
+}
+
+.is-row .body {
+  display: contents;
+}
+
+.is-row .badges,
+.is-row .name,
+.is-row .lot-summary,
+.is-row .lot-desc,
+.is-row .facts {
+  grid-column: 2;
+}
+
+.is-row .badges {
+  justify-content: flex-start;
+  padding-top: var(--space-3);
+}
+
+.is-row .name {
+  min-height: 0;
+  margin-top: var(--space-1);
+  -webkit-line-clamp: 1;
+}
+
+.is-row .time {
+  grid-row: 1 / -1;
+  grid-column: 3;
+  align-self: center;
+  margin-block: var(--space-3);
+}
+
+/* Facts read as one line, each label right next to its value, as in the prototype. */
+.is-row .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-1) 0 0;
+  padding-bottom: var(--space-3);
+}
+
+.is-row .facts div {
+  justify-content: flex-start;
+}
+
+.is-row .actions {
+  grid-row: 1 / -1;
+  grid-column: 4;
+  align-self: center;
+  grid-template-columns: 1fr;
+  padding-right: var(--space-4);
+}
+
+@media (width <= 760px) {
+  .auction.is-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  .is-row .time,
+  .is-row .actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin-inline: var(--space-4);
+    padding-inline: 0;
+  }
+
+  .is-row .actions {
+    padding-bottom: var(--space-3);
+  }
+}

@@ -1,0 +1,189 @@
+<!--
+  One toolbar for both states, so the actions the host projects (the course library) are placed
+  once: an ng-content drawn from a template in two branches is projected into one of them only, and
+  "Agregar un criterio guardado" vanished when the first row was added.
+-->
+@let hasCriteria = criteria().length > 0;
+<div
+  [class]="hasCriteria ? 'criteria' : 'criteria-empty'"
+  [attr.role]="hasCriteria ? 'group' : null"
+  [attr.aria-labelledby]="hasCriteria ? titleId : null"
+>
+  <div class="criteria-header">
+    @if (hasCriteria) {
+      <!-- The explanation lives behind the "i", beside the heading and never inside it. -->
+      <div class="criteria-title-row">
+        <h4 class="criteria-title" [id]="titleId">
+          {{ labels() + '.legend' | t }}
+        </h4>
+        <app-help-hint
+          [iconSize]="18"
+          [title]="labels() + '.legend' | t"
+          [steps]="[labels() + '.intro' | t]"
+        />
+      </div>
+      <div aria-live="polite">
+        <generic-status-label
+          [id]="sumId"
+          class="criteria-sum"
+          [tone]="sumTone()"
+          [label]="
+            (sumIsValid()
+              ? labels() + '.sum'
+              : sumIsOver()
+                ? labels() + '.sumExcess'
+                : labels() + '.sumMissing'
+            ) | t: { sum: sumText(), amount: gapText() }
+          "
+          [detail]="sumIsValid() ? '' : (sumErrorKey() | t)"
+        />
+      </div>
+    }
+    <div class="criteria-actions">
+      @if (hasCriteria) {
+        <!-- The penalties do not add up to 100, so they have nothing to split. -->
+        @if (!isPenalties()) {
+          <button
+            genericButton
+            variant="ghost"
+            size="sm"
+            type="button"
+            class="split-evenly"
+            (click)="splitEvenly()"
+          >
+            {{ labels() + '.splitEvenly' | t }}
+          </button>
+        }
+      } @else {
+        <button
+          genericButton
+          variant="secondary"
+          size="sm"
+          type="button"
+          class="add-criterion"
+          (click)="add()"
+        >
+          {{ labels() + '.add' | t }}
+        </button>
+      }
+      <ng-content select="[criteriaActions]" />
+    </div>
+  </div>
+
+  <!--
+    Criteria and penalties are optional: a blank row is dropped. Each list words it its own way, and
+    the note stays when the last row is removed.
+  -->
+  <p class="muted optional-note">{{ labels() + '.optionalNote' | t }}</p>
+  @if (hasCriteria) {
+    <!-- Visible column labels; each input keeps its own accessible name with the row number. -->
+    <div class="criteria-columns" aria-hidden="true">
+      <span></span>
+      <span>{{ labels() + '.columnName' | t }}</span>
+      <span>{{ labels() + '.columnWeight' | t }}</span>
+      <span></span>
+    </div>
+
+    <ol class="criteria-list">
+      @for (criterion of criteria(); track $index; let i = $index) {
+        <li class="criterion-row">
+          <span class="criterion-rank">{{ i + 1 }}.</span>
+          <generic-input
+            class="criterion-name"
+            [label]="labels() + '.nameLabel' | t: { position: i + 1 }"
+            [labelHidden]="true"
+            [placeholder]="labels() + '.namePlaceholder' | t"
+            [required]="true"
+            [value]="criterion.name"
+            [error]="rowError(i, 'name')"
+            (valueChange)="rename(i, $event)"
+          />
+          <generic-select
+            class="criterion-weight"
+            [label]="labels() + '.weightLabel' | t: { position: i + 1 }"
+            [labelHidden]="true"
+            [required]="true"
+            [options]="weightOptions(criterion.weight)"
+            [value]="weightText(criterion.weight)"
+            [error]="rowError(i, 'weight')"
+            (valueChange)="weigh(i, $event)"
+          />
+          <!-- Icon-only buttons: the tooltip shows on hover and focus what the name already says. -->
+          <div class="criterion-tools">
+            @if (library()) {
+              @let saveLabel =
+                (rowRef(criterion) ? libraryLabels() + '.updateRow' : libraryLabels() + '.saveRow')
+                  | t: { position: i + 1 };
+              <generic-tooltip position="top" [text]="saveLabel">
+                <button
+                  genericIconButton
+                  size="sm"
+                  type="button"
+                  class="save-criterion"
+                  [disabled]="savingRow() !== null"
+                  [attr.aria-label]="saveLabel"
+                  (click)="saveRow.emit(i)"
+                >
+                  <generic-icon name="book" [size]="16" />
+                </button>
+              </generic-tooltip>
+            }
+            @let removeLabel = labels() + '.remove' | t: { position: i + 1 };
+            <generic-tooltip position="top" [text]="removeLabel">
+              <button
+                genericIconButton
+                size="sm"
+                type="button"
+                [attr.aria-label]="removeLabel"
+                (click)="remove(i)"
+              >
+                <generic-icon name="trash" [size]="16" />
+              </button>
+            </generic-tooltip>
+          </div>
+          <generic-textarea
+            class="criterion-description"
+            [label]="labels() + '.descriptionLabel' | t: { position: i + 1 }"
+            [placeholder]="labels() + '.descriptionPlaceholder' | t"
+            [required]="true"
+            [rows]="2"
+            [value]="criterion.description"
+            [error]="rowError(i, 'description')"
+            (valueChange)="describe(i, $event)"
+          />
+          @if (rowRef(criterion); as ref) {
+            <span class="criterion-origin">
+              {{ libraryLabels() + '.fromLibrary' | t: { version: ref.version } }}
+            </span>
+          }
+        </li>
+      }
+    </ol>
+
+    <div class="criteria-footer">
+      <button
+        genericButton
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="add-criterion"
+        [disabled]="full()"
+        (click)="add()"
+      >
+        {{ labels() + '.addRow' | t }}
+      </button>
+      @if (full()) {
+        <p class="muted">{{ labels() + '.limit' | t: { max: maxCriteria() } }}</p>
+      }
+    </div>
+
+    @if (showTotal()) {
+      <generic-status-label
+        class="criteria-total"
+        [tone]="textLength() > maxText ? 'danger' : 'neutral'"
+        [label]="labels() + '.total' | t: { count: textLength(), max: maxText }"
+        [detail]="textLength() > maxText ? (textErrorKey() | t) : (labels() + '.totalHint' | t)"
+      />
+    }
+  }
+</div>

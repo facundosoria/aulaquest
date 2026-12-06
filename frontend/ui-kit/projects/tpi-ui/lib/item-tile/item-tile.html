@@ -1,0 +1,17 @@
+<!-- scope-* no longer styles anything here (the marker comes from kit.css's tpi-scope-*), but
+     consumers select tiles by it, so it stays part of the contract. -->
+<button
+  type="button"
+  class="tpi-item-tile scope-{{ scope() }} tpi-scope-{{ scope() }}"
+  [class.tpi-size-lg]="size() === 'lg'"
+  [attr.aria-pressed]="selected()"
+  [attr.aria-disabled]="quantity() === 0 ? 'true' : null"
+  [attr.aria-label]="accessibleName()"
+  [title]="label()"
+  (click)="quantity() > 0 && picked.emit()"
+>
+  <ng-content />
+  @if (quantity() !== 1) {
+  <span class="tpi-qty tpi-num">×{{ quantity() }}</span>
+  }
+</button>

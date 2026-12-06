@@ -1,0 +1,34 @@
+<div class="filter-bar" role="search">
+  <div class="filter-bar-search">
+    <generic-search-field
+      [label]="'autoGrading.listTools.searchAriaLabel' | t"
+      [placeholder]="placeholder()"
+      [value]="searchQuery()"
+      (valueChange)="onSearchChange($event)"
+    />
+  </div>
+  <div class="filter-bar-checkbox">
+    <generic-checkbox
+      [label]="'autoGrading.listTools.onlyErrors' | t"
+      [checked]="onlyErrors()"
+      (checkedChange)="onOnlyErrorsChange($event)"
+    />
+  </div>
+
+  @if (isFiltering()) {
+    <span class="tpi-sr-only" role="status" aria-live="polite">
+      {{ 'autoGrading.listTools.showingCount' | t: { shown: shownCount(), total: totalCount() } }}
+    </span>
+  }
+
+  <div class="filter-bar-bulk">
+    <generic-dropdown
+      [label]="'autoGrading.listTools.bulkButton' | t"
+      [menuLabel]="'autoGrading.listTools.bulkMenu.ariaLabel' | t"
+      [items]="bulkItems()"
+      [disabled]="shownCount() === 0"
+      align="right"
+      (itemSelect)="onBulkItemSelect($event)"
+    />
+  </div>
+</div>

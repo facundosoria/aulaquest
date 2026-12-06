@@ -1,0 +1,77 @@
+<!-- gamification -->
+<section id="gamification" class="tpi-card tpi-studs kit-section">
+  <h2>Gamificación</h2>
+  <tpi-uses
+    [components]="['generic-avatar', 'generic-badge-showcase', 'generic-coin-counter', 'generic-course-pill', 'generic-insignia-icon', 'generic-level-badge', 'generic-mascot', 'generic-ranking-leaderboard', 'generic-streak-flame', 'generic-xp-bar']"
+  />
+  <tpi-event [text]="gamificationEvent()" />
+  <div class="row">
+    <generic-avatar name="Rafael Castro" [level]="5" />
+    <generic-avatar name="Ana Torres" size="lg" ring="primary" />
+    <generic-level-badge [level]="7" />
+    <generic-streak-flame [days]="12" />
+    <generic-streak-flame [days]="0" [active]="false" />
+    <generic-coin-counter [count]="1240" />
+  </div>
+  <span class="kit-label">Pastilla del curso</span>
+  <div class="row">
+    <generic-course-pill
+      courseName="Programación 5"
+      [level]="6"
+      [lives]="2"
+      [coins]="120"
+      [expanded]="coursePillOpen()"
+      (menuToggle)="coursePillOpen.set(!coursePillOpen()); gamificationEvent.set('Pastilla del curso: ' + (coursePillOpen() ? 'abierta' : 'cerrada'))"
+    />
+    <generic-course-pill
+      courseName="Introducción a la Programación Orientada a Objetos"
+      [level]="12"
+      [lives]="0"
+    />
+    <generic-course-pill courseName="Base de Datos I" [level]="3" />
+    <!-- The professor's: no level, lives or coins, just the course switcher. -->
+    <generic-course-pill courseName="Programación 5" [level]="null" />
+  </div>
+  <generic-xp-bar [currentXp]="320" [levelXp]="500" [level]="5" />
+  <span class="kit-label">Ranking y podio</span>
+  <generic-ranking-leaderboard
+    caption="Ranking de Programación IV"
+    [items]="rankingRows"
+    currentUserId="u2"
+    canManage
+    (sortChange)="gamificationEvent.set('Orden: ' + $event.key + ' ' + $event.direction)"
+  />
+  <span class="kit-label">Insignias</span>
+  <generic-badge-showcase
+    [badges]="insignias"
+    [interactive]="true"
+    (badgeClick)="gamificationEvent.set('Insignia: ' + $event.label)"
+  />
+  <span class="kit-label">Mascotas de la organización</span>
+  <div class="sprites mascots">
+    @for (option of mascots; track option.kind) {
+    <figure>
+      <generic-mascot [kind]="option.kind" inline />
+      <figcaption>{{ option.label }}</figcaption>
+    </figure>
+    }
+  </div>
+  <span class="kit-label">Estados de una mascota</span>
+  <div class="sprites mascots">
+    @for (mood of mascotMoods; track mood) {
+    <figure>
+      <generic-mascot kind="DEV" [mood]="mood" inline />
+      <figcaption>{{ mood }}</figcaption>
+    </figure>
+    }
+  </div>
+  <span class="kit-label">Íconos de insignia (no son los del mercado)</span>
+  <div class="sprites">
+    @for (kind of insigniaKinds; track kind) {
+    <figure>
+      <generic-insignia-icon [kind]="kind" color="var(--accent-secondary-fill)" [size]="36" />
+      <figcaption>{{ kind }}</figcaption>
+    </figure>
+    }
+  </div>
+</section>

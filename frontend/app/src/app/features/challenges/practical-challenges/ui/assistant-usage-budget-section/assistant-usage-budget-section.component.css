@@ -1,0 +1,81 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 0.75rem);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* The mode on the left and the amount beside it, one under the other on narrow cards. */
+.fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4, 1rem) var(--space-5, 1.5rem);
+  align-items: start;
+}
+
+.mode,
+.amount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+  min-width: 0;
+}
+
+/*
+ * The kit field puts 5px between its label and its control (no token for it): the mode mirrors
+ * that gap, so its segmented sits level with the amount field beside it.
+ */
+.mode {
+  /* ui-review: UI-003; 5px is the kit field gap, --space-1 (4px) would leave it 1px off. */
+  gap: 5px;
+}
+
+/* Unlimited keeps the amount in view, dimmed, so the teacher sees what "Con límite" offers. */
+.amount.is-off {
+  opacity: 0.5;
+}
+
+.field-title {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+@container (max-width: 30rem) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A few digits: the field keeps the size of the other number fields of the screen. */
+.amount generic-input {
+  max-width: 16rem;
+}
+
+/* ui-review: UI-004; the kit draws the unit at the size of the value; here it is a quiet label. */
+.amount generic-input ::ng-deep .affix {
+  font-size: var(--fs-small);
+}
+
+.cost-note {
+  font-size: var(--fs-small);
+}
+
+/*
+ * The segmented takes the field height, level with the amount beside it, until the kit offers it
+ * (ui-kit#619). */
+generic-segmented ::ng-deep .tpi-seg {
+  /* The kit defines --control-height only inside its form controls: the same 38px, mirrored. */
+  --control-height: 38px;
+
+  height: var(--control-height);
+  align-items: stretch;
+}
+
+/*
+ * Its options carry their own fixed height: they fill the taller box, so the selected one is
+ * whole (ui-kit#619). */
+generic-segmented ::ng-deep .tpi-seg > button {
+  height: auto;
+}

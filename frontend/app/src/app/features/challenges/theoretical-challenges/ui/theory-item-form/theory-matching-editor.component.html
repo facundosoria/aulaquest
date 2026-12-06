@@ -1,0 +1,108 @@
+<fieldset class="form-section answer-section" aria-labelledby="theory-matching-title">
+  <legend class="section-legend">
+    <span class="legend-icon" aria-hidden="true"><generic-icon name="link" [size]="16" /></span>
+    <span id="theory-matching-title" class="legend-text">{{ 'theoryForm.matchingPairs' | t }}</span>
+    <app-help-hint
+      [iconSize]="18"
+      [title]="'theoryForm.matchingPairs' | t"
+      [steps]="['theoryForm.matchingPairsHelp' | t]"
+    />
+  </legend>
+  @if (error('payload')) {
+    <generic-callout class="field-error-banner" tone="danger" density="compact">
+      <p>{{ error('payload') }}</p>
+    </generic-callout>
+  }
+  @if (error('payload.left') || error('payload.right')) {
+    <generic-callout class="field-error-banner" tone="danger" density="compact">
+      <p>{{ error('payload.left') || error('payload.right') }}</p>
+    </generic-callout>
+  }
+  <!-- One row per pair: what the student reads on the left, its answer on the right. -->
+  <ol class="pairs-list">
+    @for (pairId of pairIds(); track pairId) {
+      @let concept = left()[$index];
+      <li class="pair-row">
+        <generic-input
+          [ariaLabel]="'theoryForm.conceptN' | t: { n: $index + 1 }"
+          [placeholder]="'theoryForm.conceptN' | t: { n: $index + 1 }"
+          [value]="concept"
+          (valueChange)="conceptChanged.emit({ index: $index, value: $event })"
+        />
+        <generic-icon class="pair-arrow" name="arrow-right" [size]="16" />
+        <generic-input
+          [ariaLabel]="'theoryForm.answerN' | t: { n: $index + 1 }"
+          [placeholder]="'theoryForm.answerN' | t: { n: $index + 1 }"
+          [value]="answerOf($index)"
+          (valueChange)="answerChanged.emit({ index: $index, value: $event })"
+        />
+        @if (canRemovePair()) {
+          <button
+            genericIconButton
+            size="sm"
+            type="button"
+            [attr.aria-label]="'theoryForm.removePairN' | t: { n: $index + 1 }"
+            (click)="pairRemoved.emit($index)"
+          >
+            <generic-icon name="trash" [size]="16" />
+          </button>
+        } @else {
+          <span class="remove-slot" aria-hidden="true"></span>
+        }
+      </li>
+    }
+  </ol>
+  @if (error('criterion.pairs') || error('criterion')) {
+    <generic-callout class="field-error-banner" tone="danger" density="compact">
+      <p>{{ error('criterion.pairs') || error('criterion') }}</p>
+    </generic-callout>
+  }
+  <button
+    genericButton
+    variant="ghost"
+    size="sm"
+    type="button"
+    class="add-row"
+    (click)="pairAdded.emit()"
+  >
+    {{ 'theoryForm.addPair' | t }}
+  </button>
+
+  <!-- Answers that match no concept: optional, so they go last, after a gap of their own. -->
+  <div class="distractors">
+    @if (distractors().length > 0) {
+      <ul class="pairs-list">
+        @for (distractorId of distractorIds(); track distractorId) {
+          @let distractor = distractors()[$index];
+          <li class="distractor-row">
+            <generic-input
+              [ariaLabel]="'theoryForm.distractorN' | t: { n: $index + 1 }"
+              [placeholder]="'theoryForm.distractorN' | t: { n: $index + 1 }"
+              [value]="distractor"
+              (valueChange)="distractorChanged.emit({ index: $index, value: $event })"
+            />
+            <button
+              genericIconButton
+              size="sm"
+              type="button"
+              [attr.aria-label]="'theoryForm.removeDistractorN' | t: { n: $index + 1 }"
+              (click)="distractorRemoved.emit($index)"
+            >
+              <generic-icon name="trash" [size]="16" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <button
+      genericButton
+      variant="ghost"
+      size="sm"
+      type="button"
+      class="add-row tone-gold"
+      (click)="distractorAdded.emit()"
+    >
+      {{ 'theoryForm.addDistractor' | t }}
+    </button>
+  </div>
+</fieldset>

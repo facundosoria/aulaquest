@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.prize-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--rarity);
+
+  /* Own stacking context: the tint below sits over the card fill and studs, under the content. */
+  isolation: isolate;
+}
+
+/* Border, radius, fill, studs and the resting depth shadow come from the kit's `tpi-card
+   tpi-studs` classes. The rarity tint is its own layer: the studs use the card's background-image,
+   which a gradient there would replace. */
+.prize-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--rarity) 16%, transparent),
+    transparent 60%
+  );
+  pointer-events: none;
+}
+
+/* The sober appearance keeps the prize rows flat, as they were. */
+:host-context([data-appearance='sober']) .prize-card {
+  box-shadow: none;
+}
+
+/* The rarity colours of `CHEST_RARITY_TOKENS`: grey, blue, violet and amber in every theme. */
+.rarity-common {
+  --rarity: var(--text-muted);
+}
+
+.rarity-rare {
+  --rarity: var(--category-1);
+}
+
+.rarity-epic {
+  --rarity: var(--category-5);
+}
+
+.rarity-legendary {
+  --rarity: var(--category-6);
+}
+
+.prize-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.prize-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.prize-name {
+  overflow: hidden;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  color: var(--tpi-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prize-desc {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chance {
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  color: var(--tpi-text);
+}
+
+.chance-hidden {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-secondary);
+  font-style: italic;
+}

@@ -1,0 +1,54 @@
+<div class="gamification-hud" [attr.aria-label]="'courses.studentCard.statsAria' | t">
+  <generic-tooltip class="hud-item" [text]="'courses.studentCard.livesTitle' | t">
+    <span class="hud-label">
+      <generic-icon name="heart" [size]="iconSize()" />
+      {{ 'courses.studentCard.lives' | t }}
+    </span>
+    <div class="hud-hearts">
+      <generic-progress
+        [hearts]="true"
+        [value]="stats().lives"
+        [max]="stats().maxLives"
+        size="sm"
+      />
+      <span class="hud-val">{{ stats().lives }}/{{ stats().maxLives }}</span>
+    </div>
+  </generic-tooltip>
+
+  <generic-tooltip class="hud-item" [text]="'courses.studentCard.coinsTitle' | t">
+    <span class="hud-label">
+      <generic-icon name="coin" [size]="iconSize()" />
+      {{ 'courses.studentCard.coins' | t }}
+    </span>
+    <span class="hud-val gold-text">{{ formattedCoins() }}</span>
+  </generic-tooltip>
+
+  @if (hasXpMetrics()) {
+    <generic-tooltip class="hud-item xp-item" [text]="'courses.studentCard.xpTitle' | t">
+      <div class="xp-header">
+        <span class="hud-label">
+          <generic-icon name="star" [size]="iconSize()" />
+          {{ 'courses.studentCard.level' | t: { level: stats().level ?? '' } }}
+        </span>
+        <span class="hud-val xp-val">{{ stats().currentXp }}/{{ stats().levelXp }} XP</span>
+      </div>
+      <div
+        class="xp-progress"
+        role="progressbar"
+        [attr.aria-valuenow]="stats().currentXp"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="stats().levelXp"
+      >
+        <span class="xp-fill" [style.width.%]="xpPercent()"></span>
+      </div>
+    </generic-tooltip>
+  } @else {
+    <generic-tooltip class="hud-item" [text]="'courses.studentCard.xpTitle' | t">
+      <span class="hud-label">
+        <generic-icon name="star" [size]="iconSize()" />
+        {{ 'courses.studentCard.xp' | t }}
+      </span>
+      <span class="hud-val xp-text">{{ displayXp() }}</span>
+    </generic-tooltip>
+  }
+</div>

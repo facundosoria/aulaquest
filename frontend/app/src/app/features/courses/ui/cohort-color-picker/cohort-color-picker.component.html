@@ -1,0 +1,119 @@
+<div class="picker-container" [class.is-disabled]="disabled()">
+  <div class="picker-col">
+    <div class="picker-subtitle">{{ 'courses.colorPicker.palettes' | t }}</div>
+    <div
+      class="palettes-grid"
+      role="group"
+      [attr.aria-label]="'courses.colorPicker.palettesAria' | t"
+    >
+      @for (preset of presets; track preset.id) {
+        <button
+          type="button"
+          class="palette-btn"
+          [attr.aria-pressed]="isPreset(preset.hex)"
+          [disabled]="disabled()"
+          (click)="pickPreset(preset.hex)"
+        >
+          <span
+            class="swatch"
+            [style.background]="'linear-gradient(135deg, ' + preset.hex + ', ' + preset.to + ')'"
+            aria-hidden="true"
+          ></span>
+          <span class="palette-label">{{ preset.labelKey | t }}</span>
+        </button>
+      }
+    </div>
+
+    @if (showPreview()) {
+      <div class="picker-subtitle small">{{ 'courses.colorPicker.preview' | t }}</div>
+      <app-cohort-color-preview [color]="current()" [courseName]="courseName()" />
+    }
+  </div>
+
+  <div class="picker-col">
+    <div class="picker-subtitle">{{ 'courses.colorPicker.custom' | t }}</div>
+    <div class="spectrum-card">
+      <div
+        class="spectrum"
+        role="slider"
+        tabindex="0"
+        [attr.aria-label]="'courses.colorPicker.spectrumAria' | t"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="saturationPercent()"
+        [attr.aria-valuetext]="activeColor().toUpperCase()"
+        [style.background-color]="spectrumBackground()"
+        (pointerdown)="onSpectrumDown($event)"
+        (pointermove)="onSpectrumMove($event)"
+        (keydown)="onSpectrumKey($event)"
+      >
+        <span
+          class="spectrum-handle"
+          aria-hidden="true"
+          [style.left.%]="hsv().s * 100"
+          [style.top.%]="(1 - hsv().v) * 100"
+        ></span>
+      </div>
+
+      <input
+        type="range"
+        class="hue-slider"
+        min="0"
+        max="360"
+        [value]="hsv().h"
+        [disabled]="disabled()"
+        [attr.aria-label]="'courses.colorPicker.hueAria' | t"
+        [attr.aria-valuetext]="hueDegrees() + '°'"
+        (input)="onHue($event)"
+      />
+
+      <div class="controls-row">
+        <div class="hex-chip">
+          <span class="chip-swatch" [style.background]="activeColor()" aria-hidden="true"></span>
+          <label class="hex-input-label" [class.is-invalid]="!hexValid()">
+            <span class="hex-prefix">#</span>
+            <input
+              type="text"
+              maxlength="6"
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="FFFFFF"
+              [disabled]="disabled()"
+              [value]="hexDraft()"
+              [attr.aria-label]="'courses.colorPicker.hexAria' | t"
+              [attr.aria-invalid]="!hexValid()"
+              [attr.aria-describedby]="hexValid() ? null : hexErrorId"
+              (input)="onHexInput($event)"
+            />
+          </label>
+          <generic-tooltip [text]="'courses.colorPicker.eyedropper' | t">
+            <input
+              type="color"
+              class="native-picker"
+              [disabled]="disabled()"
+              [value]="activeColor()"
+              [attr.aria-label]="'courses.colorPicker.eyedropper' | t"
+              (input)="onNativePicker($event)"
+            />
+          </generic-tooltip>
+        </div>
+        @if (!hexValid()) {
+          <p class="hex-error" [id]="hexErrorId">
+            <generic-icon name="alert" [size]="14" />
+            {{ 'courses.colorPicker.hexInvalid' | t }}
+          </p>
+        }
+
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [disabled]="disabled() || !current()"
+          [attr.aria-label]="'courses.colorPicker.clearAria' | t"
+          (click)="clearColor()"
+        >
+          {{ 'courses.colorPicker.clear' | t }}
+        </generic-button>
+      </div>
+    </div>
+  </div>
+</div>

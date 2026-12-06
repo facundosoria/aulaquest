@@ -1,0 +1,315 @@
+<app-page
+  [title]="'organization.helpManuals.title' | t"
+  [subtitle]="'organization.helpManuals.subtitle' | t"
+>
+  <div actions class="head-tools">
+    <generic-button variant="primary" size="md" (click)="openUpload(null)">
+      {{ 'organization.helpManuals.actions.upload' | t }}
+    </generic-button>
+  </div>
+  @if (manualsResource.error()) {
+    <app-error-state
+      [title]="'organization.helpManuals.empty.title' | t"
+      [description]="listErrorMessage()"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retry()"
+    />
+  } @else if (!manualsResource.hasValue()) {
+    <div class="loading" role="status" aria-busy="true">
+      <span class="visually-hidden">{{ 'organization.helpManuals.loading' | t }}</span>
+      <generic-skeleton variant="title" aria-hidden="true" />
+      <generic-skeleton variant="text" [lines]="3" aria-hidden="true" />
+    </div>
+  } @else {
+    @if (pollingStalled()) {
+      <generic-callout tone="warning" density="compact">
+        {{ 'organization.helpManuals.table.stalled' | t }}
+        <generic-button action variant="secondary" size="sm" (click)="retryPolling()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+    <div class="list-head">
+      <h2 class="list-title">
+        {{ 'organization.helpManuals.list.title' | t }}
+        <span class="list-count">{{ rows().length }}</span>
+      </h2>
+      <generic-view-toggle
+        [groupLabel]="'organization.helpManuals.view.label' | t"
+        [cardsLabel]="'organization.helpManuals.view.cards' | t"
+        [cardsTitle]="'organization.helpManuals.view.cardsTitle' | t"
+        [listLabel]="'organization.helpManuals.view.list' | t"
+        [listTitle]="'organization.helpManuals.view.listTitle' | t"
+        [mode]="view()"
+        (modeChange)="onViewChange($event)"
+      />
+    </div>
+    @if (view() === 'list') {
+      <generic-table
+        [columns]="columns()"
+        [rows]="rows()"
+        [rowKey]="'audience'"
+        [searchable]="false"
+        [striped]="true"
+        [emptyMessage]="'organization.helpManuals.table.empty' | t"
+        [caption]="'organization.helpManuals.table.caption' | t"
+      >
+        <ng-template genericTableCell="audience" let-row>
+          <div class="audience-cell">
+            {{ row['audienceName'] }}
+          </div>
+        </ng-template>
+        <ng-template genericTableCell="version" let-row>
+          {{ row['version'] }}
+          @if (activatedAtFor(row); as activatedAt) {
+            <span class="file-size">
+              {{
+                'organization.helpManuals.status.activeSince'
+                  | t: { date: (activatedAt | appDateTime) }
+              }}
+            </span>
+          }
+        </ng-template>
+        <ng-template genericTableCell="status" let-row>
+          <div class="status-cell">
+            <generic-badge [tone]="row['statusTone']">{{ row['statusLabel'] }}</generic-badge>
+            @if (row['statusTone'] === 'success' && row['failureHint']) {
+              <generic-badge tone="danger">
+                {{ 'organization.helpManuals.status.failed' | t }}
+              </generic-badge>
+            }
+          </div>
+        </ng-template>
+        <ng-template genericTableCell="file" let-row>
+          <div class="file-cell">
+            <span class="file-name-line">
+              {{ row['fileName'] }}
+            </span>
+            <span class="file-meta">
+              @if (row['hasFile']) {
+                <span class="file-size">{{ row['fileSize'] }}</span>
+              }
+            </span>
+          </div>
+        </ng-template>
+        <!-- ui-review: las acciones dependen de cada fila (sin manual no hay ninguna; Borrar solo con un intento fallido) y el `actions` de la tabla es igual para todas las filas (UI-044); se renderizan con la plantilla compartida #rowActions -->
+        <ng-template genericTableCell="actions" let-row>
+          <ng-container
+            [ngTemplateOutlet]="rowActions"
+            [ngTemplateOutletContext]="{ $implicit: row }"
+          />
+        </ng-template>
+      </generic-table>
+    } @else {
+      <ul class="cards" [attr.aria-label]="'organization.helpManuals.table.caption' | t">
+        @for (row of rows(); track row['audience']) {
+          <li>
+            <generic-card [fill]="true" [stack]="true">
+              <div class="card-body">
+                <div
+                  class="audience-strip"
+                  [attr.data-audience]="row['audience']"
+                  aria-hidden="true"
+                >
+                  <generic-icon [name]="audienceIcon(row['audience'])" [size]="28" />
+                </div>
+                <div class="card-head">
+                  <div class="audience-cell">
+                    <h3 class="audience-name">{{ row['audienceName'] }}</h3>
+                  </div>
+                  <div class="status-cell">
+                    <generic-badge [tone]="$any(row['statusTone'])">
+                      {{ row['statusLabel'] }}
+                    </generic-badge>
+                    @if (row['statusTone'] === 'success' && row['failureHint']) {
+                      <generic-badge tone="danger">
+                        {{ 'organization.helpManuals.status.failed' | t }}
+                      </generic-badge>
+                    }
+                  </div>
+                </div>
+                <dl class="card-facts">
+                  <div>
+                    <dt>{{ 'organization.helpManuals.table.version' | t }}</dt>
+                    <dd>
+                      {{ row['version'] }}
+                      @if (activatedAtFor(row); as activatedAt) {
+                        <span class="file-size">
+                          {{
+                            'organization.helpManuals.status.activeSince'
+                              | t: { date: (activatedAt | appDateTime) }
+                          }}
+                        </span>
+                      } @else {
+                        <!-- Keeps the line, so «Archivo» sits at the same height in every card. -->
+                        <span class="file-size since-placeholder" aria-hidden="true">&nbsp;</span>
+                      }
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'organization.helpManuals.table.file' | t }}</dt>
+                    <dd>
+                      {{ row['fileName'] }}
+                      <span class="file-meta">
+                        @if (row['hasFile']) {
+                          <span class="file-size">{{ row['fileSize'] }}</span>
+                        }
+                        @if (row['isMarkdown']) {
+                          <span class="file-size">
+                            {{ 'organization.helpManuals.file.formatMarkdown' | t }}
+                          </span>
+                        }
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+                <ng-container
+                  [ngTemplateOutlet]="rowActions"
+                  [ngTemplateOutletContext]="{ $implicit: row }"
+                />
+              </div>
+            </generic-card>
+          </li>
+        }
+      </ul>
+    }
+    <p class="list-footer" aria-live="polite">
+      {{
+        'organization.helpManuals.list.footer'
+          | t: { from: rows().length ? 1 : 0, to: rows().length, total: rows().length }
+      }}
+    </p>
+  }
+</app-page>
+
+<!-- Actions of one row, shared by the table cell and the cards so both views stay equal. -->
+<ng-template #rowActions let-row>
+  <div class="actions-cell">
+    @if (row['hasFile']) {
+      @if (row['previewable']) {
+        <generic-button variant="secondary" (click)="openPreview(row)">
+          {{ 'organization.helpManuals.actions.preview' | t }}
+        </generic-button>
+      } @else {
+        <!-- No preview for this format: the button stays, disabled, and the tooltip says why. -->
+        <span class="visually-hidden" [id]="'preview-reason-' + row['audience']">
+          {{ previewUnavailableText(row) }}
+        </span>
+        <generic-tooltip
+          class="preview-disabled"
+          tabindex="0"
+          role="group"
+          [attr.aria-label]="'organization.helpManuals.actions.preview' | t"
+          [attr.aria-describedby]="'preview-reason-' + row['audience']"
+          [text]="previewUnavailableText(row)"
+          [describe]="false"
+        >
+          <generic-button
+            variant="secondary"
+            [disabled]="true"
+            [ariaDescribedBy]="'preview-reason-' + row['audience']"
+          >
+            {{ 'organization.helpManuals.actions.preview' | t }}
+          </generic-button>
+        </generic-tooltip>
+      }
+    }
+    @if (menuItems(row).length) {
+      <generic-dropdown
+        [iconOnly]="true"
+        [label]="menuLabel(row)"
+        [menuLabel]="menuLabel(row)"
+        [items]="menuItems(row)"
+        align="right"
+        (itemSelect)="runMenu(row, $event)"
+      />
+    }
+  </div>
+</ng-template>
+
+@if (detailRow(); as row) {
+  <generic-drawer
+    [open]="true"
+    (openChange)="onDetailOpenChange($event)"
+    [ariaLabel]="'organization.helpManuals.detail.label' | t: { audience: detailName() }"
+    [closeLabel]="'common.actions.close' | t"
+  >
+    @if (detail()?.kind === 'error') {
+      <h2 class="detail-title">
+        {{ 'organization.helpManuals.detail.errorTitle' | t: { audience: detailName() } }}
+      </h2>
+      <generic-callout tone="danger">{{ row['failureHint'] }}</generic-callout>
+      <div class="detail-actions">
+        <generic-button variant="primary" (click)="uploadFromDetail(row)">
+          {{ 'organization.helpManuals.detail.uploadFixed' | t }}
+        </generic-button>
+      </div>
+    } @else if (reportFor(row); as report) {
+      <h2 class="detail-title">
+        {{ 'organization.helpManuals.detail.reportTitle' | t: { audience: detailName() } }}
+      </h2>
+      <app-help-manual-report [report]="report" />
+    }
+  </generic-drawer>
+}
+
+@if (previewOpen()) {
+  <app-help-manual-preview-modal
+    [(open)]="previewOpen"
+    [pdfSource]="previewSource()"
+    [loading]="previewLoading()"
+    [errorMessage]="previewError()"
+    [fileName]="previewFileName()"
+    [audience]="previewAudience()"
+    [fileSize]="previewFileSize()"
+    [uploadable]="!!previewUploadRequest()"
+    [updatable]="previewCanUpdate()"
+    [deletable]="previewCanDelete()"
+    [actionsDisabled]="previewActionsDisabled()"
+    (uploadRequested)="onUploadFromPreview()"
+    (updateRequested)="onUpdateFromPreview()"
+    (deleteRequested)="onDeleteFromPreview()"
+  />
+}
+
+@if (uploadOpen()) {
+  <app-help-manual-upload-modal
+    [(open)]="uploadOpen"
+    [audience]="uploadAudience()"
+    [audienceLocked]="!!uploadManual()"
+    [manual]="uploadManual()"
+    [uploading]="uploading()"
+    [uploadError]="uploadError()"
+    [uploadProgress]="uploadProgress()"
+    (uploadRequested)="onUploadRequested($event)"
+    (previewRequested)="onPreviewFile($event)"
+  />
+}
+
+@if (confirmUploadOpen()) {
+  <generic-confirm-modal
+    [(open)]="confirmUploadOpen"
+    [title]="'organization.helpManuals.upload.confirm.title' | t"
+    [message]="confirmUploadMessage()"
+    [confirmLabel]="'organization.helpManuals.upload.confirm.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    (confirmed)="confirmUpload()"
+  />
+}
+
+@if (discardOpen() && discardTarget(); as manual) {
+  <generic-confirm-modal
+    [(open)]="discardOpen"
+    [title]="discardTitle()"
+    [message]="
+      'organization.helpManuals.discard.message' | t: { audience: audienceName(manual.audience) }
+    "
+    [confirmLabel]="'organization.helpManuals.discard.confirm' | t"
+    [cancelLabel]="'common.actions.cancel' | t"
+    [destructive]="true"
+    [closeOnConfirm]="false"
+    [confirmDisabled]="discarding()"
+    [cancelDisabled]="discarding()"
+    (confirmed)="confirmDiscard()"
+  />
+}

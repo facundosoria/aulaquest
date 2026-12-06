@@ -1,0 +1,39 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+
+.bubble {
+  position: relative;
+  z-index: var(--z-tooltip);
+  width: max-content;
+  box-sizing: border-box;
+  max-width: min(240px, calc(100dvw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 6px 10px;
+  pointer-events: none;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.35;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  border-radius: var(--radius-control);
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+  /* A word with no spaces (a long title) breaks inside max-width instead of overflowing. */
+  overflow-wrap: anywhere;
+}
+
+/* Rich content on the card surface: readable text colours come from the surface, not the inverse. */
+.bubble.surface {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: var(--border-width) solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* Hoverable bubble (WCAG 1.4.13), only while it was opened by hover. A bubble shown by keyboard focus alone keeps pointer-events: none, so it
+   never blocks clicks on the controls under it. */
+.bubble.hoverable {
+  pointer-events: auto;
+}

@@ -1,0 +1,280 @@
+<section
+  class="podium3d"
+  [class.nearby]="nearby()"
+  [class.immersed]="sceneState() === 'ready'"
+  [class.is-presenting]="!!presentation()"
+  [attr.aria-label]="
+    (nearby() ? 'ranking.podium3d.nearbyStageLabel' : 'ranking.podium3d.stageLabel') | t
+  "
+>
+  <h2 class="visually-hidden">
+    {{ (nearby() ? 'ranking.podium3d.nearbyStageLabel' : 'ranking.podium3d.stageLabel') | t }}
+  </h2>
+
+  <!-- The scene mounts here; it is decoration: the DOM below carries every datum. -->
+  <div class="podium3d-stage" aria-hidden="true" [attr.data-state]="sceneState()" #stage></div>
+  @if (sceneState() === 'unavailable') {
+    <p class="podium3d-note" role="status">{{ 'ranking.podium3d.unavailable' | t }}</p>
+  }
+
+  @if (!inspectedTier() && !presentation()) {
+    <button
+      type="button"
+      genericButton
+      variant="gold"
+      size="sm"
+      class="podium3d-back"
+      (click)="back.emit()"
+    >
+      <generic-icon name="arrow-left" [size]="16" />
+      {{ 'ranking.podium3d.back' | t }}
+    </button>
+  }
+
+  <!-- The camera also answers to the keyboard: dragging is not the only way to look around. -->
+  @if (sceneState() === 'ready' && !inspectedTier() && !presentation()) {
+    <div
+      class="podium3d-controls"
+      role="group"
+      [attr.inert]="stageSettled() ? null : ''"
+      [attr.aria-label]="'ranking.podium3d.controlsLabel' | t"
+    >
+      <button
+        data-podium-home
+        type="button"
+        genericButton
+        variant="gold"
+        size="sm"
+        (click)="toggleTable()"
+      >
+        {{
+          (viewingTable()
+            ? nearby()
+              ? 'ranking.podium3d.backToNearby'
+              : 'ranking.podium3d.backToPodium'
+            : 'ranking.podium3d.viewTable'
+          ) | t
+        }}
+      </button>
+      @if (!nearby() && canReplay() && hasPresentationCandidates()) {
+        <button
+          data-podium-presentation
+          genericButton
+          type="button"
+          variant="quiet"
+          size="sm"
+          [iconOnly]="true"
+          [disabled]="!presentationReady()"
+          [attr.aria-label]="'ranking.cinematic.replay' | t"
+          (click)="startPresentation()"
+        >
+          <generic-icon name="video" [size]="16" />
+        </button>
+      }
+    </div>
+  }
+
+  @if (ownInspected()) {
+    @if (danceAvailable() && ownDanceReady()) {
+      <app-ranking-emote-dial
+        class="podium3d-emotes"
+        [emotes]="danceMenu()"
+        (chosen)="chooseEmote($event)"
+      />
+    }
+    @if (previewDance()) {
+      <div class="podium3d-equip-actions">
+        @if (needsCharacter()) {
+          <p class="podium3d-dance-status" role="status">
+            {{ 'ranking.podium3d.needsCharacter' | t }}
+          </p>
+        }
+        <button
+          type="button"
+          genericButton
+          class="podium3d-equip"
+          variant="gold"
+          size="sm"
+          [attr.title]="'ranking.podium3d.useDanceHint' | t"
+          (click)="equipDance()"
+        >
+          {{ 'ranking.podium3d.useDance' | t }}
+        </button>
+      </div>
+    }
+    @if (danceLoading() || danceError()) {
+      <p class="podium3d-dance-status" role="status">
+        {{
+          (danceError() ? 'courses.harbor.dances.loadError' : 'courses.harbor.dances.loading') | t
+        }}
+      </p>
+    }
+  }
+
+  @if (presentation()) {
+    <section
+      class="podium-cinema"
+      [class.winner-reveal]="presentation()?.tier === 'gold'"
+      [attr.aria-label]="'ranking.cinematic.title' | t"
+    >
+      <div class="podium-cinema-shade" aria-hidden="true"></div>
+      <button
+        genericButton
+        type="button"
+        variant="gold"
+        size="sm"
+        class="podium-cinema-skip"
+        (click)="skipPresentation()"
+      >
+        {{ 'ranking.cinematic.skip' | t }}
+      </button>
+      <div class="podium-cinema-caption" aria-live="polite" aria-atomic="true">
+        @for (step of presentationStep() ? [presentationStep()!] : []; track step.tier) {
+          <div class="podium-cinema-holder" [attr.data-tier]="step.tier">
+            <div class="podium-cinema-head">
+              <generic-icon name="medal" [size]="20" />
+              {{
+                'ranking.page.topThree.place'
+                  | t: { position: step.position!, medal: (step.medalKey | t) }
+              }}
+            </div>
+            <div class="podium-cinema-parchment">
+              <span class="podium-cinema-place" aria-hidden="true">{{ step.position }}</span>
+              <div class="podium-cinema-who">
+                <h3>{{ step.label }}</h3>
+                <div class="podium-cinema-stats">
+                  @if (step.value !== null) {
+                    <span>
+                      <strong>{{ step.value }}</strong>
+                      {{
+                        (step.metric === 'score' ? 'ranking.page.col.score' : 'ranking.page.col.xp')
+                          | t
+                      }}
+                    </span>
+                  }
+                  @if (step.level !== null && step.level !== undefined) {
+                    <span>{{ 'ranking.cinematic.level' | t: { level: step.level } }}</span>
+                  }
+                  @if (step.badges !== undefined) {
+                    <span class="podium-cinema-badges">
+                      <generic-icon name="medal" [size]="18" />
+                      {{
+                        (step.badges === 1 ? 'ranking.cinematic.badge' : 'ranking.cinematic.badges')
+                          | t: { count: step.badges }
+                      }}
+                    </span>
+                  }
+                </div>
+                @if (step.others > 0) {
+                  <p>{{ 'ranking.page.topThree.shared' | t: { count: step.others } }}</p>
+                }
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="podium-cinema-holder">
+            <h3 class="podium-cinema-head">{{ 'ranking.page.topThree.title' | t }}</h3>
+            <div class="podium-cinema-parchment">
+              <p>{{ courseName() }}</p>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <ol class="podium3d-steps" role="list" [attr.inert]="presentation() ? '' : null">
+    @for (step of steps(); track step.tier) {
+      <li class="podium3d-step" [class]="'tier-' + step.tier" [attr.data-tier]="step.tier">
+        <button
+          type="button"
+          genericButton
+          variant="quiet"
+          class="podium3d-card"
+          [class.me]="step.isMe"
+          [disabled]="!step.label"
+          (click)="open(step)"
+        >
+          @if (!nearby() && step.position && emoji[step.position]) {
+            <span class="podium3d-medal" aria-hidden="true">{{ emoji[step.position] }}</span>
+          }
+          <generic-badge
+            [tone]="nearby() ? (step.isMe ? 'primary' : 'neutral') : tone[step.tier]"
+            size="sm"
+          >
+            @if (step.position) {
+              {{
+                'ranking.page.topThree.place'
+                  | t: { position: step.position, medal: (step.medalKey | t) }
+              }}
+            } @else {
+              {{ step.medalKey | t }}
+            }
+          </generic-badge>
+          @if (step.label) {
+            <span class="podium3d-name">{{ step.label }}</span>
+            @if (step.others > 0) {
+              <span class="podium3d-shared">
+                {{ 'ranking.page.topThree.shared' | t: { count: step.others } }}
+              </span>
+            }
+            @if (step.value !== null) {
+              <span class="podium3d-value">
+                <strong>{{ step.value }}</strong>
+                {{
+                  (step.metric === 'score' ? 'ranking.page.col.score' : 'ranking.page.col.xp') | t
+                }}
+              </span>
+            }
+            <span class="visually-hidden">{{ 'ranking.page.card.openDetail' | t }}</span>
+          } @else {
+            <span class="podium3d-empty">{{ 'ranking.page.topThree.empty' | t }}</span>
+          }
+        </button>
+      </li>
+    }
+  </ol>
+
+  <!-- The list beside the podium, as the scene draws it, for screen readers. -->
+  @if (rows().length > 0) {
+    <ol class="visually-hidden" [attr.aria-label]="'ranking.podium3d.boardTitle' | t">
+      @for (row of rows(); track $index; let rowIndex = $index) {
+        @for (cut of cutoffs(); track cut.zone) {
+          @if (cut.beforeRow === rowIndex) {
+            <li>{{ cut.label }}</li>
+          }
+        }
+        <li>
+          @if (row.hidden) {
+            @if (!row.omitPosition) {
+              {{ row.position }}.
+            }
+            {{ 'ranking.page.hidden.data' | t }}
+          } @else {
+            {{ row.position }}.
+            {{ row.blurredFields?.includes('NAME') ? ('ranking.page.hidden.data' | t) : row.label }}
+            @if (row.sharedPosition; as sharedPosition) {
+              ·
+              {{
+                'ranking.tiebreak.sharedPosition'
+                  | t: { position: ('ranking.page.placeOrdinal' | t: { n: sharedPosition }) }
+              }}
+            }
+            ·
+            @if (row.blurredFields?.includes('XP')) {
+              {{ 'ranking.page.hidden.data' | t }}
+            } @else {
+              {{ row.value ?? '—' }}
+              {{ (row.metric === 'score' ? 'ranking.page.col.score' : 'ranking.page.col.xp') | t }}
+            }
+          }
+        </li>
+      }
+      @for (cut of cutoffs(); track cut.zone) {
+        @if (cut.beforeRow === rows().length) {
+          <li>{{ cut.label }}</li>
+        }
+      }
+    </ol>
+  }
+</section>

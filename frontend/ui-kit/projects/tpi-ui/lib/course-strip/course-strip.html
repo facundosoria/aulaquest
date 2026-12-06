@@ -1,0 +1,70 @@
+<section class="cs-section" [attr.aria-label]="title() || 'Mis cursos'">
+  @if (title()) {
+  <header class="cs-header">
+    <h2 class="cs-title t-section-title">{{ title() }}</h2>
+    <ng-content select="[stripActions]" />
+  </header>
+  }
+
+  <div class="cs-viewport">
+    @if (isCarousel()) {
+    <button
+      type="button"
+      class="cs-nav-btn cs-nav-prev"
+      [class.is-hidden]="!canPrev()"
+      [attr.aria-label]="prevLabel()"
+      [disabled]="!canPrev()"
+      (click)="step(-1)"
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        aria-hidden="true"
+      >
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </button>
+    }
+
+    <div
+      #track
+      class="cs-track"
+      [class.is-carousel]="isCarousel()"
+      [attr.tabindex]="isCarousel() ? 0 : null"
+      [attr.role]="isCarousel() ? 'region' : null"
+      [attr.aria-roledescription]="isCarousel() ? 'carrusel' : null"
+      [attr.aria-label]="isCarousel() ? title() || 'Mis cursos' : null"
+      (scroll)="syncScrollState()"
+      (keydown)="onKeydown($event)"
+    >
+      <ng-content />
+    </div>
+
+    @if (isCarousel()) {
+    <button
+      type="button"
+      class="cs-nav-btn cs-nav-next"
+      [class.is-hidden]="!canNext()"
+      [attr.aria-label]="nextLabel()"
+      [disabled]="!canNext()"
+      (click)="step(1)"
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        aria-hidden="true"
+      >
+        <path d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+    }
+  </div>
+</section>

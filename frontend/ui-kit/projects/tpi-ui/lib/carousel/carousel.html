@@ -1,0 +1,55 @@
+<div class="carousel" [class.is-disabled]="disabled()">
+  <button
+    type="button"
+    class="arrow prev"
+    tabindex="-1"
+    [attr.aria-label]="previousLabel()"
+    [disabled]="disabled() || !canPrevious()"
+    (click)="step(-1)"
+  >
+    <generic-icon name="chevron" [size]="16" />
+  </button>
+  <div
+    #viewport
+    class="viewport"
+    role="listbox"
+    [attr.aria-label]="label()"
+    [attr.aria-activedescendant]="activeId()"
+    [attr.aria-disabled]="disabled() ? 'true' : null"
+    [attr.tabindex]="disabled() ? null : 0"
+    (keydown)="onKeydown($event)"
+    (wheel)="onWheel($event)"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel()"
+  >
+    <div class="mask">
+      <div #track class="track" [class.is-dragging]="dragging()">
+        @for (option of options(); track option.value; let i = $index) {
+        <div
+          #item
+          role="option"
+          class="option"
+          [id]="optionId(i)"
+          [attr.aria-selected]="i === selectedIndex()"
+          [attr.aria-disabled]="option.disabled ? 'true' : null"
+          (click)="choose(i)"
+        >
+          {{ option.label }}
+        </div>
+        }
+      </div>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="arrow next"
+    tabindex="-1"
+    [attr.aria-label]="nextLabel()"
+    [disabled]="disabled() || !canNext()"
+    (click)="step(1)"
+  >
+    <generic-icon name="chevron" [size]="16" />
+  </button>
+</div>

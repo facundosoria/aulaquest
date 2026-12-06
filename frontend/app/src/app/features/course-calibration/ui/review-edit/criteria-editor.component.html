@@ -1,0 +1,215 @@
+<section class="editor" [attr.aria-labelledby]="'criteria-editor-title'">
+  <header class="head">
+    <div class="title-row">
+      <h3 id="criteria-editor-title">{{ 'calibrationFlow.edit.criteria.title' | t }}</h3>
+      <app-glossary-hint term="criterio" />
+    </div>
+    <p class="muted">{{ 'calibrationFlow.edit.criteria.help' | t }}</p>
+    <p class="terms">
+      <span class="terms-label">{{ 'calibrationFlow.glossary.inThisPanel' | t }}</span>
+      <app-glossary-hint term="peso" showName />
+      <app-glossary-hint term="niveles" showName />
+    </p>
+  </header>
+
+  <p
+    class="total"
+    [class.ok]="total().missing === 0"
+    role="status"
+    aria-live="polite"
+    data-testid="weights-total"
+  >
+    @if (total().missing === 0) {
+      {{ 'calibrationFlow.edit.criteria.totalOk' | t }}
+    } @else {
+      {{ 'calibrationFlow.edit.criteria.totalAdjusts' | t: { total: total().total } }}
+      <generic-button variant="ghost" size="sm" [disabled]="!canWrite()" (click)="adjust()">
+        {{ 'calibrationFlow.edit.criteria.adjust' | t }}
+      </generic-button>
+    }
+  </p>
+
+  @if (notice(); as key) {
+    <generic-callout tone="success" [live]="true">
+      {{ key | t }}
+    </generic-callout>
+  }
+
+  <ul class="list">
+    @for (item of drafts(); track item.key; let index = $index) {
+      @let share = shares()[index];
+      <li>
+        <generic-card padding="md">
+          <div class="fields">
+            <generic-input
+              class="name"
+              [label]="'calibrationFlow.edit.criteria.name' | t"
+              [value]="item.name"
+              [disabled]="!canWrite()"
+              [error]="message('/dimensions/' + index + '/name')"
+              (valueChange)="setText(index, 'name', $event)"
+            />
+            <div class="weight-cell">
+              <generic-input
+                class="weight"
+                type="number"
+                unit="%"
+                [label]="'calibrationFlow.edit.criteria.weight' | t"
+                [value]="item.weight === null ? '' : '' + item.weight"
+                [disabled]="!canWrite()"
+                [error]="message('/dimensions/' + index + '/weight')"
+                (valueChange)="setWeight(index, $event)"
+              />
+              @if (share !== null) {
+                <p class="share" data-testid="criterion-share">
+                  {{ 'calibrationFlow.edit.criteria.share' | t: { percent: share } }}
+                </p>
+              }
+            </div>
+          </div>
+          <generic-textarea
+            [appAutoGrow]="item.description"
+            resize="none"
+            [rows]="2"
+            [label]="'calibrationFlow.edit.criteria.description' | t"
+            [value]="item.description"
+            [maxLength]="limits.description"
+            [showCount]="true"
+            [disabled]="!canWrite()"
+            [countLabel]="'calibrationFlow.edit.count' | t"
+            [error]="message('/dimensions/' + index + '/description')"
+            (valueChange)="setText(index, 'description', $event)"
+          />
+          <div class="levels-row">
+            <ul class="level-chips" [attr.aria-label]="'calibrationFlow.edit.levels.summary' | t">
+              @for (level of levels; track level) {
+                <li>
+                  <generic-badge size="sm" tone="neutral">
+                    {{ 'calibrationFlow.review.level.' + level | t }} ·
+                    {{ item.levels[level].score ?? '—' }}
+                  </generic-badge>
+                </li>
+              }
+            </ul>
+            @if (hasLevelProblem(index)) {
+              <generic-badge size="sm" tone="gold">
+                {{ 'calibrationFlow.edit.levels.problem' | t }}
+              </generic-badge>
+            }
+            <generic-button variant="secondary" size="sm" (click)="openLevels(index)">
+              {{
+                (canWrite()
+                  ? 'calibrationFlow.edit.levels.edit'
+                  : 'calibrationFlow.edit.levels.view'
+                ) | t
+              }}
+            </generic-button>
+          </div>
+        </generic-card>
+      </li>
+    }
+  </ul>
+
+  @if (problem(); as kind) {
+    <generic-callout tone="danger" [live]="true">
+      {{ 'calibrationFlow.edit.problem.' + kind | t }}
+    </generic-callout>
+  }
+
+  @if (canWrite()) {
+    <app-review-save-bar
+      [status]="session.status()"
+      [reason]="reason()"
+      [canUndo]="session.canUndo()"
+      [valid]="saveReady()"
+      (save)="save()"
+      (discard)="discard()"
+      (undo)="session.undo()"
+    />
+  }
+</section>
+
+<generic-drawer
+  [(open)]="drawerOpen"
+  size="xl"
+  [title]="'calibrationFlow.edit.levels.title' | t: { name: editedCriterion()?.name ?? '' }"
+  [subtitle]="'calibrationFlow.edit.levels.help' | t"
+  [closeLabel]="'calibrationFlow.edit.close' | t"
+>
+  @if (editedCriterion(); as criterion) {
+    @let at = editing() ?? 0;
+    <div
+      tabindex="-1"
+      class="drawer-body"
+      (keydown.control.s)="saveFromKeyboard($event)"
+      (keydown.meta.s)="saveFromKeyboard($event)"
+    >
+      @if (message('/dimensions/' + at + '/levels'); as order) {
+        <generic-callout tone="danger" [live]="true">{{ order }}</generic-callout>
+      }
+      <p class="terms">
+        <span class="terms-label">{{ 'calibrationFlow.glossary.inThisPanel' | t }}</span>
+        <app-glossary-hint term="conducta" showName />
+        <app-glossary-hint term="ejemplo_de_nivel" showName />
+        <app-glossary-hint term="nota_de_referencia" showName />
+      </p>
+      @for (level of levels; track level) {
+        <fieldset class="level">
+          <legend>{{ 'calibrationFlow.review.level.' + level | t }}</legend>
+          <generic-input
+            class="score"
+            type="number"
+            [min]="0"
+            [max]="100"
+            [step]="1"
+            [label]="'calibrationFlow.edit.levels.score' | t"
+            [hint]="'calibrationFlow.edit.levels.scoreHint' | t"
+            [value]="
+              criterion.levels[level].score === null ? '' : '' + criterion.levels[level].score
+            "
+            [disabled]="!canWrite()"
+            [error]="message('/dimensions/' + at + '/levels/' + level + '/reference_score')"
+            (valueChange)="setLevelScore(at, level, $event)"
+          />
+          <generic-textarea
+            [appAutoGrow]="criterion.levels[level].behavior"
+            resize="none"
+            [rows]="3"
+            [label]="'calibrationFlow.edit.levels.behavior' | t"
+            [value]="criterion.levels[level].behavior"
+            [maxLength]="limits.levelText"
+            [showCount]="true"
+            [disabled]="!canWrite()"
+            [countLabel]="'calibrationFlow.edit.count' | t"
+            [error]="message('/dimensions/' + at + '/levels/' + level + '/behavior')"
+            (valueChange)="setLevelText(at, level, 'behavior', $event)"
+          />
+          <generic-textarea
+            [appAutoGrow]="criterion.levels[level].example"
+            resize="none"
+            [rows]="3"
+            [label]="'calibrationFlow.edit.levels.example' | t"
+            [value]="criterion.levels[level].example"
+            [maxLength]="limits.levelText"
+            [showCount]="true"
+            [disabled]="!canWrite()"
+            [countLabel]="'calibrationFlow.edit.count' | t"
+            [error]="message('/dimensions/' + at + '/levels/' + level + '/example')"
+            (valueChange)="setLevelText(at, level, 'example', $event)"
+          />
+        </fieldset>
+      }
+      @if (canWrite()) {
+        <app-review-save-bar
+          [status]="session.status()"
+          [reason]="reason()"
+          [canUndo]="session.canUndo()"
+          [valid]="saveReady()"
+          (save)="save()"
+          (discard)="discard()"
+          (undo)="session.undo()"
+        />
+      }
+    </div>
+  }
+</generic-drawer>

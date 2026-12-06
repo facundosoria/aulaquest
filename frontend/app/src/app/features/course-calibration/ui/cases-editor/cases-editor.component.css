@@ -1,0 +1,221 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* Three panels of the same width and height: the cases, the conversation and the scores. */
+.layout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.summary-head,
+.panel-head,
+.message-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.panel h3 {
+  font-size: var(--fs-body);
+}
+
+.hint {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.grid-row {
+  display: grid;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.head {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid-row > .head:first-child {
+  text-align: start;
+}
+
+.cell {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+
+.cell[data-zone='low'] {
+  background: color-mix(in srgb, var(--tpi-danger) 18%, transparent);
+}
+
+.cell[data-zone='medium'] {
+  background: color-mix(in srgb, var(--tpi-warning) 22%, transparent);
+}
+
+.cell[data-zone='high'] {
+  background: color-mix(in srgb, var(--tpi-success) 18%, transparent);
+}
+
+.cell[data-zone='missing'] {
+  color: var(--tpi-danger);
+  border-color: var(--tpi-danger);
+}
+
+.cell-current {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: -2px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--tpi-border);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.625rem;
+  text-align: start;
+}
+
+.row[aria-current='true'] {
+  background: var(--tpi-surface-alt);
+  font-weight: 600;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--tpi-success);
+}
+
+.dot-bad {
+  background: var(--tpi-danger);
+}
+
+.name {
+  flex: 1;
+}
+
+.missing,
+.error {
+  color: var(--tpi-danger);
+  font-size: var(--fs-small);
+}
+
+.error {
+  margin: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  min-width: 0;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--tpi-radius-md);
+  background: var(--tpi-surface);
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-radius: var(--tpi-radius-md);
+  background: var(--tpi-surface-alt);
+  margin-inline-end: 2rem;
+}
+
+.message[data-role='TUTOR'] {
+  margin-inline: 2rem 0;
+  background: var(--tpi-surface-subtle);
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.criterion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.criterion-name {
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+
+.readonly {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.readonly-label {
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+
+.readonly-text {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--tpi-radius-sm);
+  background: var(--tpi-surface-alt);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* GenericTextarea does not expose content-based sizing. */
+:host ::ng-deep .message-field textarea {
+  field-sizing: content;
+}

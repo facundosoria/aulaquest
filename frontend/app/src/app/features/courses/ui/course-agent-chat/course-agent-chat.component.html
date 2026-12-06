@@ -1,0 +1,384 @@
+@if (visible()) {
+  <div
+    class="agent-chat"
+    [class.is-left-edge]="bubbleEdge() === 'left'"
+    [class.is-below]="panelSide() === 'below'"
+    [class.is-beside]="panelSide() === 'beside'"
+    [class.is-moving]="drag.dragging()"
+    [style.--agent-chat-bottom.px]="bubbleBottom()"
+    [style.--agent-chat-bubble-size.px]="bubbleSize()"
+    [style.--agent-chat-target-size.px]="targetSize()"
+    [style.--agent-chat-target-offset.px]="targetOffset()"
+  >
+    @if (state.open()) {
+      <aside class="agent-chat-panel" [id]="panelId" [attr.aria-labelledby]="titleId">
+        <header class="agent-chat-header">
+          <div class="agent-chat-heading">
+            <h2 class="agent-chat-title" [id]="titleId">
+              {{ onHelp() ? help?.target().title : ('agent.chat.widget.title' | t) }}
+            </h2>
+            <p class="agent-chat-legend">
+              {{ onHelp() ? help?.target().legend : ('agent.chat.widget.legend' | t) }}
+            </p>
+          </div>
+          <button
+            genericIconButton
+            type="button"
+            size="sm"
+            class="agent-chat-hide"
+            [attr.aria-label]="'agent.chat.widget.hideAria' | t"
+            (click)="hideBubble()"
+          >
+            <generic-icon name="minus" aria-hidden="true" />
+          </button>
+          <button
+            genericIconButton
+            type="button"
+            size="sm"
+            class="agent-chat-close"
+            [attr.aria-label]="'agent.chat.widget.close' | t"
+            (click)="close($event)"
+          >
+            <generic-icon name="close" aria-hidden="true" />
+          </button>
+        </header>
+
+        @if (hasHelp()) {
+          <generic-segmented
+            size="sm"
+            [fullWidth]="true"
+            [label]="'assistantChat.selectorLabel' | t"
+            [options]="destinations()"
+            [value]="onHelp() ? 'help' : 'agent'"
+            (valueChange)="pick($event)"
+          />
+        }
+
+        @if (onHelp() && help; as offer) {
+          <app-assistant-chat-body
+            [target]="offer.target()"
+            [messages]="offer.messages()"
+            [pending]="offer.pending()"
+            [sending]="offer.sending()"
+            [notice]="offer.notice()"
+            [draft]="offer.draft()"
+            (draftChange)="offer.setDraft($event)"
+            (send)="offer.send()"
+          />
+        } @else {
+          @if (state.sources().length > 0) {
+            <section class="agent-chat-sources">
+              <button
+                genericButton
+                type="button"
+                variant="quiet"
+                size="sm"
+                class="agent-chat-sources-toggle"
+                [attr.aria-expanded]="sourcesOpen()"
+                [attr.aria-controls]="sourcesId"
+                (click)="sourcesOpen.set(!sourcesOpen())"
+              >
+                <generic-icon name="book" aria-hidden="true" />
+                {{
+                  'agent.chat.widget.sources.toggle'
+                    | t: { selected: state.selectedCount(), total: state.sources().length }
+                }}
+              </button>
+              @if (sourcesOpen()) {
+                <div
+                  class="agent-chat-sources-list"
+                  role="group"
+                  [id]="sourcesId"
+                  [attr.aria-label]="'agent.chat.widget.sources.title' | t"
+                >
+                  <div class="agent-chat-sources-actions">
+                    <button
+                      genericButton
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      (click)="setAllSources(true)"
+                    >
+                      {{ 'agent.chat.widget.sources.all' | t }}
+                    </button>
+                    <button
+                      genericButton
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      (click)="setAllSources(false)"
+                    >
+                      {{ 'agent.chat.widget.sources.none' | t }}
+                    </button>
+                  </div>
+                  @for (group of sourceGroups(); track $index) {
+                    <fieldset class="agent-chat-sources-group">
+                      <legend class="agent-chat-sources-unit">
+                        {{ group.unit ?? ('agent.chat.widget.sources.noUnit' | t) }}
+                      </legend>
+                      @for (source of group.sources; track source.id) {
+                        <generic-checkbox
+                          class="agent-chat-source"
+                          [label]="source.name"
+                          [checked]="!state.unselected().has(source.id)"
+                          (checkedChange)="setSource(source.id, $event)"
+                        />
+                      }
+                    </fieldset>
+                  }
+                </div>
+              }
+            </section>
+          }
+
+          <ol class="agent-chat-log" role="log" aria-live="polite" tabindex="-1">
+            @for (message of shownMessages(); track message.id) {
+              @let hour = clock(message.createdAt);
+              @let hasSources = message.kind === 'material' && message.citations.length > 0;
+              <li
+                class="agent-chat-message"
+                [class.is-student]="message.role === 'student'"
+                [class.has-sources]="hasSources"
+                [class.has-hour]="hour"
+              >
+                <span class="visually-hidden">
+                  {{
+                    (message.role === 'student'
+                      ? 'agent.chat.widget.you'
+                      : 'agent.chat.widget.agent'
+                    ) | t
+                  }}:
+                </span>
+                <p class="agent-chat-text">{{ message.text }}</p>
+                @if (hasSources) {
+                  <app-agent-sources
+                    [citations]="message.citations"
+                    [openOnHover]="false"
+                    [collapsibleExcerpts]="true"
+                  />
+                }
+                @if (hour) {
+                  <!-- Decoration for sighted readers: the log would read it after every message. -->
+                  <time
+                    class="agent-chat-time"
+                    aria-hidden="true"
+                    [attr.datetime]="message.createdAt"
+                  >
+                    {{ hour }}
+                  </time>
+                }
+              </li>
+            } @empty {
+              @if (!state.sending()) {
+                <li class="agent-chat-empty">
+                  <generic-empty-state
+                    [title]="'agent.chat.widget.empty.title' | t"
+                    [description]="'agent.chat.widget.empty.body' | t"
+                  />
+                </li>
+              }
+            }
+            @if (state.sending() && state.pending(); as pending) {
+              <li class="agent-chat-message is-student">
+                <span class="visually-hidden">{{ 'agent.chat.widget.you' | t }}:</span>
+                <p class="agent-chat-text">{{ pending.text }}</p>
+              </li>
+            }
+          </ol>
+
+          <p class="agent-chat-status" role="status">
+            @if (state.sending()) {
+              {{ 'agent.chat.widget.thinking' | t }}
+            }
+          </p>
+
+          @switch (state.failure()) {
+            @case ('quotaExceeded') {
+              <generic-callout tone="warning" density="compact">
+                {{ 'agent.chat.widget.quotaExceeded' | t }}
+              </generic-callout>
+            }
+            @case ('balanceExhausted') {
+              <generic-callout tone="warning" density="compact">
+                {{ 'agent.chat.widget.balanceExhausted' | t }}
+                <a action genericButton variant="link" size="sm" [routerLink]="creditsLink()">
+                  {{ 'agent.chat.widget.balanceLink' | t }}
+                </a>
+              </generic-callout>
+            }
+            @case ('unavailable') {
+              <generic-callout tone="info" density="compact">
+                {{ 'agent.chat.widget.unavailable' | t }}
+              </generic-callout>
+            }
+            @case ('policy') {
+              <generic-callout tone="info" density="compact">
+                @if (state.policyMessageKey(); as key) {
+                  {{ key | t }}
+                }
+              </generic-callout>
+            }
+            @case ('blocked') {
+              <generic-callout tone="warning" density="compact">
+                {{ 'agent.chat.widget.blocked' | t }}
+                @if (state.failureDetail(); as detail) {
+                  <span class="agent-chat-failure-detail">{{ detail }}</span>
+                }
+              </generic-callout>
+            }
+            @case ('noSources') {
+              <generic-callout tone="warning" density="compact">
+                {{ 'agent.chat.widget.sources.required' | t }}
+              </generic-callout>
+            }
+            @case ('tooManySources') {
+              <generic-callout tone="warning" density="compact">
+                {{ 'agent.chat.widget.sources.tooMany' | t: { max: maxSources } }}
+              </generic-callout>
+            }
+            @case ('failed') {
+              <generic-callout tone="danger" density="compact">
+                {{ 'agent.chat.widget.failed' | t }}
+                @if (state.canRetry()) {
+                  <generic-button action variant="secondary" size="sm" (click)="retry()">
+                    {{ 'agent.chat.widget.retry' | t }}
+                  </generic-button>
+                }
+              </generic-callout>
+            }
+            @default {
+              @if (state.outOfQuestions()) {
+                <generic-callout tone="warning" density="compact">
+                  {{ 'agent.chat.widget.quotaExceeded' | t }}
+                </generic-callout>
+              } @else if (state.noSourceSelected()) {
+                <generic-callout tone="warning" density="compact">
+                  {{ 'agent.chat.widget.sources.required' | t }}
+                </generic-callout>
+              } @else if (state.sourcesStatus() === 'loading') {
+                <generic-callout tone="info" density="compact">
+                  {{ 'agent.chat.widget.sources.loading' | t }}
+                </generic-callout>
+              } @else if (state.tooManySources()) {
+                <generic-callout tone="warning" density="compact">
+                  {{ 'agent.chat.widget.sources.tooMany' | t: { max: maxSources } }}
+                </generic-callout>
+              } @else if (state.sourcesStatus() === 'unavailable' && state.sources().length === 0) {
+                <generic-callout tone="warning" density="compact">
+                  {{ 'agent.chat.widget.sources.unavailable' | t }}
+                </generic-callout>
+              }
+            }
+          }
+
+          <div class="agent-chat-composer">
+            <generic-textarea
+              class="agent-chat-input"
+              [placeholder]="'agent.chat.widget.placeholder' | t"
+              [rows]="1"
+              resize="none"
+              [maxLength]="maxLength"
+              [showCount]="true"
+              [disabled]="
+                state.sending() ||
+                state.outOfQuestions() ||
+                state.noSourceSelected() ||
+                state.tooManySources() ||
+                state.sourcesStatus() === 'loading'
+              "
+              [value]="state.draft()"
+              (valueChange)="state.setDraft($event)"
+              (keydown)="onComposerKeydown($event)"
+            />
+            <button
+              genericButton
+              type="button"
+              variant="primary"
+              class="agent-chat-send"
+              [disabled]="!state.canSend()"
+              [attr.aria-label]="'agent.chat.widget.send' | t"
+              (click)="send()"
+            >
+              <!-- The kit has no paper plane icon: drawn here, outlined, in the color of the button. -->
+              <svg
+                class="agent-chat-send-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M21 3 3 10.5l7 3 3 7L21 3Z" />
+                <path d="m10 13.5 4-4" />
+              </svg>
+            </button>
+          </div>
+
+          <p class="agent-chat-usage">
+            <generic-tooltip
+              [text]="'agent.chat.widget.remaining' | t: { count: state.remaining() }"
+              position="top"
+            >
+              <!-- Focusable for the keyboard only: a mouse press must not leave focus (and the tooltip) on it. -->
+              <span
+                class="agent-chat-usage-label"
+                tabindex="0"
+                (mousedown)="$event.preventDefault()"
+              >
+                {{ 'agent.chat.widget.usage' | t }}
+              </span>
+            </generic-tooltip>
+          </p>
+        }
+      </aside>
+    }
+
+    @if (drag.dragging()) {
+      <div
+        class="agent-chat-hide-target"
+        [class.is-over]="drag.overHideTarget()"
+        aria-hidden="true"
+      >
+        <generic-icon name="close" />
+      </div>
+    }
+
+    <generic-tooltip
+      [text]="'agent.chat.widget.launcher' | t"
+      [position]="bubbleEdge() === 'left' ? 'right' : 'left'"
+      [disabled]="drag.suppressTooltip()"
+    >
+      <button
+        genericButton
+        type="button"
+        variant="primary"
+        class="agent-chat-launcher"
+        [class.is-dragging]="drag.dragging()"
+        [attr.aria-label]="
+          ((state.open() && !drag.dragging() ? 'agent.chat.widget.close' : 'agent.chat.widget.open')
+            | t) +
+          '. ' +
+          ('agent.chat.widget.remaining' | t: { count: state.remaining() })
+        "
+        [attr.aria-expanded]="state.open() && !drag.dragging()"
+        [attr.aria-controls]="state.open() && !drag.dragging() ? panelId : null"
+        (click)="toggle($event)"
+        (dragstart)="$event.preventDefault()"
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
+        (keydown)="onBubbleKeydown($event)"
+        (pointerdown)="onBubblePointerDown($event)"
+        (pointermove)="drag.pointerMove($event)"
+        (pointerup)="drag.pointerUp($event)"
+        (pointerenter)="drag.pointerEnter()"
+        (pointerleave)="drag.pointerLeave()"
+        (pointercancel)="drag.pointerCancel()"
+        (lostpointercapture)="drag.pointerCancel()"
+      >
+        <generic-icon name="bot" aria-hidden="true" />
+      </button>
+    </generic-tooltip>
+  </div>
+}

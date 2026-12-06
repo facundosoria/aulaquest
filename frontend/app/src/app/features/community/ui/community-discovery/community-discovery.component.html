@@ -1,0 +1,128 @@
+<!-- «News» and «Most Rated» share one layout; the context says which one is drawn. -->
+<ng-template #postSection let-key let-section="section">
+  <section class="section" [attr.aria-labelledby]="'discovery-' + key + '-title'">
+    <header class="section-head">
+      <h2 class="section-title" [id]="'discovery-' + key + '-title'">
+        <generic-icon [name]="key === 'news' ? 'clock' : 'star'" [size]="20" aria-hidden="true" />
+        {{ 'community.discovery.' + key + '.title' | t }}
+      </h2>
+      @if (section.cards.length > 0) {
+        <button
+          genericButton
+          variant="link"
+          size="sm"
+          type="button"
+          [attr.aria-label]="
+            'community.discovery.seeAllLabel'
+              | t: { section: ('community.discovery.' + key + '.title' | t) }
+          "
+          (click)="seeAll.emit(tabOf(key))"
+        >
+          {{ 'community.discovery.seeAll' | t }}
+        </button>
+      }
+    </header>
+
+    @if (section.isLoading && section.cards.length === 0) {
+      <p class="visually-hidden" role="status">{{ 'community.discovery.loading' | t }}</p>
+      <ul class="rows" aria-hidden="true">
+        @for (skeleton of skeletons; track skeleton) {
+          <li><generic-skeleton variant="card" /></li>
+        }
+      </ul>
+    } @else if (section.hasError) {
+      <generic-callout tone="danger" [title]="'community.discovery.error.title' | t">
+        <button genericButton variant="ghost" size="sm" type="button" (click)="retry(key)">
+          {{ 'community.discovery.error.retry' | t }}
+        </button>
+      </generic-callout>
+    } @else if (section.cards.length === 0) {
+      <generic-empty-state
+        [title]="'community.discovery.' + key + '.emptyTitle' | t"
+        [description]="'community.discovery.' + key + '.emptyDescription' | t"
+      />
+    } @else {
+      <ul class="rows" role="list">
+        @for (card of section.cards; track card.id) {
+          <li>
+            <app-community-post-card
+              [card]="card"
+              [canVote]="canVote()"
+              [currentUserId]="currentUserId()"
+              [voting]="votingIds().has(card.id)"
+              [canFeature]="canFeature()"
+              (vote)="vote.emit({ postId: card.id, value: $event })"
+              (featureRequested)="featureRequested.emit(card)"
+              [viewer]="viewer()"
+              (editRequested)="editRequested.emit($event)"
+              (deleteRequested)="deleteRequested.emit($event)"
+              [cohortId]="cohortId()"
+              [accentColor]="accentColor()"
+              (tagSelected)="tagSelected.emit($event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</ng-template>
+
+<div class="discovery">
+  @if (showTrending()) {
+    <generic-section-card
+      [title]="'community.discovery.trending.title' | t"
+      [headingLevel]="2"
+      icon="fire"
+    >
+      <div class="trending">
+        <p class="hint">{{ 'community.discovery.trending.description' | t }}</p>
+        @if (trendingLoading() && trending().length === 0) {
+          <p class="visually-hidden" role="status">{{ 'community.discovery.loading' | t }}</p>
+          <generic-skeleton [lines]="2" />
+        } @else if (trendingFailed()) {
+          <generic-callout tone="danger" [title]="'community.discovery.trending.error' | t" />
+        } @else if (trending().length === 0) {
+          <p class="hint">{{ 'community.discovery.trending.empty' | t }}</p>
+        } @else {
+          <app-community-tag-explorer
+            [tags]="trending()"
+            [heading]="'community.discovery.trending.title' | t"
+            [ranked]="true"
+            (tagSelected)="tagSelected.emit($event)"
+          />
+        }
+      </div>
+    </generic-section-card>
+  }
+
+  @if (isForumEmpty()) {
+    <generic-empty-state
+      [title]="'community.feed.empty.title' | t"
+      [description]="'community.feed.empty.description' | t"
+    >
+      @if (canAskQuestion()) {
+        <button
+          genericButton
+          action
+          variant="primary"
+          size="md"
+          type="button"
+          (click)="askQuestion.emit()"
+        >
+          {{ 'community.askQuestion' | t }}
+        </button>
+      }
+    </generic-empty-state>
+  } @else {
+    <ng-container
+      [ngTemplateOutlet]="postSection"
+      [ngTemplateOutletContext]="{ $implicit: 'news', section: news() }"
+    />
+    @if (showMostRated()) {
+      <ng-container
+        [ngTemplateOutlet]="postSection"
+        [ngTemplateOutletContext]="{ $implicit: 'mostRated', section: mostRated() }"
+      />
+    }
+  }
+</div>

@@ -1,0 +1,336 @@
+/* stylelint-disable no-descending-specificity -- Rules of different scenes never match the same button; the order is the one the signs' own stylesheets had. */
+
+/*
+ * The buttons of the sign of the end and of the delivery. `[arcadeFinishSign]` and
+ * `[arcadeDeliverySign]` stand for the sign's host (`section` for both, in the pirate skin), so
+ * each rule keeps the weight it had in the sign's own stylesheet and still wins over the kit's
+ * button rules.
+ */
+
+/* ui-kit#321: the approved scene palette skins existing institutional controls. */
+:host-context(.space-panel.art[data-scene='SPACE']) :host(:is(.sign-button, .themed-action)) {
+  --space-action-focus: var(--walk-night);
+
+  position: relative;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  margin-block: 0;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-retro);
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  color: var(--walk-night);
+  text-shadow: none;
+  background: var(--space-cyan);
+  border: 2px solid var(--space-metal-dark);
+  border-radius: 0;
+  border-image: none;
+  box-shadow: inset 0 -3px 0 var(--space-metal-edge);
+  clip-path: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    0 calc(100% - 3px),
+    0 3px,
+    6px 3px
+  );
+  transition: none;
+}
+
+:host-context(.space-panel.art[data-scene='SPACE']) :host(:is(.secondary, .finish-back)) {
+  --space-action-focus: var(--walk-ink);
+
+  color: var(--walk-ink);
+  background: var(--space-metal);
+}
+
+/* The inset ring stays visible inside the stepped silhouette when focused. */
+:host-context(.space-panel.art[data-scene='SPACE'])
+  :host(:is(.sign-button, .themed-action)):focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--space-action-focus);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  :host-context(.space-panel.art[data-scene='SPACE'])
+    :host(:is(.sign-button, .themed-action)):hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+/* ui-kit#321: scene artwork composes the existing accessible controls. */
+:host-context(.meadow-panel.art[data-scene='MEADOW']) :host(:is(.sign-button, .themed-action)) {
+  --meadow-button-center: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/primary_center.png');
+  --meadow-button-left: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/primary_left.png');
+  --meadow-button-right: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/primary_right.png');
+
+  position: relative;
+  box-sizing: border-box;
+  min-width: 80px;
+  min-height: 44px;
+  height: 44px;
+  margin-block: 0;
+  padding: 0 24px;
+  font-family: var(--font-retro);
+  font-size: var(--fs-body);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--walk-night);
+  text-shadow: none;
+  background: var(--meadow-button-center) center / 16px 44px repeat-x;
+  background-clip: content-box;
+  border: 0;
+  border-radius: 0;
+  border-image: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+  transition: none;
+}
+
+:host-context(.meadow-panel.art[data-scene='MEADOW'])
+  :host(:is(.sign-button, .themed-action))::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24px;
+  background: var(--meadow-button-left) center / 24px 44px no-repeat;
+}
+
+:host-context(.meadow-panel.art[data-scene='MEADOW'])
+  :host(:is(.sign-button, .themed-action))::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 24px;
+  background: var(--meadow-button-right) center / 24px 44px no-repeat;
+}
+
+:host-context(.meadow-panel.art[data-scene='MEADOW']) :host(:is(.secondary, .finish-back)) {
+  --meadow-button-center: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/secondary_center.png');
+  --meadow-button-left: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/secondary_left.png');
+  --meadow-button-right: url('/assets/theoretical-challenges/arcade/cliffs/panels-v4/ui/buttons/secondary_right.png');
+}
+
+:host-context(.meadow-panel.art[data-scene='MEADOW'])
+  :host(:is(.sign-button, .themed-action)):focus-visible {
+  outline: 3px solid var(--walk-neon);
+  outline-offset: 3px;
+}
+
+:host-context(.meadow-panel.art[data-scene='MEADOW'])
+  :host(:is(.sign-button, .themed-action)):hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+:host-context(.meadow-panel.art[data-scene='MEADOW'])
+  :host(:is(.sign-button, .themed-action)):active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(0.95);
+}
+
+/* The detail of the end and the buttons of the delivery, on a board without its own art. */
+:host-context([arcadeFinishSign].finish-sign) :host(.finish-detail),
+:host(.sign-button) {
+  font-family: var(--font-retro, monospace);
+  cursor: pointer;
+  font-size: 2.4cqh; /* ui-kit#322 */
+  padding: 1cqh 2cqh;
+  color: var(--sign-accent-ink);
+  background: var(--sign-accent);
+  border: 0.6cqh solid var(--sign-button-edge, var(--sign-edge));
+  text-shadow: none;
+}
+
+:host-context([arcadeFinishSign].finish-sign) :host(.finish-detail) {
+  margin-top: 0.5cqh;
+}
+
+/* "Seguir jugando": the quiet one, the board's own colors turned around. */
+:host(.sign-button.secondary) {
+  color: var(--sign-ink);
+  background: var(--sign-edge);
+  border-color: var(--sign-button-edge, var(--sign-ink));
+}
+
+:host-context([arcadeFinishSign].finish-sign) :host(.finish-detail):focus-visible,
+:host(.sign-button):focus-visible {
+  outline: 0.6cqh solid var(--sign-ink);
+  outline-offset: 0.4cqh;
+}
+
+:host-context([arcadeFinishSign].finish-sign.art.plaque) :host(.themed-action),
+:host-context([arcadeDeliverySign].art.plaque) :host(.sign-button) {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--sign-accent);
+  border-radius: 0;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+:host-context([arcadeFinishSign].finish-sign.art.plaque) :host(.themed-action) {
+  background: var(--accent-secondary-fill);
+  color: var(--on-accent-secondary);
+  font-family: var(--font-retro, monospace);
+  font-size: var(--fs-lead);
+  text-shadow: none;
+}
+
+:host-context([arcadeDeliverySign].art.plaque) :host(.sign-button) {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+  font-size: 1rem; /* ui-kit#322 */
+}
+
+:host-context([arcadeFinishSign].finish-sign.art.plaque) :host(.finish-detail.themed-action) {
+  background: var(--accent-primary-fill);
+  color: var(--on-accent-primary);
+}
+
+:host-context([arcadeDeliverySign].art.plaque) :host(.sign-button.secondary) {
+  background: var(--accent-secondary-fill);
+  color: var(--on-accent-secondary);
+}
+
+@container (max-width: 40rem) {
+  :host-context([arcadeFinishSign].finish-sign.art.plaque) :host(.themed-action),
+  :host-context([arcadeDeliverySign].art.plaque) :host(.sign-button) {
+    flex-basis: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  :host-context([arcadeFinishSign].finish-sign) :host(.finish-detail):focus-visible,
+  :host(.sign-button):focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+:host-context([arcadeFinishSign].finish-sign.art[data-scene='CYBERPUNK']) :host(.themed-action),
+:host-context([arcadeDeliverySign].art[data-scene='CYBERPUNK']) :host(.sign-button) {
+  border-color: transparent;
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND']) :host(:is(.themed-action, .sign-button)) {
+  box-sizing: border-box;
+  min-height: 44px;
+  height: auto;
+  padding: 0.5rem 0.25rem;
+  color: var(--sign-accent-ink);
+  background: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_primary_center.png')
+    center / 24px 40px repeat-x;
+  background-clip: padding-box;
+  border: solid transparent;
+  border-width: 0 20px;
+  border-image: none;
+  border-radius: 0;
+  box-shadow: none;
+  position: relative;
+  image-rendering: pixelated;
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.themed-action, .sign-button))::before,
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.themed-action, .sign-button))::after {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 40px;
+  content: '';
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.themed-action, .sign-button))::before {
+  left: -20px;
+  background: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_primary_left.png')
+    no-repeat;
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.themed-action, .sign-button))::after {
+  right: -20px;
+  background: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_primary_right.png')
+    no-repeat;
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.finish-back.themed-action, .sign-button.secondary)) {
+  background-image: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_secondary_center.png');
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.finish-back.themed-action, .sign-button.secondary))::before {
+  background-image: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_secondary_left.png');
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.finish-back.themed-action, .sign-button.secondary))::after {
+  background-image: url('/assets/theoretical-challenges/arcade/pirate-island/panels-v8/ui/buttons/button_secondary_right.png');
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.themed-action, .sign-button)):where(:hover:not(:disabled)) {
+  filter: brightness(1.08);
+}
+
+:host-context(section.art[data-scene='PIRATE_ISLAND'])
+  :host(:is(.themed-action, .sign-button)):where(:active:not(:disabled)) {
+  transform: translateY(1px);
+}
+
+/* The illustration has its own button plates: the label sits on them, with no box of its own. */
+:host-context([arcadeFinishSign].finish-sign.art[data-scene='JAPAN']) :host(.themed-action),
+:host-context([arcadeDeliverySign].art[data-scene='JAPAN'] .sign-actions)
+  :host(.sign-button:not(:disabled)) {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--sign-accent-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:host-context([arcadeFinishSign].finish-sign.art[data-scene='JAPAN']) :host(.themed-action) {
+  font-family: var(--font-retro, monospace);
+  font-size: var(--fs-body);
+}
+
+:host-context([arcadeDeliverySign].art[data-scene='JAPAN'] .sign-actions)
+  :host(.sign-button:not(:disabled)) {
+  height: 100%;
+  font-size: var(--fs-ui);
+}
+
+:host-context([arcadeFinishSign].finish-sign.art[data-scene='JAPAN'])
+  :host(.themed-action):focus-visible,
+:host-context([arcadeDeliverySign].art[data-scene='JAPAN'] .sign-actions)
+  :host(.sign-button:not(:disabled)):focus-visible {
+  outline: 2px solid var(--sign-accent-ink);
+  outline-offset: -4px;
+}

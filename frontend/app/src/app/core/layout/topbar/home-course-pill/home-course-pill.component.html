@@ -1,0 +1,37 @@
+@if (filter.courses(); as courses) {
+  <div class="course-pill">
+    <!-- ui-kit#627: generic-course-pill cannot fill a width with the chevron at the edge -->
+    <button
+      genericButton
+      type="button"
+      variant="ghost"
+      size="sm"
+      class="pill"
+      aria-controls="home-course-pill-menu"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="filter.currentName() + ': ' + ('courseSwitcher.pill.switchCourse' | t)"
+      (click)="toggle()"
+    >
+      <span class="name">{{ filter.currentName() }}</span>
+      <generic-icon class="chevron" name="chevron" [size]="16" />
+    </button>
+    @if (open()) {
+      <ul class="menu" id="home-course-pill-menu" [attr.aria-label]="'courseSwitcher.label' | t">
+        @for (option of courses; track option.id) {
+          <li>
+            <button
+              genericButton
+              type="button"
+              variant="ghost"
+              size="sm"
+              [attr.aria-current]="option.id === currentId() ? 'true' : null"
+              (click)="pick(option.id)"
+            >
+              {{ option.name }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}

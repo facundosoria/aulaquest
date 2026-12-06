@@ -1,0 +1,38 @@
+<div class="stage">
+  @if (active()) {
+    @if (fallback()) {
+      <div
+        class="backpack-fallback"
+        role="img"
+        [attr.aria-label]="label()"
+        [style.--pack-color]="toneColor()"
+      >
+        <div class="backpack" aria-hidden="true">
+          <div class="handle"></div>
+          <div class="body">
+            <div class="opening"></div>
+            <div class="lid is-opening" (animationend)="viewerOpened()">
+              <span class="clasp"></span>
+            </div>
+            <div class="pocket">
+              @if (backpack().emblemText) {
+                <span class="emblem">{{ backpack().emblemText }}</span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    } @else {
+      @defer (when active()) {
+        <app-item-viewer-3d
+          [label]="label()"
+          [model]="model()"
+          [open]="true"
+          [intro]="true"
+          (opened)="viewerOpened()"
+          (failed)="useFallback()"
+        />
+      }
+    }
+  }
+</div>

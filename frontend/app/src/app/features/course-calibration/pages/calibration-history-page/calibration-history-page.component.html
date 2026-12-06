@@ -1,0 +1,150 @@
+<section
+  class="page"
+  aria-labelledby="calibration-history-title"
+  [attr.aria-busy]="history.isLoading()"
+>
+  <span class="tpi-sr-only" role="status">
+    @if (firstLoad()) {
+      {{ 'courses.calibration.loading' | t }}
+    }
+  </span>
+  <header class="header">
+    <div class="title-row">
+      <h2 id="calibration-history-title">{{ 'courses.calibration.history.title' | t }}</h2>
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [disabled]="history.isLoading()"
+        (click)="history.reload()"
+      >
+        {{
+          (history.isLoading()
+            ? 'courses.calibration.history.refreshing'
+            : 'courses.calibration.history.refresh'
+          ) | t
+        }}
+      </generic-button>
+    </div>
+    <p class="intro">{{ 'courses.calibration.history.intro' | t }}</p>
+  </header>
+
+  @if (firstLoad()) {
+    <div class="loading" aria-busy="true">
+      <generic-skeleton variant="text" [lines]="2" />
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (history.error() && !history.value()) {
+    <generic-empty-state
+      role="status"
+      [title]="'courses.calibration.errors.loadTitle' | t"
+      [description]="'courses.calibration.history.loadError' | t"
+    >
+      <generic-button action variant="ghost" size="sm" (click)="history.reload()">
+        {{ 'courses.calibration.retry' | t }}
+      </generic-button>
+    </generic-empty-state>
+  } @else if (total() === 0) {
+    <generic-empty-state
+      [title]="'courses.calibration.history.emptyTitle' | t"
+      [description]="'courses.calibration.history.emptyBody' | t"
+    />
+  } @else {
+    @if (history.error()) {
+      <generic-callout tone="danger" [title]="'courses.calibration.errors.loadTitle' | t">
+        <p>{{ 'courses.calibration.history.loadError' | t }}</p>
+        <generic-button variant="ghost" size="sm" (click)="history.reload()">
+          {{ 'courses.calibration.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+
+    @if (versionsFailed()) {
+      <generic-callout
+        tone="danger"
+        [title]="'courses.calibration.history.versionsLoadError.title' | t"
+      >
+        <p>{{ 'courses.calibration.history.versionsLoadError.body' | t }}</p>
+        <generic-button action variant="ghost" size="sm" (click)="retryVersions()">
+          {{ 'courses.calibration.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+
+    <!-- The backend does not filter by state: the filter only shows while every run is here. -->
+    @if (filterable()) {
+      <generic-segmented
+        [options]="filterOptions()"
+        [value]="filter()"
+        [label]="'courses.calibration.history.filterLabel' | t"
+        (valueChange)="setFilter($event)"
+      />
+    }
+
+    @if (rows().length === 0) {
+      <generic-empty-state
+        [title]="'courses.calibration.history.noMatchTitle' | t"
+        [description]="'courses.calibration.history.noMatchBody' | t"
+      />
+    } @else {
+      <generic-table
+        [columns]="columns()"
+        [rows]="rows()"
+        [pageSize]="pageSize()"
+        rowKey="id"
+        [searchable]="false"
+        [caption]="'courses.calibration.history.caption' | t"
+      >
+        <ng-template genericTableCell="state" let-row>
+          <generic-badge size="sm" [tone]="stateTone(row)">{{ stateText(row) }}</generic-badge>
+        </ng-template>
+        <ng-template genericTableCell="detail" let-row>
+          <span class="row-actions">
+            <a class="detail-link" [routerLink]="runLink(row)">
+              {{ 'courses.calibration.history.open' | t }}
+            </a>
+            @if (canReactivate(row)) {
+              <generic-button
+                variant="ghost"
+                size="sm"
+                [ariaLabel]="'courses.calibration.reactivation.aria' | t: { date: row['created'] }"
+                (click)="openReactivate(row)"
+              >
+                {{ 'courses.calibration.reactivation.action' | t }}
+              </generic-button>
+            }
+          </span>
+        </ng-template>
+      </generic-table>
+    }
+
+    <generic-pagination
+      appAnnouncePagination
+      [page]="page()"
+      [pageSize]="pageSize()"
+      (pageSizeChange)="setPageSize($event)"
+      [pageSizeOptions]="pageSizeOptions"
+      allowCustomPageSize
+      [total]="total()"
+      [noun]="'courses.calibration.history.noun' | t"
+      [showingLabel]="'courses.calibration.history.showing' | t"
+      [ofLabel]="'courses.calibration.history.of' | t"
+      [navLabel]="'courses.calibration.history.nav' | t"
+      [previousLabel]="'courses.calibration.history.previous' | t"
+      [nextLabel]="'courses.calibration.history.next' | t"
+      [pageLabel]="'courses.calibration.history.pageLabel' | t"
+      (pageChange)="setPage($event)"
+      [pageSizeLabel]="'common.pagination.pageSize' | t"
+    />
+  }
+</section>
+
+<app-reason-drawer
+  [open]="reactivating() !== null"
+  (openChange)="setReactivateOpen($event)"
+  [heading]="'courses.calibration.reactivation.drawerTitle' | t"
+  [description]="'courses.calibration.reactivation.drawerBody' | t"
+  [confirmLabel]="'courses.calibration.reactivation.confirm' | t"
+  [busy]="reactivateBusy()"
+  [error]="reactivateError()"
+  (confirmed)="reactivate($event)"
+/>

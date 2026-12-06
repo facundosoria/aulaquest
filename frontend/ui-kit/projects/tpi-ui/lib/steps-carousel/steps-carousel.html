@@ -1,0 +1,152 @@
+<article
+  #card
+  class="card"
+  tabindex="0"
+  [attr.aria-label]="guide().title"
+  (keydown)="onKeydown($event)"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel()"
+>
+  @if (total() === 0) {
+  <p class="empty">{{ emptyLabel() }}</p>
+  } @else {
+  <header class="head">
+    <h3 class="title">{{ guide().title }}</h3>
+    @if (guide().purpose) {
+    <p class="purpose">{{ guide().purpose }}</p>
+    } @if (guide().breadcrumbs?.length) {
+    <nav class="crumbs" [attr.aria-label]="breadcrumbsLabel()">
+      <ol>
+        @for (crumb of guide().breadcrumbs; track $index) {
+        <li>{{ crumb }}</li>
+        }
+      </ol>
+    </nav>
+    }
+  </header>
+
+  @if (done()) {
+  <div class="done">
+    <p #doneHeading class="done-title" tabindex="-1">{{ doneTitle() }}</p>
+    @if (guide().suggestions?.length) {
+    <ul class="suggestions">
+      @for (suggestion of guide().suggestions; track $index) {
+      <li>
+        <button
+          type="button"
+          class="chip"
+          (click)="selectSuggestion(suggestion)"
+          [attr.aria-label]="getSuggestionLabel(suggestion)"
+        >
+          {{ getSuggestionLabel(suggestion) }}
+        </button>
+      </li>
+      }
+    </ul>
+    }
+    <generic-button class="restart" variant="secondary" (click)="restart()"
+      >{{ restartLabel() }}</generic-button
+    >
+  </div>
+  } @else { @if (current(); as step) {
+  <div class="progress">
+    <span class="progress-text" role="status" aria-live="polite">{{ progressText() }}</span>
+    <!-- The text above is the single live source for progress; the bar is decorative here. -->
+    <generic-progress size="sm" aria-hidden="true" [value]="index() + 1" [max]="total()" />
+  </div>
+  <div class="step">
+    <div class="step-body">
+      @if (stepText(); as text) {
+      <p class="step-text">
+        @if (text.bold) {<strong>{{ text.bold }}</strong> } @for (seg of text.segments; track
+        $index) { @if (seg.bold) {<strong>{{ seg.text }}</strong>} @else {{{ seg.text }}} }
+      </p>
+      @if (text.details.length) {
+      <ul class="step-details">
+        @for (detail of text.details; track $index) {
+        <li>
+          @for (seg of detail; track $index) { @if (seg.bold) {<strong>{{ seg.text }}</strong>}
+          @else {{{ seg.text }}} }
+        </li>
+        }
+      </ul>
+      } }
+    </div>
+    @if (step.image; as image) {
+    <button
+      type="button"
+      class="shot"
+      [attr.aria-label]="viewerLabel() + ': ' + image.alt"
+      (click)="openViewer($event)"
+    >
+      <span class="shot-frame">
+        @if (imageTemplate(); as tmpl) {
+        <ng-container
+          *ngTemplateOutlet="tmpl; context: { $implicit: image, image: image, step: step, index: index() }"
+        />
+        } @else if (image.status === 'unavailable') {
+        <span class="image-unavailable">
+          <span>{{ imageUnavailableLabel() }}</span>
+        </span>
+        } @else if (image.src) {
+        <img
+          [src]="image.src"
+          [alt]="image.alt"
+          draggable="false"
+          (error)="onImageError(image.src)"
+        />
+        } @if (showHighlights()) { @for (zone of image.highlights ?? []; track $index) {
+        <span
+          class="highlight"
+          aria-hidden="true"
+          [style.left.%]="zone.x"
+          [style.top.%]="zone.y"
+          [style.width.%]="zone.width"
+          [style.height.%]="zone.height"
+        ></span>
+        } }
+      </span>
+    </button>
+    }
+  </div>
+  <div class="nav">
+    <generic-button class="prev" variant="secondary" [disabled]="index() === 0" (click)="previous()"
+      >{{ previousLabel() }}</generic-button
+    >
+    <generic-button class="next" variant="primary" (click)="next()"
+      >{{ isLast() ? doneLabel() : nextLabel() }}</generic-button
+    >
+  </div>
+  @if (guide().note) {
+  <p class="note">{{ guide().note }}</p>
+  } } } }
+
+  <!-- Outside the empty-state branch: a guide without steps can still open its screen. -->
+  <div class="actions">
+    @if (guide().screen) {
+    <generic-button class="open-screen" variant="link" (click)="requestOpenScreen()"
+      >{{ openScreenLabel() }}</generic-button
+    >
+    } @if (showHelpCenterLink()) {
+    <generic-button class="help-center" variant="link" (click)="requestHelpCenter()"
+      >{{ viewInHelpCenterLabel() }}</generic-button
+    >
+    }
+  </div>
+</article>
+
+<generic-step-viewer
+  [(open)]="viewerOpen"
+  [(startIndex)]="viewerIndex"
+  [steps]="sequence()"
+  [title]="guide().title"
+  [previousLabel]="previousLabel()"
+  [nextLabel]="nextLabel()"
+  [closeLabel]="closeLabel()"
+  [progressLabel]="progressLabel()"
+  [imageUnavailableLabel]="imageUnavailableLabel()"
+  [imageTemplate]="imageTemplate()"
+  (closed)="onViewerClosed()"
+/>

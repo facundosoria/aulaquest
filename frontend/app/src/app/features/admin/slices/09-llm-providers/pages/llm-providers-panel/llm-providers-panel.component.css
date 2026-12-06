@@ -1,0 +1,185 @@
+:host {
+  display: block;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-gap);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.note {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-small);
+}
+
+.title-row {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+}
+
+/* A plain grey lock beside the status, whatever the status is: it only opens the explanation. */
+.secure-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tpi-text-secondary);
+  cursor: pointer;
+}
+
+.secure-trigger:hover {
+  color: var(--tpi-text);
+}
+
+.secure-help {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.secure-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-small);
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-card);
+}
+
+.strip.down {
+  background: color-mix(in srgb, var(--tpi-danger) 12%, transparent);
+  border-color: transparent;
+}
+
+.muted {
+  color: var(--tpi-text-secondary);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-2);
+  vertical-align: 1px;
+  border-radius: 50%;
+}
+
+.dot.ok {
+  background: var(--tpi-success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tpi-success) 20%, transparent);
+}
+
+.dot.down {
+  background: var(--tpi-danger);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bar .strip {
+  flex: 1 1 24rem;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* Each cell lets its card fill it, so a card is never shorter than the cell the grid gave it. */
+.list > li {
+  display: grid;
+  min-width: 0;
+}
+
+/*
+ * Cards: as many columns as fit, so the page needs less scrolling, and every row as tall as the
+ * tallest card so they all have the same size, with or without the "Usado por" disclosure. A
+ * column never gets narrower than 30rem: below that the "Usado por" block, which shares the card
+ * width with the key, is too tight and long model ids break in the middle of the word.
+ */
+.list.cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-3);
+}
+
+/*
+ * Narrower than two columns of cards (2 x 30rem plus the page margins): one card per row, each as
+ * tall as its own content, so opening a disclosure does not stretch every card on the screen.
+ */
+@media (width < 70rem) {
+  .list.cards {
+    grid-auto-rows: auto;
+  }
+}
+
+/*
+ * A plain block on purpose: the pager measures its own box to choose its layout (it is a size
+ * container, `container-type: inline-size`), and a flex or grid parent that shrinks it to its
+ * content makes it stack the page numbers vertically. The kit already centres the numbers inside
+ * it.
+ */
+.pagination {
+  display: block;
+  padding-block: var(--space-4);
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--shadow-card);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+    transition: none;
+  }
+}

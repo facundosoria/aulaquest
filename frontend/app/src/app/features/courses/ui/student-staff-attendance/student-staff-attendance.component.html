@@ -1,0 +1,89 @@
+<generic-disclosure
+  [title]="'dashboard.studentProgress.staff.attendanceClasses.title' | t"
+  icon="calendar"
+  [summary]="summary()"
+>
+  <div class="card-body">
+    @switch (state()) {
+      @case ('loading') {
+        <generic-skeleton variant="text" [lines]="4" />
+      }
+      @case ('error') {
+        <generic-callout tone="danger" [title]="'dashboard.studentProgress.errorTitle' | t">
+          <p>{{ 'dashboard.studentProgress.errorHint' | t }}</p>
+          <generic-button action variant="secondary" size="sm" (click)="retry.emit()">
+            {{ 'dashboard.studentProgress.retry' | t }}
+          </generic-button>
+        </generic-callout>
+      }
+      @case ('forbidden') {
+        <app-error-state
+          [title]="'dashboard.studentProgress.forbidden.title' | t"
+          [description]="'dashboard.studentProgress.forbidden.description' | t"
+        />
+      }
+      @case ('empty') {
+        <generic-empty-state
+          [description]="'dashboard.studentProgress.staff.attendanceClasses.empty' | t"
+        />
+      }
+      @default {
+        @if (classes(); as list) {
+          @if (list.length === 0) {
+            <generic-empty-state [description]="'courses.attendance.mine.emptyTitle' | t" />
+          } @else {
+            <generic-table
+              [columns]="columns()"
+              [rows]="pageRows()"
+              [caption]="'dashboard.studentProgress.staff.attendanceClasses.title' | t"
+              [searchable]="false"
+              [pageSize]="pageSize()"
+            >
+              <ng-template genericTableCell="date" let-row>
+                <span class="date-status">
+                  <span>{{ row.date }}</span>
+                  @if (markOf(row.id); as mark) {
+                    <span class="marks" role="img" [attr.aria-label]="cellLabel(mark)">
+                      <app-attendance-status-chip
+                        [letter]="mark.base.letter"
+                        [color]="mark.base.color"
+                        [name]="mark.base.name"
+                      />
+                      @for (tag of mark.tags; track tag.id) {
+                        <app-attendance-status-chip
+                          [letter]="tag.letter"
+                          [color]="tag.color"
+                          [name]="tag.name"
+                        />
+                      }
+                    </span>
+                  }
+                </span>
+              </ng-template>
+            </generic-table>
+
+            <div class="pagination">
+              <generic-pagination
+                appAnnouncePagination
+                [(page)]="page"
+                [(pageSize)]="pageSize"
+                (pageSizeChange)="page.set(0)"
+                [pageSizeOptions]="pageSizeOptions"
+                allowCustomPageSize
+                [total]="rows().length"
+                [noun]="'courses.attendance.mine.noun' | t"
+                [showingLabel]="'common.pagination.showing' | t"
+                [ofLabel]="'common.pagination.of' | t"
+                [pageSizeLabel]="'common.pagination.pageSize' | t"
+                [navLabel]="'common.pagination.nav' | t"
+                [previousLabel]="'common.pagination.previous' | t"
+                [nextLabel]="'common.pagination.next' | t"
+                [pageLabel]="'common.pagination.page' | t"
+              />
+            </div>
+          }
+        }
+      }
+    }
+  </div>
+</generic-disclosure>

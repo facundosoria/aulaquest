@@ -1,0 +1,240 @@
+<generic-widget-card
+  [title]="title()"
+  [size]="size()"
+  [actionLabel]="showAction() ? actionLabel() : ''"
+  [showMenu]="showMenu()"
+  [loading]="loading()"
+  loadingLabel="Cargando calificaciones"
+  [empty]="isEmpty()"
+  (actionClicked)="viewAll.emit()"
+  (menuClicked)="menu.emit()"
+>
+  @if (activeGrade(); as grade) { @if (size() === '1x1') {
+  <div class="gw-1x1">
+    <div class="gw-1x1-top">
+      <div class="gw-score" role="img" [attr.aria-label]="grade.score + ' de ' + grade.max">
+        <span class="gw-score-val t-num-lg">{{ grade.score }}</span>
+        <span class="gw-score-max t-meta">/{{ grade.max }}</span>
+      </div>
+      <span class="gw-1x1-sub t-meta" [attr.title]="grade.title">
+        {{ grade.title }}@if (activeDateLabel()) { · {{ activeDateLabel() }}}
+      </span>
+    </div>
+
+    @if (selectedCourse(); as active) {
+    <div class="gw-dd">
+      <button
+        type="button"
+        class="gw-dd-btn t-meta"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="dropdownOpen()"
+        [attr.aria-label]="'Materia: ' + active.name"
+        [disabled]="courses().length <= 1"
+        (click)="toggleDropdown($event)"
+      >
+        <span class="gw-dd-label" [attr.title]="active.name">{{ active.name }}</span>
+        @if (courses().length > 1) {
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+        }
+      </button>
+
+      @if (dropdownOpen()) {
+      <ul class="gw-dd-list" role="listbox" aria-label="Elegir materia">
+        @for (course of courses(); track course.id) {
+        <li role="none">
+          <button
+            type="button"
+            role="option"
+            class="gw-dd-opt t-meta"
+            [attr.aria-selected]="course.id === active.id"
+            (click)="selectCourse(course.id, $event)"
+          >
+            <span class="gw-dd-opt-name">{{ course.name }}</span>
+            <span class="gw-dd-opt-avg t-label">
+              {{ course.average !== null ? course.average : '—' }}
+            </span>
+          </button>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+    }
+
+    <div class="gw-1x1-foot">
+      <span class="t-meta gw-muted">Promedio de la materia</span>
+      <span class="t-num-sm gw-avg">{{ courseAverage() ?? '—' }}</span>
+    </div>
+  </div>
+  } @else {
+  <div class="gw-2x1">
+    <div class="gw-left">
+      <span class="gw-pill t-label">{{ activeEyebrow() }}</span>
+
+      <div class="gw-score" role="img" [attr.aria-label]="grade.score + ' de ' + grade.max">
+        <span class="gw-score-val t-num-lg">{{ grade.score }}</span>
+        <span class="gw-score-max t-meta">/{{ grade.max }}</span>
+      </div>
+
+      <span class="gw-eval-title t-meta" [attr.title]="grade.title">{{ grade.title }}</span>
+
+      @if (selectedCourse(); as active) {
+      <div class="gw-dd">
+        <button
+          type="button"
+          class="gw-dd-btn t-meta"
+          aria-haspopup="listbox"
+          [attr.aria-expanded]="dropdownOpen()"
+          [attr.aria-label]="'Materia: ' + active.name"
+          [disabled]="courses().length <= 1"
+          (click)="toggleDropdown($event)"
+        >
+          <span class="gw-dd-label" [attr.title]="active.name">{{ active.name }}</span>
+          @if (courses().length > 1) {
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+          }
+        </button>
+
+        @if (dropdownOpen()) {
+        <ul class="gw-dd-list" role="listbox" aria-label="Elegir materia">
+          @for (course of courses(); track course.id) {
+          <li role="none">
+            <button
+              type="button"
+              role="option"
+              class="gw-dd-opt t-meta"
+              [attr.aria-selected]="course.id === active.id"
+              (click)="selectCourse(course.id, $event)"
+            >
+              <span class="gw-dd-opt-name">{{ course.name }}</span>
+              <span class="gw-dd-opt-avg t-label">
+                {{ course.average !== null ? course.average : '—' }}
+              </span>
+            </button>
+          </li>
+          }
+        </ul>
+        }
+      </div>
+      }
+    </div>
+
+    <div class="gw-right">
+      <div class="gw-right-head">
+        <span class="t-label gw-muted">Notas de la materia</span>
+        @if (courseAverage() !== null) {
+        <span class="gw-avg-wrap">
+          <span class="t-label gw-muted">Promedio</span>
+          <span class="t-num-sm gw-avg">{{ courseAverage() }}</span>
+        </span>
+        }
+      </div>
+
+      <div class="gw-bars" role="group" aria-label="Evaluaciones de la materia">
+        @for (bar of bars(); track bar.id) {
+        <button
+          type="button"
+          class="gw-bar-btn"
+          [class.is-active]="bar.active"
+          [attr.aria-pressed]="bar.active"
+          [attr.aria-label]="bar.title + ': ' + bar.score + ' de ' + bar.max"
+          [attr.title]="bar.title + ' · ' + bar.score + '/' + bar.max"
+          (click)="selectGrade(bar.id)"
+        >
+          <span class="gw-bar-score t-label">{{ bar.score }}</span>
+          <span class="gw-bar-track">
+            <span class="gw-bar-col" [style.height.%]="bar.heightPct"></span>
+          </span>
+          <span class="gw-bar-date">{{ bar.dateLabel }}</span>
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+  } }
+
+  <div widgetEmpty class="gw-empty" [attr.data-size]="size()">
+    <div class="gw-empty-copy">
+      <span class="gw-empty-eyebrow t-label">Sin notas todavía</span>
+      <h3 class="gw-empty-title">Todavía no tenés notas</h3>
+      @if (size() === '2x1') {
+      <p class="gw-empty-sub t-meta">Cuando tu profe califique un trabajo, lo vas a ver acá.</p>
+      } @if (selectedCourse(); as active) { @if (courses().length > 1) {
+      <div class="gw-dd">
+        <button
+          type="button"
+          class="gw-dd-btn t-meta"
+          aria-haspopup="listbox"
+          [attr.aria-expanded]="dropdownOpen()"
+          [attr.aria-label]="'Materia: ' + active.name"
+          (click)="toggleDropdown($event)"
+        >
+          <span class="gw-dd-label" [attr.title]="active.name">{{ active.name }}</span>
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+
+        @if (dropdownOpen()) {
+        <ul class="gw-dd-list" role="listbox" aria-label="Elegir materia">
+          @for (course of courses(); track course.id) {
+          <li role="none">
+            <button
+              type="button"
+              role="option"
+              class="gw-dd-opt t-meta"
+              [attr.aria-selected]="course.id === active.id"
+              (click)="selectCourse(course.id, $event)"
+            >
+              <span class="gw-dd-opt-name">{{ course.name }}</span>
+              <span class="gw-dd-opt-avg t-label">
+                {{ course.average !== null ? course.average : '—' }}
+              </span>
+            </button>
+          </li>
+          }
+        </ul>
+        }
+      </div>
+      } }
+    </div>
+
+    @if (size() === '2x1') {
+    <div class="gw-empty-bars" aria-hidden="true">
+      <span style="height: 44%"></span>
+      <span style="height: 68%"></span>
+      <span style="height: 36%"></span>
+      <span style="height: 58%"></span>
+      <span style="height: 28%"></span>
+    </div>
+    }
+  </div>
+</generic-widget-card>

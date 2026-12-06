@@ -1,0 +1,163 @@
+<section class="panel" aria-labelledby="teacher-rules-title" data-testid="teacher-rules-panel">
+  <header class="head">
+    <h3 id="teacher-rules-title">{{ 'calibrationFlow.teacherRules.title' | t }}</h3>
+    <app-glossary-hint term="pauta" />
+    @if (list(); as current) {
+      <generic-badge size="sm" tone="neutral">
+        {{
+          'calibrationFlow.teacherRules.budget'
+            | t: { count: current.active_count, limit: current.active_limit }
+        }}
+      </generic-badge>
+    }
+  </header>
+  <p class="muted">{{ 'calibrationFlow.teacherRules.intro' | t }}</p>
+
+  @if (retireFailure(); as problem) {
+    <div role="alert">
+      <generic-callout tone="danger" density="compact">
+        {{
+          (problem.codeKey
+            ? 'calibrationFlow.teacherRuleCodes.' + problem.codeKey
+            : 'calibrationFlow.teacherRules.errors.retire.' + problem.kind
+          ) | t
+        }}
+      </generic-callout>
+    </div>
+  }
+
+  @if (loading() && !list()) {
+    <div aria-busy="true">
+      <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.common.loading' | t }}</span>
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (failure(); as problem) {
+    <div role="alert">
+      <generic-callout tone="danger" density="compact">
+        {{
+          (problem.codeKey
+            ? 'calibrationFlow.teacherRuleCodes.' + problem.codeKey
+            : 'calibrationFlow.teacherRules.errors.load.' + problem.kind
+          ) | t
+        }}
+      </generic-callout>
+    </div>
+    <generic-button variant="secondary" size="sm" (click)="retry()">
+      {{ 'calibrationFlow.teacherRules.retry' | t }}
+    </generic-button>
+  } @else if (rules().length === 0) {
+    <p class="muted">{{ 'calibrationFlow.teacherRules.empty' | t }}</p>
+  } @else {
+    <ul class="rules" role="list">
+      @for (rule of rules(); track rule.id) {
+        <li class="rule">
+          <p class="criterion">{{ rule.criterion }}</p>
+          <p class="meta">
+            <generic-badge
+              size="sm"
+              [tone]="
+                rule.state === 'APPROVED'
+                  ? 'success'
+                  : rule.state === 'PROPOSED'
+                    ? 'gold'
+                    : 'neutral'
+              "
+            >
+              {{ 'calibrationFlow.teacherRules.state.' + rule.state | tOr: 'common.unknownValue' }}
+            </generic-badge>
+            <span>
+              {{ 'calibrationFlow.teacherRules.criterionOf' | t }}:
+              {{ dimensionName(rule) || ('calibrationFlow.teacherRules.general' | t) }}
+            </span>
+            <span>
+              {{ 'calibrationFlow.teacherRules.origin' | t: { case: origin(rule) } }}
+            </span>
+            <span>
+              @if ((rule.entered_version ?? 0) > 0) {
+                {{
+                  'calibrationFlow.teacherRules.version' | t: { version: rule.entered_version ?? 0 }
+                }}
+              } @else {
+                {{ 'calibrationFlow.teacherRules.noVersion' | t }}
+              }
+            </span>
+          </p>
+          @if (rule.without_effect_on_new_cases === true) {
+            <generic-callout tone="warning" density="compact" role="status">
+              {{ 'calibrationFlow.teacherRules.withoutEffect' | t }}
+            </generic-callout>
+          }
+          @if (canWrite() && rule.state === 'PROPOSED') {
+            @if (rule.conflicts.length) {
+              <generic-callout
+                tone="warning"
+                [title]="'practicalReview.aiGradeReview.rule.conflictTitle' | t"
+              >
+                {{ 'practicalReview.aiGradeReview.rule.conflictBody' | t }}
+                <ul>
+                  @for (conflict of rule.conflicts; track conflict.id) {
+                    <li>{{ conflict.criterion }}</li>
+                  }
+                </ul>
+              </generic-callout>
+            }
+            <generic-button size="sm" [disabled]="busy()" (click)="decideProposed(rule, 'APPROVE')">
+              {{
+                (rule.conflicts.length
+                  ? 'practicalReview.aiGradeReview.rule.approveReplace'
+                  : 'practicalReview.aiGradeReview.rule.approve'
+                ) | t
+              }}
+            </generic-button>
+            <generic-button
+              variant="secondary"
+              size="sm"
+              [disabled]="busy()"
+              (click)="decideProposed(rule, 'REJECT')"
+            >
+              {{
+                (rule.conflicts.length
+                  ? 'practicalReview.aiGradeReview.rule.keepCurrent'
+                  : 'practicalReview.aiGradeReview.rule.reject'
+                ) | t
+              }}
+            </generic-button>
+          }
+          @if (canWrite() && rule.state === 'APPROVED') {
+            <generic-button
+              variant="ghost"
+              size="sm"
+              destructive
+              [disabled]="busy()"
+              [ariaLabel]="'calibrationFlow.teacherRules.retireLabel' | t: { rule: rule.criterion }"
+              (click)="askRetire(rule)"
+            >
+              {{ 'calibrationFlow.teacherRules.retire' | t }}
+            </generic-button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <generic-confirm-modal
+    destructive
+    [open]="confirmOpen()"
+    [closeOnConfirm]="false"
+    [confirmDisabled]="busy()"
+    [cancelDisabled]="busy()"
+    [title]="'calibrationFlow.teacherRules.retireTitle' | t"
+    [message]="
+      'calibrationFlow.teacherRules.retireMessage' | t: { rule: retiring()?.criterion ?? '' }
+    "
+    [confirmLabel]="
+      (busy()
+        ? 'calibrationFlow.teacherRules.retiring'
+        : 'calibrationFlow.teacherRules.retireConfirm'
+      ) | t
+    "
+    [cancelLabel]="'calibrationFlow.common.cancel' | t"
+    (openChange)="!$event && cancelRetire()"
+    (confirmed)="confirmRetire()"
+  />
+</section>

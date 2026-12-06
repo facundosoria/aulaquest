@@ -1,0 +1,145 @@
+<!-- Actions of one roadmap, the same in both views. -->
+<ng-template #rowActions let-roadmap>
+  <div class="row-actions">
+    <a
+      genericButton
+      variant="primary"
+      size="sm"
+      [routerLink]="mapLink()"
+      [queryParams]="{ roadmap: roadmap.roadmapId }"
+      [attr.aria-label]="'courseRoadmaps.actions.openMapOf' | t: { name: roadmap.name }"
+    >
+      {{ 'courseRoadmaps.actions.openMap' | t }}
+    </a>
+    @if (!readOnly()) {
+      <generic-button
+        variant="ghost"
+        size="sm"
+        [ariaLabel]="'courseRoadmaps.actions.editOf' | t: { name: roadmap.name }"
+        (click)="edit.emit(roadmap)"
+      >
+        {{ 'courseRoadmaps.actions.edit' | t }}
+      </generic-button>
+    }
+    <generic-button
+      variant="ghost"
+      size="sm"
+      [ariaLabel]="'courseRoadmaps.actions.cloneOf' | t: { name: roadmap.name }"
+      (click)="clone.emit(roadmap)"
+    >
+      {{ 'courseRoadmaps.actions.clone' | t }}
+    </generic-button>
+    @if (!readOnly()) {
+      @if (!roadmap.isPrimary && roadmap.sectionSource !== 'OWN') {
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [ariaLabel]="'courseRoadmaps.actions.makePrimaryOf' | t: { name: roadmap.name }"
+          (click)="makePrimary.emit(roadmap)"
+        >
+          {{ 'courseRoadmaps.actions.makePrimary' | t }}
+        </generic-button>
+      }
+      @if (roadmap.isHidden || !roadmap.isPrimary) {
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [ariaLabel]="
+            (roadmap.isHidden ? 'courseRoadmaps.actions.showOf' : 'courseRoadmaps.actions.hideOf')
+              | t: { name: roadmap.name }
+          "
+          (click)="toggleHidden.emit(roadmap)"
+        >
+          {{
+            (roadmap.isHidden ? 'courseRoadmaps.actions.show' : 'courseRoadmaps.actions.hide') | t
+          }}
+        </generic-button>
+      }
+      @if (!roadmap.isPrimary) {
+        <generic-button
+          variant="ghost"
+          size="sm"
+          [ariaLabel]="'courseRoadmaps.actions.archiveOf' | t: { name: roadmap.name }"
+          (click)="archive.emit(roadmap)"
+        >
+          {{ 'courseRoadmaps.actions.archive' | t }}
+        </generic-button>
+      }
+    }
+  </div>
+</ng-template>
+
+<ng-template #hiddenBadge>
+  <generic-badge tone="neutral" size="sm">
+    {{ 'courseRoadmaps.actions.hiddenBadge' | t }}
+  </generic-badge>
+</ng-template>
+
+<ng-template #primaryBadge>
+  <generic-badge tone="primary" size="sm">{{ 'courseRoadmaps.primary' | t }}</generic-badge>
+</ng-template>
+
+@if (viewMode() === 'list') {
+  <generic-table
+    rowKey="roadmapId"
+    [columns]="columns()"
+    [rows]="rows()"
+    [pageSize]="rows().length || 10"
+    [caption]="'courseRoadmaps.caption' | t"
+    [emptyMessage]="'courseRoadmaps.empty.title' | t"
+  >
+    <ng-template genericTableCell="primary" let-row>
+      @if (row['primary']) {
+        <ng-container [ngTemplateOutlet]="primaryBadge" />
+      }
+    </ng-template>
+    <ng-template genericTableCell="name" let-row>
+      {{ row['name'] }}
+      @if (row['hidden']) {
+        <ng-container [ngTemplateOutlet]="hiddenBadge" />
+      }
+    </ng-template>
+    <ng-template genericTableCell="progressScope" let-row>
+      {{ 'courseRoadmaps.scope.' + row['progressScope'] | t }}
+    </ng-template>
+    <!-- ui-review: the primary roadmap badge appears only in the primary column; row actions are the same ordered set in both views. -->
+    <ng-template genericTableCell="actions" let-row>
+      @if (roadmapOf(row); as roadmap) {
+        <ng-container
+          [ngTemplateOutlet]="rowActions"
+          [ngTemplateOutletContext]="{ $implicit: roadmap }"
+        />
+      }
+    </ng-template>
+  </generic-table>
+} @else {
+  <ul class="cards" role="list">
+    @for (roadmap of roadmaps(); track roadmap.roadmapId) {
+      <li>
+        <generic-card padding="md">
+          <div class="card-head">
+            <h3 class="card-title">{{ roadmap.name }}</h3>
+            @if (roadmap.isPrimary) {
+              <ng-container [ngTemplateOutlet]="primaryBadge" />
+            }
+            @if (roadmap.isHidden) {
+              <ng-container [ngTemplateOutlet]="hiddenBadge" />
+            }
+          </div>
+          <p class="card-scope">
+            <span class="card-label">{{ 'courseRoadmaps.columns.xp' | t }}:</span>
+            {{ 'courseRoadmaps.scope.' + roadmap.progressScope | t }}
+          </p>
+          <p class="card-scope">
+            <span class="card-label">{{ 'courseRoadmaps.columns.audience' | t }}:</span>
+            {{ audienceOf(roadmap) }}
+          </p>
+          <ng-container
+            [ngTemplateOutlet]="rowActions"
+            [ngTemplateOutletContext]="{ $implicit: roadmap }"
+          />
+        </generic-card>
+      </li>
+    }
+  </ul>
+}

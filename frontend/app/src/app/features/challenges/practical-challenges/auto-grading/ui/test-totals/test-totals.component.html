@@ -1,0 +1,74 @@
+<div class="test-totals">
+  <div class="test-totals-head">
+    <div class="test-totals-title">
+      <ng-content select="[heading]" />
+      <p class="test-totals-subtitle" data-testid="totals-subtitle">
+        <span class="test-totals-counts">
+          <span class="tpi-sr-only" data-testid="totals-counts">{{ countsText() }}</span>
+          <generic-badge tone="neutral" size="sm" aria-hidden="true">
+            {{ testsText() }}
+          </generic-badge>
+          <generic-badge tone="neutral" size="sm" aria-hidden="true">
+            {{ methodsText() }}
+          </generic-badge>
+        </span>
+        <generic-tooltip position="top" [text]="'autoGrading.totals.weightsHint' | t">
+          <generic-badge
+            class="test-totals-points"
+            data-testid="totals-summary"
+            size="sm"
+            [tone]="weightsError() ? 'danger' : 'success'"
+          >
+            {{ weightsText() }}
+          </generic-badge>
+        </generic-tooltip>
+        <span class="test-totals-overlaps" data-testid="totals-overlaps" role="status">
+          @if (sandboxText(); as sandbox) {
+            <generic-badge size="sm" [tone]="sandboxTone()">{{ sandbox }}</generic-badge>
+          }
+        </span>
+      </p>
+    </div>
+    <div class="test-totals-split">
+      <generic-tooltip
+        position="top"
+        [text]="splitDisabledReason()"
+        [disabled]="!splitDisabledReason()"
+      >
+        <generic-button
+          data-testid="split-evenly"
+          variant="secondary"
+          [disabled]="splitPoints() === null"
+          (click)="onSplit()"
+        >
+          {{ 'autoGrading.totals.splitEvenly' | t }}
+        </generic-button>
+      </generic-tooltip>
+      <ng-content select="[actions]" />
+    </div>
+  </div>
+
+  <div data-testid="totals-server-errors">
+    <app-validation-errors [errors]="displayedServerErrors()" />
+  </div>
+
+  @if (validationStatus() === 'error' && validationErrorKind(); as errorKind) {
+    <div data-testid="validation-error">
+      <generic-callout tone="danger">
+        {{ 'autoGrading.validation.' + errorKind | t }}
+      </generic-callout>
+    </div>
+  }
+
+  @if (weightsErrorText(); as sumErrorText) {
+    <generic-callout tone="danger" data-testid="weights-sum-error">
+      {{ sumErrorText }}
+    </generic-callout>
+  }
+
+  @for (error of limitErrors(); track error) {
+    <generic-callout tone="danger">
+      {{ 'autoGrading.totals.' + error | t }}
+    </generic-callout>
+  }
+</div>

@@ -1,0 +1,410 @@
+<app-page [title]="stepTitle() | t">
+  <app-help-hint titleAside [topic]="stepHelp()" />
+  <generic-stepper
+    class="stepper"
+    [attr.inert]="confirmationLocked() ? '' : null"
+    [steps]="steps()"
+    [currentIndex]="stepIndex()"
+    (stepClick)="goToStep($event)"
+  />
+
+  @if (catalogError() && !ready()) {
+    <app-error-state
+      [description]="'calibrationFlow.common.failed' | t"
+      [retryLabel]="'common.actions.retry' | t"
+      (retry)="retryCatalogs()"
+    />
+  } @else if (!ready()) {
+    <div class="loading" aria-busy="true">
+      <span class="tpi-sr-only" role="status">{{ 'calibrationFlow.common.loading' | t }}</span>
+      <generic-skeleton variant="card" />
+    </div>
+  } @else if (scoresUnavailable()) {
+    <app-error-state [description]="'calibrationFlow.scores.noBase' | t">
+      <a stateAction genericButton variant="secondary" size="sm" [routerLink]="hubLink()">
+        {{ 'calibrationFlow.scores.backToHub' | t }}
+      </a>
+    </app-error-state>
+  } @else {
+    @switch (store.step()) {
+      @case ('criteria') {
+        <header class="head">
+          <div class="head-text">
+            <p class="intro">{{ criteriaIntro().key | t: criteriaIntro().params }}</p>
+          </div>
+          <div class="controls">
+            @if (!store.base()) {
+              <div class="template">
+                <generic-select
+                  [label]="'calibrationFlow.criteria.template' | t"
+                  [hint]="
+                    (store.templateId()
+                      ? store.templateUnchanged()
+                        ? store.templateReusable()
+                          ? 'calibrationFlow.criteria.templateLoadedReusable'
+                          : 'calibrationFlow.criteria.templateLoaded'
+                        : 'calibrationFlow.criteria.templateChanged'
+                      : 'calibrationFlow.criteria.templateHint'
+                    ) | t
+                  "
+                  [options]="templateOptions()"
+                  [value]="store.templateId()"
+                  (valueChange)="pickTemplate($event)"
+                />
+                <app-help-hint [topic]="help.template" />
+              </div>
+            }
+            <app-rubric-name-field
+              class="name"
+              [name]="store.rubricName()"
+              [locked]="store.nameLocked()"
+              [fixedVersion]="store.base() ? (store.base()?.version ?? 0) + 1 : null"
+              [error]="nameError()"
+              (nameChange)="store.setName($event)"
+              (confirm)="store.lockName()"
+              (editName)="store.editName()"
+            />
+            @if (!scoresMode()) {
+              <div class="count">
+                <div class="title-row">
+                  <span class="label">{{ 'calibrationFlow.criteria.caseCount' | t }}</span>
+                  <app-help-hint [topic]="help.caseCount" placement="left" />
+                </div>
+                <generic-segmented
+                  [label]="'calibrationFlow.criteria.caseCount' | t"
+                  [options]="caseCountOptions()"
+                  [value]="'' + store.caseCount()"
+                  (valueChange)="store.setCaseCount(+$event)"
+                />
+              </div>
+            }
+          </div>
+        </header>
+
+        @if (sameWarning(); as warning) {
+          <generic-callout tone="danger" density="compact">
+            {{ warning.key | t: warning.params }}
+          </generic-callout>
+        }
+
+        <app-criteria-editor
+          [criteria]="store.criteria()"
+          [selected]="store.selected()"
+          [total]="store.total()"
+          [canUndo]="store.canUndo()"
+          [undoTitle]="undoTitle()"
+          [fixed]="scoresMode()"
+          [lockDescription]="scoresMode()"
+          (selectCriterion)="store.selectCriterion($event)"
+          (edit)="editCriterion($event)"
+          (add)="store.addCriterion()"
+          (remove)="store.removeCriterion($event)"
+          (adjust)="store.adjustWeights()"
+          (undo)="store.undo()"
+        />
+
+        <footer class="actions">
+          <span class="actions-end">
+            @if (store.block(); as reason) {
+              <span class="blocked" role="status">
+                {{ 'calibrationFlow.criteria.block.' + reason | t: { total: store.total() } }}
+              </span>
+            }
+            <generic-button variant="primary" [disabled]="!!store.block()" (click)="next()">
+              {{
+                (scoresMode()
+                  ? 'calibrationFlow.scores.next'
+                  : 'calibrationFlow.criteria.next.' + mode()
+                ) | t
+              }}
+            </generic-button>
+          </span>
+        </footer>
+      }
+
+      @case ('request') {
+        <header class="head-text">
+          <p class="intro">{{ 'calibrationFlow.external.intro' | t }}</p>
+        </header>
+        <app-external-ai-panel
+          [copyText]="copyText()"
+          [loadError]="copyError()"
+          [pasted]="pasted()"
+          [checking]="checking()"
+          [check]="pasteCheck()"
+          (pastedChange)="setPasted($event)"
+          (validate)="validatePasted()"
+          (review)="store.step.set('levels')"
+          (retry)="loadExternal()"
+        />
+        <footer class="actions">
+          <generic-button variant="ghost" (click)="store.step.set('criteria')">
+            {{ 'calibrationFlow.common.previous' | t }}
+          </generic-button>
+        </footer>
+      }
+
+      @case ('levels') {
+        @if (store.draft(); as draft) {
+          <header class="head-text">
+            <p class="intro">
+              {{
+                (scoresMode()
+                  ? 'calibrationFlow.scores.levelsIntro'
+                  : 'calibrationFlow.levels.intro'
+                ) | t
+              }}
+            </p>
+          </header>
+          <app-levels-editor
+            [criteria]="store.criteria()"
+            [dimension]="draft.dimensions[store.levelIndex()]"
+            [index]="store.levelIndex()"
+            [scoresOnly]="scoresMode()"
+            (move)="moveCriterion($event)"
+            (levelChange)="changeLevel($event)"
+          />
+          <footer class="actions">
+            <generic-button
+              variant="ghost"
+              (click)="mode() === 'external' ? openExternal() : store.step.set('criteria')"
+            >
+              {{ 'calibrationFlow.common.previous' | t }}
+            </generic-button>
+            <span class="actions-end">
+              @for (item of problemTexts().slice(0, shownProblems); track $index) {
+                <generic-button variant="link" size="sm" (click)="goToProblem(item.problem)">
+                  {{ item.text }}
+                </generic-button>
+              }
+              @if (problemTexts().length > shownProblems) {
+                <span class="more">
+                  {{
+                    'calibrationFlow.common.andMore'
+                      | t: { n: problemTexts().length - shownProblems }
+                  }}
+                </span>
+              }
+              @if (levelsBlockCases()) {
+                <span class="more" data-test="levels-blocked">
+                  {{ 'calibrationFlow.levels.toCasesBlocked' | t }}
+                </span>
+              }
+              <generic-button
+                variant="primary"
+                [disabled]="levelsBlockCases()"
+                (click)="store.step.set('cases')"
+              >
+                {{ 'calibrationFlow.levels.toCases' | t }}
+              </generic-button>
+            </span>
+          </footer>
+        }
+      }
+
+      @case ('cases') {
+        @if (store.draft(); as draft) {
+          <header class="head-text">
+            <p class="intro">
+              {{
+                (scoresMode() ? 'calibrationFlow.scores.casesIntro' : 'calibrationFlow.cases.intro')
+                  | t
+              }}
+            </p>
+          </header>
+          @if (scoresCasesMissing()) {
+            <generic-callout tone="danger">
+              <p>{{ 'calibrationFlow.scores.casesMissing' | t }}</p>
+            </generic-callout>
+          } @else if (baseCasesMissing() && store.base()) {
+            <generic-callout tone="warning">
+              <p>{{ 'calibrationFlow.cases.baseMissing' | t }}</p>
+            </generic-callout>
+          }
+          <div [attr.inert]="confirmationLocked() ? '' : null">
+            <app-cases-editor
+              [criteria]="store.criteria()"
+              [cases]="draft.cases"
+              [index]="store.caseIndex()"
+              [scoresOnly]="scoresMode()"
+              (selectCase)="store.caseIndex.set($event)"
+              (caseChange)="store.updateCase($event.index, $event.value)"
+            />
+          </div>
+          @if (confirmError()) {
+            <generic-callout tone="danger" [title]="'calibrationFlow.confirm.errorTitle' | t">
+              <p>{{ confirmError() }}</p>
+            </generic-callout>
+          }
+          @if (store.unchangedFromBase()) {
+            <generic-callout tone="warning">
+              <p>{{ 'calibrationFlow.cases.unchangedFromBase' | t }}</p>
+            </generic-callout>
+          }
+          @if (promptStale()) {
+            <generic-callout
+              tone="warning"
+              data-testid="prompt-stale"
+              [title]="'calibrationFlow.scores.promptStaleTitle' | t"
+            >
+              <p>{{ 'calibrationFlow.scores.promptStale' | t }}</p>
+              @if (promptRegenerateFailed()) {
+                <p>{{ 'calibrationFlow.prompt.regenerateFailed' | t }}</p>
+              }
+              <div class="callout-actions">
+                <generic-button
+                  variant="secondary"
+                  size="sm"
+                  [disabled]="promptRegenerating() || confirmationLocked()"
+                  (click)="regeneratePrompt()"
+                >
+                  {{
+                    (promptRegenerating()
+                      ? 'calibrationFlow.prompt.regenerating'
+                      : 'calibrationFlow.prompt.regenerate'
+                    ) | t
+                  }}
+                </generic-button>
+              </div>
+            </generic-callout>
+          } @else if (promptBefore() !== null) {
+            <generic-callout tone="info" data-testid="prompt-regenerated">
+              <p>{{ 'calibrationFlow.scores.promptRegenerated' | t }}</p>
+              <div class="callout-actions">
+                <generic-button
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="confirmationLocked()"
+                  (click)="keepPreviousPrompt()"
+                >
+                  {{ 'calibrationFlow.scores.keepPreviousPrompt' | t }}
+                </generic-button>
+              </div>
+            </generic-callout>
+          }
+          <app-calibration-model-select
+            class="model-pick"
+            [options]="models.options()"
+            [value]="modelId()"
+            [defaultId]="models.defaultId()"
+            [defaultMissing]="models.defaultMissing()"
+            [manageLink]="models.manageLink()"
+            [platform]="scope.platform"
+            [loading]="models.loading()"
+            [error]="models.failed()"
+            [disabled]="confirmationLocked()"
+            (valueChange)="modelId.set($event)"
+            (retry)="models.reload()"
+          />
+          <footer class="actions">
+            <generic-button
+              variant="ghost"
+              [disabled]="confirmationLocked()"
+              (click)="store.step.set('levels')"
+            >
+              {{ 'calibrationFlow.common.previous' | t }}
+            </generic-button>
+            <span class="actions-end">
+              @if (problemTexts().length) {
+                <generic-badge tone="danger" size="sm">
+                  {{ 'calibrationFlow.cases.missingCount' | t: { n: problemTexts().length } }}
+                </generic-badge>
+                @for (item of problemTexts().slice(0, shownProblems); track $index) {
+                  <generic-button variant="link" size="sm" (click)="goToProblem(item.problem)">
+                    {{ item.text }}
+                  </generic-button>
+                }
+                @if (problemTexts().length > shownProblems) {
+                  <span class="more">
+                    {{
+                      'calibrationFlow.common.andMore'
+                        | t: { n: problemTexts().length - shownProblems }
+                    }}
+                  </span>
+                }
+              } @else {
+                <generic-badge tone="success" size="sm">
+                  {{ 'calibrationFlow.cases.allSet' | t }}
+                </generic-badge>
+              }
+              @if (modelPending()) {
+                <span class="more">{{ 'calibrationFlow.model.needChoice' | t }}</span>
+              }
+              @if (store.unchangedFromBase()) {
+                <span class="more">{{ 'calibrationFlow.cases.unchangedHint' | t }}</span>
+              }
+              <generic-button
+                variant="primary"
+                [disabled]="
+                  problemTexts().length > 0 ||
+                  confirming() ||
+                  store.unchangedFromBase() ||
+                  modelBlocked() ||
+                  scoresCasesMissing()
+                "
+                (click)="start()"
+              >
+                {{
+                  (confirming()
+                    ? 'calibrationFlow.confirm.starting'
+                    : scoresMode()
+                      ? 'calibrationFlow.scores.start'
+                      : 'calibrationFlow.confirm.start'
+                  ) | t
+                }}
+              </generic-button>
+            </span>
+          </footer>
+        }
+      }
+    }
+  }
+
+  <app-prompt-dialog
+    [phase]="request.phase()"
+    [prompt]="request.prompt()"
+    [weightsWarning]="request.weightsWarning()"
+    [preloaded]="request.preloaded()"
+    [savedFailed]="savedPromptFailed()"
+    [regenerating]="request.regenerating()"
+    [regenerateFailed]="request.regenerateFailed()"
+    [attemptsUsed]="request.attemptsUsed()"
+    [missing]="missingNamed()"
+    [blockedUntil]="request.blockedUntil()"
+    [now]="now()"
+    [sentAt]="request.sentAt()"
+    [failure]="request.failure()"
+    [caseCount]="store.caseCount()"
+    (promptChange)="request.setPrompt($event)"
+    (send)="request.send()"
+    (sendAnyway)="request.send(true)"
+    (regenerate)="request.regenerate()"
+    (keepText)="request.keepText()"
+    (closed)="request.close()"
+    (backToEdit)="request.backToEdit()"
+    (fixCriteria)="fixCriteria()"
+    (review)="reviewProposal()"
+    (keepWaiting)="request.keepWaiting()"
+  />
+
+  <generic-confirm-modal
+    [(open)]="leaveOpen"
+    [title]="'calibrationFlow.leave.title' | t"
+    [message]="leaveMessage().key | t: leaveMessage().params"
+    [confirmLabel]="'calibrationFlow.leave.confirm' | t"
+    [cancelLabel]="'calibrationFlow.leave.cancel' | t"
+    destructive
+    (confirmed)="finishLeave(true)"
+    (cancelled)="finishLeave(false)"
+  />
+
+  <generic-confirm-modal
+    [(open)]="changesOpen"
+    [title]="'calibrationFlow.changes.title' | t: { name: store.base()?.name ?? '' }"
+    [message]="changesMessage()"
+    [confirmLabel]="'calibrationFlow.changes.confirm' | t"
+    [cancelLabel]="'calibrationFlow.common.cancel' | t"
+    (confirmed)="acceptChanges()"
+    (cancelled)="changesOpen.set(false)"
+  />
+</app-page>

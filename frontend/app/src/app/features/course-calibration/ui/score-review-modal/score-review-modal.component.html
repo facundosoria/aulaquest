@@ -1,0 +1,91 @@
+<generic-modal
+  [(open)]="open"
+  size="lg"
+  [title]="
+    'courses.calibration.review.title'
+      | t: { n: target().case_number, dimension: target().dimension_label }
+  "
+  [closeLabel]="'courses.calibration.review.cancel' | t"
+>
+  <div class="body">
+    <dl class="scores">
+      <div>
+        <dt>{{ 'courses.calibration.review.human' | t }}</dt>
+        <dd>{{ target().human_score }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'courses.calibration.review.model' | t }}</dt>
+        <dd>{{ target().model_score }}</dd>
+      </div>
+    </dl>
+
+    <section aria-labelledby="review-transcript-title">
+      <h4 id="review-transcript-title">{{ 'courses.calibration.review.transcript' | t }}</h4>
+      @if (transcript().length === 0) {
+        <p class="muted">{{ 'courses.calibration.review.noTranscript' | t }}</p>
+      } @else {
+        <ol class="transcript">
+          @for (message of transcript(); track message.position) {
+            <li [class.tutor]="message.role === 'TUTOR'">
+              <span class="role">{{ 'courses.calibration.review.role.' + message.role | t }}</span>
+              <p>{{ message.content }}</p>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    @if (levels().length > 0) {
+      <section aria-labelledby="review-anchors-title">
+        <h4 id="review-anchors-title">{{ 'courses.calibration.review.anchors' | t }}</h4>
+        <ul class="anchors">
+          @for (item of levels(); track item.level) {
+            <li>
+              <strong>
+                {{ 'courses.calibration.review.level.' + item.level | t }}
+                @if (item.anchor?.reference_score !== null) {
+                  ({{ item.anchor?.reference_score }})
+                }
+              </strong>
+              {{ item.anchor?.behavior }}
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <generic-input
+      type="number"
+      inputmode="numeric"
+      [min]="minScore"
+      [max]="maxScore"
+      [label]="'courses.calibration.review.newScore' | t"
+      [hint]="
+        (dropsPending()
+          ? 'courses.calibration.review.dropsPending'
+          : 'courses.calibration.review.newScoreHint'
+        ) | t
+      "
+      [error]="scoreInvalid() ? ('courses.calibration.review.scoreInvalid' | t) : ''"
+      [(value)]="score"
+    />
+    <generic-textarea
+      [label]="'courses.calibration.review.reason' | t"
+      [hint]="'courses.calibration.review.reasonHint' | t: { min: minReason }"
+      [required]="true"
+      [rows]="3"
+      [(value)]="reason"
+    />
+  </div>
+
+  <div footer class="actions">
+    <generic-button variant="ghost" size="sm" cdkFocusInitial (click)="cancel()">
+      {{ 'courses.calibration.review.cancel' | t }}
+    </generic-button>
+    <generic-button variant="primary" size="sm" [disabled]="!canConfirm()" (click)="confirm()">
+      {{
+        (dropsPending() ? 'courses.calibration.review.drop' : 'courses.calibration.review.add') | t
+      }}
+    </generic-button>
+  </div>
+</generic-modal>

@@ -1,0 +1,161 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  /* Duration of the resend-code progress fill; local to this component, not a shared design token. */
+  --done-ms: 1200ms;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  animation: step-in 0.28s var(--ease-out) both;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The kit's boxes keep their size: sit them in the middle of the card. The boxes paint
+   --bg-surface, the same as the card, so they vanish: use the field background of
+   GenericInput (--bg-app) instead. Kit gap, drop this override once the kit fixes it. */
+generic-otp-input {
+  --bg-surface: var(--bg-app);
+
+  display: flex;
+  justify-content: center;
+}
+
+.countdown {
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+/* The checkbox and its help button, side by side, under the expiry counter. */
+.remember {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.countdown strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Final step: celebrate and hand over to the app. */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-1);
+  text-align: center;
+}
+
+.tick {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--accent-success-fill);
+  color: var(--on-accent-success);
+}
+
+:host-context([data-appearance='sober']) .tick {
+  border-radius: 50%;
+}
+
+.tick svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.done h1 {
+  font-family: var(--font-retro);
+  font-size: var(--fs-h2-px);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+:host-context([data-appearance='sober']) .done h1 {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.done p {
+  color: var(--text-muted);
+  font-size: var(--fs-ui);
+}
+
+.progress {
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--bg-surface-alt);
+}
+
+/* The bar is always full width and grows by scaling, so filling it never triggers layout. */
+.progress i {
+  display: block;
+  transform: scaleX(0);
+  transform-origin: left center;
+  width: 100%;
+  height: 100%;
+  background: var(--accent-primary-fill);
+  animation: fill var(--done-ms) linear forwards;
+}
+
+@keyframes fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step {
+    animation: none;
+  }
+
+  /* Shown complete at once instead of filling. */
+  .progress i {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
+/* Back on the left, the primary action takes the rest of the row. */
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.actions > generic-button:last-child {
+  flex: 1;
+}
+
+.link {
+  align-self: flex-start;
+  font-size: var(--fs-small);
+}
+
+.link:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

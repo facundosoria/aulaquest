@@ -1,0 +1,38 @@
+<generic-card>
+  <section class="card" aria-labelledby="connections-ai-keys-title">
+    <div class="head">
+      <h2 id="connections-ai-keys-title">{{ 'profile.connections.aiKeys.title' | t }}</h2>
+      @if (state() === 'ready') {
+        <generic-button variant="secondary" size="sm" (click)="manage.emit()">
+          {{ actionLabel() }}
+        </generic-button>
+      }
+    </div>
+
+    @if (state() === 'loading') {
+      <generic-spinner size="sm" [label]="'profile.assistantKey.loading' | t" />
+    } @else if (state() === 'error') {
+      <generic-callout tone="danger" [title]="'profile.assistantKey.loadError' | t">
+        <generic-button action variant="ghost" size="sm" (click)="retry.emit()">
+          {{ 'profile.assistantKey.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (rows().length) {
+      <ul class="keys">
+        @for (row of rows(); track row.provider) {
+          <li class="key">
+            <p class="text">
+              <strong>{{ row.label }}</strong>
+              <span>{{ row.meta }}</span>
+            </p>
+            <generic-badge [tone]="row.badge.tone" size="sm">
+              {{ row.badge.key | t }}
+            </generic-badge>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="description">{{ description() }}</p>
+    }
+  </section>
+</generic-card>

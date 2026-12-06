@@ -1,0 +1,182 @@
+<div
+  class="tpi-combobox"
+  [class.tpi-sm]="size() === 'sm'"
+  [class.tpi-is-open]="open()"
+  [class.tpi-full-width]="fullWidth()"
+>
+  @if (searchable()) {
+  <div
+    class="tpi-combobox-trigger is-search"
+    [class.is-disabled]="disabled()"
+    [class.is-invalid]="isInvalid()"
+    (click)="onFieldClick()"
+  >
+    @if (label()) {
+    <span
+      class="tpi-combobox-label"
+      [class.tpi-req]="required()"
+      [class.tpi-sr-only]="labelHidden()"
+      aria-hidden="true"
+      >{{ label() }}</span
+    >
+    }
+    <input
+      #searchInput
+      class="tpi-combobox-input"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() && !empty() ? listId : null"
+      [attr.aria-activedescendant]="open() ? activeDescendant() : null"
+      [attr.aria-label]="ariaLabel() || label() || null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.aria-required]="required() ? 'true' : null"
+      [placeholder]="searchPlaceholder()"
+      [disabled]="disabled()"
+      [value]="fieldText()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (focus)="$any($event.target).select()"
+    />
+    @if (clearable() && hasValue()) {
+    <button
+      type="button"
+      class="tpi-combobox-clear"
+      [attr.aria-label]="clearLabel()"
+      [disabled]="disabled()"
+      (click)="clear($event)"
+    >
+      <svg class="tpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+    }
+    <svg
+      class="tpi-icon tpi-combobox-chevron"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      (mousedown)="onFieldChevron($event)"
+      (click)="$event.stopPropagation()"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  </div>
+  <span class="tpi-sr-only" role="status" aria-live="polite"
+    >{{ empty() ? emptyLabel() : '' }}</span
+  >
+  } @else {
+  <div class="tpi-combobox-button-wrap">
+    <button
+      type="button"
+      class="tpi-combobox-trigger"
+      [class.is-invalid]="isInvalid()"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listId : null"
+      [attr.aria-activedescendant]="open() ? activeDescendant() : null"
+      [attr.aria-label]="ariaLabel() || label() || null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.aria-required]="required() ? 'true' : null"
+      [disabled]="disabled()"
+      (click)="toggle()"
+      (keydown)="onKeydown($event)"
+    >
+      @if (label()) {
+      <span
+        class="tpi-combobox-label"
+        [class.tpi-req]="required()"
+        [class.tpi-sr-only]="labelHidden()"
+        >{{ label() }}</span
+      >
+      }
+      <span class="tpi-combobox-selected-text">{{ multiple() ? '' : selectedLabel() }}</span>
+      <svg class="tpi-icon tpi-combobox-chevron" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+    @if (clearable() && hasValue()) {
+    <button
+      type="button"
+      class="tpi-combobox-clear"
+      [attr.aria-label]="clearLabel()"
+      [disabled]="disabled()"
+      (click)="clear($event)"
+    >
+      <svg class="tpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+    }
+  </div>
+  } @if (open()) { @if (empty()) {
+  <div class="tpi-combobox-options tpi-combobox-empty" aria-hidden="true" [id]="emptyId">
+    {{ emptyLabel() }}
+  </div>
+  } @else {
+  <ul
+    class="tpi-combobox-options"
+    role="listbox"
+    [id]="listId"
+    [attr.aria-label]="ariaLabel() || label() || null"
+    [attr.aria-multiselectable]="multiple() || null"
+    [attr.aria-busy]="loading() || null"
+  >
+    @for (option of visibleOptions(); track option.value; let i = $index) {
+    <li
+      class="tpi-combobox-option"
+      role="option"
+      [id]="optionId(i)"
+      [class.tpi-is-selected]="isSelected(option)"
+      [class.active]="i === activeIndex()"
+      [attr.aria-selected]="isSelected(option)"
+      (mousedown)="$event.preventDefault()"
+      (click)="pick(option)"
+    >
+      @if (option.description || option.badge) {
+      <span class="option-text"
+        ><span>{{ option.label }}</span>@if (option.description) {<small class="option-description"
+          >{{ option.description }}</small
+        >}</span
+      >
+      @if (option.badge) {
+      <span class="tpi-badge tpi-sm option-badge">{{ option.badge }}</span>
+      } } @else { {{ option.label }} }
+    </li>
+    } @if (loading()) {
+    <li class="tpi-combobox-loading" role="presentation">{{ loadingLabel() }}</li>
+    }
+  </ul>
+  } }
+</div>
+@if (multiple() && selectedOptions().length) {
+<ul class="tpi-combobox-chips">
+  @for (chip of selectedOptions(); track chip.value) {
+  <li class="tpi-combobox-chip">
+    <span>{{ chip.label }}</span>
+    <button
+      type="button"
+      class="tpi-combobox-chip-remove"
+      [attr.aria-label]="removeLabel() + ' ' + chip.label"
+      [disabled]="disabled()"
+      (click)="remove(chip.value)"
+    >
+      <svg class="tpi-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </li>
+  }
+</ul>
+}
+<div class="tpi-messages" aria-live="polite">
+  @if (shownError()) {
+  <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+  } @if (activeHint()) {
+  <span class="tpi-hint" [id]="hintId">{{ activeHint() }}</span>
+  }
+</div>

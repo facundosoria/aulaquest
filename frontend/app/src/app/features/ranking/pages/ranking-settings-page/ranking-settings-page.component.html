@@ -1,0 +1,186 @@
+<app-page
+  [title]="'ranking.settings.title' | t"
+  backLink="../"
+  [backLabel]="'ranking.settings.back' | t"
+>
+  <div class="settings-layout">
+    <section class="preview-controls" [attr.aria-label]="'ranking.settings.options' | t">
+      <div class="options-bar">
+        <div class="option-field">
+          <strong>{{ 'ranking.settings.visibility' | t }}</strong>
+          <generic-segmented
+            [label]="'ranking.settings.visibility' | t"
+            [options]="[
+              {
+                value: 'COMPACT',
+                label: ('ranking.settings.reserved' | t),
+              },
+              {
+                value: 'FULL',
+                label: ('ranking.settings.published' | t),
+              },
+            ]"
+            [value]="visibility()"
+            (valueChange)="selectVisibility($event)"
+          />
+        </div>
+      </div>
+      <p class="option-description">
+        {{
+          (published() ? 'ranking.settings.publishedPreview' : 'ranking.settings.reservedPreview')
+            | t
+        }}
+      </p>
+    </section>
+    <section class="field-controls" [attr.aria-label]="'ranking.settings.fieldsTitle' | t">
+      <div class="field-heading">
+        <generic-title [level]="2">{{ 'ranking.settings.fieldsTitle' | t }}</generic-title>
+        <p>{{ 'ranking.settings.fieldsDescription' | t }}</p>
+      </div>
+      <div class="field-list">
+        @for (option of fieldOptions; track option.field) {
+          <div class="field-row">
+            <span>{{ option.label | t }}</span>
+            <generic-segmented
+              [label]="option.label | t"
+              [options]="[
+                { value: 'VISIBLE', label: ('ranking.settings.fieldVisible' | t) },
+                { value: 'HIDDEN', label: ('ranking.settings.fieldHidden' | t) },
+              ]"
+              [value]="fieldVisible(option.field) ? 'VISIBLE' : 'HIDDEN'"
+              (valueChange)="selectFieldVisibility(option.field, $event)"
+            />
+          </div>
+        }
+      </div>
+      <p class="option-description">{{ 'ranking.settings.ownDataVisible' | t }}</p>
+    </section>
+    @if (draft()?.rules; as rules) {
+      <section class="field-controls">
+        <generic-title [level]="2">{{ 'ranking.settings.conditions' | t }}</generic-title>
+        <p class="option-description">{{ 'ranking.settings.recalculate' | t }}</p>
+        @for (option of ruleOptions; track option.key) {
+          @let label = 'ranking.settings.' + option.key | t;
+          @let zone = option.key === 'riskPct' ? 'P10' : 'P90';
+          <div class="field-row">
+            <div>
+              <span>{{ zone }} · {{ label }}{{ option.key === 'maxLostLives' ? '' : ' (%)' }}</span>
+              @if (zone === 'P10') {
+                <p class="option-description" id="ranking-risk-scope">
+                  {{ 'ranking.settings.riskScope' | t }}
+                </p>
+              }
+            </div>
+            <generic-input
+              class="threshold-value"
+              [ariaLabel]="zone + ' · ' + label"
+              [ariaDescribedBy]="zone === 'P10' ? 'ranking-risk-scope' : ''"
+              type="number"
+              [required]="true"
+              [min]="0"
+              [max]="option.max"
+              [step]="1"
+              [value]="rules[option.key].toString()"
+              [error]="
+                invalidRules().has(option.key) ? ('ranking.settings.invalidThreshold' | t) : ''
+              "
+              (valueChange)="changeRule(option, $event)"
+            />
+          </div>
+        }
+      </section>
+    }
+    <section aria-labelledby="ranking-settings-preview">
+      <generic-card padding="md">
+        <div class="panel">
+          <div class="preview-heading">
+            <div class="title-row">
+              <generic-title [level]="2" id="ranking-settings-preview">
+                {{ 'ranking.settings.preview' | t }}
+              </generic-title>
+              <app-help-hint [topic]="previewHelp" />
+            </div>
+          </div>
+          @if (stored.error() || roster.error() || exampleLookup.error() || preview.error()) {
+            <p role="alert">{{ previewErrorMessage() }}</p>
+          } @else if (
+            stored.isLoading() ||
+            roster.isLoading() ||
+            exampleLookup.isLoading() ||
+            (preview.isLoading() && !displayedPreview())
+          ) {
+            <p role="status">{{ 'ranking.page.loading' | t }}</p>
+          } @else if (displayedPreview(); as view) {
+            <p class="position-summary">
+              {{ 'ranking.settings.exampleStudent' | t }}
+              <strong>{{ exampleName() }}</strong>
+            </p>
+            <p class="position-summary">
+              {{ 'ranking.page.meTitle.regular' | t }} ·
+              <strong>{{ previewPosition() }} / {{ view.totalEnrolled }}</strong>
+            </p>
+            <generic-table
+              [attr.aria-busy]="preview.isLoading()"
+              rowKey="id"
+              selectedRowKey="self"
+              [caption]="'ranking.settings.preview' | t"
+              [columns]="columns()"
+              [rows]="rows()"
+              [searchable]="false"
+              [separatorRow]="isCutoffRow"
+            >
+              <ng-template genericTableSeparator let-row>
+                <span class="cut-rule" [class]="'cut-' + row['id']">
+                  <span>{{ row['label'] }}</span>
+                </span>
+              </ng-template>
+              <ng-template genericTableCell="position" let-row>
+                @if (!row['omitPosition']) {
+                  {{ row['displayPosition'] ?? row['position'] }}
+                }
+              </ng-template>
+              <ng-template genericTableCell="name" let-row>
+                @if (row['hidden'] || previewFieldHidden(row, 'name')) {
+                  <span class="who blurred" aria-hidden="true">
+                    <span>{{ 'ranking.page.hidden.student' | t }}</span>
+                  </span>
+                  <span class="visually-hidden">{{ 'ranking.page.hidden.data' | t }}</span>
+                } @else {
+                  <span class="who">
+                    <generic-avatar size="sm" [name]="row['name']" [src]="row['photoUrl']" />
+                    {{ row['name'] }}
+                  </span>
+                }
+              </ng-template>
+              @for (key of details; track key) {
+                <ng-template [genericTableCell]="key" let-row>
+                  @if (row['hidden'] || previewFieldHidden(row, key)) {
+                    <span class="blurred" aria-hidden="true">0000</span>
+                  } @else if (key === 'standing') {
+                    <generic-badge size="sm" tone="neutral">{{ row[key] }}</generic-badge>
+                  } @else {
+                    {{ row[key] }}
+                  }
+                </ng-template>
+              }
+            </generic-table>
+          } @else {
+            <p>{{ 'ranking.settings.emptyPreview' | t }}</p>
+          }
+        </div>
+      </generic-card>
+    </section>
+    <div class="settings-actions">
+      @if (saveErrorMessage(); as message) {
+        <span role="alert">{{ message }}</span>
+      }
+      <generic-button
+        variant="primary"
+        [disabled]="!stored.hasValue() || invalidRules().size > 0 || saving()"
+        (click)="save()"
+      >
+        {{ 'ranking.settings.saveChanges' | t }}
+      </generic-button>
+    </div>
+  </div>
+</app-page>

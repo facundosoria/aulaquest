@@ -1,0 +1,238 @@
+<div class="streak-editor">
+  <div class="editor-notes">
+    <!-- The zone is the one of the platform: shown so the teacher knows when a day ends, not chosen. -->
+    <div class="note-chip timezone">
+      <generic-icon name="clock" [size]="14" />
+      <span>{{ 'courses.streaks.editor.midnightNote' | t: { timezone } }}</span>
+      <app-help-hint [topic]="help.streakTimezone" />
+    </div>
+
+    <!-- How saving works goes in a help, so the fields come first. -->
+    <div class="note-chip changes">
+      <generic-icon name="calendar" [size]="14" />
+      <span>{{ 'courses.streaks.editor.changesNote' | t }}</span>
+      <app-help-hint [topic]="help.streakChanges" />
+    </div>
+  </div>
+
+  <generic-tabs
+    #tabs
+    [tabs]="tabItems()"
+    [label]="'courses.streaks.settings.title' | t"
+    [activeId]="activeTab()"
+    (activeIdChange)="selectTab($event)"
+  />
+
+  <div
+    class="tab-panel"
+    role="tabpanel"
+    [id]="tabs.panelId(activeTab())"
+    [attr.aria-labelledby]="tabs.tabId(activeTab())"
+  >
+    <div class="panel-layout">
+      <div class="form-column">
+        <header class="panel-header">
+          <div class="panel-title-block">
+            <div class="group-heading">
+              <h3>{{ 'courses.streaks.groups.' + activeTab() | t }}</h3>
+              <app-help-hint [topic]="groupHelp[activeTab()]" />
+            </div>
+            <p class="panel-lead">{{ 'courses.streaks.editor.summaries.' + activeTab() | t }}</p>
+          </div>
+
+          <div class="switch-cell">
+            <generic-switch
+              [label]="
+                'courses.streaks.settings.enable'
+                  | t: { name: ('courses.streaks.groups.' + activeTab() | t) }
+              "
+              [checked]="activeEnabled()"
+              [disabled]="locked()"
+              (checkedChange)="updateEnabled(activeTab(), $event)"
+            />
+          </div>
+        </header>
+
+        <!-- Only the fields fade while the group is off, so the switch stays clear and easy to find. -->
+        <div class="form-sections" [class.group-disabled]="!activeEnabled()">
+          @if (activeTab() === 'dailyStreak') {
+            <section class="form-section">
+              <div class="section-head">
+                <h4>{{ 'courses.streaks.editor.sections.dayRuleTitle' | t }}</h4>
+              </div>
+              <p class="section-hint">
+                {{ 'courses.streaks.editor.sections.dayRuleDescription' | t }}
+              </p>
+              <generic-select
+                [label]="'courses.streaks.fields.dayRule' | t"
+                [options]="
+                  ruleOptions(
+                    'courses.streaks.rules.ANY_PASSED' | t,
+                    'courses.streaks.rules.DAILY_GOAL' | t
+                  )
+                "
+                [value]="draft().dayRule"
+                [disabled]="locked() || !activeEnabled()"
+                [error]="
+                  fieldError('dailyStreak.dayRule') ? (fieldError('dailyStreak.dayRule') | t) : ''
+                "
+                (valueChange)="updateRule($event)"
+              />
+            </section>
+          }
+
+          <section class="form-section">
+            <div class="section-head">
+              <h4>{{ activeConfig().thresholdTitleKey | t }}</h4>
+            </div>
+            <p class="section-hint">{{ activeConfig().thresholdDescriptionKey | t }}</p>
+            <div class="single-field">
+              <generic-input
+                type="number"
+                [stepper]="false"
+                [label]="fieldLabelKey(activeConfig().thresholdField) | t"
+                [unit]="fieldUnitKey(activeConfig().thresholdField) | t"
+                [value]="draft().groups[activeTab()].values[activeConfig().thresholdField] ?? ''"
+                [min]="minimum(activeConfig().thresholdField)"
+                [max]="maximum(activeConfig().thresholdField)"
+                [step]="1"
+                [required]="true"
+                [disabled]="locked() || !activeEnabled()"
+                [error]="
+                  fieldError(activeTab() + '.' + activeConfig().thresholdField)
+                    ? (fieldError(activeTab() + '.' + activeConfig().thresholdField) | t)
+                    : ''
+                "
+                (valueChange)="updateNumber(activeTab(), activeConfig().thresholdField, $event)"
+              />
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="section-head">
+              <h4>{{ 'courses.streaks.editor.sections.rewardTitle' | t }}</h4>
+            </div>
+            <p class="section-hint">
+              {{ 'courses.streaks.editor.sections.rewardDescription' | t }}
+            </p>
+            <div class="reward-grid">
+              @for (field of rewardFields; track field) {
+                <generic-input
+                  type="number"
+                  [stepper]="false"
+                  [label]="fieldLabelKey(field) | t"
+                  [unit]="fieldUnitKey(field) | t"
+                  [value]="draft().groups[activeTab()].values[field] ?? ''"
+                  [min]="minimum(field)"
+                  [max]="maximum(field)"
+                  [step]="1"
+                  [required]="true"
+                  [disabled]="locked() || !activeEnabled()"
+                  [error]="
+                    fieldError(activeTab() + '.' + field)
+                      ? (fieldError(activeTab() + '.' + field) | t)
+                      : ''
+                  "
+                  (valueChange)="updateNumber(activeTab(), field, $event)"
+                />
+              }
+            </div>
+          </section>
+
+          @if (activeConfig().boostFields.length) {
+            <section class="form-section">
+              <div class="section-head">
+                <h4>{{ 'courses.streaks.editor.sections.boostTitle' | t }}</h4>
+                <generic-badge tone="neutral" appearance="outline" size="sm">
+                  {{ 'courses.streaks.editor.sections.optional' | t }}
+                </generic-badge>
+              </div>
+              <p class="section-hint">
+                {{ 'courses.streaks.editor.sections.boostDescription' | t }}
+              </p>
+              <div class="boost-grid">
+                @for (field of activeConfig().boostFields; track field) {
+                  <generic-input
+                    type="number"
+                    [stepper]="false"
+                    [label]="fieldLabelKey(field) | t"
+                    [unit]="fieldUnitKey(field) | t"
+                    [value]="draft().groups[activeTab()].values[field] ?? ''"
+                    [min]="minimum(field)"
+                    [max]="maximum(field)"
+                    [step]="1"
+                    [required]="true"
+                    [disabled]="locked() || !activeEnabled()"
+                    [error]="
+                      fieldError(activeTab() + '.' + field)
+                        ? (fieldError(activeTab() + '.' + field) | t)
+                        : ''
+                    "
+                    (valueChange)="updateNumber(activeTab(), field, $event)"
+                  />
+                }
+              </div>
+            </section>
+          }
+        </div>
+      </div>
+
+      <aside class="preview-column" [attr.aria-label]="'courses.streaks.preview.heading' | t">
+        <generic-card padding="md">
+          <div class="preview-card">
+            <div class="preview-head">
+              <div class="preview-title">
+                <generic-icon name="fire" [size]="16" />
+                <h4>{{ 'courses.streaks.preview.heading' | t }}</h4>
+              </div>
+              <generic-badge
+                [tone]="activeEnabled() ? 'success' : 'neutral'"
+                [appearance]="activeEnabled() ? 'soft' : 'outline'"
+                [icon]="activeEnabled() ? 'check' : null"
+                size="sm"
+              >
+                {{
+                  (activeEnabled()
+                    ? 'courses.streaks.settings.enabled'
+                    : 'courses.streaks.settings.disabled'
+                  ) | t
+                }}
+              </generic-badge>
+            </div>
+
+            @if (preview(); as state) {
+              @if (state.kind === 'disabled') {
+                <p class="preview-muted">{{ 'courses.streaks.preview.disabled' | t }}</p>
+              } @else if (state.kind === 'incomplete') {
+                <p class="preview-muted">{{ 'courses.streaks.preview.incomplete' | t }}</p>
+              } @else {
+                <p class="preview-sentence">{{ state.main }}</p>
+                @if (state.boost) {
+                  <p class="preview-detail">{{ state.boost }}</p>
+                }
+                @if (state.dayRule) {
+                  <p class="preview-rule">
+                    <span class="preview-rule-label">
+                      {{ 'courses.streaks.fields.dayRule' | t }}:
+                    </span>
+                    {{ 'courses.streaks.rules.' + state.dayRule | t }}
+                  </p>
+                }
+              }
+            }
+          </div>
+        </generic-card>
+      </aside>
+    </div>
+  </div>
+</div>
+<generic-confirm-modal
+  [(open)]="leaveOpen"
+  [title]="'courses.settings.leave.title' | t"
+  [message]="'courses.settings.leave.message' | t"
+  [confirmLabel]="'courses.settings.leave.confirm' | t"
+  [cancelLabel]="'courses.settings.leave.cancel' | t"
+  destructive
+  (confirmed)="finishLeave(true)"
+  (cancelled)="finishLeave(false)"
+/>

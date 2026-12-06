@@ -1,0 +1,77 @@
+<div class="content-editor">
+  <!--
+    The kit editor has no toolbar slot. Its host and field box are laid out with
+    `display: contents` (see the CSS), so its label, tabs, panels and foot become items of this
+    column and `order` puts the format bar between the tabs and the textarea, joined to it. The
+    bar edits the textarea by id. The formatting buttons go on the left, only for Markdown on the
+    Write tab (HTML is typed as is, and the preview has no textarea); the format selector goes on
+    the right, with what HTML shows behind an info button so switching never moves the field.
+  -->
+  <!-- ui-review: an @let declaration, not visible text -->
+  @let showToolbar = isMarkdown() && editor.mode() === 'write';
+  @if (allowHtml() || showToolbar) {
+    <div class="format-bar">
+      @if (showToolbar) {
+        <app-markdown-toolbar [textareaId]="editor.textareaId" [disabled]="disabled()" />
+      }
+      @if (allowHtml()) {
+        <div class="format-choice">
+          @if (!isMarkdown()) {
+            <generic-tooltip
+              appearance="surface"
+              position="top"
+              [text]="'community.richEditor.format.htmlHint' | t"
+            >
+              <button
+                genericButton
+                variant="quiet"
+                size="sm"
+                [iconOnly]="true"
+                type="button"
+                class="html-info"
+                [attr.aria-label]="'community.richEditor.format.htmlHint' | t"
+              >
+                <generic-status-icon tone="info" [size]="16" />
+              </button>
+            </generic-tooltip>
+          }
+          <generic-segmented
+            size="sm"
+            [label]="'community.richEditor.format.label' | t"
+            [options]="formatOptions()"
+            [value]="format()"
+            (valueChange)="onFormatChange($event)"
+          />
+        </div>
+      }
+    </div>
+  }
+
+  <generic-markdown-editor
+    #editor
+    [label]="label()"
+    [placeholder]="placeholder()"
+    [hint]="hint()"
+    [error]="error()"
+    [required]="required()"
+    [disabled]="disabled()"
+    [maxLength]="maxLength()"
+    [showCount]="showCount()"
+    [rows]="rows()"
+    [(value)]="value"
+    [writeLabel]="'community.richEditor.tabs.write' | t"
+    [previewLabel]="'community.richEditor.tabs.preview' | t"
+    [emptyPreviewLabel]="'community.richEditor.tabs.emptyPreview' | t"
+    [countLabel]="'community.richEditor.counter.count' | t"
+    [limitLabel]="'community.richEditor.counter.limit' | t"
+    [nearLimitLabel]="'community.richEditor.counter.nearLimit' | t"
+  >
+    <ng-template genericMarkdownPreview let-markdown>
+      <app-community-markdown
+        [source]="markdown"
+        [format]="previewFormat()"
+        [topHeadingLevel]="topHeadingLevel()"
+      />
+    </ng-template>
+  </generic-markdown-editor>
+</div>

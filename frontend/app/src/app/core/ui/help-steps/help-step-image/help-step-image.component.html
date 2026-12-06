@@ -1,0 +1,49 @@
+﻿<!-- ui-kit#507 -->
+@if (source(); as source) {
+  @if (source.status === 'ready') {
+    <div
+      class="viewport"
+      [style.aspect-ratio]="(image().width * crop().width) / (image().height * crop().height)"
+    >
+      <div
+        class="canvas"
+        [style.width.%]="10000 / crop().width"
+        [style.height.%]="10000 / crop().height"
+        [style.left.%]="(-100 * crop().x) / crop().width"
+        [style.top.%]="(-100 * crop().y) / crop().height"
+      >
+        <img [src]="source.url" [alt]="image().alt" />
+        @for (zone of image().zones; track $index) {
+          <span
+            class="zone"
+            aria-hidden="true"
+            [style.left.%]="zone.x"
+            [style.top.%]="zone.y"
+            [style.width.%]="zone.width"
+            [style.height.%]="zone.height"
+          ></span>
+        }
+      </div>
+    </div>
+  } @else if (source.status === 'loading') {
+    <div
+      class="placeholder"
+      [style.aspect-ratio]="image().width / image().height"
+      role="status"
+      [attr.aria-label]="'helpSteps.loadingImage' | t"
+    >
+      <generic-skeleton variant="card" />
+    </div>
+  } @else {
+    <span>{{ 'helpSteps.imageFailed' | t }}: {{ image().alt }}</span>
+  }
+} @else {
+  <div
+    class="placeholder"
+    [style.aspect-ratio]="image().width / image().height"
+    role="status"
+    [attr.aria-label]="'helpSteps.loadingImage' | t"
+  >
+    <generic-skeleton variant="card" />
+  </div>
+}

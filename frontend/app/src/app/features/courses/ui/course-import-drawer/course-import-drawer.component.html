@@ -1,0 +1,402 @@
+<!-- Non-modal: it opens over the cohort form, which stays in place until the teacher applies the import. -->
+<generic-drawer
+  side="right"
+  size="lg"
+  [modal]="false"
+  [open]="open()"
+  (openChange)="openChange.emit($event)"
+  [title]="'courses.import.ui.drawer.title' | t"
+  [subtitle]="'courses.import.ui.drawer.subtitle' | t"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <generic-stepper
+    class="import-stepper"
+    [steps]="steps()"
+    [currentIndex]="currentStep()"
+    (stepClick)="onStepClick($event)"
+  />
+
+  <section
+    class="step-panel fill"
+    [attr.aria-label]="'courses.import.ui.steps.guide' | t"
+    [hidden]="activeStep() !== 'guide'"
+  >
+    <p class="lead">{{ 'courses.import.ui.guide.description' | t }}</p>
+    <div class="row">
+      <generic-button id="copyGuide" variant="primary" size="md" (click)="copyGuide()">
+        {{ 'courses.import.ui.ai.copyGuide' | t }}
+      </generic-button>
+      <generic-button id="downloadGuide" variant="secondary" size="md" (click)="downloadGuide()">
+        {{ 'courses.import.ui.ai.downloadGuide' | t }}
+      </generic-button>
+      <span class="feedback" role="status">{{ feedback() }}</span>
+    </div>
+
+    <!-- Editable viewer: the teacher may adapt the text, at the risk the warning names. -->
+    <generic-textarea
+      class="viewer"
+      id="promptViewer"
+      [label]="'courses.import.ui.ai.promptViewerLabel' | t"
+      [value]="promptText()"
+      [disabled]="!promptText()"
+      (beforeinput)="guardEdit($event, 'prompt')"
+      (valueChange)="onPromptEdit($event)"
+    />
+    <div class="row">
+      <generic-button id="copyPrompt" variant="secondary" size="md" (click)="copyPrompt()">
+        {{ 'courses.import.ui.ai.copyPrompt' | t }}
+      </generic-button>
+      <generic-button
+        class="push-end"
+        id="restorePrompt"
+        variant="secondary"
+        size="md"
+        [disabled]="!promptEdited()"
+        (click)="restorePrompt()"
+      >
+        {{ 'courses.import.ui.ai.restore' | t }}
+      </generic-button>
+    </div>
+
+    <!-- Editable viewer: the teacher may adapt the text, at the risk the warning names. -->
+    <generic-textarea
+      class="viewer"
+      id="templateViewer"
+      [label]="'courses.import.ui.ai.templateViewerLabel' | t"
+      [value]="templateText()"
+      [disabled]="!templateText()"
+      (beforeinput)="guardEdit($event, 'template')"
+      (valueChange)="onTemplateEdit($event)"
+    />
+    <div class="row">
+      <generic-button
+        id="downloadTemplate"
+        variant="secondary"
+        size="md"
+        (click)="downloadTemplate()"
+      >
+        {{ 'courses.import.ui.ai.downloadTemplate' | t }}
+      </generic-button>
+      <generic-button id="copyTemplate" variant="secondary" size="md" (click)="copyTemplate()">
+        {{ 'courses.import.ui.ai.copyTemplate' | t }}
+      </generic-button>
+      <generic-button
+        class="push-end"
+        id="restoreTemplate"
+        variant="secondary"
+        size="md"
+        [disabled]="!templateEdited()"
+        (click)="restoreTemplate()"
+      >
+        {{ 'courses.import.ui.ai.restore' | t }}
+      </generic-button>
+    </div>
+    <p class="hint">{{ 'courses.import.ui.ai.fallbackHint' | t }}</p>
+  </section>
+
+  <section
+    class="step-panel fill"
+    [attr.aria-label]="'courses.import.ui.steps.json' | t"
+    [hidden]="activeStep() !== 'json'"
+  >
+    <p class="lead">{{ 'courses.import.ui.load.description' | t }}</p>
+
+    <div class="drop" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+      <b>{{ 'courses.import.ui.load.dropTitle' | t }}</b>
+      <span class="drop-sub">
+        {{ 'courses.import.ui.load.dropOr' | t }}
+        <generic-import-button
+          accept=".json,application/json"
+          variant="link"
+          size="sm"
+          [label]="'courses.import.ui.load.chooseFile' | t"
+          (filesSelected)="onFilesSelected($event)"
+        />
+      </span>
+    </div>
+
+    <!-- Always visible: after a review with errors the teacher fixes the text here and reviews again. -->
+    <generic-textarea
+      class="viewer"
+      id="importJson"
+      [label]="'courses.import.ui.load.pasteLabel' | t"
+      [placeholder]="'courses.import.ui.load.pastePlaceholder' | t"
+      [value]="rawJson()"
+      (valueChange)="onJsonChange($event)"
+      (keyup)="updateCursor($event)"
+      (click)="updateCursor($event)"
+      (input)="updateCursor($event)"
+    />
+    <div class="row">
+      <generic-button
+        id="reviewImport"
+        variant="secondary"
+        size="md"
+        [disabled]="!rawJson().trim()"
+        (click)="review()"
+      >
+        {{ 'courses.import.ui.load.review' | t }}
+      </generic-button>
+      <span class="cursor-pos push-end" id="cursorPosition">
+        {{ 'courses.import.ui.load.cursor' | t: { line: cursor().line, column: cursor().column } }}
+      </span>
+    </div>
+
+    @if (readError()) {
+      <generic-callout tone="danger" [title]="'courses.import.ui.load.unreadableTitle' | t">
+        <p>{{ readError() }}</p>
+      </generic-callout>
+    }
+
+    @if (result()) {
+      <div class="report">
+        <p class="file-name">{{ fileName() }}</p>
+
+        @if (canApply()) {
+          <generic-callout tone="success" [title]="'courses.import.ui.report.valid' | t">
+            <p>{{ 'courses.import.ui.report.applyHint' | t }}</p>
+          </generic-callout>
+          @if (warningRows().length > 0) {
+            <generic-callout tone="warning" [title]="'courses.import.ui.report.warnings' | t">
+              <ul class="issues" [attr.aria-label]="'courses.import.ui.report.warnings' | t">
+                @for (warning of warningRows(); track $index) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            </generic-callout>
+          }
+          @if (hasPractical()) {
+            <generic-callout tone="info">
+              <p>{{ 'courses.import.ui.drawer.practicalGitNote' | t }}</p>
+            </generic-callout>
+          }
+        } @else {
+          <generic-callout tone="danger" [title]="'courses.import.ui.report.invalid' | t">
+            <ul
+              class="issues issues-errors"
+              [attr.aria-label]="'courses.import.ui.report.errorsList' | t"
+            >
+              @for (row of errorRows(); track $index) {
+                <li class="issue">
+                  @if (row.path) {
+                    <code class="issue-path">{{ row.path }}</code>
+                  }
+                  <span class="issue-message">{{ row.message }}</span>
+                  @if (row.line) {
+                    <generic-button
+                      class="issue-goto"
+                      variant="secondary"
+                      size="sm"
+                      (click)="goToPosition(row.line, row.column ?? 1)"
+                    >
+                      {{ 'courses.import.ui.load.goToLine' | t: { line: row.line } }}
+                    </generic-button>
+                  }
+                </li>
+              }
+              @if (hiddenErrorCount() > 0) {
+                <!-- A plain list item, not an issue: no issue class, so no issue layout or path -->
+                <li class="issue-more">
+                  {{ 'courses.import.ui.report.moreIssues' | t: { count: hiddenErrorCount() } }}
+                </li>
+              }
+            </ul>
+          </generic-callout>
+        }
+      </div>
+    }
+  </section>
+
+  <section
+    class="step-panel fill"
+    [attr.aria-label]="'courses.import.ui.steps.files' | t"
+    [hidden]="activeStep() !== 'files'"
+  >
+    <p class="lead">{{ 'courses.import.ui.files.description' | t }}</p>
+
+    <div class="drop" (dragover)="$event.preventDefault()" (drop)="onFilesDrop($event)">
+      <b>{{ 'courses.import.ui.files.dropTitle' | t }}</b>
+      <span class="drop-sub">
+        {{ 'courses.import.ui.files.dropOr' | t }}
+        <generic-import-button
+          [accept]="acceptFiles"
+          [multiple]="true"
+          variant="link"
+          size="sm"
+          [label]="'courses.import.ui.files.chooseFiles' | t"
+          (filesSelected)="onFilesPicked($event)"
+        />
+      </span>
+    </div>
+
+    @if (files().length > 0) {
+      <ul class="item-list" [attr.aria-label]="'courses.import.ui.files.listLabel' | t">
+        @for (file of files(); track $index) {
+          <li class="item-row">
+            <span class="item-name" [title]="file.name">{{ file.name }}</span>
+            <span class="item-meta">{{ formatSize(file.size) }}</span>
+            <generic-button
+              class="remove-file"
+              variant="ghost"
+              size="sm"
+              [iconOnly]="true"
+              [destructive]="true"
+              [ariaLabel]="'courses.import.ui.files.remove' | t: { name: file.name }"
+              (click)="removeFile($index)"
+            >
+              <generic-icon name="close" [size]="16" />
+            </generic-button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!canApply()) {
+      <generic-callout tone="warning" [title]="'courses.import.ui.files.needJsonTitle' | t">
+        <p>{{ 'courses.import.ui.files.needJson' | t }}</p>
+        <generic-button variant="secondary" size="sm" (click)="goToStep(1)">
+          {{ 'courses.import.ui.files.goToJson' | t }}
+        </generic-button>
+      </generic-callout>
+    } @else if (fileRows(); as rows) {
+      <div class="report">
+        @if (rows.declared === 0) {
+          <generic-callout tone="info">
+            <p>{{ 'courses.import.ui.files.noneDeclared' | t }}</p>
+          </generic-callout>
+        } @else {
+          <generic-callout tone="info">
+            <p>{{ 'courses.import.ui.files.hint' | t }}</p>
+          </generic-callout>
+        }
+
+        @if (rows.matched.length > 0) {
+          <p class="plan-title">
+            {{ 'courses.import.ui.files.matched' | t: { count: rows.matched.length } }}
+          </p>
+          <ul
+            class="item-list"
+            [attr.aria-label]="
+              'courses.import.ui.files.matched' | t: { count: rows.matched.length }
+            "
+          >
+            @for (file of rows.matched; track $index) {
+              <li class="item-row">
+                <code class="item-name" [title]="file.name">{{ file.name }}</code>
+                <span class="item-meta">{{ file.place }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (rows.missing.length > 0) {
+          <p class="plan-title">
+            {{ 'courses.import.ui.files.missing' | t: { count: rows.missing.length } }}
+          </p>
+          <ul
+            class="item-list"
+            [attr.aria-label]="
+              'courses.import.ui.files.missing' | t: { count: rows.missing.length }
+            "
+          >
+            @for (file of rows.missing; track $index) {
+              <li class="item-row">
+                <code class="item-name" [title]="file.name">{{ file.name }}</code>
+                <span class="item-meta">{{ file.place }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (rows.extra.length > 0) {
+          <p class="plan-title">
+            {{ 'courses.import.ui.files.extra' | t: { count: rows.extra.length } }}
+          </p>
+          <ul
+            class="item-list"
+            [attr.aria-label]="'courses.import.ui.files.extra' | t: { count: rows.extra.length }"
+          >
+            @for (name of rows.extra; track $index) {
+              <li class="item-row">
+                <code class="item-name" [title]="name">{{ name }}</code>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (rows.rejected.length > 0) {
+          <p class="plan-title">
+            {{ 'courses.import.ui.files.rejected' | t: { count: rows.rejected.length } }}
+          </p>
+          <ul
+            class="item-list"
+            [attr.aria-label]="
+              'courses.import.ui.files.rejected' | t: { count: rows.rejected.length }
+            "
+          >
+            @for (row of rows.rejected; track $index) {
+              <li class="item-row item-row-reason">
+                <code class="item-name" [title]="row.name">{{ row.name }}</code>
+                <span class="item-meta">{{ row.reason }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </section>
+
+  <div footer class="drawer-footer">
+    <!-- Standard footer: Cancel (red) on the left; Back then Next/Apply on the right. -->
+    <generic-button
+      class="cancel-action"
+      variant="ghost"
+      size="md"
+      [destructive]="true"
+      (click)="close()"
+    >
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    @if (!isFirstStep()) {
+      <generic-button variant="secondary" size="md" id="previousStep" (click)="previousStep()">
+        {{ 'courses.import.ui.steps.previous' | t }}
+      </generic-button>
+    }
+    @if (!isLastStep()) {
+      <generic-button variant="primary" size="md" id="nextStep" (click)="nextStep()">
+        {{ 'courses.import.ui.steps.next' | t }}
+      </generic-button>
+    } @else {
+      <generic-button
+        variant="primary"
+        size="md"
+        id="applyImport"
+        [disabled]="!canApply()"
+        (click)="applyImport()"
+      >
+        {{ 'courses.import.ui.steps.finish' | t }}
+      </generic-button>
+    }
+  </div>
+</generic-drawer>
+
+<!-- Asked on the first attempt to write in the prompt or template viewer. -->
+<generic-modal
+  size="sm"
+  [describedByBody]="true"
+  [open]="editConfirmOpen()"
+  (openChange)="editConfirmOpen.set($event)"
+  [title]="editConfirmTitle()"
+  [closeLabel]="'common.actions.close' | t"
+>
+  <p class="confirm-message">{{ editConfirmMessage() }}</p>
+  <!-- Same footer as the drawer: Cancel (red) on the left, the action on the right. -->
+  <div footer class="confirm-footer">
+    <generic-button variant="ghost" size="md" [destructive]="true" (click)="cancelEdit()">
+      {{ 'common.actions.cancel' | t }}
+    </generic-button>
+    <generic-button id="confirmEdit" variant="primary" size="md" (click)="confirmEdit()">
+      {{ 'courses.import.ui.ai.editContinue' | t }}
+    </generic-button>
+  </div>
+</generic-modal>

@@ -1,0 +1,77 @@
+:host {
+  display: block;
+  width: 64px;
+  min-height: 100%;
+  background: var(--sidebar-bg, var(--bg-surface));
+  border-right: 1px solid var(--border-subtle);
+}
+
+.tpi-sidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  padding: 12px 8px;
+}
+
+.tpi-sidebar-primary,
+.tpi-sidebar-secondary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.tpi-sidebar-secondary {
+  margin-top: auto;
+}
+
+.tpi-rail-item:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 820px) {
+  :host {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: var(--z-nav);
+    width: auto;
+    min-height: 0;
+    border-right: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .tpi-sidebar {
+    min-height: 0;
+    padding: 4px max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom));
+    flex-direction: row;
+    justify-content: space-around;
+    overflow-x: auto;
+  }
+
+  .tpi-sidebar-brand {
+    display: none;
+  }
+
+  .tpi-sidebar-primary,
+  .tpi-sidebar-secondary {
+    flex-direction: row;
+  }
+
+  .tpi-sidebar-secondary {
+    margin-top: 0;
+  }
+
+  /* The side indicator belongs to the vertical rail; the bottom bar marks the
+     current item with its background only. */
+  .tpi-rail-item::before,
+  .tpi-rail-item[data-tooltip]::after {
+    display: none;
+  }
+}

@@ -1,0 +1,76 @@
+<div
+  class="calc-pad"
+  role="group"
+  [attr.aria-label]="'theoretical.arcade.calculator.label' | t"
+  [attr.data-casing]="casing()"
+  [class.locked]="locked()"
+  (mousedown)="onPointerDown($event)"
+>
+  <div class="calc-face">
+    <i class="rivet r1"></i>
+    <i class="rivet r2"></i>
+    <i class="rivet r3"></i>
+    <i class="rivet r4"></i>
+    <i class="shine s1"></i>
+    <i class="shine s2"></i>
+    <i class="shine s3"></i>
+
+    <div class="lcd" #lcd aria-hidden="true">
+      @for (cell of cells(); track $index) {
+        <span class="cell">
+          <!-- ui-review: seven-segment LCD digit drawn as pixel art, not an icon from the kit -->
+          <svg viewBox="0 0 7 11" shape-rendering="crispEdges" aria-hidden="true">
+            @for (seg of segments; track seg.key) {
+              <rect
+                [attr.x]="seg.x"
+                [attr.y]="seg.y"
+                [attr.width]="seg.w"
+                [attr.height]="seg.h"
+                [class.on]="cell.lit.includes(seg.key)"
+                [class.off]="!cell.lit.includes(seg.key)"
+              />
+            }
+            <rect x="5" y="9" width="2" height="2" [class.on]="cell.dot" [class.off]="!cell.dot" />
+          </svg>
+        </span>
+      }
+    </div>
+
+    <div class="keys">
+      @for (key of keys; track key.k) {
+        <button
+          type="button"
+          class="ckey"
+          tabindex="-1"
+          [class.op]="key.op"
+          [class.down]="pressed() === key.k"
+          [disabled]="locked()"
+          [attr.aria-label]="key.aria ? (key.aria | t) : null"
+          (pointerdown)="press(key.k)"
+          (click)="onKey(key.k)"
+        >
+          {{ key.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <input
+    #field
+    class="sr"
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    [attr.aria-label]="'theoretical.arcade.calculator.answer' | t"
+    [value]="display()"
+    [readOnly]="locked()"
+    (keydown)="onKeydown($event)"
+    (input)="onInput($event)"
+  />
+
+  <p class="saved" role="status">{{ saved() }}</p>
+  <button type="button" class="btn back-btn" (click)="dismissed.emit()">
+    {{ 'pads.back' | t }}
+  </button>
+  <span class="hint">{{ 'pads.hintTyping' | t }}</span>
+</div>

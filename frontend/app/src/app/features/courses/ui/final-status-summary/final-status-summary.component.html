@@ -1,0 +1,35 @@
+<div class="summary" role="status">
+  <!-- ui-review: UI-080; `@let pending` is a template variable (a count), not a fixed text. -->
+  @let pending = missing();
+  @if (pending === null) {
+    <generic-status-icon tone="info" [size]="18" />
+    <p class="text">{{ 'courses.finalStatus.summaryUnknown' | t }}</p>
+  } @else if (pending === 0) {
+    <generic-status-icon tone="success" [size]="18" />
+    <p class="text">{{ doneKey(total()) | t: { total: total() } }}</p>
+  } @else {
+    <generic-status-icon tone="warning" [size]="18" />
+    <p class="text">
+      {{ missingKey(pending, total()) | t: { missing: pending, total: total() } }}
+    </p>
+  }
+
+  <app-help-hint [topic]="help.finalAcademicStatus" />
+
+  @if (link(); as route) {
+    <a
+      class="action"
+      genericButton
+      variant="secondary"
+      size="sm"
+      [routerLink]="route"
+      [queryParams]="linkQueryParams()"
+    >
+      {{ 'courses.finalStatus.goTo' | t }}
+    </a>
+  } @else {
+    <generic-button class="action" variant="secondary" size="sm" (click)="act.emit()">
+      {{ 'courses.finalStatus.goTo' | t }}
+    </generic-button>
+  }
+</div>

@@ -1,0 +1,46 @@
+<fieldset
+  class="tpi-radio-group"
+  [class.is-horizontal]="orientation() === 'horizontal'"
+  [class.is-equal]="distribute() === 'equal'"
+>
+  @if (label()) {
+  <legend [class.tpi-req]="required()">{{ label() }}</legend>
+  } @for (option of items(); track option.value) {
+  <label class="tpi-radio">
+    <input
+      type="radio"
+      [name]="name()"
+      [value]="option.value"
+      [checked]="value() === option.value"
+      [disabled]="option.disabled"
+      [required]="required()"
+      [attr.aria-invalid]="isInvalid() ? 'true' : null"
+      [attr.aria-describedby]="describedBy(option)"
+      (change)="value.set(option.value)"
+    />
+    <span class="tpi-radio-dot" aria-hidden="true"></span>
+    @if (option.icon) { @if (isIconName(option.icon)) {
+    <generic-icon [name]="$any(option.icon)" aria-hidden="true" />
+    } @else {
+    <img
+      class="tpi-radio-image"
+      [src]="imageIcon(option.icon)?.src"
+      alt=""
+      aria-hidden="true"
+      width="24"
+      height="24"
+    />
+    } }
+    <span class="tpi-check-text">
+      <span>{{ option.label }}</span>
+      @if (option.description) {
+      <span class="tpi-check-desc">{{ option.description }}</span>
+      } @if (option.disabled && option.disabledReason) {
+      <span class="tpi-check-desc" [id]="reasonId(option)">{{ option.disabledReason }}</span>
+      }
+    </span>
+  </label>
+  } @if (shownError()) {
+  <span class="tpi-err" [id]="errorId">{{ shownError() }}</span>
+  }
+</fieldset>

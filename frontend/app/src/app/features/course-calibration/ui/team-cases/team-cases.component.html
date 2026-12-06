@@ -1,0 +1,92 @@
+<section class="team" aria-labelledby="team-cases-title">
+  <h4 id="team-cases-title">{{ 'calibrationFlow.team.title' | t }}</h4>
+
+  @if (team().incomplete) {
+    <generic-callout tone="info" density="compact">
+      {{ 'calibrationFlow.team.incomplete' | t }}
+    </generic-callout>
+  }
+
+  @if (team().doubtfulCases > 0) {
+    <generic-callout tone="gold" density="compact">
+      {{ 'calibrationFlow.team.doubtSummary' | t: { n: team().doubtfulCases } }}
+    </generic-callout>
+  }
+
+  @for (item of team().cases; track item.caseId) {
+    <article class="case" [class.doubt]="item.doubt">
+      <header>
+        <strong>{{ item.label }}</strong>
+        @if (item.doubt) {
+          <generic-badge size="sm" tone="gold">
+            {{ 'calibrationFlow.team.doubt' | t }}
+          </generic-badge>
+        }
+      </header>
+      <ul class="criteria">
+        @for (criterion of item.criteria; track criterion.key) {
+          <li>
+            <div class="line">
+              <strong>{{ criterion.criterion }}</strong>
+              <span class="levels">
+                {{ 'calibrationFlow.team.teacher' | t }}:
+                @if (criterion.teacherLevel; as level) {
+                  <generic-badge size="sm" tone="neutral">
+                    {{ 'calibrationFlow.team.level.' + level | t }}
+                  </generic-badge>
+                } @else {
+                  <span>—</span>
+                }
+              </span>
+              <span class="levels">
+                {{ 'calibrationFlow.team.team' | t }}:
+                @if (criterion.doubt) {
+                  <generic-badge size="sm" tone="gold">
+                    {{ 'calibrationFlow.team.doubt' | t }}
+                  </generic-badge>
+                } @else if (criterion.teamLevel; as level) {
+                  <generic-badge size="sm" [tone]="tone(criterion)">
+                    {{ 'calibrationFlow.team.level.' + level | t }}
+                  </generic-badge>
+                }
+              </span>
+            </div>
+
+            <p class="how">
+              {{
+                'calibrationFlow.team.resolution.' + criterion.resolution
+                  | tOr: 'common.unknownValue'
+              }}
+            </p>
+
+            <ul class="readings">
+              @for (entry of readings(criterion); track entry.who) {
+                <li>
+                  <span class="who">{{ 'calibrationFlow.team.member.' + entry.who | t }}</span>
+                  <generic-badge size="sm" tone="neutral">
+                    {{ 'calibrationFlow.team.level.' + entry.reading.level | t }}
+                  </generic-badge>
+                  @if (entry.reading.citation) {
+                    <q class="quote">{{ entry.reading.citation }}</q>
+                  }
+                </li>
+              }
+              @if (criterion.arbiter; as arbiter) {
+                <li>
+                  <span class="who">{{ 'calibrationFlow.team.member.arbiter' | t }}</span>
+                  @if (arbiter.decision === 'CHOSEN') {
+                    @let side =
+                      'calibrationFlow.team.member.' + (arbiter.side ?? 'a').toLowerCase() | t;
+                    <span>{{ 'calibrationFlow.team.arbiterChose' | t: { side: side } }}</span>
+                  } @else {
+                    <span>{{ arbiter.reason || ('calibrationFlow.team.arbiterDoubt' | t) }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    </article>
+  }
+</section>

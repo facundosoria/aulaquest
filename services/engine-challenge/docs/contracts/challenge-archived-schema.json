@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tpi-engine-challenge/docs/contracts/challenge-archived-schema.json",
+  "title": "Challenge archived event (CHALLENGE_ARCHIVED)",
+  "description": "Wire contract of the CHALLENGE_ARCHIVED event published to challenges.events when a PUBLISHED challenge transitions to ARCHIVED, in snake_case as contratos-kafka v8 requires (docs/contracts/eventos-bus.md). The envelope always carries the six platform fields. The payload always carries challenge_id and archived_at; performed_by_user_id is omitted when the actor is unknown, because the payload serializes with @JsonInclude(NON_NULL). Unknown extra keys are allowed so additive evolution does not break consumers.",
+  "type": "object",
+  "required": ["event_id", "event_type", "event_version", "timestamp", "producer", "organization_id",
+    "payload"],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique event identity, used by consumers to deduplicate."
+    },
+    "event_type": {
+      "type": "string",
+      "const": "CHALLENGE_ARCHIVED"
+    },
+    "event_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Instant when the event was produced, ISO-8601."
+    },
+    "producer": {
+      "type": "string",
+      "const": "tema-03-challenges-service"
+    },
+    "organization_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Organization of the row the event is about. Additive in version 1; also sent as the organization_id Kafka header."
+    },
+    "payload": {
+      "type": "object",
+      "required": ["challenge_id", "archived_at"],
+      "properties": {
+        "challenge_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Identifier of the challenge that was archived."
+        },
+        "archived_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Instant when the challenge was archived, ISO-8601."
+        },
+        "performed_by_user_id": {
+          "type": ["string", "null"],
+          "format": "uuid",
+          "description": "User who archived the challenge; omitted when the actor is unknown."
+        }
+      }
+    }
+  }
+}

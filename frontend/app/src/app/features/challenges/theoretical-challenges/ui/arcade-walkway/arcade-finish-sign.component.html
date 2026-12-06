@@ -1,0 +1,234 @@
+@if (space()) {
+  <app-arcade-space-frame />
+}
+@if (meadow()) {
+  <app-arcade-meadow-frame />
+}
+@if (pirate()) {
+  <app-arcade-pirate-frame />
+}
+<h3
+  arcadeSignTitle
+  id="finish-sign-title"
+  class="finish-title"
+  [class.empty-submission]="emptySubmission()"
+>
+  {{
+    (emptySubmission()
+      ? 'arcadeWalkway.finishEmptyTitle'
+      : awaitingReview()
+        ? 'arcadeWalkway.finishReviewTitle'
+        : 'arcadeWalkway.finishTitle'
+    ) | t
+  }}
+</h3>
+<div class="finish-body">
+  @if (emptySubmission()) {
+    <p class="finish-grade">{{ 'arcadeWalkway.finishEmptyMessage' | t }}</p>
+  }
+  @if (total() > 0 && correctionVisible()) {
+    <p class="finish-score">
+      {{ 'arcadeWalkway.finishScore' | t: { correct: score(), total: total() } }}
+    </p>
+  }
+  @if (awaitingReview() && !emptySubmission()) {
+    <p class="finish-grade finish-review">
+      <!-- A result whose correction is withheld lists no questions, so it says so without a count. -->
+      @if (pendingCount() > 0) {
+        {{
+          (pendingCount() === 1
+            ? 'arcadeWalkway.finishReviewOne'
+            : 'arcadeWalkway.finishReviewMany'
+          ) | t: { count: pendingCount() }
+        }}
+      } @else {
+        {{ 'arcadeWalkway.finishReviewPending' | t }}
+      }
+    </p>
+  }
+  @if ((correctionVisible() || answersVisible()) && grade(); as gradeLabel) {
+    <p class="finish-grade">{{ 'arcadeWalkway.finishGrade' | t: { grade: gradeLabel } }}</p>
+  }
+  @if (calculating()) {
+    <p class="finish-reward" aria-live="polite">{{ 'arcadeWalkway.rewardCalculating' | t }}</p>
+  } @else if (
+    coinsWon() === null ||
+    (coinsWon() ?? 0) > 0 ||
+    (xpWon() ?? 0) > 0 ||
+    livesChange() === null ||
+    (livesChange() ?? 0) !== 0
+  ) {
+    <p class="finish-reward">
+      <span class="reward-heading">{{ 'arcadeWalkway.rewardHeading' | t }}:</span>
+      @if (coinsWon() === null) {
+        <span class="reward-chip">
+          <generic-icon name="coin" [size]="22" />
+          <strong>{{ coinsUnknownKey() | t }}</strong>
+          {{ 'arcadeWalkway.rewardCoins' | t }}
+        </span>
+      } @else if (coinsWon(); as coins) {
+        <span class="reward-chip">
+          <generic-icon name="coin" [size]="22" />
+          <!-- The count changes every 50 ms: the screen reader gets only the final amount. -->
+          <strong aria-hidden="true">{{ signed(shownCoins()) }}</strong>
+          <span class="visually-hidden" aria-live="polite">{{ signed(coins) }}</span>
+          {{ 'arcadeWalkway.rewardCoins' | t }}
+        </span>
+      }
+      @if (xpWon(); as xp) {
+        <span class="reward-chip">
+          <generic-icon name="star" [size]="22" />
+          <strong>{{ signed(xp) }}</strong>
+          {{ 'arcadeWalkway.rewardXp' | t }}
+        </span>
+      }
+      @if (livesChange() === null) {
+        <span class="reward-chip">
+          <generic-icon name="heart" [size]="22" />
+          <strong>{{ livesUnknownKey() | t }}</strong>
+          {{ 'arcadeWalkway.rewardLives' | t }}
+        </span>
+      } @else if (livesChange(); as lives) {
+        <span class="reward-chip">
+          <generic-icon name="heart" [size]="22" />
+          <strong>{{ signed(lives) }}</strong>
+          {{ 'arcadeWalkway.rewardLives' | t }}
+        </span>
+      }
+    </p>
+  }
+  @if (!calculating() && !emptySubmission()) {
+    <div class="finish-items" aria-live="polite">
+      @if (itemsKnownEmpty()) {
+        <!-- Known to be none: the sign says it alone, without the title of the list. -->
+        <span class="items-status">{{ 'attemptResult.reward.items.noneEntered' | t }}</span>
+      } @else {
+        <span class="reward-heading">{{ 'attemptResult.reward.items.heading' | t }}:</span>
+        @if (itemsLoading()) {
+          <span class="items-status">{{ 'attemptResult.reward.items.loading' | t }}</span>
+        } @else if (itemsUnverifiable()) {
+          <span class="items-status">{{ 'attemptResult.reward.notVerifiable' | t }}</span>
+        } @else if (!items()) {
+          <span class="items-status">{{ 'attemptResult.reward.items.unavailable' | t }}</span>
+        } @else if (itemRows().length === 0) {
+          <span class="items-status">
+            {{ pendingNote() ?? 'attemptResult.reward.items.noNews' | t }}
+          </span>
+        } @else {
+          @for (row of itemRows(); track row.item.id) {
+            <span class="reward-chip">
+              <generic-item-icon
+                [kind]="row.item.art.kind"
+                [tier]="row.item.art.tier"
+                [variant]="row.item.art.variant ?? 'default'"
+                [size]="22"
+              />
+              <strong>{{ row.item.name ?? (row.nameKey | t) }}</strong>
+              <span class="items-hint">
+                {{
+                  row.hintKey
+                    | t: { left: row.item.remainingUses ?? 0, max: row.item.maxCharges ?? 0 }
+                }}
+              </span>
+            </span>
+          }
+          @if (pendingNote(); as note) {
+            <span class="items-status">{{ note | t }}</span>
+          }
+        }
+      }
+    </div>
+  }
+</div>
+<div class="finish-actions">
+  <!-- The way out comes first, as the secondary action before the main one. -->
+  @if (themedActions()) {
+    <button
+      arcadeSignButton
+      type="button"
+      genericButton
+      variant="secondary"
+      size="md"
+      class="finish-back themed-action"
+      (keydown)="$event.stopPropagation()"
+      (click)="back.emit()"
+    >
+      {{
+        (hasCourse() ? 'theoretical.attempt.header.backToCourse' : 'arcadeWalkway.finishHome') | t
+      }}
+    </button>
+    <!-- The summary of the attempt, as in the classic view: the recap of its items first, then
+         what it earned, under the scene. -->
+    <button
+      arcadeSignButton
+      type="button"
+      genericButton
+      variant="secondary"
+      size="md"
+      class="finish-summary themed-action"
+      (keydown)="$event.stopPropagation()"
+      (click)="summary.emit()"
+    >
+      {{ 'arcadeWalkway.finishSummary' | t }}
+    </button>
+    @if (correctionVisible() || answersVisible()) {
+      <button
+        arcadeSignButton
+        type="button"
+        genericButton
+        variant="primary"
+        size="md"
+        class="finish-detail themed-action"
+        (keydown)="$event.stopPropagation()"
+        (click)="detail.emit()"
+      >
+        {{
+          (emptySubmission() ? 'arcadeWalkway.finishEmptyResult' : 'arcadeWalkway.seeDetail') | t
+        }}
+      </button>
+    }
+  } @else {
+    <!-- The way out is always there: the roadmap it started from, or the home when there is none. -->
+    <button
+      arcadeSignButton
+      type="button"
+      genericButton
+      variant="secondary"
+      size="sm"
+      class="finish-back"
+      (keydown)="$event.stopPropagation()"
+      (click)="back.emit()"
+    >
+      {{
+        (hasCourse() ? 'theoretical.attempt.header.backToCourse' : 'arcadeWalkway.finishHome') | t
+      }}
+    </button>
+    <button
+      arcadeSignButton
+      type="button"
+      genericButton
+      variant="secondary"
+      size="sm"
+      class="finish-summary"
+      (keydown)="$event.stopPropagation()"
+      (click)="summary.emit()"
+    >
+      {{ 'arcadeWalkway.finishSummary' | t }}
+    </button>
+    <!-- Enter and space must press the button, not reach the scene, which talks with them. -->
+    @if (correctionVisible() || answersVisible()) {
+      <button
+        arcadeSignButton
+        genericButton
+        type="button"
+        class="pixel-button finish-detail"
+        (keydown)="$event.stopPropagation()"
+        (click)="detail.emit()"
+      >
+        {{
+          (emptySubmission() ? 'arcadeWalkway.finishEmptyResult' : 'arcadeWalkway.seeDetail') | t
+        }}
+      </button>
+    }
+  }
+</div>

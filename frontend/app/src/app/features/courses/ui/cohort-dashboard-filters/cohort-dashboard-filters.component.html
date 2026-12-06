@@ -1,0 +1,116 @@
+<div class="toolbar" role="group" [attr.aria-label]="'dashboards.course.summary.filters.label' | t">
+  <div class="fields">
+    <generic-select
+      class="student"
+      [label]="'dashboards.course.summary.filters.student' | t"
+      [placeholder]="'dashboards.course.summary.filters.wholeCohort' | t"
+      [options]="studentOptions()"
+      [value]="selectedStudent()"
+      [disabled]="studentsState() !== 'ready'"
+      [hint]="studentHint()"
+      (valueChange)="setStudent($event)"
+    />
+    <generic-date-field
+      class="date"
+      [label]="'dashboards.course.summary.filters.from' | t"
+      [placeholder]="'common.dateField.placeholder' | t"
+      [pickerLabel]="'common.dateField.picker' | t"
+      [previousMonthLabel]="'common.dateField.previousMonth' | t"
+      [nextMonthLabel]="'common.dateField.nextMonth' | t"
+      [invalidLabel]="'common.dateField.invalid' | t"
+      [outOfRangeLabel]="'dashboards.course.summary.filters.outOfRange' | t"
+      [locale]="i18n.locale()"
+      [max]="today()"
+      [value]="filters().from"
+      (valueChange)="setFrom($event)"
+      (focusout)="leavePeriod()"
+    />
+    <generic-date-field
+      class="date"
+      [label]="'dashboards.course.summary.filters.to' | t"
+      [placeholder]="'common.dateField.placeholder' | t"
+      [pickerLabel]="'common.dateField.picker' | t"
+      [previousMonthLabel]="'common.dateField.previousMonth' | t"
+      [nextMonthLabel]="'common.dateField.nextMonth' | t"
+      [invalidLabel]="'common.dateField.invalid' | t"
+      [outOfRangeLabel]="'dashboards.course.summary.filters.outOfRange' | t"
+      [locale]="i18n.locale()"
+      [max]="today()"
+      [error]="toError()"
+      [value]="filters().to"
+      (valueChange)="setTo($event)"
+      (focusout)="leavePeriod()"
+    />
+    <div class="actions">
+      @if (progressLink(); as link) {
+        <a
+          class="progress-link"
+          genericButton
+          variant="secondary"
+          size="sm"
+          [routerLink]="link.commands"
+          [queryParams]="link.queryParams"
+        >
+          {{ 'dashboards.course.summary.filters.viewProgress' | t }}
+        </a>
+      }
+      <generic-button
+        class="reset"
+        variant="ghost"
+        size="sm"
+        [disabled]="isDefault()"
+        (click)="reset()"
+      >
+        {{ 'dashboards.course.summary.filters.reset' | t }}
+      </generic-button>
+    </div>
+  </div>
+  <p class="hint">{{ 'dashboards.course.summary.filters.periodHint' | t }}</p>
+
+  @if (studentsState() === 'error') {
+    @if (studentsForbidden()) {
+      <generic-callout
+        tone="warning"
+        density="compact"
+        [title]="'dashboards.course.summary.filters.studentsForbidden.title' | t"
+      >
+        {{ 'dashboards.course.summary.filters.studentsForbidden.description' | t }}
+      </generic-callout>
+    } @else {
+      <generic-callout
+        tone="danger"
+        density="compact"
+        [title]="'dashboards.course.summary.filters.studentsError.title' | t"
+      >
+        {{ 'dashboards.course.summary.filters.studentsError.description' | t }}
+        <generic-button action variant="ghost" size="sm" (click)="retryStudents.emit()">
+          {{ 'common.actions.retry' | t }}
+        </generic-button>
+      </generic-callout>
+    }
+  }
+
+  @if (studentNotFound()) {
+    <generic-callout tone="info" density="compact">
+      {{ 'dashboards.course.summary.filters.studentNotFound' | t }}
+    </generic-callout>
+  }
+
+  @if (upcomingStartText(); as notice) {
+    <generic-callout class="upcoming-start" tone="info" density="compact">
+      {{ notice }}
+    </generic-callout>
+  }
+
+  @if (showStale()) {
+    <generic-callout
+      tone="warning"
+      density="compact"
+      [title]="'dashboards.course.summary.filters.stale.title' | t"
+    >
+      {{ staleText() }}
+    </generic-callout>
+  }
+
+  <p class="tpi-sr-only applied-status" aria-live="polite">{{ appliedText() }}</p>
+</div>

@@ -1,0 +1,52 @@
+<div class="bar" role="group" [attr.aria-label]="label()">
+  @if (showSearch()) {
+  <generic-search-field
+    class="search"
+    [label]="searchLabel()"
+    [placeholder]="searchPlaceholder()"
+    [disabled]="disabled()"
+    [value]="searchText()"
+    (valueChange)="onSearch($event)"
+  />
+  } @if (groups().length) {
+  <generic-filter
+    [groups]="groups()"
+    [disabled]="disabled()"
+    [value]="groupSelection()"
+    (valueChange)="setGroups($event)"
+  />
+  } @for (multi of multiSelects(); track multi.key) {
+  <generic-combobox
+    multiple
+    searchable
+    size="sm"
+    [label]="multi.label + ':'"
+    [ariaLabel]="multi.label"
+    [options]="multi.options"
+    [disabled]="disabled()"
+    [values]="[...(value().filters[multi.key] ?? [])]"
+    (valuesChange)="setFilter(multi.key, $event)"
+  />
+  } @for (r of dateRanges(); track r.key) {
+  <div class="range" role="group" [attr.aria-label]="r.label">
+    <generic-date-field
+      [label]="r.label + ' ' + fromLabel()"
+      [disabled]="disabled()"
+      [max]="rangeOf(r.key).to"
+      [value]="rangeOf(r.key).from"
+      (valueChange)="setRange(r.key, 'from', $event)"
+    />
+    <generic-date-field
+      [label]="r.label + ' ' + toLabel()"
+      [disabled]="disabled()"
+      [min]="rangeOf(r.key).from"
+      [value]="rangeOf(r.key).to"
+      (valueChange)="setRange(r.key, 'to', $event)"
+    />
+  </div>
+  } @if (active()) {
+  <generic-button variant="ghost" size="sm" [disabled]="disabled()" (click)="clear()"
+    >{{ clearLabel() }}</generic-button
+  >
+  }
+</div>

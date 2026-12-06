@@ -1,0 +1,297 @@
+openapi: 3.1.0
+info:
+  title: Roadmap Student Health API
+  version: 1.0.0
+  description: >-
+    Contrato del resumen de salud del alumno por curso (`HealthController`). La ruta por curso resuelve el roadmap
+    principal; el llamador no puede pasar `roadmap_id`. Todos los campos del wire van en snake_case y la
+    respuesta usa el envelope de plataforma (`data`, `message`, `success`, `timestamp`).
+servers:
+  - url: /api/roadmap
+paths:
+  /courses/{courseId}/students/{studentId}/health:
+    get:
+      operationId: studentHealth
+      tags: [Student health]
+      summary: Salud de un alumno (staff o servicio)
+      description: >-
+        Devuelve avance, XP y nivel de Roadmap, vidas de Accounting y racha.
+        Permiso `roadmap.students-progress.read` (roles legados ADMIN y profesor dueño del curso) y, además, ser
+        administrador de cohorte (`roadmap.cohort-admin.read`) o dueño del curso. Una identidad de servicio
+        necesita el scope `roadmap.health.read`. Los alumnos deben usar `/students/me/health` y no pueden consultar
+        esta ruta por UUID. Para staff y servicios el avance cuenta todo el roadmap principal (sin filtrar
+        por comisión ni unidades ocultas). Un curso de otra organización responde el mismo 404 que uno inexistente.
+      security:
+        - gatewayUser: []
+        - gatewayService: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+        - name: studentId
+          in: path
+          required: true
+          description: UUID del alumno consultado; solo ADMIN, el dueño de la cohorte o un servicio con scope pueden usar esta ruta.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Resumen de salud. `lives` y `streak` son propiedades nulables y siempre viajan explícitas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentHealthEnvelope'
+        '400':
+          description: Pedido inválido, o hace falta elegir comisión (`group_id`) según la política de comisiones.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          description: Falta la identidad del Gateway o es inválida.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: No es ADMIN ni profesor dueño del curso, o el servicio no tiene el scope roadmap.health.read.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: El alumno no tiene matrícula activa, el curso no tiene roadmap principal (o es de otra organización), o Accounting no tiene cuenta del alumno.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '502':
+          description: Accounting rechazó el pedido técnico con un 4xx; no se degrada a vidas nulas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '503':
+          description: No responde una dependencia requerida que no es la de vidas (por ejemplo Courses). Si solo falla Accounting por transporte o 5xx, la respuesta es 200 con `lives` nulo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /courses/{courseId}/students/me/health:
+    get:
+      operationId: myStudentHealth
+      tags: [Student health]
+      summary: Salud del alumno autenticado
+      description: >-
+        Devuelve el resumen del alumno que identifica el Gateway (`X-User-Id`); no se puede pedir otro alumno.
+        Permiso `roadmap.student-progress.read` (rol legado STUDENT, solo personas). Usa el roadmap principal del
+        curso. El avance sigue las unidades visibles del alumno y su comisión elegida. Si el alumno pertenece
+        a varias comisiones y no manda `group_id`, se devuelve el error de selección de comisión existente (400).
+      security:
+        - gatewayUser: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+        - name: group_id
+          in: query
+          required: false
+          description: Comisión elegida (UUID de Courses); opcional si el alumno tiene una sola.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Resumen de salud. `lives` y `streak` son propiedades nulables y siempre viajan explícitas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentHealthEnvelope'
+        '400':
+          description: Pedido inválido, o hace falta elegir comisión (`group_id`) según la política de comisiones.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          description: Falta la identidad del Gateway o es inválida.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '403':
+          description: El llamador no es STUDENT, no está matriculado, o no tiene acceso activo a ninguna comisión.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '404':
+          description: El alumno no tiene matrícula activa o el curso no tiene roadmap principal.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '502':
+          description: Accounting rechazó el pedido técnico con un 4xx; no se degrada a vidas nulas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '503':
+          description: No responde una dependencia requerida que no es la de vidas (por ejemplo Courses). Si solo falla Accounting por transporte o 5xx, la respuesta es 200 con `lives` nulo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+components:
+  securitySchemes:
+    gatewayUser:
+      type: apiKey
+      in: header
+      name: X-User-Id
+      description: >-
+        El API Gateway inyecta identidad y roles (`X-Principal-Type`, `X-User-Id`, `X-User-Roles`). La ruta
+        /me requiere STUDENT; la ruta por UUID requiere ADMIN o un profesor dueño de la cohorte.
+    gatewayService:
+      type: apiKey
+      in: header
+      name: X-Service-Id
+      description: >-
+        Identidad de servicio validada por el Gateway. La ruta por UUID exige además que
+        `X-Service-Scopes` contenga `roadmap.health.read`.
+  parameters:
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      description: UUID de la cohorte del curso. Roadmap resuelve su roadmap principal.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    StudentHealthEnvelope:
+      type: object
+      required: [data, success, timestamp]
+      properties:
+        data:
+          $ref: '#/components/schemas/StudentHealth'
+        message:
+          type: [string, 'null']
+        success:
+          type: boolean
+          const: true
+        timestamp:
+          type: string
+          format: date-time
+    StudentHealth:
+      type: object
+      required: [student_id, course_id, roadmap_id, progress, xp, lives, streak, generated_at]
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        roadmap_id:
+          type: string
+          format: uuid
+          description: Roadmap principal resuelto para course_id.
+        progress:
+          $ref: '#/components/schemas/StudentProgressSummary'
+        xp:
+          $ref: '#/components/schemas/StudentXpSummary'
+        lives:
+          oneOf:
+            - $ref: '#/components/schemas/StudentLivesSummary'
+            - type: 'null'
+          description: Nulo solo cuando Accounting está técnicamente indisponible; Roadmap no inventa vidas.
+        streak:
+          oneOf:
+            - $ref: '#/components/schemas/StudentStreak'
+            - type: 'null'
+          description: Racha de días con actividad. El esquema lo admite nulo (histórico, cuando la racha era una feature apagable); hoy el flag no existe y la racha se calcula siempre.
+        generated_at:
+          type: string
+          format: date-time
+          description: Instante de generación en UTC.
+    StudentProgressSummary:
+      type: object
+      required: [completed_nodes, total_nodes, progress_pct]
+      properties:
+        completed_nodes:
+          type: integer
+          minimum: 0
+        total_nodes:
+          type: integer
+          description: Countable learning objectives; recovery utilities count only while recovery is pending.
+          minimum: 0
+        progress_pct:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: 0.0 si total_nodes es cero; si no, completed_nodes / total_nodes * 100.
+    StudentXpSummary:
+      type: object
+      required: [total, level, current_level_xp, next_level_xp, xp_to_next_level, max_level]
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: XP total registrado por Roadmap (ledger propio); el cálculo del XP sigue en el Motor de Desafíos.
+        level:
+          type: integer
+          minimum: 1
+        current_level_xp:
+          type: integer
+          format: int64
+        next_level_xp:
+          type: [integer, 'null']
+          format: int64
+          description: Nulo en el nivel máximo.
+        xp_to_next_level:
+          type: [integer, 'null']
+          format: int64
+          description: Nulo en el nivel máximo.
+        max_level:
+          type: boolean
+    StudentLivesSummary:
+      type: object
+      required: [current, recovery_pending]
+      properties:
+        current:
+          type: integer
+          minimum: 0
+          description: Vidas vigentes informadas por Accounting; Roadmap no las calcula.
+        recovery_pending:
+          type: boolean
+          description: Proyección informativa de Roadmap (V24); Accounting sigue siendo la fuente de verdad de las vidas.
+    StudentStreak:
+      type: object
+      required: [current, max]
+      properties:
+        current:
+          type: integer
+          minimum: 0
+        max:
+          type: integer
+          minimum: 0
+    ProblemDetail:
+      type: object
+      description: Respuesta Problem Details de Roadmap; `code` es el identificador estable del error.
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          example: course.not-owner
+        timestamp:
+          type: string
+          format: date-time
+        trace_id:
+          type: string

@@ -1,0 +1,28 @@
+@if (indices().length > 1) {
+<div class="sb-group" role="group" [attr.aria-label]="groupLabel()" (keydown)="onKeydown($event)">
+  @for (index of indices(); track index) {
+  <button
+    #barBtn
+    type="button"
+    class="sb-btn"
+    [attr.aria-label]="labelFor(index)"
+    [attr.aria-current]="index === safeIndex() ? 'true' : null"
+    (click)="select(index)"
+  >
+    <span class="sb-track">
+      @if (index === safeIndex()) {
+      <span
+        class="sb-fill"
+        [class.is-running]="isAutoRunning()"
+        [class.is-static]="!isAutoRunning()"
+        [style.animation-duration.ms]="durationMs()"
+        (animationend)="onAnimationEnd(index)"
+      ></span>
+      } @else if (index < safeIndex() && mode() === 'auto') {
+      <span class="sb-fill is-done"></span>
+      }
+    </span>
+  </button>
+  }
+</div>
+}

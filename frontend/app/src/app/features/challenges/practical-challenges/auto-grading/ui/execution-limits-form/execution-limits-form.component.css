@@ -1,0 +1,131 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+/* Two by two: what runs (profile, CI) on top, how much it may use (time, memory) below. */
+.execution-limits-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-5, 1.5rem);
+  width: 100%;
+}
+
+/* One column when the card is too narrow for two. */
+@container (max-width: 34rem) {
+  .execution-limits-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.execution-limits-form-profile {
+  position: relative;
+  min-width: 0;
+}
+
+/*
+ * The select draws its own label, so `appHelpHintBesideTitle` lays the help right after its text,
+ * clear of the required asterisk; hidden until it knows where the text ends.
+ */
+.execution-limits-form-profile-help {
+  position: absolute;
+  visibility: hidden;
+  margin-inline-start: var(--space-4);
+}
+
+/* Same 5px between label and control as the kit select beside it (no token for it), so they line up. */
+.execution-limits-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px; /* ui-review: UI-003; the kit field gap, --space-1 is 1px less. */
+  min-width: 0;
+}
+
+.limit-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+
+.limit-row > generic-input {
+  flex: 0 1 7rem;
+  min-width: 5rem;
+  max-width: 100%;
+}
+
+/* The min/max range on its own line under the label, so time and memory line up row by row. */
+.limit-range {
+  flex-basis: 100%;
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  color: var(--tpi-text-secondary);
+}
+
+.limit-min,
+.limit-max {
+  font-weight: 400;
+  color: var(--tpi-text-secondary);
+}
+
+/* Minimum first, then the maximum: "mín. 5 s · máx. 120 s". */
+.limit-min + .limit-max {
+  margin-inline-start: var(--space-1, 0.25rem);
+}
+
+.limit-min + .limit-max::before {
+  content: '· ';
+}
+
+.limit-msg {
+  min-height: 1.4rem;
+}
+
+/* The label, its help and the min/max range share one line. */
+.execution-limits-form-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--tpi-text);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.execution-limits-form-error {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--tpi-danger);
+}
+
+/* The notices take their own row under the fields, so they never reflow them. */
+.execution-limits-form-notice {
+  grid-column: 1 / -1;
+}
+
+/*
+ * The kit segmented is shorter than its fields. Here it sits beside the select and the "Otro"
+ * inputs, so it takes the field height and every control lines up, until the kit offers it
+ * (ui-kit#619). */
+generic-segmented ::ng-deep .tpi-seg {
+  /* The kit defines --control-height only inside its form controls: the same 38px, mirrored. */
+  --control-height: 38px;
+
+  height: var(--control-height);
+  align-items: stretch;
+}
+
+/*
+ * Its options carry their own fixed height: they fill the taller box, so the selected one is
+ * whole (ui-kit#619). */
+generic-segmented ::ng-deep .tpi-seg > button {
+  height: auto;
+}

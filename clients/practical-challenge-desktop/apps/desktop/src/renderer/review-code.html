@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; worker-src blob:; connect-src 'none'"
+    />
+    <title>Submission review</title>
+    <link rel="stylesheet" href="./review-code.css" />
+  </head>
+  <body>
+    <header class="review-code__header">
+      <div class="review-code__identity">
+        <h1 id="review-code-title">Submission review</h1>
+        <p id="review-code-summary"></p>
+      </div>
+      <div id="review-session" class="review-session" hidden>
+        <svg class="review-session__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <circle cx="8" cy="8" r="5.5" />
+          <path d="M8 4.5V8l2.5 1.5" />
+        </svg>
+        <span id="review-session-remaining" class="review-session__time"></span>
+        <button
+          id="review-session-extend"
+          class="review-button review-button--ghost"
+          type="button"
+          hidden
+        ></button>
+        <span id="review-session-cap" class="review-session__cap" hidden></span>
+      </div>
+      <div class="review-code__tabs" role="tablist" aria-label="Review sections">
+        <button
+          id="review-tab-code"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="review-panel-code"
+        >
+          Código
+        </button>
+        <button
+          id="review-tab-tests"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="review-panel-tests"
+        >
+          Tests
+        </button>
+        <button
+          id="review-tab-notes"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="review-panel-notes"
+        >
+          Notas
+        </button>
+      </div>
+    </header>
+
+    <main class="review-code__main">
+      <section
+        id="review-panel-code"
+        class="review-code__panel review-code__panel--code"
+        role="tabpanel"
+        aria-labelledby="review-tab-code"
+      >
+        <div class="review-code__tree">
+          <div
+            id="review-roots"
+            class="review-roots"
+            role="tablist"
+            aria-label="Root folders"
+          ></div>
+          <div class="review-search">
+            <svg
+              class="review-search__icon"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="m10.5 10.5 3 3" />
+            </svg>
+            <input
+              id="review-file-search"
+              class="review-search__input"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <p id="review-search-status" class="review-search__status" role="status"></p>
+          <nav id="review-code-tree" aria-label="Files"></nav>
+        </div>
+        <div
+          id="review-split-tree"
+          class="review-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Ajustar el ancho de los archivos"
+          aria-controls="review-code-tree"
+          aria-valuemin="160"
+          aria-valuemax="420"
+          aria-valuenow="240"
+          tabindex="0"
+        ></div>
+        <section class="review-code__editor" id="review-code-editor">
+          <p id="review-template-truncated" class="review-code__notice" role="status" hidden></p>
+          <div class="review-code__current-row">
+            <p id="review-code-current"></p>
+            <div class="review-code__current-actions">
+              <button
+                id="review-template-toggle"
+                class="review-button review-button--ghost"
+                type="button"
+                hidden
+              >
+                Cambios vs template
+              </button>
+              <button
+                id="review-comment-add"
+                class="review-button review-button--ghost"
+                type="button"
+              >
+                Comentar selección
+              </button>
+            </div>
+          </div>
+          <div id="review-code-monaco"></div>
+          <div id="review-diff-view" class="review-diff" hidden>
+            <pre id="review-diff-pre"></pre>
+          </div>
+          <form id="review-comment-form" class="review-form" hidden>
+            <p id="review-comment-range" class="review-form__range"></p>
+            <label for="review-comment-body" id="review-comment-body-label">Comentario</label>
+            <textarea id="review-comment-body" maxlength="4000" rows="3" required></textarea>
+            <label for="review-comment-suggestion" id="review-comment-suggestion-label">
+              Sugerencia (opcional)
+            </label>
+            <textarea id="review-comment-suggestion" maxlength="4000" rows="3"></textarea>
+            <div class="review-form__actions">
+              <button
+                id="review-comment-cancel"
+                class="review-button review-button--ghost"
+                type="button"
+              >
+                Cancelar
+              </button>
+              <button id="review-comment-save" class="review-button" type="submit">
+                Guardar comentario
+              </button>
+            </div>
+            <p id="review-comment-status" class="review-status" role="status"></p>
+          </form>
+        </section>
+        <div
+          id="review-split-comments"
+          class="review-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Ajustar el ancho de los comentarios"
+          aria-controls="review-comments-panel"
+          aria-valuemin="240"
+          aria-valuemax="520"
+          aria-valuenow="320"
+          tabindex="0"
+        ></div>
+        <aside
+          id="review-comments-panel"
+          class="review-code__comments"
+          aria-labelledby="review-comments-title"
+        >
+          <h2 id="review-comments-title">Comentarios de la revisión</h2>
+          <p id="review-comments-hint" class="review-hint"></p>
+          <ul id="review-comment-list" class="review-comments"></ul>
+        </aside>
+      </section>
+
+      <section
+        id="review-panel-tests"
+        class="review-code__panel review-code__panel--tests"
+        role="tabpanel"
+        aria-labelledby="review-tab-tests"
+        hidden
+      >
+        <div class="review-tests__head">
+          <div>
+            <h2 id="review-tests-title">Tests</h2>
+            <p id="review-tests-summary" class="review-hint"></p>
+          </div>
+          <button id="review-tests-start" class="review-button" type="button">
+            Ejecutar tests
+          </button>
+        </div>
+        <div
+          id="review-tests-bar"
+          class="review-tests__bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <span id="review-tests-fill"></span>
+        </div>
+        <div class="review-tests__grid">
+          <section aria-labelledby="review-tests-correction-title">
+            <h3 id="review-tests-correction-title">Corrección</h3>
+            <p id="review-tests-correction-hint" class="review-hint">
+              Resultado guardado de la corrección del intento.
+            </p>
+            <ul id="review-tests-correction" class="review-tests"></ul>
+          </section>
+          <section aria-labelledby="review-tests-run-title">
+            <h3 id="review-tests-run-title">Ejecución</h3>
+            <p id="review-tests-run-hint" class="review-hint">
+              Corrida local con el runner del review.
+            </p>
+            <ul id="review-tests-run" class="review-tests"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section
+        id="review-panel-notes"
+        class="review-code__panel review-code__panel--notes"
+        role="tabpanel"
+        aria-labelledby="review-tab-notes"
+        hidden
+      >
+        <div class="review-notes">
+          <h2 id="review-notes-title">Notas de la revisión</h2>
+          <p id="review-notes-hint" class="review-hint">
+            La nota y los comentarios por línea se publican juntos como una ronda de revisión. Hasta
+            enviarla, los comentarios quedan en borrador.
+          </p>
+          <label for="review-summary" id="review-summary-label">Resumen</label>
+          <textarea id="review-summary" maxlength="4000" rows="8"></textarea>
+          <div class="review-notes__actions">
+            <p id="review-status" class="review-status" role="status"></p>
+            <button id="review-send" class="review-button" type="button">Enviar revisión</button>
+          </div>
+        </div>
+        <aside
+          id="review-notes-comments-panel"
+          class="review-notes__comments"
+          aria-labelledby="review-notes-comments-title"
+        >
+          <h3 id="review-notes-comments-title">Comentarios en el código</h3>
+          <p id="review-notes-comments-hint" class="review-hint"></p>
+          <ul id="review-notes-comment-list" class="review-comments"></ul>
+        </aside>
+      </section>
+    </main>
+
+    <div id="review-toast" class="review-toast" role="status" hidden></div>
+
+    <script type="module" src="./review-code.ts"></script>
+  </body>
+</html>

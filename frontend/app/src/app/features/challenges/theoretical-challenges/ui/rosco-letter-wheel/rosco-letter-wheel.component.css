@@ -1,0 +1,238 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  gap: 0.5rem;
+  background: var(--tpi-surface);
+  border: 1px solid var(--tpi-border, #3a3b3e);
+  border-radius: 8px;
+}
+
+.wheel-panel-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.panel-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--tpi-text);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.panel-subtitle {
+  font-size: 0.75rem;
+  color: var(--tpi-text-secondary, #9ca3af);
+}
+
+.wheel-canvas-wrap {
+  position: relative;
+  width: 350px;
+  height: 350px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wheel-stage {
+  position: relative;
+  width: 350px;
+  height: 350px;
+}
+
+.wheel-perimeter-ring {
+  position: absolute;
+  top: 33px;
+  left: 33px;
+  width: 284px;
+  height: 284px;
+  border-radius: 50%;
+  border: 2px dashed rgb(255 255 255 / 10%);
+  pointer-events: none;
+}
+
+.wheel-node-btn {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--tpi-bg);
+  border: 1.5px solid var(--tpi-border, #3a3b3e);
+  color: var(--tpi-text);
+  font-weight: 800;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease-out,
+    border-color 0.18s ease-out,
+    background 0.18s ease-out;
+  padding: 0;
+
+  &:hover {
+    border-color: #3b82f6;
+
+    /* Tints the resting background instead of a fixed dark, so the letter stays readable. */
+    background: color-mix(in srgb, var(--accent-primary-text) 15%, var(--tpi-bg));
+    transform: translate(-50%, -50%) scale(1.15);
+    z-index: 5;
+  }
+
+  &.selected {
+    border-color: var(--accent-gold);
+    background: #27272a;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 60%, transparent);
+    color: var(--accent-gold);
+    transform: translate(-50%, -50%) scale(1.22);
+    z-index: 10;
+  }
+
+  &.complete {
+    border-color: var(--accent-success-fill);
+    background: color-mix(in srgb, var(--accent-success) 35%, black);
+    color: color-mix(in srgb, var(--accent-success) 30%, white);
+
+    &.selected {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--accent-success-fill) 60%, transparent);
+      transform: translate(-50%, -50%) scale(1.22);
+    }
+  }
+
+  &.disabled {
+    opacity: 0.35;
+    border-style: dashed;
+    border-color: #6b7280;
+    color: #9ca3af;
+    background: #111214;
+
+    &.selected {
+      opacity: 0.7;
+      border-color: var(--accent-gold);
+    }
+  }
+}
+
+.node-char {
+  line-height: 1;
+}
+
+.node-badge-ok,
+.node-badge-off {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  font-size: 0.5625rem;
+  font-weight: 900;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-badge-ok {
+  color: color-mix(in srgb, var(--accent-success) 60%, white);
+  background: color-mix(in srgb, var(--accent-success) 35%, black);
+}
+
+.node-badge-off {
+  color: color-mix(in srgb, var(--accent-danger) 60%, white);
+  background: color-mix(in srgb, var(--accent-danger) 35%, black);
+}
+
+.wheel-center-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: var(--tpi-bg);
+  border: 2px solid var(--tpi-border, #3a3b3e);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  box-shadow: inset 0 0 16px rgb(0 0 0 / 50%);
+}
+
+.hub-letter {
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent-primary-text);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent-primary-text) 40%, transparent);
+}
+
+.hub-status-text {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tpi-text-secondary, #9ca3af);
+
+  &.status-ready {
+    color: var(--good);
+  }
+
+  &.status-disabled {
+    color: var(--urgent);
+  }
+}
+
+.wheel-legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.75rem;
+  color: var(--tpi-text-secondary, #9ca3af);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+
+  /* Same check the ready letters carry, so the legend does not rely on the green alone. */
+  &.swatch-complete {
+    display: grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    background: var(--accent-success-fill);
+    color: var(--tpi-bg);
+    font-size: var(--fs-micro);
+    line-height: 1;
+  }
+
+  &.swatch-pending {
+    background: #4b5563;
+    border: 1px solid #9ca3af;
+  }
+
+  &.swatch-disabled {
+    background: transparent;
+    border: 1px dashed #6b7280;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-node-btn {
+    animation: none;
+    transition: none;
+  }
+}

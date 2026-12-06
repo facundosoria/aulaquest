@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.kpi-dashboard-page {
+  width: 100%;
+  max-width: 75rem;
+  margin-inline: auto;
+  display: grid;
+  gap: var(--page-gap);
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.head-titles {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* A heading and its help button side by side; the row never shrinks under the button. */
+.title-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Center the course picker and export menu on the same control row. */
+.course-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.course-filter {
+  flex: 1 1 16rem;
+  max-width: min(100%, 24rem);
+}
+
+.export-action {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.tab-panel {
+  display: grid;
+  gap: var(--page-gap);
+}
+
+/* Search, cohort period filters, and cards/list toggle aligned along the 38px control row. */
+.courses-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.courses-search {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-width: min(100%, 24rem);
+}
+
+.courses-view-toggle {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.courses-results {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.courses-results:focus {
+  outline: none;
+}
+
+.courses-results:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.courses-pagination {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--space-2);
+}
+
+/* Equal columns, and none can overflow. */
+.course-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* With two columns or more every row measures the same; on one column each card keeps its height. */
+@media (width >= 48rem) {
+  .course-cards {
+    grid-auto-rows: 1fr;
+  }
+}
+
+.course-card-item {
+  min-width: 0;
+}
+
+.kpi-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-3);
+}
+
+.kpi-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.kpi-distribution,
+.kpi-nps {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* On desktop, pair the two charts side by side and share their title/chart row tracks so both charts start aligned. */
+@container (inline-size >= 60rem) {
+  .kpi-charts:has(> .kpi-nps) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-charts:has(> .kpi-nps) > .kpi-distribution,
+  .kpi-charts:has(> .kpi-nps) > .kpi-nps {
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+  }
+}
+
+.courses-date-hint {
+  margin: 0;
+  color: var(--tpi-text-secondary);
+}

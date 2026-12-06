@@ -1,0 +1,102 @@
+# Disposable contract laboratory. Only Gateway publishes a loopback port.
+services:
+  practical-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: practical
+      POSTGRES_USER: fixture
+      POSTGRES_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+    healthcheck:
+      test: [CMD, pg_isready, -U, fixture, -d, practical]
+      interval: 3s
+      retries: 60
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: users
+      MYSQL_ROOT_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1, --silent]
+      interval: 3s
+      retries: 60
+  redis:
+    image: redis:7-alpine
+  eureka:
+    image: steeltoeoss/eureka-server:4.1.1
+  users-service:
+    image: eclipse-temurin:21-jre
+    command: [java, -jar, /app/app.jar]
+    volumes:
+      - ${FIXTURE_USERS_JAR:?}:/app/app.jar:ro
+      - ${FIXTURE_KEYS:?}:/run/secrets:ro
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      DB_URL: jdbc:mysql://mysql:3306/users?connectionTimeZone=UTC&preserveInstants=true
+      DB_USER: root
+      DB_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+      REDIS_HOST: redis
+      EUREKA_URL: http://eureka:8761/eureka/
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
+      JWT_PUBLIC_KEYS_DIR: /run/secrets/jwks
+      JWT_ACTIVE_KID: dev
+      USERS_FRONT_URL: http://localhost:3000
+      USERS_SCOPE_CATALOG: llm.tutor.interact:llm-service,users.assessment.issue:users-service,assessment.ingest:practical-challenge-service,assessment.git:practical-challenge-service,assessment.ai:practical-challenge-service,assessment.submit:practical-challenge-service
+      ADMIN_BOOTSTRAP_PASSWORD: ${FIXTURE_ADMIN_PASSWORD:?}
+      ADMIN_BOOTSTRAP_ENABLED: 'false'
+      OUTBOX_POLLER_ENABLED: 'false'
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_started}
+  api-gateway:
+    image: eclipse-temurin:21-jre
+    command: [java, -jar, /app/app.jar]
+    ports: ['127.0.0.1::8080']
+    volumes: ['${FIXTURE_GATEWAY_JAR:?}:/app/app.jar:ro']
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      JWKS_URI: http://users-service:8082/.well-known/jwks.json
+      REDIS_HOST: redis
+      EUREKA_URL: http://eureka:8761/eureka/
+      GATEWAY_ALLOWLIST: users-service,practical-challenge-service,llm-service
+      GATEWAY_TIMEOUT: 50s
+      GATEWAY_ASSETS_TIMEOUT: 50s
+  llm-service:
+    image: node:24-alpine
+    command: [node, /app/llm-fixture.mjs]
+    volumes: ['./llm-fixture.mjs:/app/llm-fixture.mjs:ro']
+    environment:
+      TUTOR_REFERENCE_FIXTURE: 'true'
+      PRIVATE_REFERENCE_MARKER: ${FIXTURE_MARKER:?}
+      EUREKA_URL: http://eureka:8761/eureka
+  practical-challenge-service:
+    image: eclipse-temurin:21-jre
+    command: [java, -jar, /app/app.jar]
+    volumes:
+      - ${FIXTURE_PRACTICAL_JAR:?}:/app/app.jar:ro
+      - ${FIXTURE_SQL:?}:/app/fixture.sql:ro
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://practical-db:5432/practical
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_DATASOURCE_USERNAME: fixture
+      SPRING_DATASOURCE_PASSWORD: ${FIXTURE_DB_PASSWORD:?}
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: 'false'
+      SPRING_SQL_INIT_MODE: never
+      SPRING_FLYWAY_ENABLED: 'true'
+      SPRING_JPA_SHOW_SQL: 'false'
+      ASSESSMENT_ENABLED: 'true'
+      ASSESSMENT_MOCK_ENABLED: 'false'
+      APP_ASSESSMENT_STACK_TOOLCHAIN_ALIAS: fixture-java
+      APP_ASSESSMENT_STACK_IMAGE: ${FIXTURE_STACK_IMAGE:?}
+      ASSESSMENT_PAIRING_PEPPER: ${FIXTURE_PEPPER:?}
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/app/fixture.sql
+      TUTOR_CLIENT: http
+      TUTOR_READ_TIMEOUT: 30s
+      APP_CLIENT_SECRET: ${FIXTURE_CLIENT_SECRET:?}
+      EUREKA_URL: http://eureka:8761/eureka/
+      GATEWAY_URL: http://api-gateway:8080
+    depends_on:
+      practical-db: {condition: service_healthy}

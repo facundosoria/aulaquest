@@ -1,0 +1,156 @@
+<article
+  class="subsection-card"
+  [attr.id]="'section-' + subsection().id"
+  [class.locked-node]="studentView() && isLocked(subsection())"
+  [class.has-accent]="!!accentColor()"
+  [class.compact]="presentation().displayStyle === 'COMPACT'"
+  [class.banner]="presentation().displayStyle === 'BANNER'"
+  [class.painted]="presentation().displayStyle === 'PAINTED'"
+  [style.--depth]="depth()"
+  [style.--section-accent]="accentColor() ? (accentColor() | visionColor) : null"
+>
+  <generic-disclosure
+    class="subsection-disclosure"
+    flush
+    density="compact"
+    chevron="start"
+    [accent]="accentColor() ? (accentColor() | visionColor) : null"
+    [accentHeader]="presentation().displayStyle === 'BANNER'"
+    [title]="subsection().title"
+    [open]="expanded()"
+    (openChange)="setExpanded($event)"
+  >
+    @if (studentView() && isLocked(subsection())) {
+      <generic-badge disclosureBadges tone="neutral" size="sm">
+        <span class="badge-content">
+          <generic-icon name="lock" [size]="14" />
+          {{ 'courses.sectionCard.locked' | t }}
+        </span>
+      </generic-badge>
+    } @else if (!studentView()) {
+      <generic-badge disclosureBadges [tone]="visibilityConfig(subsection()).tone" size="sm">
+        {{ visibilityConfig(subsection()).label | t }}
+      </generic-badge>
+    }
+    @if (presentation().showActivityCount && statsList().length > 0) {
+      <div disclosureStats class="subsection-stats">
+        @for (stat of statsList(); track stat; let isLast = $last) {
+          <span class="stat">{{ stat }}</span>
+          @if (!isLast) {
+            <span class="stat-separator" aria-hidden="true">&middot;</span>
+          }
+        }
+      </div>
+    }
+    @if (canWrite()) {
+      <generic-dropdown
+        disclosureActions
+        iconOnly
+        [label]="'courses.sectionCard.subsectionActions' | t: { title: subsection().title }"
+        align="right"
+        [items]="sectionActionItems(subsection())"
+        (itemSelect)="onSectionAction(subsection(), $event)"
+      />
+    }
+
+    @if (presentation().showDescription && subsection().description) {
+      <app-rich-content class="subsection-desc" [html]="subsection().description" />
+    }
+    @if (!roadmapOnly() && restrictionsOf(subsection()).length > 0) {
+      <section
+        class="section-restrictions"
+        [attr.aria-label]="
+          'courses.sectionCard.restrictionsAria' | t: { title: subsection().title }
+        "
+      >
+        <span class="restriction-heading">
+          <generic-icon
+            name="lock"
+            [size]="16"
+            [label]="'courses.sectionCard.restrictionsIcon' | t"
+          />
+          {{ 'courses.sectionCard.restrictionsHeading' | t }}
+        </span>
+        <ul>
+          @for (summary of restrictionsOf(subsection()); track summary) {
+            <li>
+              <generic-icon name="lock" [size]="14" [label]="'courses.sectionCard.locked' | t" />
+              <span>{{ summary }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (studentView() && isLocked(subsection())) {
+      <p class="locked-message">{{ lockedMessage(subsection()) }}</p>
+    }
+
+    @if (expanded()) {
+      <div class="subsection-body" [attr.id]="'subsection-body-' + subsection().id">
+        @if (bodyContent() && (!studentView() || !isLocked(subsection()))) {
+          @if (contentFormat() === 'MARKDOWN') {
+            <app-section-markdown
+              class="subsection-content"
+              [markdown]="bodyContent()"
+              [topHeadingLevel]="6"
+            />
+          } @else if (contentFormat() === 'PLAIN_TEXT') {
+            <p class="subsection-content plain-text">{{ bodyContent() }}</p>
+          } @else {
+            <app-rich-content class="subsection-content" [html]="bodyContent()" />
+          }
+        }
+        @if (!studentView() || !isLocked(subsection())) {
+          <app-section-resources-container
+            #subsectionResources
+            [courseCohortId]="subsection().courseCohortId"
+            [courseSectionId]="subsection().id"
+            [roadmapOnly]="roadmapOnly()"
+            [roadmapUnitId]="roadmapOnly() ? subsection().id : null"
+            [linkedCourseSectionId]="subsection().linkedCourseSectionId"
+            [editNodes]="canWrite()"
+            [sectionTitle]="subsection().title"
+            [showCompletion]="canToggleCompletion(subsection())"
+            [completionLabel]="completionLabel(subsection())"
+            [completionDescription]="completionDescription(subsection())"
+            [completionChecked]="subsection().isCompleted ?? false"
+            [completionDisabled]="isCompletionPending(subsection())"
+            (completionRequested)="completionRequested.emit(subsection())"
+          />
+          @if (canWrite()) {
+            <div class="content-actions subsection-actions">
+              <generic-dropdown
+                [label]="'courses.contentActions.add' | t"
+                [items]="contentActionItems(depth() < 5, !!subsectionResources.unit())"
+                (itemSelect)="onContentAction(subsection(), $event, subsectionResources)"
+              />
+            </div>
+          }
+        }
+
+        @if (childSubsections().length > 0) {
+          <div class="nested-subsections-list">
+            @for (child of childSubsections(); track child.id) {
+              <app-general-subsection-card
+                [subsection]="child"
+                [depth]="depth() + 1"
+                [roadmapOnly]="roadmapOnly()"
+                [subsectionsByParent]="subsectionsByParent()"
+                [canWrite]="canWrite()"
+                [studentView]="studentView()"
+                [completingSectionId]="completingSectionId()"
+                [blockedBy]="blockedBy()"
+                [completionEligibleSectionIds]="completionEligibleSectionIds()"
+                [restrictions]="restrictions()"
+                [mutatingId]="mutatingId()"
+                [resourceCounts]="resourceCounts()"
+                (action)="action.emit($event)"
+                (completionRequested)="completionRequested.emit($event)"
+              />
+            }
+          </div>
+        }
+      </div>
+    }
+  </generic-disclosure>
+</article>

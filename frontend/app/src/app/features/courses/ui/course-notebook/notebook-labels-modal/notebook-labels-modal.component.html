@@ -1,0 +1,131 @@
+<generic-modal
+  size="md"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [title]="'courses.notebook.labels.title' | t"
+>
+  <div class="body">
+    <p class="hint">{{ 'courses.notebook.labels.intro' | t }}</p>
+
+    <div class="new-label">
+      <generic-input
+        class="grow"
+        [label]="'courses.notebook.labels.newLabel' | t"
+        [value]="newName()"
+        [error]="
+          newProblem()
+            ? ('courses.notebook.labels.problem.' + newProblem() | t: { max: maxLength })
+            : ''
+        "
+        (valueChange)="newName.set($event)"
+        (keydown.enter)="create()"
+      />
+      <generic-button
+        variant="secondary"
+        icon="plus"
+        [disabled]="busy() || newName().trim() === '' || newProblem() !== null"
+        (click)="create()"
+      >
+        {{ 'courses.notebook.labels.create' | t }}
+      </generic-button>
+    </div>
+
+    @if (failed()) {
+      <generic-callout tone="danger" density="compact" [live]="true">
+        {{ 'courses.notebook.labels.failed' | t }}
+      </generic-callout>
+    }
+
+    <ul class="list" [attr.aria-label]="'courses.notebook.labels.list' | t">
+      @for (label of labels(); track label.id) {
+        @let count = usage().get(label.name) ?? 0;
+        <li class="row">
+          @if (editingId() === label.id) {
+            <generic-input
+              class="grow"
+              [label]="'courses.notebook.labels.renameLabel' | t: { name: label.name }"
+              [value]="editName()"
+              [error]="
+                editProblem()
+                  ? ('courses.notebook.labels.problem.' + editProblem() | t: { max: maxLength })
+                  : ''
+              "
+              (valueChange)="editName.set($event)"
+              (keydown.enter)="saveRename()"
+              (keydown.escape)="editingId.set(null)"
+            />
+            <div class="row-actions">
+              <generic-button
+                variant="primary"
+                size="sm"
+                [disabled]="busy() || editProblem() !== null"
+                (click)="saveRename()"
+              >
+                {{ 'courses.notebook.labels.save' | t }}
+              </generic-button>
+              <generic-button variant="ghost" size="sm" (click)="editingId.set(null)">
+                {{ 'courses.notebook.labels.cancel' | t }}
+              </generic-button>
+            </div>
+          } @else {
+            <div class="info">
+              <span class="name">{{ label.name }}</span>
+              <span class="count">{{ 'courses.notebook.labels.usage' | t: { count: count } }}</span>
+            </div>
+            <div class="row-actions">
+              <generic-button
+                variant="ghost"
+                size="sm"
+                icon="edit"
+                [disabled]="busy()"
+                [ariaLabel]="'courses.notebook.labels.renameAria' | t: { name: label.name }"
+                (click)="startRename(label)"
+              >
+                {{ 'courses.notebook.labels.rename' | t }}
+              </generic-button>
+              <generic-button
+                variant="ghost"
+                size="sm"
+                icon="trash"
+                [disabled]="busy()"
+                [ariaLabel]="'courses.notebook.labels.deleteAria' | t: { name: label.name }"
+                (click)="askRemove(label)"
+              >
+                {{ 'courses.notebook.labels.delete' | t }}
+              </generic-button>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="empty">
+          <generic-empty-state
+            [title]="'courses.notebook.labels.emptyTitle' | t"
+            [description]="'courses.notebook.labels.emptyBody' | t"
+          />
+        </li>
+      }
+    </ul>
+  </div>
+
+  <div footer class="actions">
+    <generic-button variant="secondary" (click)="open.set(false)">
+      {{ 'courses.notebook.labels.close' | t }}
+    </generic-button>
+  </div>
+</generic-modal>
+
+@let toDelete = confirming();
+<generic-confirm-modal
+  destructive
+  [open]="toDelete !== null"
+  (openChange)="$event || confirming.set(null)"
+  [title]="'courses.notebook.labels.confirmTitle' | t: { name: toDelete?.name ?? '' }"
+  [message]="
+    'courses.notebook.labels.confirmDelete'
+      | t: { count: toDelete ? (usage().get(toDelete.name) ?? 0) : 0 }
+  "
+  [confirmLabel]="'courses.notebook.labels.delete' | t"
+  [cancelLabel]="'courses.notebook.labels.cancel' | t"
+  [confirmDisabled]="busy()"
+  (confirmed)="confirmRemove()"
+/>

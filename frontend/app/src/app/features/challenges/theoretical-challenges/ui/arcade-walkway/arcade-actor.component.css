@@ -1,0 +1,134 @@
+:host {
+  position: absolute;
+  bottom: var(--floor);
+  width: var(--sprite);
+  height: var(--sprite);
+  transform: translateX(-50%);
+}
+
+.sprite {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: auto 100%;
+  animation: frames var(--duration) steps(var(--frames)) infinite;
+}
+
+@keyframes frames {
+  to {
+    background-position-x: calc(-1 * var(--frames) * var(--sprite));
+  }
+}
+
+:host(.player) .sprite {
+  translate: 0 calc(var(--sprite) * var(--ground, 0) / 48);
+}
+
+:host(.npc) .sprite {
+  transform: scale(var(--npc-scale, 1));
+  transform-origin: center bottom;
+}
+
+.sprite.facing-left {
+  transform: scaleX(-1);
+}
+
+:host(.npc.flip) .sprite {
+  transform: scaleX(-1) scale(var(--npc-scale, 1));
+}
+
+:host(.npc.locked) {
+  filter: grayscale(0.8) brightness(0.7);
+}
+
+.bubble {
+  position: absolute;
+  top: 2cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 5cqh;
+  padding: 0.4cqh 1.2cqh;
+  font-family: var(--font-retro, monospace);
+  font-size: 4cqh;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--walk-night);
+  background: var(--walk-ink);
+  border: 0.6cqh solid var(--walk-night);
+}
+
+.bubble.answered {
+  background: var(--walk-gold);
+}
+
+.bubble.correct,
+.bubble.partial,
+.bubble.incorrect,
+.bubble.penalized {
+  background: var(--walk-night);
+  border-color: currentcolor;
+}
+
+.bubble.correct {
+  color: var(--walk-neon);
+}
+
+.bubble.partial {
+  color: var(--walk-gold);
+}
+
+.bubble.incorrect,
+.bubble.penalized {
+  color: #ff8a8a;
+}
+
+.bubble.pop {
+  animation: pop 0.35s ease-out;
+}
+
+@keyframes pop {
+  50% {
+    transform: translateX(-50%) scale(1.35);
+  }
+}
+
+:host(.npc.cheer) {
+  animation: cheer 0.6s ease-in-out 3;
+}
+
+@keyframes cheer {
+  50% {
+    translate: 0 -2.5cqh;
+  }
+}
+
+/* A wrong answer: the character shakes its head from side to side, twice, and stays still. */
+:host(.npc.shake),
+:host(.player.shake) {
+  animation: shake 0.4s ease-in-out 2;
+}
+
+:host(.player.cheer) {
+  animation: cheer 0.6s ease-in-out 3;
+}
+
+@keyframes shake {
+  25% {
+    translate: -1cqh 0;
+  }
+
+  75% {
+    translate: 1cqh 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite,
+  .bubble.pop,
+  :host(.npc.cheer),
+  :host(.npc.shake),
+  :host(.player.cheer),
+  :host(.player.shake) {
+    animation: none;
+  }
+}

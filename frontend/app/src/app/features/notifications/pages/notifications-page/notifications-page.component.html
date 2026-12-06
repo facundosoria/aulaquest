@@ -1,0 +1,215 @@
+<section class="history">
+  <header class="history-header">
+    <button
+      genericIconButton
+      type="button"
+      size="sm"
+      class="history-back"
+      [attr.aria-label]="'notifications.page.back' | t"
+      (click)="back()"
+    >
+      <generic-icon class="history-back-icon" name="chevron" [size]="16" />
+    </button>
+    <div class="history-heading">
+      <generic-title [level]="1">{{ 'notifications.title' | t }}</generic-title>
+    </div>
+  </header>
+
+  <generic-tabs
+    idPrefix="notifications"
+    [tabs]="tabItems()"
+    [activeId]="tab()"
+    (tabChange)="selectTab($event.id)"
+  />
+
+  @if (tab() === 'history') {
+    <div
+      class="history-panel"
+      role="tabpanel"
+      [id]="panelId('history')"
+      [attr.aria-labelledby]="tabId('history')"
+    >
+      <app-notification-filters
+        variant="full"
+        [filters]="filters()"
+        [categories]="service.categories()"
+        [markAllDisabled]="service.unreadCount() === 0"
+        (filtersChange)="applyFilters($event)"
+        (markAllRead)="markAllRead()"
+      />
+
+      <h2 #listHeading class="tpi-sr-only" tabindex="-1">
+        {{ 'notifications.page.listHeading' | t }}
+      </h2>
+      <p class="tpi-sr-only" role="status">
+        @if (resultCount() === 1) {
+          {{ 'common.filters.resultsOne' | t }}
+        } @else if (resultCount() !== null) {
+          {{ 'common.filters.results' | t: { count: resultCount() ?? 0 } }}
+        }
+      </p>
+
+      @if (feed.loadError(); as message) {
+        <app-error-state
+          [title]="message | t"
+          [description]="'notifications.page.errorDescription' | t"
+          [retryLabel]="'notifications.page.retry' | t"
+          (retry)="reload()"
+        />
+      } @else if (feed.isLoading() && feed.items().length === 0) {
+        <div class="history-loading" aria-busy="true">
+          @for (placeholder of placeholders; track placeholder) {
+            <generic-skeleton variant="card" [lines]="2" />
+          }
+        </div>
+      } @else if (visibleItems().length === 0) {
+        @if (filters().unreadOnly) {
+          <p class="history-unread-empty" role="status">
+            {{ 'notifications.empty.unreadOnly' | t }}
+          </p>
+        } @else if (isFiltered()) {
+          <generic-empty-state
+            [title]="'notifications.empty.filteredTitle' | t"
+            [description]="'notifications.empty.filteredDescription' | t"
+          >
+            <button
+              action
+              genericButton
+              variant="secondary"
+              size="sm"
+              type="button"
+              (click)="clearFilters()"
+            >
+              {{ 'notifications.empty.clearFilters' | t }}
+            </button>
+          </generic-empty-state>
+        } @else {
+          <generic-empty-state
+            [title]="'notifications.empty.title' | t"
+            [description]="'notifications.empty.description' | t"
+          />
+        }
+      } @else {
+        <div class="history-days" [attr.aria-busy]="feed.isLoading()">
+          @for (group of dayGroups(); track group.key) {
+            <section class="history-day" [attr.aria-label]="group.label">
+              <div class="history-day-head" aria-hidden="true">
+                <span class="history-day-label">{{ group.label }}</span>
+                @if (group.unread > 0) {
+                  <span class="history-day-unread">
+                    {{ 'notifications.page.unreadInDay' | t: { count: group.unread } }}
+                  </span>
+                }
+              </div>
+              <ul class="history-list">
+                @for (item of group.items; track item.id) {
+                  <li>
+                    <app-notification-card
+                      [item]="item"
+                      [now]="now()"
+                      [category]="itemCategory(item)"
+                      [senderName]="cardSenderName(item)"
+                      [detail]="cardDetail(item)"
+                      (actionSelected)="onNotificationSelected($event)"
+                    />
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+
+        @if (feed.total() > pageSizeOptions[0]) {
+          <div class="history-pagination">
+            <generic-pagination
+              appAnnouncePagination
+              [page]="page()"
+              (pageChange)="setPage($event)"
+              (pageSizeChange)="setPageSize($event)"
+              [pageSize]="pageSize()"
+              [pageSizeOptions]="pageSizeOptions"
+              allowCustomPageSize
+              [total]="feed.total()"
+              [noun]="'notifications.page.noun' | t"
+              [showingLabel]="'common.pagination.showing' | t"
+              [ofLabel]="'common.pagination.of' | t"
+              [navLabel]="'common.pagination.nav' | t"
+              [previousLabel]="'common.pagination.previous' | t"
+              [nextLabel]="'common.pagination.next' | t"
+              [pageLabel]="'common.pagination.page' | t"
+              [pageSizeLabel]="'common.pagination.pageSize' | t"
+            />
+          </div>
+        }
+      }
+    </div>
+  } @else if (tab() === 'invitations') {
+    <div
+      class="history-panel"
+      role="tabpanel"
+      [id]="panelId('invitations')"
+      [attr.aria-labelledby]="tabId('invitations')"
+    >
+      @if (isProfessor()) {
+        <app-invitation-manager />
+      } @else {
+        <div class="invitations-help">
+          <generic-button
+            variant="ghost"
+            size="sm"
+            type="button"
+            (click)="invitationGuideOpen.set(true)"
+          >
+            <generic-icon name="book" [size]="16" />
+            {{ 'notifications.guide.openButton' | t }}
+          </generic-button>
+          <generic-tooltip [text]="'notifications.invitations.lead' | t">
+            <button
+              genericIconButton
+              type="button"
+              class="help-mark"
+              [attr.aria-label]="'notifications.invitations.what' | t"
+            >
+              ?
+            </button>
+          </generic-tooltip>
+        </div>
+        <app-notification-guide-drawer
+          [(open)]="invitationGuideOpen"
+          topic="invitations"
+          [forProfessor]="false"
+        />
+        <app-invitation-list
+          [invitations]="pendingInvitations()"
+          [loading]="invitations.isLoading()"
+          [failed]="!!invitations.error()"
+          [busyKey]="answering()"
+          [now]="now()"
+          (accepted)="acceptInvitation($event)"
+          (declined)="declineInvitation($event)"
+          (retry)="invitations.reload()"
+        />
+      }
+    </div>
+  } @else {
+    <div
+      class="history-panel"
+      role="tabpanel"
+      [id]="panelId('channels')"
+      [attr.aria-labelledby]="tabId('channels')"
+    >
+      <app-notification-channels [forProfessor]="isProfessor()" />
+    </div>
+  }
+</section>
+
+<generic-confirm-modal
+  [open]="confirmLeave()"
+  [title]="'notifications.channels.leaveConfirm.title' | t"
+  [message]="'notifications.channels.leaveConfirm.message' | t"
+  [confirmLabel]="'notifications.channels.leaveConfirm.confirm' | t"
+  [cancelLabel]="'notifications.channels.leaveConfirm.cancel' | t"
+  destructive
+  (confirmed)="resolveLeave(true)"
+  (cancelled)="resolveLeave(false)"
+/>

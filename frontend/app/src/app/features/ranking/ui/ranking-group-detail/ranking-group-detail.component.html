@@ -1,0 +1,36 @@
+<div class="group-detail">
+  <header class="head">
+    <generic-title [level]="3">{{ group().name }}</generic-title>
+    <p class="place">
+      {{ 'ranking.groups.place' | t: { position: group().position, total: total() } }}
+    </p>
+  </header>
+
+  <div class="stats">
+    <generic-stat [label]="'ranking.groups.size' | t" [value]="group().size" />
+    <generic-stat [label]="'ranking.groups.avgXp' | t" [value]="group().avgXp" />
+    <generic-stat
+      [label]="'ranking.groups.avgScore' | t"
+      [value]="group().avgScore ?? ('ranking.groups.noScore' | t)"
+    />
+  </div>
+
+  <section class="members" aria-labelledby="group-members-title">
+    <h4 id="group-members-title" class="members-title">{{ 'ranking.groups.membersTitle' | t }}</h4>
+    <ol class="members-list" role="list">
+      @for (member of group().members; track member.studentId) {
+        <li class="member">
+          <span class="member-place">#{{ member.position }}</span>
+          <span class="member-name">{{ member.name }} {{ member.lastName }}</span>
+          <span class="member-metric" [class.lead]="order() !== 'SCORE'">
+            {{ member.xpTotal }} {{ 'ranking.page.col.xp' | t }}
+          </span>
+          <span class="member-metric" [class.lead]="order() === 'SCORE'">
+            {{ member.avgScore ?? ('ranking.groups.noScore' | t) }}
+          </span>
+        </li>
+      }
+    </ol>
+    <p class="members-hint">{{ 'ranking.groups.membersHint' | t }}</p>
+  </section>
+</div>

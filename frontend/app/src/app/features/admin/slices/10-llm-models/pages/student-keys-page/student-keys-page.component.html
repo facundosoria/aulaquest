@@ -1,0 +1,30 @@
+<section class="page">
+  @if (facade.view(); as view) {
+    <app-student-keys-panel
+      [view]="view"
+      (mainToggled)="facade.mainToggled($event)"
+      (fallbackChanged)="facade.fallbackChanged()"
+      (providerSelected)="facade.selectProvider($event)"
+      (providerToggled)="facade.providerToggled($event)"
+      (modelToggled)="facade.modelToggled($event)"
+      (modelMoved)="facade.modelMoved($event)"
+      (acceptanceChanged)="facade.acceptanceChanged($event)"
+      (probeChanged)="facade.probeChanged($event)"
+      (catalogAdd)="facade.catalogAdd($event)"
+      (catalogRemove)="facade.catalogRemove($event)"
+      (catalogProviderAdded)="facade.providerAdded($event)"
+      (catalogProviderRemoved)="facade.providerRemoved($event)"
+      (catalogModelAdded)="facade.modelAdded($event)"
+      (teachersCanAddChanged)="facade.teachersCanAddChanged($event)"
+      (retry)="facade.retry()"
+    />
+  } @else if (facade.error()) {
+    <app-error-state
+      [description]="errorText()"
+      [retryLabel]="'studentKeys.retry' | t"
+      (retry)="facade.retry()"
+    />
+  } @else if (facade.loading()) {
+    <generic-skeleton variant="card" />
+  }
+</section>

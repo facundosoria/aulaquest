@@ -1,0 +1,40 @@
+<div class="picker">
+  @if (guided()) {
+    <p class="picker-hint">{{ 'badges.iconPicker.recommendedHint' | t }}</p>
+  } @else {
+    @if (recommended().length === 0) {
+      <p class="picker-hint">{{ 'badges.iconPicker.pickRewardHint' | t }}</p>
+    }
+  }
+
+  <div class="icon-options" role="group" [attr.aria-label]="'badges.catalog.icon' | t">
+    @for (option of visible(); track option.code) {
+      <button
+        type="button"
+        genericButton
+        class="icon-option"
+        [variant]="selected() === option.code ? 'secondary' : 'ghost'"
+        [attr.aria-pressed]="selected() === option.code"
+        [attr.aria-label]="option.label"
+        [attr.title]="option.label"
+        (click)="picked.emit(option.code)"
+      >
+        @if (option.imageUrl; as imageUrl) {
+          <img class="catalog-insignia-option" [src]="imageUrl" alt="" />
+        } @else {
+          <app-pixel-icon [grid]="option.pixel.grid" [colors]="option.pixel.colors" [size]="32" />
+        }
+      </button>
+    }
+  </div>
+
+  @if (recommended().length > 0) {
+    <generic-button class="picker-toggle" variant="link" size="sm" (click)="toggleAll()">
+      @if (guided()) {
+        {{ 'badges.iconPicker.showAll' | t: { n: total() } }}
+      } @else {
+        {{ 'badges.iconPicker.showRecommended' | t }}
+      }
+    </generic-button>
+  }
+</div>

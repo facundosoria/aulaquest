@@ -1,0 +1,207 @@
+:host {
+  display: block;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+:host-context(main.content) {
+  padding: 0;
+}
+
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Two independent columns, as in the auction: the goal and its contributors on the left, the clock
+   and contributing on the right. Each column stacks its own cards, so no card stretches to the
+   height of the one beside it and the contributor list grows without moving the contribute panel. */
+.detail {
+  --sem: var(--good);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 22.5rem);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.main-col,
+.side-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.detail[data-stage='yellow'] {
+  --sem: var(--stage-yellow);
+}
+
+.detail[data-stage='red'] {
+  --sem: var(--urgent);
+}
+
+.detail[data-stage='bordo'] {
+  --sem: color-mix(in srgb, var(--urgent) 58%, black);
+}
+
+.detail[data-stage='closed'] {
+  --sem: var(--text-muted);
+}
+
+.clock-card app-auction-time {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.info-card,
+.clock-card,
+.people-card,
+.contribute-card {
+  min-width: 0;
+}
+
+.info-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.percent {
+  color: var(--text-primary);
+  font-size: var(--fs-title-3);
+}
+
+.amounts {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-primary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.remaining {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+}
+
+.span {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+
+.contribute {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* Small filled tiles: the label over the amount with its coin beside it. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-alt);
+}
+
+.tile dt {
+  color: var(--text-secondary);
+  font-size: var(--fs-micro);
+  line-height: 1.25;
+}
+
+.tile dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.benefit-section {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--tpi-border);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+
+/* One column on narrow screens: the columns dissolve and the cards go clock, goal, contribute,
+   contributors. */
+@media (width <= 900px) {
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'clock'
+      'info'
+      'contribute'
+      'people';
+  }
+
+  .main-col,
+  .side-col {
+    display: contents;
+  }
+
+  .info-card {
+    grid-area: info;
+  }
+
+  .clock-card {
+    grid-area: clock;
+  }
+
+  .people-card {
+    grid-area: people;
+  }
+
+  .contribute-card {
+    grid-area: contribute;
+  }
+}

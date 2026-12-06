@@ -1,0 +1,365 @@
+/* Intentional cascade from the exact mockup port: repeated selectors and specificities
+   encode later state overrides; mockup ID hooks, !important states, and duplicate properties
+   preserve its JS-targeted controls and visual priority. */
+/* stylelint-disable no-descending-specificity, no-duplicate-selectors, selector-id-pattern, declaration-no-important, declaration-block-no-duplicate-properties */
+
+.create-page .when-row {
+  display: grid;
+  grid-template-columns: 1fr 104px;
+  gap: var(--space-2);
+}
+
+.create-page .spin {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  height: 40px;
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface-2);
+  overflow: hidden;
+}
+
+.create-page .spin button {
+  border: 0;
+  background: none;
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-title-2);
+  cursor: pointer;
+}
+
+.create-page .spin button:hover {
+  background: var(--tpi-surface-3);
+  color: var(--tpi-text);
+}
+
+.create-page .spin input {
+  border: 0;
+  background: none;
+  text-align: center;
+  height: 38px;
+  appearance: textfield;
+  font-weight: 600;
+}
+
+.create-page .spin input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.create-page select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.create-page .switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--tpi-border);
+  border-radius: var(--radius-control);
+  background: var(--tpi-surface-2);
+}
+
+.create-page .switch .track {
+  margin-top: 0;
+}
+
+.create-page .switch b {
+  font-size: var(--fs-ui);
+}
+
+.create-page .switch small {
+  font-size: var(--fs-small);
+  color: var(--tpi-text-muted);
+  margin-left: auto;
+}
+
+.create-page .err {
+  font-size: var(--fs-small);
+}
+
+.create-page
+  :is(
+    app-challenge-definition-card,
+    app-challenge-rules-card,
+    app-challenge-import-export-drawer,
+    app-challenge-rich-text-field,
+    app-number-stepper,
+    app-challenge-date-combo,
+    app-challenge-time-combo
+  ) {
+  display: contents;
+}
+
+/* The mockup's `.page` wrapper is the Angular page host here. Keep its typography and
+   two-column card board local so the shell's larger body line-height cannot leak in. */
+.create-page {
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--shell-pad-inline, 32px) + 2px);
+  min-width: 0;
+  margin: var(--space-2) calc(-1 * var(--shell-pad-inline, var(--space-6))) 0
+    calc(-1 * var(--shell-pad-inline, var(--space-6)) - 2px);
+
+  /* ui-review: exact viewport-fit padding (the page must never scroll); a space token would break the fit */
+  padding: var(--space-3) var(--space-5) 76px;
+
+  /* The shell owns page scrolling; the action bar stays fixed below this content. */
+  min-height: calc(100dvh - var(--shell-header-height, 56px) - var(--shell-pad-top, 22px) - 40px);
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--tpi-text);
+
+  /* Follows the shell font of the appearance: Chakra Petch in arcade, Inter in sober. */
+  --font: var(--font-arcade);
+
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+.create-page .create-challenge-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: visible;
+}
+
+.create-page .e {
+  flex: none;
+  min-height: auto;
+}
+
+.create-page .main {
+  overflow: visible;
+}
+
+.create-page .cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.create-page .board {
+  align-items: start;
+}
+
+.create-page :is(button, input, select, textarea) {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.create-page .actions {
+  border-top: 0;
+  background: none;
+  backdrop-filter: none;
+}
+
+.create-page .rt-count {
+  opacity: 1;
+}
+
+/* The document editor keeps the mockup's closed box dimensions. */
+.create-page .rt-field {
+  position: relative;
+}
+
+.create-page .rt-top[hidden] {
+  display: none;
+}
+
+.create-page app-challenge-rich-text-field {
+  display: block;
+  position: relative;
+}
+
+.create-page .rt-doc[hidden],
+.create-page .rt-manual[hidden] {
+  display: none;
+}
+
+.create-page .rt-manual textarea {
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  resize: vertical;
+}
+
+@media (width <= 900px) {
+  .create-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .create-page .create-challenge-form {
+    overflow: visible;
+  }
+
+  .create-page .cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The label, counter and toolbar row wraps instead of pushing the field past the screen,
+     which scrolled the page sideways and closed the preview on narrow screens. */
+  .create-page .rt-top {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: var(--space-1);
+  }
+
+  /* The fixed footer keeps Cancel and Continue on screen: less side padding, and they wrap. */
+  .create-page .actions {
+    flex-wrap: wrap;
+    padding-inline: var(--space-3);
+  }
+}
+
+/* The kit's `link` variant underlines; the redesign keeps the plain text link of the mockup. */
+.create-page .btn-link,
+.create-page button.btn-link:hover {
+  text-decoration: none;
+}
+
+/* The description is written as HTML source: a code box that fills the field. */
+.create-page .rt-source {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tpi-text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  resize: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.create-page .rt-source::placeholder {
+  color: var(--tpi-text-muted);
+}
+
+/* Focus is shown by the editor box around it (.rt-doc:focus-within). */
+.create-page .rt-source:focus-visible {
+  outline: none;
+}
+
+/* Kit segmented controls of the definition card fill the field box, as the mockup's did. */
+.create-page .type-seg .tpi-seg {
+  flex: 1;
+  height: 100%;
+}
+
+.create-page .type-seg .tpi-seg button {
+  flex: 1;
+  justify-content: center;
+  height: 100%;
+}
+
+/* a little more air between the rows of each card, kept together at the top */
+.create-page .board .card > .grid2 {
+  row-gap: var(--space-4);
+}
+
+/* the definition card heading follows the typed title; a long one is cut, never wrapped */
+.create-page .board .cardh > generic-tooltip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 60%;
+}
+
+.create-page .board .cardh .card-title {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.create-page .board .cardh > .ch-ic,
+.create-page .board .cardh > app-field-help {
+  flex: none;
+}
+
+/* The import/export drawer (kit size md: 520px) has no backdrop and covers the right of the board,
+   as in the design. While it is open the fixed footer moves aside so Cancel and Continue stay
+   visible, where the screen keeps room for them. The page sets the width itself: the kit's `push`
+   variable was not published on every opening. */
+.create-page.io-open {
+  --io-drawer-width: 520px;
+}
+
+@media (width >= 1040px) {
+  .create-page.io-open .actions {
+    right: var(--io-drawer-width);
+  }
+}
+
+/* Where the two-column board still fits beside the drawer, the page moves aside instead of being
+   covered. Narrower, the drawer covers its right, as in the design, so the form is not squeezed. */
+@media (width >= 1800px) {
+  .create-page.io-open {
+    padding-right: calc(var(--space-5) + var(--io-drawer-width));
+  }
+}
+
+/* When the drawer takes the whole width, the page behind cannot be used: while it is open, drop
+   the page scroll and the scrollbar room the app keeps (styles.css). The kit sizes the panel with
+   100vw, which counts that room, so the panel started that many pixels off the left edge. */
+@media (width < 540px) {
+  html:has(app-challenge-import-export-drawer generic-drawer .panel) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+}
+
+/*
+ * Wide card (about 1500px of screen and up): the title and description sit at the left and
+ * type, difficulty and modality stack in a column beside them, so the technologies keep the
+ * full width below without pushing the form past one screen. The editor then takes whatever
+ * height that column leaves, and never less than the reserve below.
+ * Lives here, unscoped, because the card sheet is emulated: `.create-page` belongs to the page template,
+ * so a selector prefixed with it in the card sheet can never match.
+ *
+ * Floor of the editor: the screen height minus 943px. That is 258px of shell and page chrome, 653px
+ * for the rest of the card (header, title, the technologies with a resolved composition) and a
+ * 32px margin, all measured on the static layout page at 1920x1080. It is a floor, not a fixed
+ * height: a taller column or screen only gives the editor more room, and below it the page scrolls.
+ */
+@container definition-card (min-width: 48rem) {
+  .create-page .grid2 {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+
+    --rt-doc-height: auto;
+    --rt-doc-grow: 1;
+    --rt-doc-min: clamp(120px, calc(100dvh - 943px), 300px);
+  }
+
+  .create-page .grid2 > .rt-field {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .create-page .grid2 > .def-side {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .create-page .grid2 > .practical-only.full {
+    grid-row: 2;
+  }
+}

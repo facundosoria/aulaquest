@@ -1,0 +1,189 @@
+<generic-drawer
+  [open]="true"
+  size="md"
+  [title]="title()"
+  [subtitle]="subtitle()"
+  [closeLabel]="'admin.llm.common.close' | t"
+  (closed)="closed.emit()"
+>
+  <form class="body" novalidate (submit)="$event.preventDefault(); submit()">
+    @if (mode() === 'add' && !protocol()) {
+      <generic-option-cards
+        #protocolCards
+        name="provider-protocol"
+        [label]="'admin.llm.providers.drawer.whichProtocol' | t"
+        [options]="protocolOptions()"
+        [infoLabel]="'admin.llm.providers.drawer.optionInfo' | t"
+        [value]="pickedProtocol()"
+        (valueChange)="pickProtocol($event)"
+        (keyup)="onCardsKeyup()"
+        (keydown.enter)="onCardsEnter($event)"
+      />
+      <generic-callout tone="info" [title]="'admin.llm.providers.drawer.notListedTitle' | t">
+        {{ 'admin.llm.providers.drawer.notListedBody' | t }}
+      </generic-callout>
+    } @else {
+      @if (mode() === 'edit') {
+        <div class="field">
+          <span class="label">{{ 'admin.llm.providers.drawer.protocol' | t }}</span>
+          <span class="fixed">
+            {{ 'admin.llm.providers.drawer.protocolFixed' | t: { name: subtitle() } }}
+          </span>
+        </div>
+      }
+
+      @if (mode() === 'rotate') {
+        @if (card(); as current) {
+          <div class="field">
+            <span class="label">{{ 'admin.llm.providers.drawer.currentKey' | t }}</span>
+            <span class="row">
+              <span class="mask">{{ current.mask }}</span>
+              <span class="hint">{{ keyDate() }}</span>
+            </span>
+          </div>
+          <div class="impact">
+            <span class="divider">{{ 'admin.llm.providers.drawer.keeps' | t }}</span>
+            <ul>
+              @if (usedBy().length) {
+                <li>
+                  {{
+                    'admin.llm.providers.drawer.keepsFunctions' | t: { functions: usedByNames() }
+                  }}
+                </li>
+              }
+              @if (usedBy().includes('EVALUATOR')) {
+                <li>{{ 'admin.llm.providers.drawer.keepsCalibration' | t }}</li>
+              }
+              <li>{{ 'admin.llm.providers.drawer.keepsProvider' | t }}</li>
+            </ul>
+          </div>
+        }
+      } @else {
+        <div class="pair">
+          <generic-input
+            [label]="'admin.llm.providers.drawer.name' | t"
+            [hint]="'admin.llm.providers.drawer.nameHint' | t"
+            [required]="true"
+            [value]="value('displayName')"
+            (valueChange)="setValue('displayName', $event)"
+            [error]="fieldError('displayName')"
+          />
+          @for (field of configFields(); track field.key) {
+            <generic-input
+              [label]="field.label"
+              [hint]="fieldHint(field)"
+              [required]="field.required"
+              [placeholder]="fieldPlaceholder(field)"
+              [value]="value(field.key)"
+              (valueChange)="setValue(field.key, $event)"
+              [error]="fieldError(field.key)"
+            />
+          }
+          @if (fixedUrl(); as url) {
+            <div class="field">
+              <span class="label">{{ 'admin.llm.providers.drawer.url' | t }}</span>
+              <span class="fixed mono">{{ url }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (mode() !== 'edit' && secretFields().length) {
+        @if (mode() === 'add') {
+          <span class="divider">
+            {{ 'admin.llm.providers.drawer.keySection' | t }}
+            <app-help-hint
+              [title]="'admin.llm.providers.drawer.vaultNoteTitle' | t"
+              [steps]="['admin.llm.providers.drawer.vaultNoteBody' | t]"
+              placement="bottom"
+            />
+          </span>
+        }
+        @for (field of secretFields(); track field.key) {
+          <generic-input
+            type="password"
+            autocomplete="new-password"
+            [revealable]="true"
+            [revealLabel]="'admin.llm.providers.drawer.show' | t"
+            [hideLabel]="'admin.llm.providers.drawer.hide' | t"
+            [label]="mode() === 'rotate' ? ('admin.llm.providers.drawer.newKey' | t) : field.label"
+            [hint]="fieldHint(field)"
+            [required]="field.required"
+            [placeholder]="keyPlaceholder()"
+            [value]="value(field.key)"
+            (valueChange)="setValue(field.key, $event)"
+            [error]="fieldError(field.key)"
+          />
+        }
+        @if (mode() === 'add') {
+          <span class="row" aria-live="polite">
+            <generic-button
+              variant="ghost"
+              size="sm"
+              [disabled]="busy() || test()?.status === 'running'"
+              (click)="requestTest()"
+            >
+              {{ 'admin.llm.providers.card.test' | t }}
+            </generic-button>
+            @switch (test()?.status) {
+              @case ('running') {
+                <generic-spinner
+                  size="sm"
+                  aria-hidden="true"
+                  [label]="'admin.llm.common.testing' | t"
+                />
+                <span>{{ 'admin.llm.common.testing' | t }}</span>
+              }
+              @case ('ok') {
+                <generic-badge tone="success">{{ testText() }}</generic-badge>
+              }
+              @case ('error') {
+                <generic-badge tone="danger">{{ testText() }}</generic-badge>
+              }
+            }
+          </span>
+        }
+      }
+
+      @if (error(); as problem) {
+        <generic-callout tone="danger" [live]="true" [title]="problem.title">
+          {{ problem.body }}
+        </generic-callout>
+      }
+
+      @switch (mode()) {
+        @case ('edit') {
+          @if (secretFields().length) {
+            <generic-callout tone="info" [title]="'admin.llm.providers.drawer.keyNotHereTitle' | t">
+              {{ 'admin.llm.providers.drawer.keyNotHereBody' | t }}
+            </generic-callout>
+          }
+        }
+        @case ('rotate') {
+          <generic-callout tone="info" [title]="'admin.llm.providers.drawer.rotateNoteTitle' | t">
+            {{ 'admin.llm.providers.drawer.rotateNoteBody' | t }}
+          </generic-callout>
+        }
+      }
+    }
+  </form>
+
+  <!-- Step 1 has no footer: picking a provider is what moves on, and the X closes the drawer. -->
+  <div footer class="foot">
+    @if (mode() !== 'add' || protocol()) {
+      @if (mode() === 'add') {
+        <generic-button variant="ghost" [disabled]="busy()" (click)="back()">
+          {{ 'admin.llm.common.back' | t }}
+        </generic-button>
+      } @else {
+        <generic-button variant="ghost" (click)="closed.emit()">
+          {{ 'admin.llm.common.cancel' | t }}
+        </generic-button>
+      }
+      <!-- ui-review: only one primary is rendered; the other lives in the exclusive @if branch above -->
+      <generic-button variant="primary" [disabled]="busy()" (click)="submit()">
+        {{ submitLabel() }}
+      </generic-button>
+    }
+  </div>
+</generic-drawer>

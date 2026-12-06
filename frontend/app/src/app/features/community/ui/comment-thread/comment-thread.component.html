@@ -1,0 +1,199 @@
+<!-- One nested container under the parent: the comments read as replies to it. -->
+@if (visibleComments().length > 0 || composerOpen()) {
+  <div class="comment-nest">
+    @if (visibleComments().length > 0) {
+      <ul class="comment-list" [attr.aria-label]="'community.thread.comments.listLabel' | t">
+        @for (comment of visibleComments(); track comment.id) {
+          <li
+            class="comment"
+            [id]="'comment-' + comment.id"
+            [class.is-revealed]="revealedId() === 'comment-' + comment.id"
+            tabindex="-1"
+          >
+            <div class="comment-head">
+              <app-community-author
+                class="comment-author"
+                [name]="comment.author.displayName"
+                [avatarUrl]="comment.author.avatarUrl"
+                [showAvatar]="true"
+              />
+              <span class="comment-dot" aria-hidden="true">·</span>
+              <time class="comment-time" [attr.datetime]="comment.createdAt">
+                {{ comment.createdAt | relativeTime }}
+              </time>
+
+              @let menu = menuItems(comment);
+              @let isEditing = editingComment()?.id === comment.id;
+              @if (menu.length > 0 && !isEditing) {
+                <generic-dropdown
+                  class="comment-head-action"
+                  align="right"
+                  [iconOnly]="true"
+                  [label]="'community.thread.comments.actionsLabel' | t"
+                  [items]="menu"
+                  (itemSelect)="onMenuSelect(comment, $event)"
+                />
+              }
+            </div>
+
+            @if (comment.contentText === null) {
+              <p class="comment-note">{{ 'community.thread.comments.hidden' | t }}</p>
+            } @else if (isEditing) {
+              <!-- Inline edit, as for answers: same Markdown editor and limits as the composer. -->
+              <div class="comment-composer comment-edit">
+                <app-community-content-editor
+                  #commentEditEditor
+                  [label]="'community.thread.edit.contentLabel' | t"
+                  [rows]="4"
+                  [allowHtml]="false"
+                  [showCount]="true"
+                  [maxLength]="maxLength"
+                  [disabled]="updating()"
+                  [error]="editErrorKey() ? (editErrorKey() | t) : ''"
+                  [topHeadingLevel]="4"
+                  [(value)]="editDraft"
+                />
+
+                <div class="comment-composer-actions">
+                  <button
+                    type="button"
+                    genericButton
+                    variant="ghost"
+                    size="sm"
+                    [disabled]="updating()"
+                    (click)="cancelEdit()"
+                  >
+                    {{ 'community.thread.edit.cancel' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    genericButton
+                    variant="primary"
+                    size="sm"
+                    [disabled]="updating()"
+                    (click)="saveEdit()"
+                  >
+                    {{
+                      updating()
+                        ? ('community.thread.edit.saving' | t)
+                        : ('community.thread.edit.save' | t)
+                    }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              @if (comment.isHidden) {
+                <p class="comment-note">{{ 'community.hidden.reason' | t }}</p>
+              }
+              <app-community-markdown
+                class="comment-text"
+                [source]="comment.contentText"
+                [format]="commentFormat(comment)"
+                [topHeadingLevel]="4"
+              />
+              @if (comment.attachments && comment.attachments.length > 0) {
+                <app-post-attachments
+                  [attachments]="comment.attachments"
+                  [currentUserId]="currentUserId()"
+                  [isReadOnly]="isReadOnly()"
+                  [isLocked]="isLocked()"
+                  (downloadRequested)="downloadAttachmentRequested.emit($event)"
+                  (deleteRequested)="deleteAttachmentRequested.emit($event)"
+                />
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    @if (cohortId() && visibleComments().length > 0) {
+      <!-- One dialog for every comment: the menu items open it, so it has no icon button of its own. -->
+      <app-community-report-button
+        [hideTrigger]="true"
+        targetType="COMMENT"
+        [cohortId]="cohortId()"
+        [targetId]="reportingComment()?.id ?? ''"
+        [author]="reportingComment()?.author?.displayName ?? null"
+        (dialogClosed)="onReportDialogClosed()"
+      />
+    }
+
+    @if (composerOpen()) {
+      <div class="comment-composer">
+        <!-- Markdown only (no HTML selector), with write / preview tabs and the formatting bar. -->
+        <app-community-content-editor
+          #composerEditor
+          (keydown.escape)="cancel()"
+          [label]="'community.thread.comments.composerLabel' | t"
+          [placeholder]="'community.thread.comments.placeholder' | t"
+          [rows]="4"
+          [allowHtml]="false"
+          [showCount]="true"
+          [maxLength]="maxLength"
+          [disabled]="submitting()"
+          [error]="errorKey() ? (errorKey() | t) : ''"
+          [topHeadingLevel]="4"
+          [(value)]="draft"
+        />
+
+        @if (submitError()) {
+          <generic-callout tone="danger" density="compact">
+            {{ submitError() | t }}
+          </generic-callout>
+        }
+
+        <div class="comment-composer-actions">
+          <button
+            type="button"
+            genericButton
+            variant="ghost"
+            size="sm"
+            [disabled]="submitting()"
+            (click)="cancel()"
+          >
+            {{ 'community.thread.comments.cancel' | t }}
+          </button>
+          <button
+            type="button"
+            genericButton
+            variant="primary"
+            size="sm"
+            [disabled]="submitting()"
+            (click)="submit()"
+          >
+            {{
+              submitting()
+                ? ('community.thread.comments.submitting' | t)
+                : ('community.thread.comments.submit' | t)
+            }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <generic-confirm-modal
+    [open]="confirmingComment() !== null"
+    [title]="'community.thread.comments.deleteConfirm.question' | t"
+    [confirmLabel]="
+      (deleting()
+        ? 'community.thread.comments.deleteConfirm.deleting'
+        : 'community.thread.comments.deleteConfirm.confirm'
+      ) | t
+    "
+    [cancelLabel]="'community.thread.comments.deleteConfirm.cancel' | t"
+    [destructive]="true"
+    [closeOnConfirm]="false"
+    [confirmDisabled]="deleting()"
+    [cancelDisabled]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  >
+    @if (activeDeleteFailure(); as failure) {
+      <generic-callout tone="danger" density="compact" role="alert">
+        {{ failure }}
+      </generic-callout>
+    }
+  </generic-confirm-modal>
+}

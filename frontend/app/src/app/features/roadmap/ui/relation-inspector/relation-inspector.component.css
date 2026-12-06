@@ -1,0 +1,129 @@
+/* No box of its own: the view is a direct child of the inspector column. */
+:host {
+  display: contents;
+}
+
+/* No button grows to a second line: short labels, never wrapped. */
+:host generic-button {
+  white-space: nowrap;
+}
+
+.panel-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3) var(--space-6) var(--space-3) var(--space-3);
+  overflow-y: auto;
+}
+
+/* Secondary micro text. */
+.hint,
+.kicker,
+.edge-role {
+  color: var(--tpi-text-secondary);
+  font-size: var(--fs-micro);
+}
+
+/* No margin. */
+.hint,
+.kicker,
+.edge-end,
+.edge-link,
+.pending-title {
+  margin: 0;
+}
+
+.hint.is-error {
+  color: var(--tpi-danger);
+}
+
+.kicker,
+.edge-role {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* ← back, then its kind. */
+.view-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-1));
+}
+
+/* Programmatic focus target (the heading) keeps a visible ring. */
+.view-head .kicker:focus-visible {
+  outline: 2px solid var(--tpi-primary);
+  outline-offset: 2px;
+}
+
+/* Relation as a flow: origin, a line with the type and an arrow, destination. */
+.edge-flow {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.edge-end {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.edge-name {
+  overflow: hidden;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edge-link {
+  --edge-colour: var(--tpi-text-secondary);
+
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding-inline-start: var(--space-4);
+  color: var(--edge-colour);
+}
+
+.edge-flow[data-kind='requires'] .edge-link {
+  --edge-colour: var(--tpi-primary);
+}
+
+.edge-line {
+  width: 2px;
+  height: var(--space-3);
+  margin-inline-start: var(--space-3);
+  background: var(--edge-colour);
+}
+
+.edge-badge {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--edge-colour) 14%, transparent);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+}
+
+.edge-arrow {
+  margin-inline-start: calc(var(--space-3) - 0.3rem);
+  line-height: 1;
+}
+
+/* Narrow screens: the inspector moves under the map and the page scrolls. */
+@media (width <= 48.75rem) {
+  .panel-body {
+    overflow-y: visible;
+  }
+}

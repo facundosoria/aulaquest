@@ -1,0 +1,116 @@
+/* One row of the security tab: label with its help, the state, then the action on the right. */
+:host {
+  display: block;
+}
+
+.srow {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-3);
+  text-align: start;
+  border-top: 1px solid var(--tpi-border);
+}
+
+.srow-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.srow-label h2,
+.srow-label h3 {
+  margin: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.srow-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  color: var(--tpi-text);
+  font-size: var(--fs-ui);
+}
+
+.srow-body p {
+  margin: 0;
+}
+
+.srow-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Every action of a row has the same width, whatever its label. */
+.srow-actions > generic-button,
+.srow-actions > app-google-button {
+  display: block;
+  width: 12rem;
+}
+
+/* The footer of a row's drawer: its buttons on the right, apart from each other. */
+.srow-drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* A step that needs the whole row (a code field, a failure) goes under the label. */
+.srow-full {
+  grid-column: 2 / -1;
+}
+
+/* A state that needs the width of the content column and the action column together. */
+.srow-full-body {
+  grid-column: 2 / -1;
+}
+
+/* A row with a list: the title (and its action) on top, the list under it across the whole width. */
+.srow.stacked {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.srow.stacked > .srow-body {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.srow.stacked > .srow-actions {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+@media (width <= 640px) {
+  .srow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .srow-full,
+  .srow-full-body {
+    grid-column: 1;
+  }
+
+  .srow-actions {
+    justify-content: flex-start;
+  }
+
+  /* Phones: one column in source order (title, its action if any, the list), so a row without an
+     action leaves no empty track and no extra gap. */
+  .srow.stacked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .srow.stacked > .srow-actions,
+  .srow.stacked > .srow-body {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

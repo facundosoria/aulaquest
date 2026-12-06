@@ -1,0 +1,23 @@
+@let un = unit();
+@if (canWrite() && un) {
+  @if (part() === 'biome') {
+    <span class="unit-biome">
+      <!-- The biome is the roadmap's own: only it changes, never the name or order of Courses.
+           An open unit has nothing to warn about, so its rule is just the picker's tooltip. -->
+      <generic-select
+        class="biome-select"
+        [ariaLabel]="'roadmapNodes.biome' | t"
+        [options]="biomeOptions()"
+        [value]="un.biome ?? defaultBiome"
+        (valueChange)="changeBiome($event)"
+      />
+    </span>
+  } @else if (!isOpenUnit()) {
+    <!-- Unit rules: the units to complete (all their mandatory nodes) before this one. The
+         dialog is opened from the section menu, which also works with the unit collapsed. -->
+    <p class="unit-rule-text">
+      <generic-icon name="lock" [size]="14" />
+      <span>{{ unitRuleText() }}</span>
+    </p>
+  }
+}

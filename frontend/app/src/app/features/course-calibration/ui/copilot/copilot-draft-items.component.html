@@ -1,0 +1,556 @@
+@switch (view().kind) {
+  @case ('dimensions') {
+    <div class="items" role="list" [attr.aria-label]="'calibrationCopilot.stages.focus' | t">
+      @for (row of rowsAsDimensions(); track row.key) {
+        <div class="item" role="listitem" [class.is-open]="isEditing('dim:' + row.key)">
+          @if (isEditing('dim:' + row.key)) {
+            <div class="edit">
+              <generic-input
+                [label]="'calibrationCopilot.edit.name' | t"
+                [value]="editName()"
+                (valueChange)="editName.set($event)"
+              />
+              <generic-input
+                type="number"
+                [label]="'calibrationCopilot.edit.weight' | t"
+                [value]="editWeight()"
+                (valueChange)="editWeight.set($event)"
+              />
+              @if (editError(); as key) {
+                <p class="edit-error" role="alert">{{ key | t }}</p>
+              }
+              <div class="actions">
+                <button
+                  genericButton
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="cancel()"
+                >
+                  {{ 'calibrationCopilot.edit.cancel' | t }}
+                </button>
+                <button
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="saveDimension(row)"
+                >
+                  {{ 'calibrationCopilot.edit.save' | t }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="row">
+              <span class="row-text">
+                <b>{{ row.name }}</b>
+                <span class="meta">{{ row.weight }}</span>
+                @if (row.source) {
+                  <span class="pill info">{{ sourceKey[row.source] | t }}</span>
+                }
+              </span>
+              <span class="row-actions">
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-label]="('calibrationCopilot.edit.edit' | t) + ' ' + row.name"
+                  (click)="editDimension(row)"
+                >
+                  {{ 'calibrationCopilot.edit.edit' | t }}
+                </button>
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-label]="('calibrationCopilot.edit.askChange' | t) + ': ' + row.name"
+                  (click)="ask('dimensions[' + row.key + '].name', row.name)"
+                >
+                  {{ 'calibrationCopilot.edit.askChange' | t }}
+                </button>
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <p class="sum" [class.is-ok]="weightsOk()" aria-live="polite">
+      @if (weightsOk()) {
+        <span class="pill good">
+          {{ 'calibrationCopilot.weights.ok' | t: { shares: shares() } }}
+        </span>
+      } @else {
+        <span class="pill warn">{{ 'calibrationCopilot.weights.missing' | t }}</span>
+      }
+    </p>
+  }
+
+  @case ('criteria') {
+    <div class="items" role="list">
+      @for (row of rowsAsDimensions(); track row.key) {
+        <div class="item" role="listitem" [class.is-open]="isEditing('crit:' + row.key)">
+          @if (isEditing('crit:' + row.key)) {
+            <div class="edit">
+              <generic-textarea
+                [label]="row.name"
+                [rows]="3"
+                [value]="editText()"
+                (valueChange)="editText.set($event)"
+              />
+              @if (editError(); as key) {
+                <p class="edit-error" role="alert">{{ key | t }}</p>
+              }
+              <div class="actions">
+                <button
+                  genericButton
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="cancel()"
+                >
+                  {{ 'calibrationCopilot.edit.cancel' | t }}
+                </button>
+                <button
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="saveCriterion(row)"
+                >
+                  {{ 'calibrationCopilot.edit.save' | t }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="row row-block">
+              <span class="row-text">
+                <b>{{ row.name }}</b>
+                @if (row.source) {
+                  <span class="pill info">{{ sourceKey[row.source] | t }}</span>
+                }
+                <span class="why">{{ row.description }}</span>
+              </span>
+              <span class="row-actions">
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-label]="('calibrationCopilot.edit.edit' | t) + ' ' + row.name"
+                  (click)="editCriterion(row)"
+                >
+                  {{ 'calibrationCopilot.edit.edit' | t }}
+                </button>
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-label]="('calibrationCopilot.edit.askChange' | t) + ': ' + row.name"
+                  (click)="askCriterion(row)"
+                >
+                  {{ 'calibrationCopilot.edit.askChange' | t }}
+                </button>
+              </span>
+            </div>
+            <div class="levels-fold">
+              <button
+                genericButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                [attr.aria-expanded]="levelsOpen(row)"
+                (click)="toggleLevels(row)"
+              >
+                {{ 'calibrationCopilot.edit.noteFor' | t: { name: row.name } }}
+              </button>
+              @if (hasPendingLevels(row)) {
+                <span class="pill warn">{{ 'calibrationCopilot.levels.pending' | t }}</span>
+              }
+            </div>
+            @if (levelsOpen(row)) {
+              <div
+                class="levels"
+                role="list"
+                [attr.aria-label]="'calibrationCopilot.edit.noteFor' | t: { name: row.name }"
+              >
+                @for (level of row.levels; track level.level) {
+                  <div
+                    class="item level"
+                    role="listitem"
+                    [class.is-open]="isEditing(levelRowKey(row, level))"
+                  >
+                    @if (isEditing(levelRowKey(row, level))) {
+                      <div class="edit">
+                        <b>{{ levelKey[level.level] | t }}</b>
+                        <generic-textarea
+                          [label]="'calibrationCopilot.levels.behavior' | t"
+                          [rows]="2"
+                          [value]="editBehavior()"
+                          (valueChange)="editBehavior.set($event)"
+                        />
+                        <generic-textarea
+                          [label]="'calibrationCopilot.levels.example' | t"
+                          [rows]="2"
+                          [value]="editExample()"
+                          (valueChange)="editExample.set($event)"
+                        />
+                        @if (editError(); as key) {
+                          <p class="edit-error" role="alert">{{ key | t }}</p>
+                        }
+                        <div class="actions">
+                          <button
+                            genericButton
+                            variant="secondary"
+                            size="sm"
+                            type="button"
+                            (click)="cancel()"
+                          >
+                            {{ 'calibrationCopilot.edit.cancel' | t }}
+                          </button>
+                          <button
+                            genericButton
+                            variant="primary"
+                            size="sm"
+                            type="button"
+                            [disabled]="saving()"
+                            (click)="saveLevel(row, level)"
+                          >
+                            {{ 'calibrationCopilot.edit.save' | t }}
+                          </button>
+                        </div>
+                      </div>
+                    } @else {
+                      <div class="row row-block">
+                        <span class="row-text">
+                          <b>{{ levelKey[level.level] | t }}</b>
+                          @if (level.pending) {
+                            <span class="pill warn">
+                              {{ 'calibrationCopilot.levels.pending' | t }}
+                            </span>
+                          }
+                          @if (level.source) {
+                            <span class="pill info">{{ sourceKey[level.source] | t }}</span>
+                          }
+                        </span>
+                        @if (!level.pending) {
+                          <span class="why">{{ level.behavior }}</span>
+                          <span class="why">
+                            {{ 'calibrationCopilot.levels.exampleLabel' | t }}: {{ level.example }}
+                          </span>
+                        }
+                        <span class="row-actions">
+                          <button
+                            genericButton
+                            variant="ghost"
+                            size="sm"
+                            type="button"
+                            [attr.aria-label]="
+                              ('calibrationCopilot.edit.edit' | t) +
+                              ': ' +
+                              (levelKey[level.level] | t) +
+                              ' · ' +
+                              row.name
+                            "
+                            (click)="editLevel(row, level)"
+                          >
+                            {{ 'calibrationCopilot.edit.edit' | t }}
+                          </button>
+                          <button
+                            genericButton
+                            variant="ghost"
+                            size="sm"
+                            type="button"
+                            [attr.aria-label]="
+                              ('calibrationCopilot.edit.askChange' | t) +
+                              ': ' +
+                              (levelKey[level.level] | t) +
+                              ' · ' +
+                              row.name
+                            "
+                            (click)="askLevel(row, level)"
+                          >
+                            {{ 'calibrationCopilot.edit.askChange' | t }}
+                          </button>
+                        </span>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+
+  @case ('cases') {
+    <div class="items" role="list">
+      @for (row of rowsAsCases(); track row.index) {
+        <div class="item" role="listitem" [class.is-open]="isEditing('case:' + row.index)">
+          @if (isEditing('case:' + row.index)) {
+            <div class="edit">
+              <b>{{ row.name }}</b>
+              @for (note of row.notes; track note.key) {
+                <generic-input
+                  type="number"
+                  [label]="note.name"
+                  [value]="editScores()[note.key] ?? ''"
+                  (valueChange)="setScore(note.key, $event)"
+                />
+              }
+              @if (editError(); as key) {
+                <p class="edit-error" role="alert">{{ key | t }}</p>
+              }
+              <div class="actions">
+                <button
+                  genericButton
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="cancel()"
+                >
+                  {{ 'calibrationCopilot.edit.cancel' | t }}
+                </button>
+                <button
+                  genericButton
+                  variant="primary"
+                  size="sm"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="saveCase(row)"
+                >
+                  {{ 'calibrationCopilot.edit.save' | t }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="row row-block">
+              <span class="row-text">
+                <b>{{ row.name }}</b>
+                <span class="pill" [class.good]="row.confirmed" [class.warn]="!row.confirmed">
+                  {{
+                    (row.confirmed
+                      ? 'calibrationCopilot.edit.confirmed'
+                      : 'calibrationCopilot.edit.toReview'
+                    ) | t
+                  }}
+                </span>
+                <span class="why">
+                  @for (note of row.notes; track note.key; let last = $last) {
+                    {{ scoreText(note) }}{{ last ? '' : ' · ' }}
+                  }
+                </span>
+              </span>
+              <span class="row-actions">
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-label]="('calibrationCopilot.edit.edit' | t) + ' ' + row.name"
+                  (click)="editCase(row)"
+                >
+                  {{ 'calibrationCopilot.edit.edit' | t }}
+                </button>
+                <button
+                  genericButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  [attr.aria-label]="('calibrationCopilot.edit.askChange' | t) + ': ' + row.name"
+                  (click)="ask('golden_cases[' + row.index + ']', row.name)"
+                >
+                  {{ 'calibrationCopilot.edit.askChange' | t }}
+                </button>
+                @if (!row.confirmed) {
+                  <button
+                    genericButton
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    [attr.aria-label]="
+                      ('calibrationCopilot.edit.confirmNotes' | t) + ': ' + row.name
+                    "
+                    (click)="emit({ type: 'confirmNotes', index: row.index })"
+                  >
+                    {{ 'calibrationCopilot.edit.confirmNotes' | t }}
+                  </button>
+                }
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <div class="actions wrap">
+      <generic-input
+        type="number"
+        [label]="'calibrationCopilot.proposal.caseCount' | t"
+        [value]="caseCount()"
+        (valueChange)="caseCount.set($event)"
+      />
+      <button
+        genericButton
+        variant="secondary"
+        size="sm"
+        type="button"
+        [disabled]="!validCaseCount()"
+        (click)="emit({ type: 'generate', count: +caseCount() })"
+      >
+        {{ 'calibrationCopilot.edit.generate' | t }}
+      </button>
+    </div>
+    <p class="why">{{ 'calibrationCopilot.edit.generateHint' | t }}</p>
+  }
+
+  @case ('rehearsal') {
+    <div class="items" role="list">
+      @for (row of rowsAsCases(); track row.index) {
+        <div class="item" role="listitem">
+          <div class="row row-block">
+            <span class="row-text">
+              <b>{{ row.name }}</b>
+              <span
+                class="pill"
+                [class.good]="row.rehearsal === 'DONE'"
+                [class.warn]="row.rehearsal !== 'DONE'"
+              >
+                {{ rehearsalKey[row.rehearsal] | t }}
+              </span>
+              @if (!row.team && row.doubtful.length) {
+                <span class="pill warn">
+                  {{
+                    'calibrationCopilot.rehearsal.doubtful'
+                      | t: { gap: doubtGap, names: row.doubtful.join(', ') }
+                  }}
+                </span>
+              }
+            </span>
+            <span class="compare">
+              @for (note of row.notes; track note.key) {
+                <span class="why">
+                  {{ note.name }} ·
+                  {{
+                    (row.team
+                      ? 'calibrationFlow.review.team.requestedScore'
+                      : 'calibrationCopilot.edit.teacherScore'
+                    ) | t: { score: note.score }
+                  }}
+                  @let evaluated = scoreOf(row.evaluator, note.key);
+                  @if (row.team) {
+                    @for (result of row.team.dimensions; track result.key) {
+                      @if (result.key === note.key) {
+                        · {{ 'calibrationFlow.review.team.' + result.outcome | t }}
+                        @if (result.chosen) {
+                          · {{ 'calibrationFlow.review.team.' + result.chosen | t }}
+                        }
+                        @if (result.final !== undefined && result.final !== null) {
+                          ({{ result.final }})
+                        }
+                        @if (result.rule) {
+                          · {{ result.rule }}
+                        }
+                      }
+                    }
+                  } @else if (evaluated !== null) {
+                    · {{ 'calibrationCopilot.edit.evaluatorScore' | t: { score: evaluated } }}
+                  }
+                </span>
+              }
+            </span>
+            <span class="row-actions">
+              <button
+                genericButton
+                variant="secondary"
+                size="sm"
+                type="button"
+                [attr.aria-label]="('calibrationCopilot.edit.rehearse' | t) + ' ' + row.name"
+                [disabled]="!canRehearse()"
+                (click)="emit({ type: 'rehearse', index: row.index })"
+              >
+                {{ 'calibrationCopilot.edit.rehearse' | t }}
+              </button>
+              <button
+                genericButton
+                variant="ghost"
+                size="sm"
+                type="button"
+                [attr.aria-label]="('calibrationCopilot.edit.skipRehearsal' | t) + ' ' + row.name"
+                (click)="emit({ type: 'skipRehearsal', index: row.index })"
+              >
+                {{ 'calibrationCopilot.edit.skipRehearsal' | t }}
+              </button>
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+    <div class="actions wrap">
+      <button
+        genericButton
+        variant="primary"
+        size="sm"
+        type="button"
+        (click)="emit({ type: 'rehearse', index: null })"
+      >
+        {{ 'calibrationCopilot.edit.rehearseAll' | t }}
+      </button>
+    </div>
+  }
+
+  @case ('scope') {
+    @if (scopeView(); as scope) {
+      <p class="why">{{ 'calibrationCopilot.scope.question' | t }}</p>
+      <div
+        class="actions wrap"
+        role="group"
+        [attr.aria-label]="'calibrationCopilot.scope.label' | t"
+      >
+        <button
+          genericButton
+          [variant]="scope.ownRubric === false ? 'primary' : 'secondary'"
+          size="sm"
+          type="button"
+          [attr.aria-pressed]="scope.ownRubric === false"
+          [attr.aria-describedby]="scope.canInherit ? null : 'scope-inherit-why'"
+          [disabled]="scope.busy || !scope.canInherit"
+          (click)="emit({ type: 'scopeRubric', own: false })"
+        >
+          {{ 'calibrationCopilot.scope.inherit' | t }}
+        </button>
+        <button
+          genericButton
+          [variant]="scope.ownRubric === true ? 'primary' : 'secondary'"
+          size="sm"
+          type="button"
+          [attr.aria-pressed]="scope.ownRubric === true"
+          [disabled]="scope.busy"
+          (click)="emit({ type: 'scopeRubric', own: true })"
+        >
+          {{ 'calibrationCopilot.scope.own' | t }}
+        </button>
+      </div>
+      @if (!scope.canInherit) {
+        <p id="scope-inherit-why" class="why" role="status">
+          {{ 'calibrationCopilot.scope.inheritUnavailable' | t }}
+        </p>
+      } @else if (scope.ownRubric === false) {
+        <p class="why">{{ 'calibrationCopilot.scope.inheritHint' | t }}</p>
+      } @else if (scope.ownRubric === true) {
+        <p class="why">{{ 'calibrationCopilot.scope.ownHint' | t }}</p>
+      }
+    }
+  }
+
+  @case ('skills') {
+    @if (skillsView(); as skills) {
+      <app-copilot-skills-task [view]="skills" (itemEvent)="itemEvent.emit($event)" />
+    }
+  }
+}

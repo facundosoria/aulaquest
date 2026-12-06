@@ -1,0 +1,44 @@
+<generic-modal size="md" [open]="open()" (openChange)="open.set($event)" [title]="title()">
+  <div class="by-class-body">
+    @if (classes().length === 0) {
+      <p class="by-class-help">{{ allExistText() }}</p>
+    } @else {
+      <p class="by-class-help">{{ helpText() }}</p>
+
+      <div class="by-class-links">
+        <generic-button variant="secondary" size="sm" (click)="selectAll()">
+          {{ 'autoGrading.listTools.byClassDialog.selectAll' | t }}
+        </generic-button>
+        <generic-button variant="secondary" size="sm" (click)="selectNone()">
+          {{ 'autoGrading.listTools.byClassDialog.selectNone' | t }}
+        </generic-button>
+      </div>
+
+      <div class="by-class-list" role="group" [attr.aria-label]="groupLabel()">
+        @for (item of classes(); track item.className) {
+          <generic-checkbox
+            [label]="item.className + ' · ' + methodsText(item)"
+            [checked]="isMarked(item.className)"
+            (checkedChange)="toggle(item.className)"
+          />
+        }
+      </div>
+
+      <p class="by-class-summary" role="status" aria-live="polite">{{ summary() }}</p>
+    }
+  </div>
+
+  <div footer class="by-class-actions">
+    <generic-button data-testid="by-class-cancel" variant="secondary" (click)="onCancel()">
+      {{ 'autoGrading.listTools.byClassDialog.cancel' | t }}
+    </generic-button>
+    <generic-button
+      data-testid="by-class-confirm"
+      variant="primary"
+      [disabled]="!canCreate()"
+      (click)="onConfirm()"
+    >
+      {{ confirmLabel() }}
+    </generic-button>
+  </div>
+</generic-modal>
