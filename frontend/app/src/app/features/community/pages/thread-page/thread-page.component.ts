@@ -1700,7 +1700,6 @@ export class ThreadPageComponent implements OnInit, LeaveConfirmable {
   }
 
   /**
-  /**
    * The upload answer carries no preview URL, so a just-uploaded image or text file gets one from
    * the download endpoint (signed the same way). The detail sends it for everything else.
    */

@@ -38,7 +38,6 @@ public interface CredentialService {
     OrganizationContext requireActiveOrganization(String slug);
 
     /**
-    /**
      * Locks an eligible emergency-recovery account until the caller commits.
      * @param userId target account
      * @return whether it is an ACTIVE, non-deleted ADMIN

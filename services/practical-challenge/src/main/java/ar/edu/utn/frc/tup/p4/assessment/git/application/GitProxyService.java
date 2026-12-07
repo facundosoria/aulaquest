@@ -68,7 +68,7 @@ public class GitProxyService {
     /** The delivery branch also read by the deadline freeze. */
     private static final String DELIVERY_REF = "refs/heads/" + WorkspaceService.MAIN_BRANCH;
 
-    /** Client trigger values defined by the module team
+    /** Client trigger values defined by the module team */
     private static final Set<String> CLIENT_TRIGGERS = Set.of("STUDENT", "AUTO_PERIODIC", "SUBMIT");
 
     /** Validates the reserved ref before a deadline receive is relayed. */

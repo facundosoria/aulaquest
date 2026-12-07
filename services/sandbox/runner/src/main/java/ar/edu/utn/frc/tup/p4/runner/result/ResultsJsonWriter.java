@@ -350,7 +350,6 @@ public final class ResultsJsonWriter {
     }
 
     /**
-    /**
      * The {@code compilation} object in results.json.
      */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)

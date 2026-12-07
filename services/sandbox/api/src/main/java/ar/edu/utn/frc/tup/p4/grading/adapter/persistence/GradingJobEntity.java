@@ -417,7 +417,6 @@ public class GradingJobEntity {
         return job;
     }
 
-    /**
     /** Builds a PENDING job for an {@code evaluation_ref} with its owning organization.
      * @param executionId public execution identifier
      * @param attemptId student attempt identifier

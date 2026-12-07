@@ -10,7 +10,7 @@ export interface BackendAccountState {
   totalBalance: number;
   reservedBalance: number;
   currentLives: number;
-  /** Maximum lives in this course (PAR-12), defined by the module team
+  /** Maximum lives in this course (PAR-12), defined by the module team */
   maxLives: number;
   reservedLives: number;
   totalLivesLost: number;

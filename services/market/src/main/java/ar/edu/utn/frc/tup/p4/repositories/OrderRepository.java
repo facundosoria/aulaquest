@@ -174,7 +174,6 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
             UUID organizationId, String idempotencyKey, String studentId);
 
     /**
-    /**
      * Finds the order carrying the given canonical {@code orderRef} UUID.
      *
      * @param orderRef canonical order reference UUID

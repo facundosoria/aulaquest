@@ -63,7 +63,6 @@ public class InvitationController {
     }
 
     /**
-    /**
      * Reads the invitation without consuming it.
      *
      * @param req the token read from the URL fragment

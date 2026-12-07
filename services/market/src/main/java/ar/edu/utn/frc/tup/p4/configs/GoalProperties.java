@@ -63,7 +63,6 @@ public class GoalProperties {
     public static final Duration DEFAULT_SETTLEMENT_RETRY_AFTER = Duration.ofMinutes(5);
 
     /**
-    /**
      * Default timeout for collective goal closes_at extension request
      * (10 minutes, ISO-8601 {@code PT10M}).
      */
