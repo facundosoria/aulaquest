@@ -4,7 +4,43 @@ Plataforma educativa gamificada: cursos, desafíos prácticos y teóricos, tutor
 
 > **Trabajo académico de varios equipos, publicado con permiso y sin licencia de uso.** Leé [AVISO-ACADEMICO.md](AVISO-ACADEMICO.md). Los créditos están en [CREDITOS.md](CREDITOS.md) y el commit exacto de cada carpeta en [MANIFEST.md](MANIFEST.md).
 
-<!-- GIFS -->
+## Capturas
+
+Todo con datos de demo.
+
+### Generador de evaluaciones
+
+El docente elige el material, pide las preguntas y revisa el borrador antes de sumarlo al banco. Capturado con la web de la plataforma contra `llm-service` en local, con el proveedor de IA simulado (por eso las opciones de respuesta son palabras sueltas) y el resto de los servicios simulados.
+
+![Generador de evaluaciones: pedido y revisión](docs/media/generador.gif)
+
+| Pedido | Revisión |
+|---|---|
+| ![Elección del material](docs/media/generador-pedido.png) | ![Borrador para revisar](docs/media/generador-revision.png) |
+
+### Evaluador
+
+![Corrección de un desafío con criterios y uso de la IA](docs/media/evaluador-correccion.gif)
+
+![Detalle de un criterio corregido con IA](docs/media/evaluador-criterio.png)
+
+| Calibración del evaluador (datos simulados) | Demo local del evaluador (proveedor simulado) |
+|---|---|
+| ![Calibración del evaluador](docs/media/evaluador-calibracion.png) | ![Demo del evaluador](docs/media/evaluador-demo.png) |
+
+### Asistente de IA y tutor
+
+El asistente de IA dentro del editor del desafío práctico:
+
+![Asistente de IA proponiendo un cambio en el editor](docs/media/asistente-ia-editor.gif)
+
+El tutor socrático, en la demo local de `llm-service` (proveedor simulado):
+
+![Demo del tutor socrático](docs/media/tutor-demo.png)
+
+## Arquitectura
+
+![Arquitectura de AulaQuest](docs/media/aulaquest.png)
 
 ## Mapa de módulos
 
