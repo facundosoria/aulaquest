@@ -1,32 +1,32 @@
 # Requisitos de entrada desde otros microservicios
 
-> **Estado:** solicitud de contrato. Estos requisitos expresan lo que Tema 07 necesita recibir;
+> **Estado:** solicitud de contrato. Estos requisitos expresan lo que Servicio de LLM / Inteligencia Artificial necesita recibir;
 > no afirman que otro servicio ya lo publique o exponga. El dueño de cada dato debe confirmar el
 > contrato antes de promoverlo a **Acordado**.
 
 ## Propósito
 
-Tema 07 necesita estos datos para responder de forma pedagógica y evaluar de forma reproducible.
+Servicio de LLM / Inteligencia Artificial necesita estos datos para responder de forma pedagógica y evaluar de forma reproducible.
 Este es el único documento de requisitos de entrada: cuando un dueño traiga su contrato, se
 actualiza aquí y se referencia el contrato del dueño; no se crea un archivo paralelo por evento.
 
 ## Resumen por responsable
 
-| Responsable | Tema 07 necesita | Canal propuesto | Estado |
+| Responsable | Servicio de LLM / Inteligencia Artificial necesita | Canal propuesto | Estado |
 |---|---|---|---|
-| `practice-service` | Publicación de práctica, inicio/cierre de intento y contexto para invocar al tutor. | Kafka y HTTP hacia Tema 07. | Propuesto. |
-| `courses-service` | Pertenencia docente activa de una cohorte. | HTTP desde Tema 07. | Propuesto. |
-| `courses-service` | Aviso de archivo/cierre de cohorte para cancelar o resolver pendientes. | Kafka hacia Tema 07. | Pendiente de diseño del dueño. |
-| `courses-service` | Catálogo de cohortes y desafíos calibrables (sincronización completa e incremental). | HTTP desde Tema 07. | Propuesto: ver RQ-CS-03. |
-| `admin-service` | No aporta datos de dominio: consume la API de administración de Tema 07 con identidad delegada. | HTTP hacia Tema 07. | Propuesto en OpenAPI. |
+| `practice-service` | Publicación de práctica, inicio/cierre de intento y contexto para invocar al tutor. | Kafka y HTTP hacia Servicio de LLM / Inteligencia Artificial. | Propuesto. |
+| `courses-service` | Pertenencia docente activa de una cohorte. | HTTP desde Servicio de LLM / Inteligencia Artificial. | Propuesto. |
+| `courses-service` | Aviso de archivo/cierre de cohorte para cancelar o resolver pendientes. | Kafka hacia Servicio de LLM / Inteligencia Artificial. | Pendiente de diseño del dueño. |
+| `courses-service` | Catálogo de cohortes y desafíos calibrables (sincronización completa e incremental). | HTTP desde Servicio de LLM / Inteligencia Artificial. | Propuesto: ver RQ-CS-03. |
+| `admin-service` | No aporta datos de dominio: consume la API de administración de Servicio de LLM / Inteligencia Artificial con identidad delegada. | HTTP hacia Servicio de LLM / Inteligencia Artificial. | Propuesto en OpenAPI. |
 | `challenges-service` | Ninguno directo. Practice es el dueño del ciclo de práctica e intento. | No aplica. | Decisión vigente. |
-| `market-service` (T09) | Oferta de Créditos de IA, identidad de orden/comprador y evidencia de cobro, cierre y adjudicación. | Por acordar (ver D). | Sin contrato: propuesta de Tema 07. |
+| `market-service` (T09) | Oferta de Créditos de IA, identidad de orden/comprador y evidencia de cobro, cierre y adjudicación. | Por acordar (ver D). | Sin contrato: propuesta de Servicio de LLM / Inteligencia Artificial. |
 | `accounting-service` (T08) | Evidencia consultable del hold confirmado y compensación de un cobro sin entrega. | Indirecto vía Mercado (ver D). | Sin contrato: falta operación de compensación. |
-| Gateway / Identity (T01) | Identidad técnica de Mercado hacia Tema 07 y alta de las capacidades `llm.funding-*`. | Catálogo de permisos y `needs`/`offers`. | Sin alta. |
+| Gateway / Identity (T01) | Identidad técnica de Mercado hacia Servicio de LLM / Inteligencia Artificial y alta de las capacidades `llm.funding-*`. | Catálogo de permisos y `needs`/`offers`. | Sin alta. |
 
 ## A. Requisitos a `practice-service`
 
-Tema 07 evalúa el uso pedagógico del tutor de IA. Para hacerlo de forma reproducible necesita
+Servicio de LLM / Inteligencia Artificial evalúa el uso pedagógico del tutor de IA. Para hacerlo de forma reproducible necesita
 conocer tres hechos del ciclo de vida de una práctica: cuándo se publicó, cuándo comienza el primer
 intento y cuándo ese intento se cerró.
 
@@ -55,7 +55,7 @@ sequenceDiagram
 - `traceparent` y `X-Request-Id` viajan en headers Kafka, nunca dentro del `payload`.
 - Key de partición = id del agregado: `challenge_id` para `PRACTICE_PUBLISHED` y `attempt_id` para
   `ATTEMPT_STARTED` y `ATTEMPT_CLOSED` (preserva el orden entre inicio y cierre de un mismo intento).
-- Kafka entrega al menos una vez. Tema 07 deduplica por `event_id`; `practice-service` puede
+- Kafka entrega al menos una vez. Servicio de LLM / Inteligencia Artificial deduplica por `event_id`; `practice-service` puede
   reenviar sin provocar una segunda asignación, bloqueo o evaluación.
 - Un evento inválido no se procesa parcialmente: se rechaza y queda en la tabla `event_dead_letter` de
   `llm-service` (no hay tópico `.dlt`: los grupos no pueden crear tópicos), con su `event_id` y `X-Request-Id`.
@@ -67,7 +67,7 @@ sequenceDiagram
 **Cuándo publicarlo:** cuando una práctica pasa a estado publicado y puede recibir intentos. No se
 publica por cada edición de borrador ni por una visualización.
 
-**Qué hace Tema 07 al recibirlo:** consulta la calibración activa de la cohorte y crea la
+**Qué hace Servicio de LLM / Inteligencia Artificial al recibirlo:** consulta la calibración activa de la cohorte y crea la
 asignación `challenge_id → calibrationRunId`. Si no hay calibración activa, registra que la práctica
 no tiene evaluación disponible; no bloquea ni altera la publicación de la práctica.
 
@@ -87,7 +87,7 @@ no tiene evaluación disponible; no bloquea ni altera la publicación de la prá
 **Cuándo publicarlo:** exactamente al crear o iniciar el primer intento real del alumno. No se
 repite para reintentos de guardado dentro del mismo intento.
 
-**Qué hace Tema 07 al recibirlo:** inmoviliza la calibración ya asignada a `challenge_id`. Una
+**Qué hace Servicio de LLM / Inteligencia Artificial al recibirlo:** inmoviliza la calibración ya asignada a `challenge_id`. Una
 recalibración posterior podrá aplicarse a prácticas sin intentos, pero no modifica la regla usada
 por este intento ni por la práctica ya bloqueada.
 
@@ -106,7 +106,7 @@ por este intento ni por la práctica ya bloqueada.
 **Cuándo publicarlo:** una vez que el intento ya no admite cambios. Es el disparador de la
 evaluación asíncrona. El alumno no espera el score para recibir el resultado normal de su entrega.
 
-**Qué hace Tema 07 al recibirlo:** recupera la calibración inmovilizada, encola la evaluación del
+**Qué hace Servicio de LLM / Inteligencia Artificial al recibirlo:** recupera la calibración inmovilizada, encola la evaluación del
 uso del tutor y posteriormente publica `SCORE_CALCULATED` o
 `SCORE_DEFERRED` para `practice-service`.
 
@@ -121,7 +121,7 @@ uso del tutor y posteriormente publica `SCORE_CALCULATED` o
 | `challengeContext` | objeto | Sí | Contexto mínimo del desafío para interpretar la conversación. |
 
 `tutorTranscript` debe conservar el orden, el rol de cada mensaje y contenido suficiente para la
-evaluación. No debe incluir secretos, tokens, ni PII que no sea necesaria. Tema 07 no incorpora
+evaluación. No debe incluir secretos, tokens, ni PII que no sea necesaria. Servicio de LLM / Inteligencia Artificial no incorpora
 esta transcripción a un Golden Set sin anonimización y aprobación docente.
 
 ### Invocación HTTP del tutor
@@ -130,7 +130,7 @@ esta transcripción a un Golden Set sin anonimización y aprobación docente.
 la petición y la respuesta está en [llm-service.openapi.yaml](llm-service.openapi.yaml); este
 documento solo fija qué información debe poder aportar Practice.
 
-| Dato | Obligatorio | Tratamiento en Tema 07 |
+| Dato | Obligatorio | Tratamiento en Servicio de LLM / Inteligencia Artificial |
 |---|---:|---|
 | `attempt_id`, `challenge_id`, `course_cohort_id` | Sí | Contexto y trazabilidad de la interacción. |
 | Mensaje actual del alumno | Sí | Entrada a la respuesta pedagógica. |
@@ -144,7 +144,7 @@ La identidad delegada llega en headers inyectados por Gateway y se rige por sus 
 
 ### RQ-CS-01 — Autorizar a un docente por cohorte
 
-**Consulta propuesta:** `GET /api/courses/{courseCohortId}/members/{userId}` desde Tema 07 a
+**Consulta propuesta:** `GET /api/courses/{courseCohortId}/members/{userId}` desde Servicio de LLM / Inteligencia Artificial a
 través del Gateway.
 
 **Cuándo se consulta:** antes de crear, modificar o publicar rúbricas, Golden Sets, calibraciones
@@ -163,7 +163,7 @@ confirmar la semántica final para no convertir una respuesta de autorización e
 
 ### RQ-CS-02 — Archivo o cierre de cohorte
 
-Tema 07 necesita una señal confiable si una cohorte se archiva o se cierra. Debe identificar al
+Servicio de LLM / Inteligencia Artificial necesita una señal confiable si una cohorte se archiva o se cierra. Debe identificar al
 menos `course_cohort_id`, instante y estado final para impedir nuevas calibraciones y tratar las
 evaluaciones pendientes de manera auditable. El nombre del evento, su política de pendientes y si
 el cierre se bloquea o se rechaza son decisiones pendientes de `courses-service`.
@@ -172,9 +172,9 @@ el cierre se bloquea o se rechaza son decisiones pendientes de `courses-service`
 
 **Consultas propuestas:** `GET /api/courses/calibration-catalog` (sincronización completa o
 incremental) y `GET /api/courses/calibration-catalog/{courseCohortId}` (una cohorte puntual),
-ambas desde Tema 07 a través del Gateway.
+ambas desde Servicio de LLM / Inteligencia Artificial a través del Gateway.
 
-**Para qué:** Tema 07 necesita saber qué cohortes y desafíos son calibrables sin descargar ni
+**Para qué:** Servicio de LLM / Inteligencia Artificial necesita saber qué cohortes y desafíos son calibrables sin descargar ni
 inferir el catálogo de Courses. Courses entrega solo relación, estado y versiones — nunca
 soluciones esperadas, tests ocultos, transcripciones ni contenido pedagógico sensible.
 
@@ -185,7 +185,7 @@ soluciones esperadas, tests ocultos, transcripciones ni contenido pedagógico se
 | `updatedSince` (query) | date-time ISO-8601 | No | Sincronización incremental. |
 | `course_cohort_id` | UUID | Sí | Identifica la cohorte. |
 | `course_id` | UUID | Sí | Identifica el curso académico. |
-| `courseState` | `ACTIVE` \| `ARCHIVED` | Sí | `ARCHIVED` bloquea nuevas activaciones/evaluaciones en Tema 07. |
+| `courseState` | `ACTIVE` \| `ARCHIVED` | Sí | `ARCHIVED` bloquea nuevas activaciones/evaluaciones en Servicio de LLM / Inteligencia Artificial. |
 | `catalogVersion` | entero | Sí | Un valor mayor reemplaza la proyección local de esa cohorte. |
 | `challenges[].challengeId` | UUID | Sí | Identifica el desafío. |
 | `challenges[].challengeVersion` | entero | Sí | Un valor mayor invalida la asignación de calibración anterior del desafío. |
@@ -193,22 +193,22 @@ soluciones esperadas, tests ocultos, transcripciones ni contenido pedagógico se
 | `challenges[].requiresCalibration` | boolean | Sí | Ver fila anterior. |
 | `challenges[].calibrationScope` | string | Sí | Alcance de la calibración (p. ej. por curso). |
 
-**Errores esperados en la consulta puntual:** `404` si la cohorte no existe, `403` si Tema 07 no
+**Errores esperados en la consulta puntual:** `404` si la cohorte no existe, `403` si Servicio de LLM / Inteligencia Artificial no
 está autorizado — ambos como Problem Details.
 
-**Estado:** propuesto por Tema 07; requiere aprobación del dueño de Courses (ruta exacta, scopes
+**Estado:** propuesto por Servicio de LLM / Inteligencia Artificial; requiere aprobación del dueño de Courses (ruta exacta, scopes
 JWT, paginación y semántica de `updatedSince`). No implementar un consumidor de este catálogo
 asumiendo que ya está acordado.
 
 ## D. Requisitos comerciales de la economía de Créditos (B8)
 
-> **Actualización 2026-11-02:** Mercado respondió con su propuesta v0.1 y G03 aceptó la dirección
+> **Actualización 2026-11-02:** Mercado respondió con su propuesta v0.1 y Servicio de LLM / Inteligencia Artificial aceptó la dirección
 > funcional (paquetes fijos, compra directa, sin subastas en v1). El contrato técnico candidato,
 > todavía **no aprobado**, está en
 > [mercado-b8-creditos-ia-contrato-candidato.md](equipos/mercado-b8-creditos-ia-contrato-candidato.md);
 > su canal existe solo como código apagado. Lo que sigue es el relevamiento original.
 
-**Estado:** propuesta de Tema 07, **sin acuerdo de ningún equipo**. Las capacidades financieras
+**Estado:** propuesta de Servicio de LLM / Inteligencia Artificial, **sin acuerdo de ningún equipo**. Las capacidades financieras
 internas de LLM existen y están probadas con fakes ([continuidad](../02-arquitectura-y-plataforma/economia-creditos-por-partidas.md),
 [ADR-031](../00-gobierno-y-evolucion/adr/ADR-031-economia-creditos-por-partidas.md)); no hay
 adaptador comercial, endpoint M2M, tópico ni scope implementado. Nada de esta sección autoriza a
@@ -227,7 +227,7 @@ No se encontraron issues ni PRs en esos repositorios que mencionen Créditos de 
 ### RQ-MK-01 — Oferta de Créditos de IA (`market-service`)
 
 Mercado publica una oferta (directa o subasta) cuyo ítem son Créditos de IA de **una** cohorte.
-Tema 07 necesita: `offer_id` estable e inmutable (es el `offerReference` del cupo LLM),
+Servicio de LLM / Inteligencia Artificial necesita: `offer_id` estable e inmutable (es el `offerReference` del cupo LLM),
 `course_cohort_id`, `organization_id`, tipo `DIRECT_PURCHASE` o `AUCTION` y la cantidad de
 Créditos por unidad en múltiplos de 10 (`CREDITS_V1`). El precio en monedas y el stock comercial
 quedan en Mercado; LLM nunca los recibe ni los valida.
@@ -300,9 +300,9 @@ es manual: B8 no puede declararse completo.
 
 ## C. Límites deliberados
 
-- `admin-service` no entrega ni recibe claves de proveedores LLM: solo invoca la API de Tema 07;
+- `admin-service` no entrega ni recibe claves de proveedores LLM: solo invoca la API de Servicio de LLM / Inteligencia Artificial;
   las credenciales se envían una vez como `writeOnly` y se devuelven enmascaradas.
-- Tema 07 no consulta a `challenges-service` de manera directa. El contexto de desafío y el
+- Servicio de LLM / Inteligencia Artificial no consulta a `challenges-service` de manera directa. El contexto de desafío y el
   resultado de evaluación se intercambian con `practice-service`.
 - No se solicita una copia de la base de datos, transcripciones sin filtro ni PII adicional. Cada
   requisito debe justificar su necesidad pedagógica u operativa.

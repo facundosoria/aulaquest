@@ -6,8 +6,8 @@
 ## 1. Metadatos
 
 - **Capacidad:** Tutor Inteligente / RAG (Recuperación y Contexto).
-- **Servicio:** `llm-service` (Tema 07).
-- **Épica / Historia:** G03 — Tutor / HU 11990 (`hu-11990`).
+- **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial).
+- **Épica / Historia:** Servicio de LLM / Inteligencia Artificial — Tutor / HU 11990 (`hu-11990`).
 - **Contratos:**
   - OpenAPI: **4.37.0** (`docs/contracts/llm-service.openapi.yaml`).
   - AsyncAPI de material: **1.8.0** (`docs/contracts/equipos/llm-service-courses-service-material-ingestion.asyncapi.yaml`).
@@ -51,16 +51,16 @@ Cuando el alumno formula una pregunta al Tutor durante un desafío práctico o a
 `llm-service` consulta la estructura de secciones de Cursos por el API Gateway (`GET /api/course/course-cohorts/{id}/sections` con scope `course.sections.read`) y la cachea por cohorte (`TutorUnitScope`, TTL default 60 s). Con caché fría, si Cursos tarda más que el presupuesto de recuperación, ese turno responde sin material; la búsqueda continúa y llena la caché para el siguiente turno.
 
 ```
-[ Desafíos Prácticos (Tema 05) ] ──( POST /interactions /conversations + course_section_id )──> [ llm-service: Tutor ]
+[ Desafíos Prácticos (Desafíos prácticos) ] ──( POST /interactions /conversations + course_section_id )──> [ llm-service: Tutor ]
                                                                                                       │
                                                                                                (GET /sections)
                                                                                                       ↓
                                                                                           [ Cursos (courses-service) ]
 ```
 
-- **Desafíos Prácticos (Tema 05, `practical-challenges`):**
+- **Desafíos Prácticos (Desafíos prácticos, `practical-challenges`):**
   Envía el campo opcional `course_section_id` (UUID) en el cuerpo del pedido `POST /api/llm/tutor/interactions` dentro de `TutorInteractionInput`, y en `POST /api/llm/tutor/conversations` dentro de `CreateConversationRequest`. Hasta que llegue, el operador no debe esperar filtrado por unidad.
-  El intento lo crea el Motor (Tema 03), que recibe del roadmap el `nodeId`, no la sección. El `sectionId` del front es el de Roadmap; la sección de Cursos es su `courseSectionId`, que solo existe si la sección refleja una de Cursos. Por eso el dato baja Roadmap → Motor → Desafíos Prácticos al crear el intento.
+  El intento lo crea el Motor (Motor de desafíos), que recibe del roadmap el `nodeId`, no la sección. El `sectionId` del front es el de Roadmap; la sección de Cursos es su `courseSectionId`, que solo existe si la sección refleja una de Cursos. Por eso el dato baja Roadmap → Motor → Desafíos Prácticos al crear el intento.
 - **Cursos (`courses-service`):**
   Provee las secciones de la cohorte vía `/sections` con `id`, `parent_section_id`, `is_active`, `is_visible` y `order_index`.
 
@@ -122,7 +122,7 @@ regla implementada, que resuelve la jerarquía desde `/sections`.
 | | Evento de Cursos (descartada) | Árbol de `/sections` (elegida) |
 |---|---|---|
 | Dato | `unit_section_id` y `unit_order` en `COURSE_MATERIAL_PUBLISHED` | `parent_section_id` y `order_index` leídos por el Gateway |
-| Equipos | Roadmap + Tema 03 + Tema 05 + Tema 02 | Roadmap + Tema 03 + Tema 05 |
+| Equipos | Roadmap + Motor de desafíos + Desafíos prácticos + Cursos | Roadmap + Motor de desafíos + Desafíos prácticos |
 | Reordenar unidades | Cursos republica el material afectado | Se toma solo |
 | Material ya publicado | Cursos lo republica una vez | Cubierto si ya tiene sección conocida (V180) |
 | Cambios en llm-service | Ninguno | `SectionItem` de `GatewayCourseSectionsClient` tiene que mapear `order_index`; consulta a Cursos con caché |
@@ -136,11 +136,11 @@ bloquea el filtro: se corrige reordenando.
 Borradores de issues (**no abiertos**, revisados contra `develop` de los otros equipos el 2026-10-31):
 
 - [Roadmap — sección de Cursos del nodo en la respuesta del Gate](../../contracts/equipos/roadmap-issue-seccion-del-nodo-en-el-gate.md) (necesaria).
-- [Tema 03 — sección de Cursos del nodo al crear el intento](../../contracts/equipos/tema-03-issue-seccion-del-nodo-para-el-intento.md) (necesaria).
-- [Tema 05 — sección del intento en las preguntas al tutor](../../contracts/equipos/tema-05-issue-seccion-del-intento-para-el-tutor.md) (necesaria).
-- [Tema 02 — orden de las secciones al crear después de reordenar](../../contracts/equipos/tema-02-issue-orden-de-secciones-al-crear.md) (defecto, no bloquea).
-- [Tema 02 — unidad y orden del material](../../contracts/equipos/tema-02-issue-unidad-y-orden-del-material.md) (no se abre).
-- [Tema 01 — scopes de secciones para llm-service](../../contracts/equipos/tema-01-issue-scopes-secciones-para-el-tutor.md) (no se abre: scopes ya otorgados).
+- [Motor de desafíos — sección de Cursos del nodo al crear el intento](../../contracts/equipos/tema-03-issue-seccion-del-nodo-para-el-intento.md) (necesaria).
+- [Desafíos prácticos — sección del intento en las preguntas al tutor](../../contracts/equipos/tema-05-issue-seccion-del-intento-para-el-tutor.md) (necesaria).
+- [Cursos — orden de las secciones al crear después de reordenar](../../contracts/equipos/tema-02-issue-orden-de-secciones-al-crear.md) (defecto, no bloquea).
+- [Cursos — unidad y orden del material](../../contracts/equipos/tema-02-issue-unidad-y-orden-del-material.md) (no se abre).
+- [Identidad — scopes de secciones para llm-service](../../contracts/equipos/tema-01-issue-scopes-secciones-para-el-tutor.md) (no se abre: scopes ya otorgados).
 
 Estado en producción (server 2, 2026-10-25, solo lectura): V189; 27 materiales activos en 9
 cohortes, 16 sin sección conocida y ninguno con unidad.

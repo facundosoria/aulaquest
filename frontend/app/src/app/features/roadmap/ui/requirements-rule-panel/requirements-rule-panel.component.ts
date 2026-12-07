@@ -43,7 +43,7 @@ export interface RequirementsRuleMember {
 export interface RequirementsRuleGroupRow {
   readonly id: string;
   readonly kind: 'group';
-  /** Place of the group in the draft, which is also how the screen names it: `Grupo 2`. */
+  /** Place of the group in the draft, which is also how the screen names it: `el equipo del módulo`. */
   readonly groupId: number;
   readonly op: PrerequisiteMode;
   readonly members: readonly RequirementsRuleMember[];

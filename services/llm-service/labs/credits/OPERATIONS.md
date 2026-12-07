@@ -11,7 +11,7 @@ ni sistema paralelo de aprobaciones. No se cambian contratos ni esquema persiste
 
 ## Autorización del alcance y de la propuesta SQL
 
-El responsable de G03 autoriza expresamente mantener en la misma PR #402 la corrección de
+El responsable de Servicio de LLM / Inteligencia Artificial autoriza expresamente mantener en la misma PR #402 la corrección de
 cotización, las pruebas y laboratorio E2E, las herramientas operativas auxiliares, la matriz
 de precios/bindings, la preparación de configuración ENFORCE y la documentación necesaria.
 Esta autorización cubre únicamente desarrollo y documentación; no requiere dividir la PR.

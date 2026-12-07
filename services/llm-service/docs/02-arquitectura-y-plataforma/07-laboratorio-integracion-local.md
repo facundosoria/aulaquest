@@ -184,7 +184,7 @@ Límites:
 ## Demo del tutor
 
 Página única para presentar el tutor socrático (`POST /api/llm/tutor/interactions`, el contrato con
-Tema 05): explica el pipeline y sus niveles de seguridad, ejecuta en vivo cada escenario contra el
+Desafíos prácticos): explica el pipeline y sus niveles de seguridad, ejecuta en vivo cada escenario contra el
 `llm-service` local y resume qué anda y qué falta.
 
 ```bash
@@ -302,7 +302,7 @@ El primer arranque construye `llm-service` (varios minutos); los siguientes tard
 | Borde | [`labs/html/consumo-ia-demo/default.conf.template`](../../labs/html/consumo-ia-demo/default.conf.template) | nginx que sirve la página y reenvía `/api/llm/**` sobrescribiendo siempre la identidad |
 | Compose | [`compose.consumo-ia-demo.yaml`](../../compose.consumo-ia-demo.yaml) | `consumo-ia-demo` (puerto 8093), `consumo-ia-seed` (psql de un solo uso) y `courses-mock` |
 | Sembrado | [`labs/html/consumo-ia-demo/seed.sql`](../../labs/html/consumo-ia-demo/seed.sql) | Solo `INSERT` en las tablas V82, V88 y V91; no es una migración e idempotente |
-| Padrón | [`labs/html/consumo-ia-demo/roster.json`](../../labs/html/consumo-ia-demo/roster.json) | Nombres, legajos y correos sintéticos que simulan el padrón de Tema 02 |
+| Padrón | [`labs/html/consumo-ia-demo/roster.json`](../../labs/html/consumo-ia-demo/roster.json) | Nombres, legajos y correos sintéticos que simulan el padrón de Cursos |
 | Mock de Courses | [`labs/html/consumo-ia-demo/courses-expectations.json`](../../labs/html/consumo-ia-demo/courses-expectations.json) | Docente y alumnos de las dos comisiones para validar la membresía |
 
 El navegador nunca manda identidad: cada identidad es un prefijo de ruta que el borde traduce a headers,

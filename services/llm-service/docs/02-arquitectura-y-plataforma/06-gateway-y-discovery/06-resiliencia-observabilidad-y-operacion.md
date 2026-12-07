@@ -1,6 +1,6 @@
 # 06 — Resiliencia, Observabilidad y Endpoints Operativos
 
-> **Componente de Borde · Tema 01 · UTN FRC**  
+> **Componente de Borde · Identidad · UTN FRC**  
 > Políticas de tolerancia a fallos en capas (Resilience4j + Netty), métricas de observabilidad y endpoints de operación en Spring Boot Actuator.
 
 ---

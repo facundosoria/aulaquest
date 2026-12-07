@@ -484,7 +484,7 @@ export class RoadmapStore {
         const settle = (): void => this._progressSettledKey.set(progressKeyOf(query));
         return this.port.getProgress(studentId, courseCohortId, groupId ?? undefined).pipe(
           // A course with no progress yet (or, against the real backend, a
-          // student.not-enrolled 403 until Cursos/Tema 02 exists) must not crash every
+          // student.not-enrolled 403 until Cursos/Cursos exists) must not crash every
           // screen that reads `progress()`.
           tap(settle),
           catchError((error: unknown) => {
@@ -2564,7 +2564,7 @@ export class RoadmapStore {
         },
         error: err => {
           // D6: listCourses() del port siempre da courses.not-owned-by-roadmap a propósito
-          // (listar cursos es de Cursos/Tema 02, no de Roadmap) — no es una falla real, no
+          // (listar cursos es de Cursos/Cursos, no de Roadmap) — no es una falla real, no
           // corresponde alarmar con un toast; la lista real la trae CohortFacade aparte.
           if (this.isNotOwnedByRoadmap(err)) {
             this._courses.set([]);

@@ -43,7 +43,7 @@ export const settleCorrectionEndpoint = (correctionId: string): string =>
   `${CORRECTIONS_PATH}/${correctionId}`;
 
 /**
- * Builds the endpoint that settles an answer with its Tema 07 suggestion (HU91, HU123).
+ * Builds the endpoint that settles an answer with its Servicio de LLM / Inteligencia Artificial suggestion (HU91, HU123).
  * @param correctionId the answer to grade, as the queue returned it
  * @returns the `POST /corrections/{id}/accept-suggestion` endpoint
  */
@@ -173,7 +173,7 @@ export class ManualCorrectionService {
   }
 
   /**
-   * The queue of one course, graded answers included, each with its Tema 07 suggestion (HU91,
+   * The queue of one course, graded answers included, each with its Servicio de LLM / Inteligencia Artificial suggestion (HU91,
    * HU123): for a screen outside the queue that only needs the answers, such as the professor's
    * view of one attempt. Nothing is read without a course. Call it in an injection context.
    * @param cohortId the course, read again whenever it changes
@@ -218,7 +218,7 @@ export class ManualCorrectionService {
   }
 
   /**
-   * Settles the grade Tema 07 suggests (HU123). The service answers 409 when
+   * Settles the grade Servicio de LLM / Inteligencia Artificial suggests (HU123). The service answers 409 when
    * the answer has no suggestion, already has a grade or its deadline passed. Like
    * {@link settle}, the page shows its own error, so the global toast stays quiet.
    * @param correctionId the answer to grade

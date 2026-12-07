@@ -18,7 +18,7 @@ export const PROFESSOR_COURSES_SIZE = 20;
  * Data access of the home (dashboard).
  *
  * There is no dashboard contract yet: the home reads what other services
- * already expose. The course carousel comes from Cursos (Tema 02).
+ * already expose. The course carousel comes from Cursos.
  */
 @Injectable({ providedIn: 'root' })
 export class DashboardService {

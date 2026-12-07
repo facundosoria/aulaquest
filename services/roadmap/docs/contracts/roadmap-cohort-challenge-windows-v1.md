@@ -4,7 +4,7 @@
 |---|---|
 | Consumidor | Frontend (`2026-PIV-TPI-FE`): vista y calendario docente |
 | Versión | 1.0 |
-| Equipos | Roadmap (Tema 10), Frontend |
+| Equipos | Roadmap (Hoja de ruta), Frontend |
 | Estado | Implementado en `roadmap-service` |
 | Issue | [#452](https://github.com/2026-P4-BE/tpi-roadmap/issues/452) |
 | Clases de respaldo | `src/main/java/com/utn/tpi/roadmap/controllers/CohortChallengeWindowsController.java`, `src/main/java/com/utn/tpi/roadmap/services/CohortChallengeWindowsService.java`, `src/main/java/com/utn/tpi/roadmap/dtos/CohortChallengeWindowDtos.java` |

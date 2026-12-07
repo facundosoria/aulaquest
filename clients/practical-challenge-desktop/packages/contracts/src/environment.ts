@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { parsePinnedImage } from './digest';
 
 /**
- * The public practical environment (`GET /public/assessment/environment`, G05's
+ * The public practical environment (`GET /public/assessment/environment`, el equipo del módulo's
  * `AssessmentEnvironmentResponse`). Every key the endpoint returns is declared and every object is
  * strict, so a key nobody agreed on is a rejection, not something the app quietly ignores.
  */

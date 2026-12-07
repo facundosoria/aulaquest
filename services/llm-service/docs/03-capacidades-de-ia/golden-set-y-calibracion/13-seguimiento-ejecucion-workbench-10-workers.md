@@ -1,6 +1,6 @@
 # Seguimiento de Ejecución: Workbench Calibración y Subcalibración (10 Workers)
 
-> **Servicio:** `llm-service` (Tema 07)
+> **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Directiva:** `/goal` — Ejecución de plan completo con 10 workers OpenCode, resolución de ambigüedades y verificación rigurosa.
 > **Artefacto de Plan:** [plan_workbench_calibracion_subcalibracion.md](file:///Users/rcoleman/.gemini/antigravity-cli/brain/79e2a287-ec8b-4bc1-8cba-b16a1202ef81/plan_workbench_calibracion_subcalibracion.md)
 > **Fecha de Inicio:** 2026-10-04

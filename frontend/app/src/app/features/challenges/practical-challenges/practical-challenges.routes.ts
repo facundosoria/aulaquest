@@ -9,13 +9,13 @@ import { PracticalAttemptPageComponent } from './pages/practical-attempt-page/pr
 import { AttemptPreparingPageComponent } from './pages/attempt-preparing-page/attempt-preparing-page.component';
 
 /**
- * Routes for the practical challenges (G05) slice, mounted by the challenges
+ * Routes for the practical challenges (el equipo del módulo) slice, mounted by the challenges
  * hub under `/challenges/practical`.
  *
  * An attempt opens the practical attempt page. An inline attempt (bug hunting
  * or code completion) is solved there, in the browser; any other attempt is
  * coded in the desktop assessment app, and the launch page the entry renders
- * pairs it with the attempt (G05-HU-57). The attempt id is a
+ * pairs it with the attempt (el equipo del módulo-HU-57). The attempt id is a
  * path parameter; the challenge and student ids that the roadmap still sends
  * as query parameters are not needed and are ignored. The Monaco web workspace
  * (`AttemptWorkspacePageComponent`) is deprecated and no longer routed. The

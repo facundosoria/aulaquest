@@ -174,7 +174,7 @@ import { ChallengeAudienceService } from '../../../challenges/theoretical-challe
 import { ErrorStateComponent } from '../../../../core/ui/error-state/error-state.component';
 import { pollEvery } from '../../../../core/utils/poll-every';
 
-/** G09 Market screen, lazily loaded under `marketplace` in app.routes.ts. */
+/** el equipo del módulo Market screen, lazily loaded under `marketplace` in app.routes.ts. */
 const MARKET_ROUTE = '/marketplace';
 
 import { MarketAccessComponent } from '../../ui/market-access/market-access.component';
@@ -3425,7 +3425,7 @@ export class HexWorldPageComponent implements AfterViewInit, OnDestroy {
 
   /**
    * T-40.4: the hexagonal world does not sell items. It hands the student over to
-   * the real Market screen (G09), which owns the catalog, the balance and the
+   * the real Market screen (el equipo del módulo), which owns the catalog, the balance and the
    * orders. The local coin balance and the locally owned list are gone, together
    * with the simulated purchase that contradicted the Accounting ownership.
    */

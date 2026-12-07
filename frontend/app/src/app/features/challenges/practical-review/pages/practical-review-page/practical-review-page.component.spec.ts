@@ -3766,7 +3766,7 @@ describe('PracticalReviewPageComponent', () => {
         .expectOne(PRACTICAL('a1', 'submission'))
         .flush({ attempt_id: 'a1', files_available: false });
       await tick();
-      // Without a correction the page first asks how the attempt was solved (G05 inline attempts).
+      // Without a correction the page first asks how the attempt was solved (el equipo del módulo inline attempts).
       http.expectOne('/api/practical-challenge/attempts/a1').flush({
         id: 'a1',
         practical_challenge_id: 'c1',

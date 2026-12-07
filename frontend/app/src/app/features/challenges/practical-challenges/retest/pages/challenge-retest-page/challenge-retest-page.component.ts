@@ -117,7 +117,7 @@ type FailureKey =
   | 'challengeRetest.confirm.failed';
 
 /**
- * Retest of the submitted attempts of a challenge after its professor changed the tests or the rubric (G05).
+ * Retest of the submitted attempts of a challenge after its professor changed the tests or the rubric (el equipo del módulo).
  *
  * One page, in the order the professor decides: see what the system will do, see the attempts, choose them (or
  * take every outdated one), optionally say why, ask for the batch (which also authorizes the AI spend the summary

@@ -111,7 +111,7 @@ The student project runs against that installation: the runner discards any `nod
 
 - **Source root.** The runner looks for every `.js`, `.mjs` and `.cjs` under the bundle (it does not require `src/`), skipping `node_modules`.
   CommonJS and ES modules both work; `package.json` of the bundle is not required.
-- **Test file.** Files that match `**/*.{test,spec}.{js,mjs,cjs}` are the suite. The one G05 generates and commits is
+- **Test file.** Files that match `**/*.{test,spec}.{js,mjs,cjs}` are the suite. The one el equipo del módulo generates and commits is
   `generated.test.js`, next to a `grading.yml`, in the same commit as the cases. It imports from `vitest` (`import { describe, it, expect } from 'vitest'`);
   `describe`/`it`/`expect` are also available as globals.
 - **`grading.yml` does not reach the runner.** The caller packs only the `.js` files into the bundle tar, never the `grading.yml`.

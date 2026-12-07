@@ -115,7 +115,7 @@ function replenishRefused(error: unknown): boolean {
 }
 
 /**
- * Curso › IA › Créditos for the teaching team, on one screen without tabs (G03 LF3):
+ * Curso › IA › Créditos for the teaching team, on one screen without tabs (Servicio de LLM / Inteligencia Artificial LF3):
  *
  * 1. the course budget editor, for whoever manages it (ADMIN);
  * 2. the course credits: Total · Repartido · En Mercado · Disponible, as llm-service sends them

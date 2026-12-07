@@ -83,7 +83,7 @@ export const READ_STATE_PAGE_SIZE = 50;
 export const AROUND_PAGE_SIZE = 31;
 
 /**
- * Data-access for Tema 11 chat.
+ * Data-access for Notificaciones y chat chat.
  * Models stay camelCase. `caseConverterInterceptor` writes snake_case on the wire.
  */
 @Injectable({ providedIn: 'root' })

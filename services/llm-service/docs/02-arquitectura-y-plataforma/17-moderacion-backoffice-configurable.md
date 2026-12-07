@@ -4,8 +4,8 @@
 |---|---|
 | **Fecha** | 2026-10-14 |
 | **Estado** | Propuesta para revisión |
-| **Dueño** | G03 `llm-service` (backend de llm-service y frontend del backoffice) |
-| **Depende de** | G02 chat/notificaciones (API de administración del diccionario y de su configuración) |
+| **Dueño** | Servicio de LLM / Inteligencia Artificial `llm-service` (backend de llm-service y frontend del backoffice) |
+| **Depende de** | el equipo del módulo chat/notificaciones (API de administración del diccionario y de su configuración) |
 | **Vista de referencia** | [`17-moderacion-backoffice-configurable-maqueta.html`](17-moderacion-backoffice-configurable-maqueta.html) (maqueta clickeable) |
 | **Contrato relacionado** | `chat-service-moderation-contract` (espejo v3; contrato en español con D-8 y D-9) |
 
@@ -49,7 +49,7 @@ nunca se aplique a ciegas: el sistema mide el impacto, propone una corrección y
 
 ## 3. Qué se configura
 
-### 3.1 llm-service (G03)
+### 3.1 llm-service (Servicio de LLM / Inteligencia Artificial)
 
 | # | Grupo | Valores y límites | Protección |
 |---|---|---|---|
@@ -59,7 +59,7 @@ nunca se aplique a ciegas: el sistema mide el impacto, propone una corrección y
 | 4 | **Corpus y golden** | Casos de calibración (alta, edición, baja). Golden: cada edición crea una versión nueva; nunca se edita una existente | Recalibrado |
 | 5 | **Cuotas y retención** | `calls_per_minute` por proveedor (≥ 1) · `retention.days` (1-365) · `retention.reversed_days` (1-365) | Libre / Validado |
 
-### 3.2 chat (G02)
+### 3.2 chat (el equipo del módulo)
 
 | # | Grupo | Valores y límites | Protección |
 |---|---|---|---|
@@ -165,14 +165,14 @@ llm-service ──llm.events──► chat          chat ──chat.events──
 | `GET /audit?from&to&group` | Nuevo: historial de activaciones de los grupos 1-5 |
 | `GET /api/llm/internal/moderation/corpus/cases?set=` | Nuevo, **ruta de servicio** (no de admin): solo el cliente de tpi-notifications con scope `llm.moderation-corpus.read`, para la prueba cruzada (§5.4) |
 
-**chat (G02)**, base `/api/notifications/admin/moderation`, todas con `ADMIN`:
+**chat (el equipo del módulo)**, base `/api/notifications/admin/moderation`, todas con `ADMIN`:
 
 | Ruta | Para qué |
 |---|---|
 | `GET/POST /dictionary/versions` · `POST /dictionary/activations` | Diccionario versionado |
 | `POST /dictionary/test` | `{ "text": … }` → `{ "normalized", "status": ALLOWED|SUSPECT|BLOCKED_LOCAL, "matched" }`. No guarda el texto |
 | `POST /dictionary/versions/{v}/impact` | Cuántos casos del corpus de llm-service pasarían a ser candidatos (§5.4) |
-| `GET /settings` · `GET/POST /settings/versions` · `POST /settings/activations` | Grupo 7 |
+| `GET /settings` · `GET/POST /settings/versions` · `POST /settings/activations` | el equipo del módulo |
 | `GET /audit` | Historial del diccionario y de la configuración |
 
 Errores: RFC 7807 con `error` y `request_id`, como el resto de los servicios.
@@ -284,7 +284,7 @@ Todas las migraciones necesitan aprobación explícita antes de escribirse (`AGE
   existentes; tolerancia dentro del `payload` de la política.
 - `chat_settings_projection` (última configuración activa de chat, una fila).
 
-**chat** (desde `V38`, a cargo de G02; deben coordinarse con las migraciones del documento de soluciones):
+**chat** (desde `V38`, a cargo de el equipo del módulo; deben coordinarse con las migraciones del documento de soluciones):
 
 - `chat_moderation_dictionary_version` + activación. `chat_moderation_dictionary` pasa a referenciar la versión.
 - `chat_moderation_settings_version` + activación.
@@ -310,16 +310,16 @@ Cobertura mínima del 90 % en llm-service, como exige el repo.
 | 1 | Autorización ADMIN directa (§5.6) y slice 18 con Política y Corpus portados del laboratorio | — |
 | 2 | Settings versionados de llm-service (grupos 2, 3 y 5), provider en tiempo de ejecución, `/status` y `/audit` | Fase 1 y la aprobación de las migraciones |
 | 3 | Medición y recalibración con elección (§4.3), tolerancia, golden editable | Fase 1 |
-| 4 | Chat: API del diccionario y de settings, eventos y proyecciones. Pestañas Diccionario, Chat, Tiempos e Historial | G02 acepta la API (§10) |
+| 4 | Chat: API del diccionario y de settings, eventos y proyecciones. Pestañas Diccionario, Chat, Tiempos e Historial | el equipo del módulo acepta la API (§10) |
 | 5 | Validación cruzada completa (§5.3) y pruebas de punta a punta | Fases 2 y 4 |
 
-Las fases 1 a 3 no dependen de G02 y ya dejan configurable todo lo de llm-service.
+Las fases 1 a 3 no dependen de el equipo del módulo y ya dejan configurable todo lo de llm-service.
 
 ## 10. Riesgos y preguntas abiertas
 
 | # | Tema | Qué hacer |
 |---|---|---|
-| R1 | G02 tiene que exponer la API de administración del diccionario y de su configuración (§5.2) | Llevar esta spec a G02. Sin eso, las fases 4 y 5 no avanzan |
+| R1 | el equipo del módulo tiene que exponer la API de administración del diccionario y de su configuración (§5.2) | Llevar esta spec a el equipo del módulo. Sin eso, las fases 4 y 5 no avanzan |
 | R2 | El código de chat dice que el backoffice ya publica `DICTIONARY-UPDATED`: puede existir otra pantalla de diccionario | Confirmar con el equipo de backoffice antes de la fase 4 para no duplicar |
 | R3 | El ritmo del safeguard gratuito (~2/min) limita cuántas respuestas guardadas se pueden completar | La medición usa solo respuestas guardadas; completar faltantes pide confirmación de la cantidad de llamadas |
 | R4 | `external.gateway_timeout_ms` puede quedar distinto de `GATEWAY_TIMEOUT` real | Advertencia en la vista; si el Gateway expone su configuración algún día, reemplazarlo por una lectura |

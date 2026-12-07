@@ -1,6 +1,6 @@
 # SDD — Correcciones de la revisión de la disponibilidad del RAG por eventos
 
-> **Estado:** propuesto · **Fecha:** 2026-11-15 · **Servicio:** `llm-service` (Tema 07)
+> **Estado:** propuesto · **Fecha:** 2026-11-15 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Corrige:** [`18-sdd-disponibilidad-rag-por-eventos.md`](18-sdd-disponibilidad-rag-por-eventos.md)
 > **Rama:** `fix/disponibilidad-rag-eventos` (mismo PR; nada de esto se publicó todavía)
 > **Regla:** sin DDL nuevo, sin migración, sin cambio de OpenAPI/AsyncAPI. El push lo hace una persona.

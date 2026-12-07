@@ -29,7 +29,7 @@ export function rangeParams(range: { from?: string; to?: string }): QueryParams 
 }
 
 /**
- * The credit reads of the admin's "Créditos" screen (llm-service, Tema 07): the credit summary of a
+ * The credit reads of the admin's "Créditos" screen (llm-service, Servicio de LLM / Inteligencia Artificial): the credit summary of a
  * course and the conversion policy. Both are read-only and audited by the service, so the screen
  * asks for each one only when it shows it. Each request carries `SKIP_ERROR_TOAST`: the screen
  * shows the failure in place. Only the parameters of the contract are sent.

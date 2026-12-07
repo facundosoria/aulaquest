@@ -11,12 +11,12 @@
 > - **Contract:** `docs/contracts/llm-service-v1-moderacion.openapi.yaml` **1.1.0 → 1.2.0** (breaking).
 >   The YAML itself is changed by `H01-02` (request) and `H01-03` (response + mock); this addendum
 >   fixes the agreements behind it.
-> - **Parties:** G03 `llm-service` (moderator) · notifications-service / chat (caller).
+> - **Parties:** Servicio de LLM / Inteligencia Artificial `llm-service` (moderator) · notifications-service / chat (caller).
 > - **Source of every decision below:** `EP-08-DEFINICION-FINAL.md` §4 (H-1…H-8), §6 and §8 (D-1…D-8).
 
 ## 1. Who owns what
 
-| `llm-service` (G03) | notifications-service / chat |
+| `llm-service` (Servicio de LLM / Inteligencia Artificial) | notifications-service / chat |
 |---|---|
 | Verify a candidate and assign a severity | The **dictionary**, text normalization and the **trigger list** |
 | Round Robin across classifiers, via the M1 AI Gateway | Publish, hold or block the message according to the verdict |
@@ -166,7 +166,7 @@ side:
 |---|---|---|:-:|
 | D-1 | Non-candidates always publish; candidates stay `PENDING` and are re-moderated (adjusts P-02) | PO | ☐ |
 | D-2 | The trigger list includes threat/harassment phrases without insults | Notifications/chat | ☐ |
-| D-3 | Appeal, resolution, teacher alert and purge are chat's; we only moderate and store the decision without text | G02 + G03 | ☐ |
+| D-3 | Appeal, resolution, teacher alert and purge are chat's; we only moderate and store the decision without text | el equipo del módulo + Servicio de LLM / Inteligencia Artificial | ☐ |
 | D-4 | The `ALTA` teacher alert is triggered by notifications from the synchronous response | Notifications | ☐ |
 | D-7 | `context` position `+1` is optional | Notifications | ☐ |
 
@@ -184,6 +184,6 @@ side:
 
 | Team | Name | Date |
 |---|---|---|
-| G03 `llm-service` | | |
+| Servicio de LLM / Inteligencia Artificial `llm-service` | | |
 | notifications-service / chat | | |
 | Product Owner (D-1) | | |

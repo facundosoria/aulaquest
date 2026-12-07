@@ -1,5 +1,5 @@
 /**
- * Models of the theory question generator of llm-service (Tema 07), as the
+ * Models of the theory question generator of llm-service (Servicio de LLM / Inteligencia Artificial), as the
  * professor uses it from the bank (HU85 to HU87).
  *
  * The wire is snake_case: the global case converter turns these camelCase
@@ -174,7 +174,7 @@ export interface GenerationDraftSummary {
 
 /** Body of `POST …/generation-requests` (E1). */
 export interface GenerationRequestPayload {
-  /** Tema 04 always asks for theory questions. */
+  /** Desafíos teóricos always asks for theory questions. */
   kind: 'THEORY';
   /** Wire: `total_questions`. 1 to 30. */
   totalQuestions: number;

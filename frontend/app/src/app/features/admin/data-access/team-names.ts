@@ -1,7 +1,7 @@
 /**
  * Name of each team (Tema) of the platform as the Backoffice screens show it, keyed by its code
  * (`sourceTeam`). One map for every screen (the data monitor, the report builder, the home), so a
- * team is never named two ways. Internal codes (T03, Tema 03) never reach the screen.
+ * team is never named two ways. Internal codes (T03, Motor de desafíos) never reach the screen.
  */
 export const TEAM_NAMES: Readonly<Partial<Record<string, string>>> = {
   T01: 'Usuarios',

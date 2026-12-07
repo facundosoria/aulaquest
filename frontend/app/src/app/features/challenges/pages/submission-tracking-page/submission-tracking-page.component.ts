@@ -767,7 +767,7 @@ export class SubmissionTrackingPageComponent {
     return Number.isNaN(parsed.getTime()) ? '—' : this.regionalFormat.dateTime(date);
   }
 
-  /** Score that counts (G09-HU41): the effective one when the engine reports it. */
+  /** Score that counts (el equipo del módulo-HU41): the effective one when the engine reports it. */
   scoreLabel(row: TrackingRow): string {
     return this.attemptScoreLabel(row.attempt);
   }

@@ -1,6 +1,6 @@
 # 03 — Capacidades de IA
 
-Esta carpeta explica **qué comportamientos de IA construye Tema 07 y con qué restricciones
+Esta carpeta explica **qué comportamientos de IA construye Servicio de LLM / Inteligencia Artificial y con qué restricciones
 pedagógicas**. No es un catálogo de APIs: define tutor, evaluación, modelos, rúbricas, Golden Set,
 calibración y el alcance posterior de RAG.
 

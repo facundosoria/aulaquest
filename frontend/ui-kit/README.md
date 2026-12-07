@@ -2,7 +2,7 @@
 
 Librería oficial de componentes compartidos, tokens de diseño y utilidades visuales para el **Trabajo Práctico Integrador (TPI) 2026** de **Programación IV** — **Tecnicatura Universitaria en Programación (TUP - UTN Facultad Regional Córdoba)**.
 
-Publicada como paquete privado en **GitHub Packages** bajo el scope [`@2026-p4-fe/ui`](https://github.com/2026-P4-FE/2026-PIV-TPI-UI-KIT) y consumida por la aplicación frontend ([`2026-PIV-TPI-FE`](https://github.com/2026-P4-FE/2026-PIV-TPI-FE)).
+Nombre del paquete (en este repo se usa desde el código local, no desde un registro): [`@2026-p4-fe/ui`](https://github.com/2026-P4-FE/2026-PIV-TPI-UI-KIT) y consumida por la aplicación frontend ([`2026-PIV-TPI-FE`](https://github.com/2026-P4-FE/2026-PIV-TPI-FE)).
 
 ---
 
@@ -47,34 +47,22 @@ La app vive en `projects/showcase/` y consume la librería desde el código fuen
 
 ---
 
-## 🚀 Cómo Consumir la Librería en las Apps (Alumnos)
+## 🚀 Cómo usar la librería en el front (versión local)
 
-Dado que la librería está alojada en **GitHub Packages**, requiere autenticación como miembro de la organización **2026-P4-FE**.
-
-### Opción 1: Configuración Automática en el Frontend (Recomendada)
-
-En el repositorio del frontend (`2026-PIV-TPI-FE`), ejecutá:
+En este repo el UI-KIT no se descarga de ningún registro: se construye desde este código y el front lo toma de `dist/tpi-ui`.
 
 ```bash
-npm run auth
+npm install
+npm run build        # genera dist/tpi-ui
 ```
 
-Este script detecta tu sesión de GitHub CLI (`gh`) o te solicita un Personal Access Token (con permiso `read:packages`), configura tu archivo `~/.npmrc` de forma global y corre `npm install` descargando `@2026-p4-fe/ui` automáticamente.
+En `frontend/app`, el `package.json` ya apunta a la carpeta construida:
 
-### Opción 2: Configuración Manual de `.npmrc`
-
-Si configurás el acceso de forma manual, agregá a tu `.npmrc` global (`~/.npmrc`) o local:
-
-```ini
-@2026-p4-fe:registry=https://npm.registro.example.invalid
-//npm.registro.example.invalid/:_authToken=TU_GITHUB_TOKEN
+```json
+"@2026-p4-fe/ui": "file:../ui-kit/dist/tpi-ui"
 ```
 
-Luego instalá la librería:
-
-```bash
-npm install @2026-p4-fe/ui
-```
+Después de construir el kit, corré `npm install` en `frontend/app`. Para otra app propia, usá la misma dependencia `file:` con la ruta relativa a `dist/tpi-ui`.
 
 ### Importación de Tokens de Diseño
 
@@ -205,19 +193,9 @@ npm run format
 
 ---
 
-## 📦 Versionado y Publicación Automática (CI/CD)
+## 📦 Versionado
 
-El versionado de la librería sigue estrictamente [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`) en el archivo `projects/tpi-ui/package.json`.
-
-La publicación es **100% automatizada**:
-
-1. Los cambios se desarrollan en ramas `feature/*` o `fix/*` y se integran mediante Pull Request a `develop`.
-2. Cuando se crea una rama de release hacia `main` y se mergea, el workflow de GitHub Actions (`.github/workflows/publish.yml`):
-   - Ejecuta linters y tests unitarios.
-   - Compila la librería mediante `ng-packagr`.
-   - Verifica de manera **idempotente** si la versión ya existe en GitHub Packages (si existe, sale limpiamente sin fallar con error 409).
-   - Publica la nueva versión bajo `@2026-p4-fe/ui`.
-   - Genera el tag Git correspondiente (`vX.Y.Z`).
+El versionado de la librería sigue [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`) en `projects/tpi-ui/package.json`. En el repo original la publicación estaba automatizada hacia un registro privado; esa parte (workflows y registro) no se incluye en esta copia.
 
 ---
 

@@ -6,7 +6,7 @@ Written for `#5438` HU3/14 T02 (`#5464`); the keys it describes are created by T
 ## The boundary between the two stores
 
 **PostgreSQL holds the message. Redis holds what is true only right now.** A message is what
-retention and purge act on (`#4978` HU3/12 and the G02/5 stories), so it cannot live in a store that
+retention and purge act on (`#4978` HU3/12 and the el equipo del módulo/5 stories), so it cannot live in a store that
 is wiped by a restart. Presence, unread counters and the fan-out between replicas change several
 times per message and nobody needs them after a restart, so they do not belong in a table that
 every send would have to write once per recipient.

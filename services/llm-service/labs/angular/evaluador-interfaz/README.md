@@ -1,6 +1,6 @@
 # evaluador-interfaz · Demo del evaluador en Angular con componentes reutilizables (US #7084)
 
-Versión Angular de la demo del evaluador de intentos de `llm-service` (Tema 07). Reproduce los flujos de
+Versión Angular de la demo del evaluador de intentos de `llm-service` (Servicio de LLM / Inteligencia Artificial). Reproduce los flujos de
 `labs/html/evaluador-demo/index.html`: los 8 escenarios contra el broker local, «Probá vos», las lecturas de lo que
 rodea al evaluador, la salud de las dependencias y la tabla de estado. Esa página se mantiene mientras dura la
 revisión con UX y se retira después, en un PR aparte.

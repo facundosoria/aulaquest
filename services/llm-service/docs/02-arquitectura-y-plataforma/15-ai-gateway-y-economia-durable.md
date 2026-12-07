@@ -500,8 +500,8 @@ La activación del evaluador por calibración de #186 es código del baseline, n
 | Moderación / equipo Moderación | #181 integrado: GatewayModerationClassifier envuelve LIVE, QUEUE y BATCH | ClassifierHttp prepara el intento antes de HTTP y captura uso antes del parser; sin identidad de credencial/deployment inventada |
 | Generación / equipo Generación | GatewayQuestionModel usa GatewayExecutor; QuestionDraftProducer y DraftReviewService aportan atribución | Mantener selección global GENERATOR; cobro lógico no conectado; validación funcional pertenece al generador |
 | Agentes / equipo Agentes | AgentMentionService usa AGENT si tiene fila propia y, si no, hereda TUTOR; RagQueryService usa embeddings | Curso/dominio agent y usuario válido; límites y permisos funcionales permanecen en su módulo |
-| Courses / Tema 02 | Ports de membresía y modo IA, asignaciones/bolsa informativas existentes | Nunca consultar su DB; HTTP por API Gateway; piso lógico interno opt-in bajo el lock administrativo existente |
-| Back Office / Tema 12 | Superficie administrativa existente y delegación al llm-service | Sin API pública nueva de ledger/reconciliación; acordar autorización y contrato antes de implementarla |
+| Courses / Cursos | Ports de membresía y modo IA, asignaciones/bolsa informativas existentes | Nunca consultar su DB; HTTP por API Gateway; piso lógico interno opt-in bajo el lock administrativo existente |
+| Back Office / Backoffice | Superficie administrativa existente y delegación al llm-service | Sin API pública nueva de ledger/reconciliación; acordar autorización y contrato antes de implementarla |
 | Vault / Picco e Identity | ProviderSecretStorePort y almacenamiento existentes de #182 | Picco conserva ABM/selección; Identity opera Vault; F7 de débitos/reportes requiere coordinación |
 | Streaming administrativo / Picco | Worker externo anterior al Gateway | Captura/restaura atribución, identidad física y MDC explícitamente; no implica activación general |
 
@@ -622,5 +622,5 @@ V157 ya pertenece al historial canónico integrado y no se modifica ni se agrega
 
 S1 (ADMIN humano en solo usage/calls) y C1 (calidad económica en DTO públicos) permanecen propuestas
 sin autorización: no se cambian guardas, DTO, OpenAPI ni AsyncAPI. Consumo ya acepta ADMIN humano
-desde #215; usage/calls conservan su camino M2M. Ver contrato de Tema 12 y runbook para pruebas,
+desde #215; usage/calls conservan su camino M2M. Ver contrato de Backoffice y runbook para pruebas,
 defaults, limitaciones y coordinación. Este incremento no autoriza despliegues ni cobros.

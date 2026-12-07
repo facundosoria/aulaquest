@@ -12,7 +12,7 @@ export const LEARNER = 'b1e2c3d4-0004-4a00-8000-000000000004';
 export const COHORT = 'b1e2c3d4-0003-4a00-8000-000000000003';
 /** Curso con docente en labs/infra/courses/expectations.json. */
 export const COURSE = '22222222-2222-2222-2222-222222222222';
-/** Productor de ATTEMPT_CLOSED (Tema 05). */
+/** Productor de ATTEMPT_CLOSED (Desafíos prácticos). */
 export const PRODUCER = 'tema-05-practice-service';
 /** Productor de los SCORE_* (este servicio). */
 export const SERVICE_PRODUCER = 'tema-07-llm-service';

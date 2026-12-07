@@ -1,6 +1,6 @@
 # TPI Engine Challenge
 
-Spring Boot service (Tema 03, team G09) that owns challenge authoring and academic versions, attempts, corrections and verdicts, rewards (XP, coins, lives, streaks), student progress, and the transactional outbox that publishes closure events to Kafka.
+Spring Boot service (Motor de desafíos, team el equipo del módulo) that owns challenge authoring and academic versions, attempts, corrections and verdicts, rewards (XP, coins, lives, streaks), student progress, and the transactional outbox that publishes closure events to Kafka.
 
 Runtime behavior is documented from the current source in [docs/reference](docs/reference/README.md). Other files under `docs/` are historical notes, plans, and sprint records.
 

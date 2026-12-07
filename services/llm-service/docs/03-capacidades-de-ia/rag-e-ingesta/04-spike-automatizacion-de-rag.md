@@ -57,7 +57,7 @@
    - 10.7. Protocolo de comparación de modelos de embeddings (registro vivo)
 11. [Historias derivadas propuestas (CA5)](#11-historias-derivadas-propuestas-ca5)
 12. [Proceso operativo del RAG SIN IA](#12-proceso-operativo-del-rag-sin-ia)
-    - 12.6. Contrato de entrada con Tema 02 (material por referencia autorizada)
+    - 12.6. Contrato de entrada con Cursos (material por referencia autorizada)
     - 12.7. Ampliación del contrato: multiformato, `source_type` y `visibility`
 13. [Referencias](#13-referencias)
 
@@ -297,8 +297,8 @@ flowchart TD
     end
 ```
 
-> **Entrada de material (común a ambos modos).** La FASE 1 no arranca de una subida a Tema 07: el
-> material **entra por referencia autorizada** de **Tema 02 (Cursos)** y se indexa desde el objeto
+> **Entrada de material (común a ambos modos).** La FASE 1 no arranca de una subida a Servicio de LLM / Inteligencia Artificial: el
+> material **entra por referencia autorizada** de **Cursos** y se indexa desde el objeto
 > referenciado. El contrato completo (eventos, descriptor, URL prefirmada, integridad por hash,
 > códigos de fallo y puntos abiertos) está en **§12.6**; el modo (SIN IA / CON IA) decide *cómo se
 > recupera*, no *cómo llega el material*.
@@ -1280,7 +1280,7 @@ Reglas de convivencia:
    **HU-A `LLM-EP09-H10` · T12** (§11).
 
 > **La conmutación es sobre recuperación/síntesis, no sobre la ingesta.** Ambos modos comparten el
-> **mismo contrato de entrada de material con Tema 02** (§12.6): el cambio de modalidad no altera
+> **mismo contrato de entrada de material con Cursos** (§12.6): el cambio de modalidad no altera
 > cómo llega ni cómo se indexa el material.
 
 ---
@@ -1938,7 +1938,7 @@ corpus de cátedra). Detalle en
   en modo SIN IA (léxico/determinístico) bajo el **mismo contrato** que el modo CON IA, con
   conmutación/fallback · **Para** responder con cita o abstención sin depender de red, cuota ni modelo.
 - **Relación:** extiende **H01** (indexado) y **H02** (consulta).
-- **Entrada:** el material entra por el **contrato con Tema 02** (referencia autorizada, §12.6),
+- **Entrada:** el material entra por el **contrato con Cursos** (referencia autorizada, §12.6),
   implementado por **`LLM-EP09-H05`** (T13–T33). La modalidad no cambia cómo llega el material.
 - **Motores configurables:** vectores (modelo por config, [ADR-023](../../00-gobierno-y-evolucion/adr/ADR-023-proveedor-de-embeddings-rag.md),
   ONNX local default) y motor léxico **FTS nativo** por defecto detrás de `LexicalIndexPort`
@@ -2089,9 +2089,9 @@ campo de la respuesta. `estado` reusa el enum (`OK`, `ABSTAINED_INSUFFICIENT_SUP
 | 2 | ~~Agregar "modalidad usada" al contrato~~ | — | **Resuelto (2026-10-13):** la modalidad es **interna**; el contrato **no cambia** |
 | 3 | Migración Flyway `rag_chunks_lexical` (+ GIN, + `scope_id`) | DDL | Aprobación explícita (`AGENTS.md` §3) |
 | 4 | BM25 real (`pg_search`/`pg_fts`) o Lucene | Dependencia nueva | Solo si la calidad léxica medida no alcanza; aprobación explícita |
-| 5 | Payload de `COURSE_ARCHIVED` (retiro por cohorte archivada) | Acuerdo con Tema 02 | Bloqueado hasta que Cursos fije el payload (adenda §6.1; §12.6) |
+| 5 | Payload de `COURSE_ARCHIVED` (retiro por cohorte archivada) | Acuerdo con Cursos | Bloqueado hasta que Cursos fije el payload (adenda §6.1; §12.6) |
 | 6 | Columnas `unit` / `topic` del material | DDL | Migración Flyway con aprobación explícita (`AGENTS.md` §3.1; H05 T33) |
-| 7 | `visibility` del material (teoría vs. soluciones) | **Interno de Tema 07** (no del contrato) | Decisión 2026-10-15: `visibility` lo marca Tema 07 internamente; **fuera** del contrato con Cursos y sin filtro de tutor por ahora; su origen aún está sin definir (§12.7.5) |
+| 7 | `visibility` del material (teoría vs. soluciones) | **Interno de Servicio de LLM / Inteligencia Artificial** (no del contrato) | Decisión 2026-10-15: `visibility` lo marca Servicio de LLM / Inteligencia Artificial internamente; **fuera** del contrato con Cursos y sin filtro de tutor por ahora; su origen aún está sin definir (§12.7.5) |
 
 ### 12.4. Notas de diseño (insumos de la revisión de referencia)
 
@@ -2137,11 +2137,11 @@ referencia, no como medición propia**, y sus cifras no se heredan como dato del
 **KPI de cierre:** los mismos del benchmark (§1.1, §10.1) — `recall@3 ≥ 85 %` y
 `cross_cohort_violations = 0` — corridos sobre corpus real de cátedra (`#4000`).
 
-### 12.6. Contrato de entrada con Tema 02 (material por referencia autorizada)
+### 12.6. Contrato de entrada con Cursos (material por referencia autorizada)
 
 > **Qué es esta sección.** Ancla la **FASE 1 (ingesta)** de §3.4/§12.1 a su **puerta de entrada
-> real**: el contrato con **Tema 02 (Cursos y Matrícula)**, dueño del material. El material **no se
-> sube** a Tema 07: entra por **referencia autorizada**. **Este contrato es común a ambos modos**
+> real**: el contrato con **Cursos (Cursos y Matrícula)**, dueño del material. El material **no se
+> sube** a Servicio de LLM / Inteligencia Artificial: entra por **referencia autorizada**. **Este contrato es común a ambos modos**
 > (SIN IA y CON IA): la modalidad elige *cómo se recupera*, no *cómo llega el material*. El contrato
 > ejecutable es el AsyncAPI
 > [`llm-service-courses-service-material-ingestion.asyncapi.yaml`](../../contracts/equipos/llm-service-courses-service-material-ingestion.asyncapi.yaml);
@@ -2150,20 +2150,20 @@ referencia, no como medición propia**, y sus cifras no se heredan como dato del
 
 **Mensajes (Kafka, envelope de plataforma de seis campos, `eventVersion: 1`):**
 
-| Dirección | Tópico | `eventType` | Key | Efecto en Tema 07 |
+| Dirección | Tópico | `eventType` | Key | Efecto en Servicio de LLM / Inteligencia Artificial |
 |---|---|---|---|---|
 | Entrada | `courses.events` | `COURSE_MATERIAL_PUBLISHED` | `courseCohortId` | Encola la ingesta de esa versión del material |
 | Entrada | `courses.events` | `COURSE_MATERIAL_RETIRED` | `courseCohortId` | Retiro lógico (fuera de búsqueda; conserva filas y chunks) |
 | Salida | `llm.events` | `MATERIAL_INDEXED` | `materialId` | Resultado: indexado, con `chunkCount` |
 | Salida | `llm.events` | `MATERIAL_INDEXING_FAILED` | `materialId` | Resultado: fallo permanente, con `failureReason` |
 
-> **Garantía *exactly-one-result*.** Por cada material y versión, Tema 07 publica **exactamente uno**
+> **Garantía *exactly-one-result*.** Por cada material y versión, Servicio de LLM / Inteligencia Artificial publica **exactamente uno**
 > de los dos resultados. Un material retirado no emite resultado. Los reintentos reutilizan el mismo
-> `eventId`; Tema 07 deduplica por `eventId` **y** por `materialId + version + contentHash`.
+> `eventId`; Servicio de LLM / Inteligencia Artificial deduplica por `eventId` **y** por `materialId + version + contentHash`.
 
 **Descriptor del material (`COURSE_MATERIAL_PUBLISHED.payload`) y su uso:**
 
-| Campo | Uso en Tema 07 |
+| Campo | Uso en Servicio de LLM / Inteligencia Artificial |
 |---|---|
 | `materialId` | Identidad estable del material en Cursos; base de la idempotencia junto con `version` |
 | `version` | Una versión mayor reemplaza el índice de la anterior; una menor o igual se ignora |
@@ -2179,7 +2179,7 @@ referencia, no como medición propia**, y sus cifras no se heredan como dato del
 
 **Reglas que fija el contrato:**
 
-1. **El archivo es de Tema 02.** Tema 07 lee por URL prefirmada y persiste **referencia + hash**;
+1. **El archivo es de Cursos.** Servicio de LLM / Inteligencia Artificial lee por URL prefirmada y persiste **referencia + hash**;
    **no guarda copia** (`pdf_bytes = NULL`, `object_ref` + `content_hash` poblados).
 2. **Aislamiento por `courseCohortId`** en cada chunk (misma clave que el `scope_id` de §3.4/§12.2):
    el filtro se aplica en el servidor, nunca en el prompt.
@@ -2195,19 +2195,19 @@ referencia, no como medición propia**, y sus cifras no se heredan como dato del
 
 | Punto | Estado |
 |---|---|
-| Payload de `COURSE_ARCHIVED` | **Bloqueado** con Tema 02 (adenda §6.1); el caso de uso `RagMaterialRetirementService` ya existe |
+| Payload de `COURSE_ARCHIVED` | **Bloqueado** con Cursos (adenda §6.1); el caso de uso `RagMaterialRetirementService` ya existe |
 | Columnas `unit` / `topic` | Campo del contrato **sin columna**; requiere **migración** (aprobación `AGENTS.md` §3.1; H05 T33) |
-| `visibility` (`STUDENT` / `TEACHER`) | **Ya no es del contrato**: lo marca Tema 07 internamente, sin filtro de tutor por ahora (§12.7.5) |
+| `visibility` (`STUDENT` / `TEACHER`) | **Ya no es del contrato**: lo marca Servicio de LLM / Inteligencia Artificial internamente, sin filtro de tutor por ahora (§12.7.5) |
 | Tope de tamaño | **20 MB** confirmado para todos los formatos (2026-10-15); el `max-upload-bytes` de 25 MB es interno y no aplica a este flujo (§12.7) |
 | `media_type` multiformato | Ampliado a un **enum de 12 MIME** (ofimáticos, texto e imágenes); antes `const: application/pdf` (§12.7) |
 | `source_type` (`FILE`/`LINK`/`VIDEO`) | `LINK` y `VIDEO` **propuestos** (Cursos los implementará); campos `url` / `transcript_url` a confirmar (§12.7) |
-| B-7 (template vs. cohorte) | El AsyncAPI ya fija `courseCohortId` como partición, pero la pregunta template/cohorte sigue abierta con Tema 02 |
+| B-7 (template vs. cohorte) | El AsyncAPI ya fija `courseCohortId` como partición, pero la pregunta template/cohorte sigue abierta con Cursos |
 
 **Flujo de ingesta (una vez / al cambiar el corpus), anclado al contrato:**
 
 ```mermaid
 flowchart LR
-    C["Tema 02 · Cursos<br/>publica COURSE_MATERIAL_PUBLISHED"] --> L["CourseMaterialListener<br/>filtra eventType + dedup eventId"]
+    C["Cursos · Cursos<br/>publica COURSE_MATERIAL_PUBLISHED"] --> L["CourseMaterialListener<br/>filtra eventType + dedup eventId"]
     L --> J["Encola job<br/>(rag_ingestion_jobs · QUEUED)"]
     J --> D["Descarga object.uri<br/>(URL prefirmada, sin Bearer)"]
     D --> H{"SHA-256 ==<br/>contentHash.value?"}
@@ -2223,14 +2223,14 @@ flowchart LR
 
 > **Qué es esta sección.** Continúa §12.6 y documenta la **ampliación del contrato de ingesta** para
 > cubrir los formatos que Cursos ya maneja, el campo `source_type` (`FILE`/`LINK`/`VIDEO`) y el
-> tratamiento de `visibility`. Es insumo para la issue con Tema 02 y para las tareas de código de
+> tratamiento de `visibility`. Es insumo para la issue con Cursos y para las tareas de código de
 > `LLM-EP09-H05`. **Este spike no crea tablas, migraciones ni dependencias**: registra el diseño, las
 > decisiones y las tareas; cada cambio de código/DDL se aprueba y ejecuta aparte (`AGENTS.md` §3).
 >
 > **Origen de la discusión:** 2026-10-15 (EP-09, H05). Cursos confirmó que maneja y publica, por el
 > **mismo flujo de transporte**, **PDF, Word, Excel, PowerPoint, CSV, TXT, PNG, JPG y WEBP** (máx
 > **20 MB**), y que implementará **LINK** y **VIDEO**. El contrato vigente solo admitía
-> `application/pdf` (`const`), así que cualquier otro material terminaba en la dead-letter de Tema 07.
+> `application/pdf` (`const`), así que cualquier otro material terminaba en la dead-letter de Servicio de LLM / Inteligencia Artificial.
 
 #### 12.7.1. Formatos y allowlist MIME
 
@@ -2256,7 +2256,7 @@ Conviene separar dos cosas que suelen confundirse:
 1. **El evento `COURSE_MATERIAL_PUBLISHED`** es la **notificación**: Cursos publica un sobre Kafka con
    el *descriptor* (`material_id`, `source_type`, `object.uri`, `content_hash`, `media_type`, …).
    **El evento no lleva el archivo**, solo la referencia.
-2. **El transporte del archivo** son los bytes en el **bucket compartido**: Tema 07 los descarga con la
+2. **El transporte del archivo** son los bytes en el **bucket compartido**: Servicio de LLM / Inteligencia Artificial los descarga con la
    **URL prefirmada** (`object.uri`) y valida el **SHA-256** contra `content_hash`.
 
 El flujo (evento + descarga por URL prefirmada) **no cambia** para el material de tipo archivo: lo
@@ -2297,10 +2297,10 @@ el trabajo está después de la descarga**:
 El motor interno **ya soporta LINK/VIDEO** (`SourceType`, migración V59, ramas `extract()` del worker,
 `UrlExtractionPort`, `VideoTranscriptPort`): la implementación es de **cableado**, no de motor nuevo.
 
-#### 12.7.5. `visibility` (interno de Tema 07 — diferido)
+#### 12.7.5. `visibility` (interno de Servicio de LLM / Inteligencia Artificial — diferido)
 
 Decisión 2026-10-15: `visibility` (`STUDENT` / `TEACHER`) **no va al contrato con Cursos**. Lo marca
-**Tema 07 internamente**, para otro proceso interno; su origen **aún está sin definir** y **no** se
+**Servicio de LLM / Inteligencia Artificial internamente**, para otro proceso interno; su origen **aún está sin definir** y **no** se
 filtra el tutor por ahora. Por lo tanto:
 
 - No se agrega `visibility` al AsyncAPI (ni al bilateral ni al principal).
@@ -2354,7 +2354,7 @@ El contrato es **documentación ejecutable**:
 
 Se redacta una issue bilateral con: contexto, distinción evento/transporte, ampliación de `media_type`,
 `source_type` (LINK/VIDEO propuesto), qué necesitamos de Cursos, criterios de aceptación, ejemplos y el
-**contrato completo**. `LINK`/`VIDEO` quedan marcados **PROPUESTO** (no acordados aún con Tema 02).
+**contrato completo**. `LINK`/`VIDEO` quedan marcados **PROPUESTO** (no acordados aún con Cursos).
 
 #### 12.7.10. Gate de calidad
 
@@ -2371,19 +2371,19 @@ info:
   title: LLM Service and Courses Service — Material Ingestion
   version: 1.3.0
   description: >
-    Contrato de ingesta de material del curso entre courses-service (Tema 02, dueño del material)
-    y llm-service (Tema 07, dueño del índice RAG).
+    Contrato de ingesta de material del curso entre courses-service (Cursos, dueño del material)
+    y llm-service (Servicio de LLM / Inteligencia Artificial, dueño del índice RAG).
 
     Canales: `courses.events` (COURSE_MATERIAL_PUBLISHED / COURSE_MATERIAL_RETIRED, publicados por
-    Tema 02 y consumidos por Tema 07) y `llm.events` (MATERIAL_INDEXED / MATERIAL_INDEXING_FAILED,
-    publicados por Tema 07 y consumidos por Tema 02).
+    Cursos y consumidos por Servicio de LLM / Inteligencia Artificial) y `llm.events` (MATERIAL_INDEXED / MATERIAL_INDEXING_FAILED,
+    publicados por Servicio de LLM / Inteligencia Artificial y consumidos por Cursos).
 
     Envelope de plataforma de seis campos con event_version = 1, JSON plano, event_type en
     MAYÚSCULAS_CON_GUION_BAJO; los payloads de RAG usan snake_case. traceparent y X-Request-Id viajan
     como headers Kafka, nunca dentro del payload. Message key: `course_cohort_id` al publicar material
     y `material_id` al devolver el resultado.
 
-    El archivo es de Tema 02 y se lee por URL prefirmada de solo lectura; llm-service no guarda copia:
+    El archivo es de Cursos y se lee por URL prefirmada de solo lectura; llm-service no guarda copia:
     persiste referencia, hash SHA-256 declarado y chunks. La comparación del hash declarado contra los
     bytes descargados está implementada (T7606): si difiere, el material queda fallido con HASH_MISMATCH.
 
@@ -2394,7 +2394,7 @@ info:
     texto, OCR para imágenes.
 
     LINK y VIDEO están PROPUESTOS: se definen en este contrato para cuando Cursos los implemente; su
-    emisión y campos finales quedan a confirmar con Tema 02.
+    emisión y campos finales quedan a confirmar con Cursos.
 
     ESTADO: los cuatro eventos están implementados en llm-service. COURSE_MATERIAL_PUBLISHED y
     COURSE_MATERIAL_RETIRED se consumen de `courses.events`; MATERIAL_INDEXED y MATERIAL_INDEXING_FAILED
@@ -2417,7 +2417,7 @@ channels:
     address: courses.events
     x-topic-status: available
     description: >
-      Dominio Cursos (Tema 02). courses-service publica; llm-service consume filtrando por event_type.
+      Dominio Cursos. courses-service publica; llm-service consume filtrando por event_type.
       Message key = course_cohort_id.
     messages:
       courseMaterialPublished: { $ref: '#/components/messages/CourseMaterialPublished' }
@@ -2426,7 +2426,7 @@ channels:
     address: llm.events
     x-topic-status: available
     description: >
-      Dominio Evaluación LLM (Tema 07). llm-service publica el resultado de la ingesta;
+      Dominio Evaluación LLM (Servicio de LLM / Inteligencia Artificial). llm-service publica el resultado de la ingesta;
       courses-service consume filtrando por event_type. Message key = material_id.
     messages:
       materialIndexed: { $ref: '#/components/messages/MaterialIndexed' }
@@ -2508,7 +2508,7 @@ components:
         lectura, válida 30 minutos, y es un secreto: nunca se registra ni se devuelve al alumno.
       required: [bucket, key, uri]
       properties:
-        bucket: { type: string, default: course-materials, description: "Bucket de Tema 02." }
+        bucket: { type: string, default: course-materials, description: "Bucket de Cursos." }
         key:
           type: string
           pattern: '^cohorts/[^/]+/.+'
@@ -2529,7 +2529,7 @@ components:
         owner_service: { type: string, const: courses-service }
     CourseMaterialPublishedEvent:
       description: >
-        Un material del curso pasó a READY. Key `course_cohort_id`. Tema 07 valida la forma del hash
+        Un material del curso pasó a READY. Key `course_cohort_id`. Servicio de LLM / Inteligencia Artificial valida la forma del hash
         declarado y lee el archivo por `object.uri`, sea documento ofimático, texto plano o imagen.
         La extracción de texto depende del formato (Tika para documentos/texto, OCR para imágenes).
       allOf:
@@ -2592,7 +2592,7 @@ components:
                   type: string
                   format: uri
                   description: >
-                    VIDEO: URL del endpoint de transcripción de Cursos (opcional; si falta, Tema 07
+                    VIDEO: URL del endpoint de transcripción de Cursos (opcional; si falta, Servicio de LLM / Inteligencia Artificial
                     obtiene la transcripción de los subtítulos del proveedor). PROPUESTO.
                 course_cohort_id: { type: string, format: uuid, description: "Clave de partición y de auditoría." }
                 unit: { type: string, description: "Título de la sección; se omite si cuelga directo de la cohorte." }
@@ -2610,7 +2610,7 @@ components:
                 - if: { properties: { source_type: { const: VIDEO } } }
                   then: { required: [url] }
     CourseMaterialRetiredEvent:
-      description: "Baja lógica de un material publicado. Key `course_cohort_id`. Tema 02 no borra el objeto sin haber emitido antes este evento."
+      description: "Baja lógica de un material publicado. Key `course_cohort_id`. Cursos no borra el objeto sin haber emitido antes este evento."
       allOf:
         - $ref: '#/components/schemas/Envelope'
         - type: object
@@ -2707,7 +2707,7 @@ components:
 **Otros**
 26. pgvector: https://github.com/pgvector/pgvector
 27. Documentos internos del proyecto: [`01 — Almacenamiento e ingesta`](01-almacenamiento-e-ingesta.md), [`02 — Spike RAG multifuente`](02-spike-rag-multifuente.md), [`03 — Operación y contrato de ingesta`](03-operacion-y-contrato-de-ingesta.md) y [`03-capacidades-de-ia/01 — Modelos, costos y contexto`](../01-modelos-costos-y-contexto.md).
-28. Contrato con Tema 02 (Cursos) — ingesta por referencia autorizada: AsyncAPI [`llm-service-courses-service-material-ingestion.asyncapi.yaml`](../../contracts/equipos/llm-service-courses-service-material-ingestion.asyncapi.yaml) (implementación H05, T13–T33) y adenda borrador [`tema-02-adenda-ingesta-rag-borrador.md`](../../contracts/equipos/tema-02-adenda-ingesta-rag-borrador.md). Insumo de §12.6.
+28. Contrato con Cursos — ingesta por referencia autorizada: AsyncAPI [`llm-service-courses-service-material-ingestion.asyncapi.yaml`](../../contracts/equipos/llm-service-courses-service-material-ingestion.asyncapi.yaml) (implementación H05, T13–T33) y adenda borrador [`tema-02-adenda-ingesta-rag-borrador.md`](../../contracts/equipos/tema-02-adenda-ingesta-rag-borrador.md). Insumo de §12.6.
 
 **Selección, evaluación y calidad de recuperación**
 29. Bhavsar, P. (Splunk) — *Cómo elegir un modelo de incrustación para RAG: por qué tus evaluaciones personalizadas superan a la clasificación pública*, 2026-09-14. (Artículo de proveedor: se cita como referencia, no como medición propia.)

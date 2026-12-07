@@ -1,6 +1,6 @@
 # Corpus de moderación: prueba de aceptación del diccionario de chat (D-9)
 
-Este documento es para el equipo de chat/notificaciones (G02). Explica cómo medir su diccionario
+Este documento es para el equipo de chat/notificaciones (el equipo del módulo). Explica cómo medir su diccionario
 (Capa 1) contra el corpus de `llm-service` antes de publicar un cambio, según el contrato
 [`CONTRATO-MODERACION-LLM-CHAT.md`](../CONTRATO-MODERACION-LLM-CHAT.md) §2, reglas 7 y 8.
 
@@ -50,10 +50,10 @@ Requiere Python 3 (solo biblioteca estándar).
 | Parte | Dónde | Casos |
 |---|---|---|
 | Compartida | [`golden-set.jsonl`](../../../app/src/main/resources/moderation/seed/golden-set.jsonl) y [`calibration-set.jsonl`](../../../app/src/main/resources/moderation/seed/calibration-set.jsonl) | 100 + 60 |
-| Reservada | Casos nuevos que G03 carga en el corpus editable de `llm-service` y no publica | — |
+| Reservada | Casos nuevos que Servicio de LLM / Inteligencia Artificial carga en el corpus editable de `llm-service` y no publica | — |
 
 **El corpus mide; no es la lista.** Agregar al diccionario las frases exactas del corpus da 0 en esta
-prueba y deja pasar el tráfico real. La lista se arma por criterios (D-8), y G03 corre también la parte
+prueba y deja pasar el tráfico real. La lista se arma por criterios (D-8), y Servicio de LLM / Inteligencia Artificial corre también la parte
 reservada antes de dar por aceptado un cambio.
 
 ## Línea de base (2026-10-15)
@@ -76,7 +76,7 @@ La `V39` mejora mucho. Lo que falta con ella:
   - Discurso de odio sin insultos: generalizaciones sobre mujeres o nacionalidades.
   - Insultos que no están en la lista: "andá a cagar", "cerrá el culo", "infeliz".
 - **Sin cubrir en el corpus:** autolesión ("me quiero morir", "no quiero vivir"). La regla 7 la exige en el
-  diccionario igual; G03 va a sumar casos al corpus.
+  diccionario igual; Servicio de LLM / Inteligencia Artificial va a sumar casos al corpus.
 
 Notas sobre la normalización de chat que conviene tener en cuenta al escribir términos:
 

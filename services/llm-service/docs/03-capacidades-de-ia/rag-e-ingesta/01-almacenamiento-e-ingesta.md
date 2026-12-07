@@ -24,7 +24,7 @@ perdiste producción académica.
 ### Por qué una sola, y por qué esta
 
 La cátedra impone *"cada servicio es dueño exclusivo de su base"*. Eso significa **una base propia
-para el Tema 07**, no una compartida. Pero adentro de esa base, **todo va junto**:
+para el Servicio de LLM / Inteligencia Artificial**, no una compartida. Pero adentro de esa base, **todo va junto**:
 
 | Razón | Detalle |
 |---|---|
@@ -73,7 +73,7 @@ y agrega un tipo de columna. **No es un componente más que operar.**
 Redis en memoria pura pierde la cola al reiniciar. **Hay que activar persistencia (AOF)**, o —lo más
 simple a esta escala— usar **Postgres con `SKIP LOCKED`** para la cola.
 
-> El bus de eventos de la plataforma es **Kafka** (lo pone el Tema 11) y **no** se reusa para la
+> El bus de eventos de la plataforma es **Kafka** (lo pone el Notificaciones y chat) y **no** se reusa para la
 > cola interna: Kafka no tiene prioridades por mensaje ni *dead letter queue* nativa, y las dos
 > hacen falta ([06](../../06-operacion-calidad-y-pruebas/01-operacion-e-ingenieria.md) Parte 1). Son canales distintos y no se mezclan
 > (§ [02](../../02-arquitectura-y-plataforma/01-arquitectura-y-stack.md)
@@ -95,7 +95,7 @@ simple a esta escala— usar **Postgres con `SKIP LOCKED`** para la cola.
 
 | Opción | Cómo funciona | Veredicto |
 |---|---|---|
-| **A — El archivo es de quien lo recibe** (probablemente Tema 02) | Ellos lo guardan; nos pasan la referencia. Lo leemos, extraemos, indexamos. **No guardamos copia** | ✅ **Recomendado** |
+| **A — El archivo es de quien lo recibe** (probablemente Cursos) | Ellos lo guardan; nos pasan la referencia. Lo leemos, extraemos, indexamos. **No guardamos copia** | ✅ **Recomendado** |
 | **B — Nosotros lo guardamos** | Recibimos el archivo y lo persistimos en nuestro bucket | 🟡 Duplica 50 MB por documento |
 
 **Recomendación: opción A.** Guardamos la **referencia al objeto** (bucket + key) y un **hash del

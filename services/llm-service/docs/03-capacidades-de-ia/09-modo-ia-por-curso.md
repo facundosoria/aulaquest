@@ -8,7 +8,7 @@
 > está en §4.
 
 Este documento junta en un lugar lo que antes estaba repartido entre el
-[contrato con Tema 02](../contracts/equipos/tema-02-cursos-y-matricula.md), el
+[contrato con Cursos](../contracts/equipos/tema-02-cursos-y-matricula.md), el
 [registro de consumo](08-registro-de-consumo-de-ia.md) y los registros de cada dominio. No repite
 esos detalles: los enlaza.
 
@@ -16,7 +16,7 @@ esos detalles: los enlaza.
 
 | Qué | Dónde |
 |---|---|
-| Dueño del dato | Courses (Tema 02), campo `ai_enabled` de la cohorte (ref 7189). Expresa la **intención del docente** (Issue #352). Por defecto `true`. |
+| Dueño del dato | Courses (Cursos), campo `ai_enabled` de la cohorte (ref 7189). Expresa la **intención del docente** (Issue #352). Por defecto `true`. |
 | Quién lo cambia | Gestor o docente, en Courses. Apagarlo o encenderlo se puede siempre; la IA efectiva exige `ai_enabled = true` y `calibration_status = APPROVED` cuando está activo el flag estricto de calibración. |
 | Cómo lo lee llm-service | `GET /api/course/course-cohorts/{id}?organization_id={org}` por el API Gateway, con token de servicio y scope `course.cohorts.read` (o `course.enrollment.read`, que Courses también acepta). |
 | Acuerdo | [tpi-course#111](https://github.com/2026-P4-BE/tpi-course/issues/111), [tpi-course#246](https://github.com/2026-P4-BE/tpi-course/issues/246), formalizado en [tpi-llm#352](https://github.com/2026-P4-BE/tpi-llm/issues/352). |
@@ -62,7 +62,7 @@ cada dominio decide su camino (§4)
 | `401` / `403` / `5xx` / timeout | Se usa el último valor cacheado para `ai_enabled`; si no hay, sin dato. En calibración se informa `UNAVAILABLE` (HTTP 503) y no se reutiliza un permiso viejo. Primer fallo en `WARN`, los siguientes en `DEBUG`. |
 
 «Sin dato» llega a los dominios como `UNKNOWN`, que no habilita gasto en ningún dominio,
-incluido el evaluador (D1: fail-closed ante caída o 404 de Courses; revierte la excepción de G03
+incluido el evaluador (D1: fail-closed ante caída o 404 de Courses; revierte la excepción de Servicio de LLM / Inteligencia Artificial
 para asegurar cero consumo de LLM, ver §4). La única excepción es el RAG cuando la función
 `embedding` del curso es `onnx-local`: vectoriza en proceso y responde de forma extractiva sin
 modelo ni costo, aun con `UNKNOWN` (desde el 2026-10-23); con embeddings externos sigue
@@ -187,7 +187,7 @@ Ninguno se implementa en este documento. Cada uno se carga y prioriza por separa
      sondeo: solo se consulta cuando llega un pedido de IA con la caché vencida y, con una sola
      consulta en vuelo por cohorte, el tope es de 6 por minuto por cohorte en uso. Costo real: con
      Courses caído, cada 10 s un pedido espera hasta 1,5 s el timeout antes de usar el último valor.
-  2. **Listo de nuestro lado, falta Tema 02: invalidar por evento**
+  2. **Listo de nuestro lado, falta Cursos: invalidar por evento**
      ([registro](../registro/2026-10-31-evento-cambio-ai-enabled.md)). Listener
      `CourseAiToggledListener` implementado sobre `courses.events` con group propio
      `tema-07-llm-service-ai-cache-group` (para no competir con `CourseMaterialListener`), protegido

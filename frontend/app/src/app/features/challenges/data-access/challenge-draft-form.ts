@@ -269,7 +269,7 @@ export function createChallengeDraftForm() {
   const difficulty = signal<ChallengeDifficulty>('MEDIUM');
   const retries = signal('2');
   const approvalThreshold = signal('60');
-  /** Configurable behavior of the new challenge (G09-HU37). */
+  /** Configurable behavior of the new challenge (el equipo del módulo-HU37). */
   const settings = signal<ChallengeSettings>({ ...CREATE_SETTINGS });
   const practicalType = signal<string>(PracticalChallengeType.AlgorithmsWithAutomaticTests);
   const programmingLanguage = signal<string>(DEFAULT_LANGUAGE);

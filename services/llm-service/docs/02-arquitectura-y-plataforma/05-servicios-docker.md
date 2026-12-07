@@ -13,7 +13,7 @@
 | **`postgres`** | `compose.yaml` | `pgvector/pgvector:pg16` | Única base de datos del servicio (docs/12 §2) **y** motor de la extensión `vector` que usan los chunks de RAG (`V28__tutor_conversations_and_rag.sql`, `CREATE EXTENSION IF NOT EXISTS vector`). |
 | **`llm-service`** | `compose.yaml` | build de `Dockerfile` (Java 21 / Spring Boot 3) | El backend. Sin `ports` publicado por defecto: en la plataforma real solo el API Gateway expone puertos (ADR-015, docs/08 · [gateway-y-discovery/01](06-gateway-y-discovery/01-principios-y-reglas-de-red.md)). |
 | **`gateway-mock`** | `compose.workbench.yaml` (se suma con `-f`) | Nginx | Único punto HTTP del laboratorio (`localhost:8080`). Enruta `/api/llm/**` al `llm-service` real y `/api/courses/**` al `courses-mock`. Descarta los headers de identidad que mande el cliente, inyecta identidad delegada de desarrollo, `traceparent` y `X-Request-Id`, y conserva el path completo. |
-| **`courses-mock`** | `compose.workbench.yaml` (se suma con `-f`) | MockServer | Reemplaza a `courses-service` (Tema 02) para resolver membresías de curso sin depender del equipo real. |
+| **`courses-mock`** | `compose.workbench.yaml` (se suma con `-f`) | MockServer | Reemplaza a `courses-service` (Cursos) para resolver membresías de curso sin depender del equipo real. |
 | **`workbench`** | `compose.workbench.yaml` (se suma con `-f`) | build de `labs/angular/llm-workbench/Dockerfile.dev` (Angular 21) | Frontend docente de prueba (evaluador, rúbricas, golden set, calibración, tutor+RAG), publicado en `localhost:4200`. Solo para demo/desarrollo local, no para la integración real. |
 
 **Por qué `pgvector/pgvector:pg16` y no `postgres:16-alpine`.** `docs/26` Parte 4 documenta
@@ -31,13 +31,13 @@ resueltas— para no perder tiempo de config cuando el trabajo que los necesita 
 | Servicio | Imagen propuesta | Para cuándo | Qué lo activa |
 |---|---|---|---|
 | **`redis`** | `redis:7-alpine` (AOF) | Si la cola interna crece más de lo que Postgres `SKIP LOCKED` aguanta, o hace falta caché de retrieval/cuotas con TTL. | Hoy está **descartado a propósito**: "a 120 usuarios probablemente no haga falta Redis" (docs/06 Parte 2 · docs/12 §3). Revisar esa cuenta antes de descomentarlo. |
-| **`kafka-local`** (antes `kafka`) | `apache/kafka:3.8.0` (KRaft, un solo nodo), escucha en `kafka-local:29092` | S6 (docs/25), cuando el servicio tenga outbox + workers que publiquen `SCORE_CALCULATED` (docs/18) contra el bus real del Tema 11. | Agregar `spring-kafka` al `pom.xml` y el publisher/consumer — el broker local sirve para probar esa integración sin depender del broker de cátedra. El bus real es `event-bus:29092` (variable `KAFKA_BOOTSTRAP`, ADR-020); el local no se llama `event-bus` a propósito, para no chocar por DNS con el de la plataforma en la red `tpi-platform`. |
+| **`kafka-local`** (antes `kafka`) | `apache/kafka:3.8.0` (KRaft, un solo nodo), escucha en `kafka-local:29092` | S6 (docs/25), cuando el servicio tenga outbox + workers que publiquen `SCORE_CALCULATED` (docs/18) contra el bus real del Notificaciones y chat. | Agregar `spring-kafka` al `pom.xml` y el publisher/consumer — el broker local sirve para probar esa integración sin depender del broker de cátedra. El bus real es `event-bus:29092` (variable `KAFKA_BOOTSTRAP`, ADR-020); el local no se llama `event-bus` a propósito, para no chocar por DNS con el de la plataforma en la red `tpi-platform`. |
 | **`garage`** | `dxflrs/garage:v2.3.0` | **Activo en el laboratorio desde #7446**: nodo único S3-compatible con bucket `course-materials`, región `garage` y API interna `garage:3900`. | Todavía no lo usa el código: la integración por referencia + hash llega en tareas posteriores y cualquier cambio de persistencia necesita aprobación explícita. Sus metadatos y objetos persisten en `llm-garage-data`; las claves locales se configuran fuera del repositorio. |
 
 ## 3. Lo que a propósito no está ni comentado
 
 **Eureka (Service Discovery) y API Gateway.** `docs/25` es explícito: *"no existe un servidor
-Eureka/Gateway ejecutable en este repositorio"* — los opera el Tema 01/11, y esa suite de
+Eureka/Gateway ejecutable en este repositorio"* — los opera el Identidad/11, y esa suite de
 pruebas *"se incorporará junto con los módulos reales, no como simulación local"*. Fabricar acá
 un Eureka o un Gateway de mentira daría una falsa sensación de integración probada. Lo único que
 sí vive en este repo es el lado cliente:

@@ -1,7 +1,7 @@
 /**
  * Chooses the `Idempotency-Key` of each money submission of the AI consumption screens.
  *
- * The llm-service (Tema 07) answers the same result without applying it twice when the same key
+ * The llm-service (Servicio de LLM / Inteligencia Artificial) answers the same result without applying it twice when the same key
  * arrives with the same body, and `409 idempotency_conflict` when it arrives with a different body.
  * So a retry of the same submission (for example after a `503`) must reuse its key, and a
  * submission with other data, or a new one after a success, must use a new key.

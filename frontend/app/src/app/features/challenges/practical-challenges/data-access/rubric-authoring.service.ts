@@ -75,7 +75,7 @@ export const criteriaPresetsEndpoint = (): string =>
   `${PRACTICAL_CHALLENGE_API_PATH}/criteria-presets`;
 
 /**
- * Professor authoring of the evaluation rubric of a practical challenge (G05).
+ * Professor authoring of the evaluation rubric of a practical challenge (el equipo del módulo).
  *
  * The screen edits the rubric DOCUMENT, the superset of the simple rubric: the four base
  * dimensions plus the block of configurable criteria. Reads are declarative `httpResource`

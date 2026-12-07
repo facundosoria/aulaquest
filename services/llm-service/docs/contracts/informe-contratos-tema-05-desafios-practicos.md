@@ -1,4 +1,4 @@
-# Tema 05 — Desafíos Prácticos ↔ LLM
+# Desafíos prácticos — Desafíos Prácticos ↔ LLM
 
 Todo HTTP pasa por API Gateway. Errores: RFC 7807.
 
@@ -17,7 +17,7 @@ El alumno viaja en `learner_id`, no en un header.
 |---|---|
 | HTTP `POST /api/llm/tutor/interactions` | Chat tutor síncrono. Requiere M2M, `llm.tutor.interact` e `Idempotency-Key`; recibe intento, desafío, cohorte, alumno, mensaje y riesgo. |
 | Kafka `llm.events` → `ATTEMPT_CLOSED` | Enviar cierre de intento para evaluación asíncrona. Key: `attemptId`; aporta intento, cohorte, alumno y transcripción. |
-| Kafka `llm.events` ← `SCORE_CALCULATED`, `SCORE_DEFERRED`, `SCORE_DEFERRED_RETRY_EXHAUSTED` | Devolver resultado o diferimiento; Tema 05 gestiona envío posterior a XP. |
+| Kafka `llm.events` ← `SCORE_CALCULATED`, `SCORE_DEFERRED`, `SCORE_DEFERRED_RETRY_EXHAUSTED` | Devolver resultado o diferimiento; Desafíos prácticos gestiona envío posterior a XP. |
 | HTTP `GET /api/llm/attempts/{attemptId}/evaluation` | Consultar evaluación calculada de un intento. |
 | HTTP `GET /api/challenge/course-cohorts/{courseCohortId}/challenges` | Consultar catálogo con M2M `aud=challenge-service` y `challenge.catalog.read`; se usa en selección/listado de calibración. |
 

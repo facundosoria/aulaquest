@@ -1,5 +1,5 @@
 /**
- * Models of the retest of the submitted attempts of a practical challenge (G05).
+ * Models of the retest of the submitted attempts of a practical challenge (el equipo del módulo).
  *
  * The wire is snake_case and the case converter interceptor turns it into the camelCase used here, so these
  * interfaces mirror the backend DTOs field by field (`docs/app_doc/challenge-retest.md` in the backend repo).

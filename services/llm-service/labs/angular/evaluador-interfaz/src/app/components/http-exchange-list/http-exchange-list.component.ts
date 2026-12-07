@@ -3,9 +3,9 @@ import { HttpExchange, IdentityProfile } from '../../models/evaluador.models';
 
 /** Identidad que inyecta el Gateway simulado de la demo según el prefijo. */
 const IDENTITY: Record<IdentityProfile, string> = {
-  service: 'Servicio de desafíos prácticos (Tema 05) · X-Service-Scopes: llm.tutor.interact',
+  service: 'Servicio de desafíos prácticos (Desafíos prácticos) · X-Service-Scopes: llm.tutor.interact',
   admin: 'admin-service · X-User-Roles: ADMIN · X-Delegated-User: docente 1111…',
-  kafka: 'Tema 05 simulado (puente Kafka) · headers del mensaje: traceparent, X-Request-Id',
+  kafka: 'Desafíos prácticos simulado (puente Kafka) · headers del mensaje: traceparent, X-Request-Id',
 };
 
 /**

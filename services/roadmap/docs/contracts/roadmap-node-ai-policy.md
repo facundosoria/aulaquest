@@ -4,7 +4,7 @@
 |---|---|
 | Issue | #332 — Exponer permiso de IA del nodo para autoría y elegibilidad |
 | Versión | 1.4 (v1.4: 2026-11-13, heredar = tutor del desafío, override por nodo, bloqueo por intento iniciado; v1.3: 2026-11-12, bloqueo por intentos) |
-| Equipos | Roadmap (Tema 10), Motor de Desafíos (Tema 03 / G09), Courses (Tema 02) |
+| Equipos | Roadmap (Hoja de ruta), Motor de Desafíos (Motor de desafíos / el equipo del módulo), Courses (Cursos) |
 | Estado | Implementado en `roadmap-service` |
 | Migraciones | V64 (`node_uses_ai`), V88 (`node_ai_override`), V104 (`node_ai_mode_and_level`), V109 (`node_attempt_started`) |
 | Clases de respaldo | `src/main/java/com/utn/tpi/roadmap/controllers/GraphController.java`, `src/main/java/com/utn/tpi/roadmap/services/GateService.java`, `src/main/java/com/utn/tpi/roadmap/services/GateEvaluator.java`, `src/main/java/com/utn/tpi/roadmap/clients/courses/HttpCourseAiPolicyClient.java` |

@@ -1,6 +1,6 @@
 # TPI — Chat, notificaciones y event bus
 
-Tema 11. Un microservicio Spring Boot (Java 21 / Spring Boot 4), notificaciones, y un Kafka compartido para los 12 grupos. El chat corre dentro de ese mismo proceso.
+Notificaciones y chat. Un microservicio Spring Boot (Java 21 / Spring Boot 4), notificaciones, y un Kafka compartido para los 12 grupos. El chat corre dentro de ese mismo proceso.
 
 ## Carpetas
 

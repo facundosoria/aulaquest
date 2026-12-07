@@ -165,7 +165,7 @@ class FakeResource<T> {
   }
 }
 
-describe('AttemptLaunchPageComponent (G05-HU-57, container mode)', () => {
+describe('AttemptLaunchPageComponent (el equipo del módulo-HU-57, container mode)', () => {
   let fixture: ComponentFixture<AttemptLaunchPageComponent>;
   let requestCode: ReturnType<
     typeof vi.fn<(id: string, runtime?: 'container' | 'vm') => Observable<PairingCode>>

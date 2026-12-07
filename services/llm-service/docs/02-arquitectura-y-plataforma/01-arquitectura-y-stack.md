@@ -76,7 +76,7 @@ flowchart TB
         T12["12 Backoffice"]
     end
 
-    subgraph nuestro["TEMA 07 — NUESTRO"]
+    subgraph nuestro["Servicio de LLM / Inteligencia Artificial — NUESTRO"]
         MS["ms-evaluacion-llm<br/>Java Spring Boot"]
         W["worker<br/>misma imagen"]
         DB[("BD PROPIA<br/>Postgres + pgvector")]
@@ -100,17 +100,17 @@ flowchart TB
     BUS --> T12
 ```
 
-> ⚠️ **Cambió el 2026-09-13.** El bus le entrega `SCORE_CALCULATED` a **Tema 05**, no a
-> Tema 03 — Tema 03 ya no tiene conexión directa con nosotros; recibe el resultado reenviado por
-> Tema 05. Detalle en 17d)
+> ⚠️ **Cambió el 2026-09-13.** El bus le entrega `SCORE_CALCULATED` a **Desafíos prácticos**, no a
+> Motor de desafíos — Motor de desafíos ya no tiene conexión directa con nosotros; recibe el resultado reenviado por
+> Desafíos prácticos. Detalle en 17d)
 
 ### Cola interna vs bus de eventos — no confundirlos
 
 | | **Cola interna** | **Bus de eventos** |
 |---|---|---|
 | Alcance | Dentro de nuestro servicio | Entre microservicios |
-| Dueño | Nosotros | Plataforma (contrato del Tema 11) |
-| Tecnología | Postgres (`SKIP LOCKED`) o Redis — **decisión nuestra** | **Kafka** — lo pone el Tema 11 |
+| Dueño | Nosotros | Plataforma (contrato del Notificaciones y chat) |
+| Tecnología | Postgres (`SKIP LOCKED`) o Redis — **decisión nuestra** | **Kafka** — lo pone el Notificaciones y chat |
 | Para qué | Que los workers procesen evaluaciones y generaciones | Avisar que un score quedó listo |
 | ¿La regla lo prohíbe? | **No.** Es diseño interno | — |
 
@@ -257,9 +257,9 @@ vuelven imposibles sin refactor.
 
 | Quién llama | Qué pregunta |
 |---|---|
-| **Tema 02 — Cursos** | *"¿La calibración de este curso-cohorte está aprobada?"* — **bloquea la activación**. Es el ejemplo textual del documento de la cátedra |
-| Tema 05 | Pedir una evaluación o corrección — desde el 2026-09-13, Tema 03 ya no llama directo |
-| Tema 12 — Backoffice | Estado de calibración, deriva, costo por curso |
+| **Cursos — Cursos** | *"¿La calibración de este curso-cohorte está aprobada?"* — **bloquea la activación**. Es el ejemplo textual del documento de la cátedra |
+| Desafíos prácticos | Pedir una evaluación o corrección — desde el 2026-09-13, Motor de desafíos ya no llama directo |
+| Backoffice — Backoffice | Estado de calibración, deriva, costo por curso |
 
 ### Eventos que publicamos
 
@@ -271,7 +271,7 @@ vuelven imposibles sin refactor.
 `intento_cerrado` (dispara la evaluación) · `curso_archivado` (frena trabajos pendientes) ·
 `modelo_llm_cambiado` (dispara recalibración, RF-IA-32)
 
-> ⚠️ **El Tema 11 define el contrato de eventos para toda la plataforma y su decisión condiciona a
+> ⚠️ **El Notificaciones y chat define el contrato de eventos para toda la plataforma y su decisión condiciona a
 > cinco equipos. Si necesitás campos, pedilos antes de que lo cierren** — después es renegociar con
 > todos. Los que necesitamos: `curso_cohorte_id`, `intento_id`, `alumno_id`, `rubric_version`,
 > `model_id`, `model_version`, `score_agregado`, `confianza`, `estado`, `trace_id`.
@@ -299,7 +299,7 @@ la cola y cada evento que publiquemos.
 | **Curso template** | Se define y se reutiliza | El material del RAG cuelga de acá |
 | **Curso-cohorte** | Ocurre, una vez, con sus alumnos | La calibración y las evaluaciones son de acá |
 
-Lo respalda el Tema 02: *"calibración que se copia pero se reaprueba"* al clonar un curso.
+Lo respalda el Cursos: *"calibración que se copia pero se reaprueba"* al clonar un curso.
 **Confirmalo antes de definir el esquema del chunk.**
 
 ## 8. Dos detalles que se confunden
@@ -309,16 +309,16 @@ Lo respalda el Tema 02: *"calibración que se copia pero se reaprueba"* al clona
 | Umbral | Qué compara | Dueño |
 |---|---|---|
 | **PAR-11 / RF-IA-20** — anti-fuga | La respuesta del **tutor** contra la solución esperada | **Nuestro** |
-| **Tema 05** — originalidad | La entrega de **un alumno** contra otra, y contra ediciones anteriores | Tema 05 |
+| **Desafíos prácticos** — originalidad | La entrega de **un alumno** contra otra, y contra ediciones anteriores | Desafíos prácticos |
 
 Mismo número, problemas opuestos. **No compartas implementación asumiendo que son lo mismo.**
 
 ### La config del proveedor LLM está repartida
 
-Tema 12 dice *"gestión del proveedor LLM, exclusiva de ADMIN"*; Tema 07 tiene *"configuración
+Backoffice dice *"gestión del proveedor LLM, exclusiva de ADMIN"*; Servicio de LLM / Inteligencia Artificial tiene *"configuración
 centralizada"* en «podría ser». **Dos temas se la atribuyen.**
 
-**Lectura razonable:** Tema 12 dueño de la pantalla y el dato; nosotros dueños de **aplicarla** en
+**Lectura razonable:** Backoffice dueño de la pantalla y el dato; nosotros dueños de **aplicarla** en
 cada llamada. Confirmarlo.
 
 ## 9. Frases del documento de la cátedra que confirman decisiones nuestras
@@ -343,7 +343,7 @@ externa al equipo."** Confirma con las mismas palabras el riesgo de calendario q
 | `postgres` | Postgres + pgvector | 1 | **Base propia y exclusiva** — y la cola de trabajos (`SKIP LOCKED`) |
 | `redis` | Redis persistente | 0-1 | Contadores de cuota y caché. Opcional: a 120 usuarios Postgres alcanza |
 
-El **bus de eventos (Kafka)** lo provee el Tema 11: no es un contenedor nuestro.
+El **bus de eventos (Kafka)** lo provee el Notificaciones y chat: no es un contenedor nuestro.
 
 Escalar el pico es `docker compose up --scale worker=6`. No hay código nuevo.
 
@@ -461,7 +461,7 @@ no el lenguaje.
 | Migraciones | **Flyway** · **Liquibase** | 🟢 |
 | pgvector | **pgvector-java**, o el tipo vector por JDBC | 🟡 Funciona, menos pulido |
 | Cola interna | **Spring Data JPA** (Postgres + `SKIP LOCKED`) · **Spring Data Redis** | 🟢 |
-| Bus de eventos (Tema 11) | **Spring for Apache Kafka** (`spring-kafka`) | 🟢 |
+| Bus de eventos (Notificaciones y chat) | **Spring for Apache Kafka** (`spring-kafka`) | 🟢 |
 | PDF | **Apache PDFBox** · **Apache Tika** | 🟢 Muy buenos |
 | **AST** | **JavaParser** · **Eclipse JDT** | 🟢 **Para Java, lo mejor que hay** |
 | Embeddings | **DJL** (Deep Java Library) · ONNX Runtime | 🟡 **Funciona, incómodo** |
@@ -738,7 +738,7 @@ Devuelve `202` + `job_id`. Al terminar publica un evento con el **reporte de cal
 
 Devuelve `202` + `job_id`. Al terminar: desviación por dimensión y veredicto contra PAR-14.
 
-### 5 · 🔴 Estado de calibración — el que bloquea al Tema 02
+### 5 · 🔴 Estado de calibración — el que bloquea al Cursos
 
 `GET /ai/calibracion/{curso_cohorte_id}`
 
@@ -747,7 +747,7 @@ Devuelve `202` + `job_id`. Al terminar: desviación por dimensión y veredicto c
   model_id, model_version, rubric_version, golden_set_version, fecha }
 ```
 
-**Es la dependencia más visible que otros tienen sobre nosotros.** El Tema 02 no puede activar un
+**Es la dependencia más visible que otros tienen sobre nosotros.** El Cursos no puede activar un
 curso sin esto. **Entregalo temprano aunque devuelva un mock.**
 
 ### 6 · Pendientes por curso — el que bloquea el cierre
@@ -764,5 +764,5 @@ tanto como la cantidad**: un pendiente de hace tres días es más grave que cinc
 | **Identidad desde la sesión** | `curso_cohorte_id` y la identidad del usuario los deriva el servidor del token propagado por el gateway. **Nunca de un parámetro del cliente** |
 | **`trace_id` en todo** | Se propaga y se devuelve. Es lo único que sirve cuando falla algo entre dos servicios |
 | **Errores tipados** | Un código estable (`cuota_agotada`, `proveedor_no_disponible`, `calibracion_pendiente`), no un string libre |
-| **Nunca devolvemos XP** | Devolvemos `score_agregado` 0-100 con su desglose. El Tema 10 aplica el modificador |
+| **Nunca devolvemos XP** | Devolvemos `score_agregado` 0-100 con su desglose. El Hoja de ruta aplica el modificador |
 | **Versionado del contrato** | Un cambio incompatible sin aviso rompe al otro equipo en medio de su sprint |

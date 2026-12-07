@@ -18,7 +18,7 @@ export const keyTermsPath = (correctionId: string): string =>
   `${CORRECTIONS_PATH}/${encodeURIComponent(correctionId)}/key-terms`;
 
 /**
- * What the professor leaves for the no-AI corrector of Tema 07: the key terms of an open question
+ * What the professor leaves for the no-AI corrector of Servicio de LLM / Inteligencia Artificial: the key terms of an open question
  * (for every answer of that question). Every read and write is quiet: the screen tells a failure
  * next to the editor.
  */
@@ -45,7 +45,7 @@ export class CorrectorInputsService {
    * Replaces the key terms of the question for all its answers; the waiting ones ask for their
    * suggestion again.
    * @param correctionId the correction the professor changed them from
-   * @param keyTerms the terms; empty goes back to the ones Tema 07 picks
+   * @param keyTerms the terms; empty goes back to the ones Servicio de LLM / Inteligencia Artificial picks
    * @returns the saved terms and how many answers ask again
    */
   saveKeyTerms(correctionId: string, keyTerms: readonly KeyTerm[]): Observable<KeyTermsResponse> {

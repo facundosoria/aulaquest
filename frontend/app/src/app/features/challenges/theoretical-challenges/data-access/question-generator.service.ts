@@ -105,9 +105,9 @@ export const generatorCohortsOf = (page: MyCohortPage | undefined): GeneratorCoh
     .map(({ id, courseBaseName, startDate }) => ({ id, courseBaseName, startDate }));
 
 /**
- * Access to the question generator of llm-service (Tema 07). The professor
+ * Access to the question generator of llm-service (Servicio de LLM / Inteligencia Artificial). The professor
  * calls it directly through the gateway; llm-service checks that they teach the
- * cohort. Tema 04 only consumes these endpoints and never stores the answers.
+ * cohort. Desafíos teóricos only consumes these endpoints and never stores the answers.
  */
 @Injectable({ providedIn: 'root' })
 export class QuestionGeneratorService {

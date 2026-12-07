@@ -1,9 +1,9 @@
-# 🏛️ Backoffice (Tema 12) — Plataforma Gamificada de Programación
+# 🏛️ Backoffice — Plataforma Gamificada de Programación
 
 > **Trabajo Práctico Integrador (TPI 2026)**  
 > **Cátedra:** Programación IV / Metodología de Sistemas II  
 > **Institución:** Universidad Tecnológica Nacional — Facultad Regional Córdoba (UTN · FRC)  
-> **Equipo:** Grupo 2W2-G06 · Tema 12 (Backoffice)  
+> **Equipo:** Backoffice  
 > **Tecnologías:** `Java 21` · `Spring Boot 4.0.0` · `PostgreSQL Multi-Schema` · `Apache Kafka` · `Maven Mono-Módulo`
 
 ---
@@ -37,7 +37,7 @@
 
 ```mermaid
 flowchart LR
-    subgraph BO["🏛️ Backoffice (Tema 12)"]
+    subgraph BO["🏛️ Backoffice"]
         A["⚙️ 1. Configurar"]
         B["🤖 2. Gobernar IA"]
         C["📊 3. Observar & Alertar"]
@@ -80,7 +80,7 @@ flowchart TD
         GW["API Gateway (T01)<br/>Validación JWT + Inyección X-User-*"]
     end
 
-    subgraph BACKOFFICE["Microservicio Backoffice (Tema 12)"]
+    subgraph BACKOFFICE["Microservicio Backoffice"]
         direction TB
         subgraph ADM["Bounded Context: administration"]
             CTRL_ADM["Controllers REST (Admin)"]
@@ -282,6 +282,6 @@ release/* / hotfix/*  →  main
 
 ---
 
-### 👥 Equipo Responsable — UTN FRC (2W2-G06)
-* **Tema 12:** Backoffice, Analítica y Gobernanza.
+### 👥 Equipo Responsable — UTN FRC (equipo de Backoffice)
+* **Backoffice:** Backoffice, Analítica y Gobernanza.
 * **Integrantes:** 10 desarrolladores con división funcional de responsabilidades (Backend, Frontend, Testing, Review y Documentación).

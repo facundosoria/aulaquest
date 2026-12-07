@@ -5,7 +5,7 @@ import type { PetVariant } from './mascot/help-mascot.catalog';
 
 /**
  * Translation keys of the steps of a help: from one to three, one sentence each.
- * More than that stops being a brief help (see G12-HU109).
+ * More than that stops being a brief help (see el equipo del módulo-HU109).
  */
 export type HelpStepKeys =
   readonly [string] | readonly [string, string] | readonly [string, string, string];

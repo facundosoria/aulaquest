@@ -5,9 +5,9 @@ de la asignatura Programación IV y Metodología de Sistemas II de la carrera
 "Tecnicatura Universitaria en Programación" de la 
 "Universidad Tecnológica Nacional - Facultad Regional Córdoba".
 
-## Tema 04 — Desafíos teóricos
+## Desafíos teóricos — Desafíos teóricos
 
-Microservicio del **Grupo 04**. Es dueño de la parte teórica de un desafío:
+Microservicio del **el equipo del módulo**. Es dueño de la parte teórica de un desafío:
 el banco de preguntas versionado, la composición del cuestionario, la entrega
 del alumno y la corrección (automática y manual).
 

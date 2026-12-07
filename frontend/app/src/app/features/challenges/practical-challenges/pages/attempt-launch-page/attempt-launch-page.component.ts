@@ -96,7 +96,7 @@ export const SESSION_STATUS_POLL_MS = 10_000;
 export const SHELL_IDS: readonly RunCommandShell[] = ['powershell', 'cmd'];
 
 /**
- * Launch page of a practical attempt (G05-HU-57, SWF-003 to SWF-008). Coding is done in the
+ * Launch page of a practical attempt (el equipo del módulo-HU-57, SWF-003 to SWF-008). Coding is done in the
  * desktop assessment app, which the student starts as a Docker image: this page says what to
  * solve (challenge title, facts, deadline and statement), requests a one-time pairing code and
  * shows the `docker pull` and `docker run` that start the app with it, the code itself (to type it

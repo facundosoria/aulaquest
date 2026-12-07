@@ -16,14 +16,14 @@ de otra contraparte.
    (detalle íntegro por decisión de Producto de las fronteras con `courses-service`,
    `challenges-service` y `notification-service`).
 3. [Requisitos a otros micros](requisitos-a-otros-micros.md): datos, eventos y consultas que
-   Tema 07 necesita recibir para responder, evaluar o cerrar un intento.
-4. [OpenAPI actual](llm-service.openapi.yaml): contrato HTTP que Tema 07 expone. Para moderación,
+   Servicio de LLM / Inteligencia Artificial necesita recibir para responder, evaluar o cerrar un intento.
+4. [OpenAPI actual](llm-service.openapi.yaml): contrato HTTP que Servicio de LLM / Inteligencia Artificial expone. Para moderación,
    ver también [`llm-service-v1-moderacion.openapi.yaml`](llm-service-v1-moderacion.openapi.yaml) y
    los pendientes con `chat-service` en
    [`moderacion-pendientes-chat-service.md`](moderacion-pendientes-chat-service.md). El tutor en
    streaming (SSE) está propuesto, no fusionado, en
    [`llm-service-tutor-interactions-stream-propuesta.md`](llm-service-tutor-interactions-stream-propuesta.md).
-5. [AsyncAPI actual](llm-service.asyncapi.yaml): eventos Kafka que Tema 07 publica y consume.
+5. [AsyncAPI actual](llm-service.asyncapi.yaml): eventos Kafka que Servicio de LLM / Inteligencia Artificial publica y consume.
    `X-Request-Id` conserva el formato de 1-200 caracteres sin un alfabeto restringido.
    La propuesta de alfabeto global del PR 131 se retiró. El contrato y la ejecución rechazan controles y
    separadores de línea para evitar inyección en logs y headers.

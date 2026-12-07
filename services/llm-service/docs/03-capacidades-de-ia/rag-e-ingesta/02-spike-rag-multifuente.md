@@ -1,6 +1,6 @@
 # 31 — SPIKE: Decodificación de Imágenes y Arquitectura RAG Multi-Fuente (NotebookLM) — Investigación 2026
 
-> **Propósito**: Investigar, documentar y evaluar las técnicas, librerías, algoritmos y patrones de diseño para resolver la ingesta de documentos PDF heterogéneos (con diagramas, tablas y capas) y la búsqueda semántica multi-fuente en el marco de la plataforma gamificada UTN FRC (**Tema 07 — `llm-service` / `demoLLMSpringAi`**).
+> **Propósito**: Investigar, documentar y evaluar las técnicas, librerías, algoritmos y patrones de diseño para resolver la ingesta de documentos PDF heterogéneos (con diagramas, tablas y capas) y la búsqueda semántica multi-fuente en el marco de la plataforma gamificada UTN FRC (**Servicio de LLM / Inteligencia Artificial — `llm-service` / `demoLLMSpringAi`**).
 >
 > **Alcance**: 
 > 1. Extracción y decodificación de imágenes y diagramas de flujo/arquitectura dentro de PDFs (con y sin IA).

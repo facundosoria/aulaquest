@@ -2,7 +2,7 @@
 
 > **Estado:** PROPUESTA. No hay código ni migración real escrita. El SQL de §6 es texto para
 > revisión; el archivo Flyway se crea solo tras aprobación explícita (AGENTS.md §3.1).
-> **Fecha:** 2026-11-05 · **Servicio:** `llm-service` (Tema 07) · **Plazo:** 24 días de margen,
+> **Fecha:** 2026-11-05 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial) · **Plazo:** 24 días de margen,
 > objetivo interno 3-4 días.
 > **Skills aplicadas:** `tpi-adopt-organizations` (v2) y `tpi-adopt-permissions` (v2) del
 > `.skill-hub/`. §4 y §5 recogen los ajustes que imponen.
@@ -525,7 +525,7 @@ controlamos: el PR de permisos en `tpi-system-compose` y el redeploy de Users de
 | D5 | ¿Función de modelo propia `help` o reutilizar `tutor`/`embedding`? | Reutilizar (sin tocar `function_model_config`). |
 | D6 | Limitación de tasa del chat. | Reusar el mecanismo común si existe; si no, límite simple por usuario. |
 | D7 | Tamaño máximo del PDF y de cada manual. | **25 MB** (manuales de 200+ páginas); configurable en `llm.help.manuals.max-file-size-bytes`. Ajustar con el peso real de los PDFs. |
-| D8 | Cambio de contrato OpenAPI (nueva sección `help`, versión menor, solo agrega rutas). | Lo aprueba el usuario (AGENTS.md §3, «Consultar primero»). El contrato es de Tema 07, así que no requiere permiso de otro equipo; sí hay que **avisar** al equipo del frontend Angular (consume la API) y a quien mantiene el Gateway/compose (matriz de rutas y permisos). |
+| D8 | Cambio de contrato OpenAPI (nueva sección `help`, versión menor, solo agrega rutas). | Lo aprueba el usuario (AGENTS.md §3, «Consultar primero»). El contrato es de Servicio de LLM / Inteligencia Artificial, así que no requiere permiso de otro equipo; sí hay que **avisar** al equipo del frontend Angular (consume la API) y a quien mantiene el Gateway/compose (matriz de rutas y permisos). |
 
 ## 13. Riesgos
 
@@ -553,7 +553,7 @@ Orden de despliegue: **compose → Users → `llm-service`** (§5.1).
 
 **Título:** `feat(registry): permisos del asistente de ayuda de llm-service`
 
-**Contexto.** `llm-service` (Tema 07) va a sumar un asistente de ayuda, una burbuja de chat que
+**Contexto.** `llm-service` (Servicio de LLM / Inteligencia Artificial) va a sumar un asistente de ayuda, una burbuja de chat que
 responde cómo usar la plataforma a partir de manuales en PDF. Hay un manual por tipo de usuario:
 alumno, docente, gestor y administrador. Los manuales son un catálogo global (no pertenecen a
 ninguna organización) y los carga la plataforma. Para eso necesita permisos de persona nuevos. El
@@ -664,14 +664,14 @@ necesitamos coordinar el despliegue y tres confirmaciones.
 - Tras el redeploy de Users no queda ningún `authz.shadow.diff` sin explicar al correr
   `llm-service` en `AUTHZ_MODE=shadow`.
 
-### 15.3 Tarea / Issue para Frontend (`2026-PIV-TPI-FE`) — Tema 07 (Opción A)
+### 15.3 Tarea / Issue para Frontend (`2026-PIV-TPI-FE`) — Servicio de LLM / Inteligencia Artificial (Opción A)
 
 **Título:** `feat(platform): consola de administración de manuales de ayuda y widget de chat global`
 
 **Contexto.** La administración de los manuales en PDF pertenece al rol `PLATFORM_SUPER_ADMIN` y
 se aloja en la consola de plataforma (`/platform`), mientras que el chatbot multi-turno es utilizado
 por alumnos, docentes y administradores desde una burbuja flotante transversal. Ambas partes son
-desarrolladas por el equipo de Tema 07 en el repositorio frontend compartido.
+desarrolladas por el equipo de Servicio de LLM / Inteligencia Artificial en el repositorio frontend compartido.
 
 **Alcance técnico en el frontend:**
 1. **Administración de manuales (`/platform/help-manuals`):**
@@ -696,7 +696,7 @@ desarrolladas por el equipo de Tema 07 en el repositorio frontend compartido.
 | Redeploy de Users | Identidad | PR de compose mergeado |
 | Desarrollo en `llm-service` con `AUTHZ_MODE=off` | g03 | Puede avanzar en paralelo |
 | Paso a `shadow` y luego `on` | g03 + Identidad | Users redeployado |
-| Desarrollo frontend en `2026-PIV-TPI-FE` (§15.3) | g03 (Tema 07) | API desplegada en Gateway |
+| Desarrollo frontend en `2026-PIV-TPI-FE` (§15.3) | g03 (Servicio de LLM / Inteligencia Artificial) | API desplegada en Gateway |
 
 ## 16. Mensaje para el equipo de Frontend (cambios de la carga y del chat)
 

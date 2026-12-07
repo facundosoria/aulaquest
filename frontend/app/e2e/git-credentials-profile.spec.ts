@@ -640,7 +640,7 @@ test.describe('profile · My Git credentials (v1 contract fixtures)', () => {
     await drawer.getByRole('button', { name: 'Página siguiente' }).click();
     const groupSelect = drawer.getByRole('combobox', { name: 'Grupo' });
     await groupSelect.click();
-    await drawer.getByRole('option', { name: 'Grupo 9' }).click();
+    await drawer.getByRole('option', { name: 'el equipo del módulo' }).click();
 
     editor.groupListFailure = true;
     await groupSelect.fill('grupo');

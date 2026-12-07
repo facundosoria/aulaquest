@@ -62,7 +62,7 @@ describe('CohortGroupCreateModalComponent', () => {
   });
 
   it('does not submit twice while the request is in flight', () => {
-    component.name.set('Grupo 1');
+    component.name.set('el equipo del módulo');
     fixture.componentRef.setInput('submitting', true);
 
     expect(component.isCreateDisabled()).toBe(true);
@@ -88,13 +88,13 @@ describe('CohortGroupCreateModalComponent', () => {
   });
 
   it('submits from the form without reloading the page', () => {
-    component.name.set('Grupo 2');
+    component.name.set('el equipo del módulo');
     const event = new SubmitEvent('submit', { cancelable: true });
 
     component.onSubmit(event);
 
     expect(event.defaultPrevented).toBe(true);
-    expect(created).toEqual(['Grupo 2']);
+    expect(created).toEqual(['el equipo del módulo']);
   });
 
   it('cancels', () => {

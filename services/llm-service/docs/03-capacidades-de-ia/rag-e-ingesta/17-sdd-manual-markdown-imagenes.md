@@ -1,6 +1,6 @@
 # SDD — Manual de ayuda en Markdown con una captura por paso
 
-> **Estado:** IMPLEMENTADO en la rama `feature/help-manual-markdown`. **Fecha:** 2026-11-13 · **Servicio:** `llm-service` (Tema 07)
+> **Estado:** IMPLEMENTADO en la rama `feature/help-manual-markdown`. **Fecha:** 2026-11-13 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Extiende:** [`12-sdd-rag-manuales-ayuda.md`](12-sdd-rag-manuales-ayuda.md) y
 > [`16-sdd-rutas-de-pantalla-centro-de-ayuda.md`](16-sdd-rutas-de-pantalla-centro-de-ayuda.md).
 > **Aprobado:** diseño y contrato (OK #2 y #3 del 2026-11-13). La migración `V258` (§4) y OpenAPI 4.81.0 (§6) son los vigentes en el repo; el preflight del 2026-11-13 dio `V258` libre.

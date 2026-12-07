@@ -137,9 +137,9 @@ export const followedStatusMessage = (
 };
 
 /**
- * "Generar con IA" (HU85): the professor asks llm-service (Tema 07) for theory
+ * "Generar con IA" (HU85): the professor asks llm-service (Servicio de LLM / Inteligencia Artificial) for theory
  * questions about the material of a cohort and follows the request until the
- * draft is ready. Nothing here is saved in Tema 04: the bank only receives the
+ * draft is ready. Nothing here is saved in Desafíos teóricos: the bank only receives the
  * questions the professor approves and imports later (HU87).
  */
 /** How long the card of the request just created stays lit. */

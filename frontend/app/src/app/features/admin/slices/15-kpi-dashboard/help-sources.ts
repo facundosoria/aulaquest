@@ -22,11 +22,11 @@ const PAGE_HTML = `${SCREEN}/pages/kpi-dashboard-page/kpi-dashboard-page.compone
 const KPI_FORMAT = '2026-PIV-TPI-FE@2bbec9659:src/app/features/admin/utils/kpi-format.util.ts';
 
 /** The definitions were written and approved by the owner of the screen. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-21, revised 2026-10-22';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-21, revised 2026-10-22';
 
 /** The anonymity wording of the third step replaced the notice that sat above the cards. */
 const ANONYMITY_OWNER =
-  'anonymity wording defined by the module team (Group 06, Backoffice), 2026-10-28';
+  'anonymity wording defined by the module team (Backoffice), 2026-10-28';
 
 /** Backend NPS calculation and privacy rules for counts, PAR-18 threshold, and platform rollup. */
 const NPS_BE =
@@ -36,7 +36,7 @@ const NPS_BE =
 const NPS_FE = '2026-PIV-TPI-FE@1c0dc17687:src/app/features/admin/slices/15-kpi-dashboard';
 
 /** Approval record for the NPS distribution help text. */
-const NPS_OWNER = 'defined by the module team (Group 06, Architect), 2026-11-16';
+const NPS_OWNER = 'defined by the module team (Architect), 2026-11-16';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

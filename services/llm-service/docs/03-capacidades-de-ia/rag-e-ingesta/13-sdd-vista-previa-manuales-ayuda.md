@@ -1,7 +1,7 @@
 # SDD — Vista previa del PDF de los manuales de ayuda
 
 > **Estado:** IMPLEMENTADO en la rama `feature/rag-manuales-ayuda`, pendiente de validación final
-> (gate `./mvnw verify`) y de revisión. **Fecha:** 2026-11-06 · **Servicio:** `llm-service` (Tema 07)
+> (gate `./mvnw verify`) y de revisión. **Fecha:** 2026-11-06 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Extiende:** [`12-sdd-rag-manuales-ayuda.md`](12-sdd-rag-manuales-ayuda.md) (§7, tabla de API).
 > **Carga asíncrona (2026-11-07):** la vista previa también sirve para revisar el PDF **antes de publicar**
 > desde el navegador (sin backend) y, ya subido, con `GET /help/manuals/{id}/file` (funciona en `INDEXING`).

@@ -30,10 +30,10 @@ const SLICE = '2026-PIV-TPI-FE@c3f5fa7d0:src/app/features/admin/slices/14-alerts
 const ALERTS_LIST = `${SLICE}/ui/active-alerts-list/active-alerts-list.component.ts`;
 
 /** The definitions were written by the person who implements the screen's help. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-22';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-22';
 
 /** Step 2 was rewritten for the duration (HC-03, Taiga #13202). */
-const DURATION_OWNER = 'step 2 defined by the module team (Group 06, Backoffice), 2026-10-31';
+const DURATION_OWNER = 'step 2 defined by the module team (Backoffice), 2026-10-31';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

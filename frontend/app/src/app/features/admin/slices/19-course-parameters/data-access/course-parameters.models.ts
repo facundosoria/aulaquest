@@ -52,7 +52,7 @@ export interface ParameterValidation {
 /**
  * Port of the course parameters editor (token `COURSE_PARAMETERS_API`). The editor is not tied to
  * a backend URL: the module that embeds it provides the implementation, which owns the data of
- * each course (Cursos / Tema 02 keeps the overrides of its cohorts). Backoffice only owns the
+ * each course (Cursos / Cursos keeps the overrides of its cohorts). Backoffice only owns the
  * defaults and the validation of a value.
  */
 export interface CourseParametersApi {

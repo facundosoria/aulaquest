@@ -16,7 +16,7 @@ const GROUPS: RuleGroupEditorGroup[] = [
     minXpText: '',
     depth: 0,
     leaves: [{ id: 'a', name: 'Node A' }],
-    groups: [{ id: 1, label: 'Group 1' }],
+    groups: [{ id: 1, label: 'el equipo del módulo' }],
   },
   {
     id: 1,
@@ -91,7 +91,7 @@ describe('RuleGroupEditorComponent', () => {
     expect(root.getAttribute('aria-label')).toBe('Root');
     expect(child.style.getPropertyValue('--group-depth')).toBe('1');
     expect(buttonByText(root, 'Root').getAttribute('aria-pressed')).toBe('false');
-    const active = buttonByText(child, 'Group 1');
+    const active = buttonByText(child, 'el equipo del módulo');
     expect(active.getAttribute('aria-pressed')).toBe('true');
     expect(active.textContent).toContain('requirementsPicker.activeGroup');
     const description = host.querySelector(`#${active.getAttribute('aria-describedby') ?? ''}`);
@@ -102,7 +102,7 @@ describe('RuleGroupEditorComponent', () => {
     const { host, events } = mount();
     const child = card(host, 1);
 
-    buttonByText(child, 'Group 1').click();
+    buttonByText(child, 'el equipo del módulo').click();
     buttonByText(child, 'requirementsPicker.opAnd').click();
     const input = child.querySelector('input');
     if (!input) throw new Error('xp input missing');
@@ -153,7 +153,7 @@ describe('RuleGroupEditorComponent', () => {
     TestBed.resetTestingModule();
 
     const { host, events } = mount({ markable: true, markedGroupIds: [1] });
-    const toggle = buttonByText(card(host, 0), 'Group 1');
+    const toggle = buttonByText(card(host, 0), 'el equipo del módulo');
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
     toggle.click();
     expect(events.mark).toEqual([1]);

@@ -21,7 +21,7 @@ const PAGE_HTML = `${SCREEN}/pages/teacher-panel-page/teacher-panel-page.compone
 const PANEL_MODELS = `${SCREEN}/data-access/teacher-panel.models.ts`;
 
 /** The definition was written and approved by the owner of the screen. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-22';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-22';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

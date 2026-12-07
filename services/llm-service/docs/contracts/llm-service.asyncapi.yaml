@@ -3,13 +3,13 @@ info:
   title: LLM Service Kafka Events
   version: 9.33.0
   description: >
-    Eventos asíncronos de llm-service. Sigue el contrato de plataforma del grupo de Notificaciones (Tema 11),
+    Eventos asíncronos de llm-service. Sigue el contrato de plataforma del grupo de Notificaciones (Notificaciones y chat),
     skill `contratos-kafka` v8 del Skill Hub: un dominio = un tópico `<dominio>.events`, el hecho se distingue por
     event_type; envelope común {event_id, event_type, event_version, timestamp, producer, payload} (snake_case desde
     v9.0.0) con event_version = 1 obligatorio; JSON plano; todo lo emitido en inglés; bus event-bus:29092 dentro de la red de Docker de la
     plataforma y nodo-2.red-privada.invalid:9092 desde la mesh (Tailscale), donde despliega cada equipo.
 
-    TÓPICOS. El dominio Evaluación LLM (Tema 07) es dueño de `llm.events`: por ahí sale todo lo que publica
+    TÓPICOS. El dominio Evaluación LLM (Servicio de LLM / Inteligencia Artificial) es dueño de `llm.events`: por ahí sale todo lo que publica
     llm-service y entra lo que se le dirige (ATTEMPT_CLOSED). Los tópicos los crea Notificaciones en
     tpi-system-compose (event-bus/init-topics.sh), con auto-creación deshabilitada. x-topic-status indica el estado
     en el broker compartido: `available` (ya existe), `assigned` (oficial en contratos-kafka v8 pero todavía no
@@ -49,7 +49,7 @@ channels:
     address: llm.events
     x-topic-status: available
     description: >
-      Tópico del dominio Evaluación LLM (Tema 07). Mezcla varios event_type con payloads distintos: cada consumidor
+      Tópico del dominio Evaluación LLM (Servicio de LLM / Inteligencia Artificial). Mezcla varios event_type con payloads distintos: cada consumidor
       filtra por event_type y descarta el resto. llm-service consume ATTEMPT_CLOSED (grupo
       tema-07-llm-service-group) y, con un grupo propio cada uno y `auto.offset.reset=latest`, sus avisos internos
       de notificación: EVALUATOR_UNAVAILABLE/EVALUATOR_RECOVERED (llm-service-incident-notifications),
@@ -107,19 +107,19 @@ channels:
     address: courses.events
     x-topic-status: available
     description: >
-      Dominio Cursos (Tema 02). Consumido por llm-service. Key: course_cohort_id (ordena
+      Dominio Cursos. Consumido por llm-service. Key: course_cohort_id (ordena
       los eventos de una cohorte). De acá entran COURSE_MATERIAL_PUBLISHED y
       COURSE_MATERIAL_RETIRED: el descriptor de publicación usa payload snake_case y la URL
       prefirmada autorizada para la ingesta asíncrona. También entra COURSE_COHORT_ARCHIVED, el evento
       que publica Cursos al archivar una cohorte (payload CourseCohortArchived): retira su material.
-      COURSE_ARCHIVED (adenda de Tema 02 §6.1) se sigue aceptando como legado.
+      COURSE_ARCHIVED (adenda de Cursos §6.1) se sigue aceptando como legado.
       COURSE_SECTION_AVAILABILITY_CHANGED trae la ventana de disponibilidad de una sección; fuera de ella
       llm-service no lee el material de esa sección (ni antes de abrir ni después de cerrar).
       En una cohorte sin IA el material no se indexa: se publica `chunk_count: 0` y no habrá otro
       resultado para esa versión aunque después se encienda la IA. Si la IA se enciende dentro de las
       24 h que dura la copia en staging, llm-service lo indexa por su cuenta; pasado ese plazo la URL
       prefirmada ya venció y hace falta publicar una versión nueva del material.
-      COURSE_COHORT_AI_TOGGLED, propuesto a Tema 02, consumo detrás de flag, apagado por defecto.
+      COURSE_COHORT_AI_TOGGLED, propuesto a Cursos, consumo detrás de flag, apagado por defecto.
     messages:
       courseCohortArchived: { $ref: '#/components/messages/CourseCohortArchived' }
       courseArchived: { $ref: '#/components/messages/CourseArchived' }
@@ -131,7 +131,7 @@ channels:
     address: chat.events
     x-topic-status: available
     description: >
-      Dominio Chat (Tema 11). Consumido por llm-service solo para MODERATION_DECISION_REVERSED (contrato de
+      Dominio Chat (Notificaciones y chat). Consumido por llm-service solo para MODERATION_DECISION_REVERSED (contrato de
       moderación §5.3): un docente o ADMIN revirtió en chat un bloqueo de llm-service. Key: message_id. El tópico
       mezcla eventos de chat: llm-service filtra por event_type, ignora el resto e ignora sin dead-letter un
       cuerpo que no es JSON. Acepta solo producer `tema-11-chat`; un REVERSED sin los headers de correlación o de
@@ -143,7 +143,7 @@ channels:
     address: community.events
     x-topic-status: available
     description: >
-      Dominio Comunidad (Tema 14, foros). Consumido por llm-service solo para COMMUNITY_AGENT_MENTIONED: una
+      Dominio Comunidad (otro equipo, foros). Consumido por llm-service solo para COMMUNITY_AGENT_MENTIONED: una
       mención al agente en un post, respuesta o comentario. Mezcla eventos de comunidad: llm-service filtra por
       event_type e ignora el resto. Acepta solo producer `tema-14-community-service`.
     messages:
@@ -152,7 +152,7 @@ channels:
     address: administration.events
     x-topic-status: available
     description: >
-      Dominio Administración (Tema 12). Consumido por llm-service: los valores de los parámetros `t07.*` que
+      Dominio Administración (Backoffice). Consumido por llm-service: los valores de los parámetros `t07.*` que
       Backoffice fija (PARAMETER_DEFINITION_CREATED y GLOBAL_CONFIGURATION_CHANGED), con el grupo propio
       `tema-07-llm-service-parameter-group`. Filtra por event_type, ignora el resto y las claves que no declaró, y
       descarta con aviso un mensaje roto sin frenar la partición. Al reasignarse una partición vuelve a leer el
@@ -170,7 +170,7 @@ channels:
     x-topic-status: available
     description: >
       Avisos in-app a docentes y admins (ADR-032, adenda de modos por función §6). Tópico de Notificaciones
-      (Tema 11): llm-service solo publica, un evento por destinatario con `recipient_user_id`
+      (Notificaciones y chat): llm-service solo publica, un evento por destinatario con `recipient_user_id`
       (RecipientPolicy.RECIPIENT_USER); la campana los lee de ahí. NO usa `notification-events`, el tópico viejo
       de Telegram. Message Key = `recipient_user_id`. event_id determinístico: hash del tipo, el destinatario y
       el hecho, así un hecho repetido no se vuelve a escribir. Los payloads van en snake_case, no llevan datos
@@ -296,7 +296,7 @@ operations:
     x-implementation-status: proposed
     x-message-key: credential_id
     description: >
-      PROPUESTO a Backoffice (Tema 12, issue 511): todavía no hay acuerdo escrito sobre nombres, alcance ni doble
+      PROPUESTO a Backoffice (Backoffice, issue 511): todavía no hay acuerdo escrito sobre nombres, alcance ni doble
       conteo. Avisa las operaciones administrativas confirmadas sobre una credencial de proveedor de IA: alta,
       edición, rotación de la clave, deshabilitación, recarga y corrección de saldo. Se encola en la misma
       transacción que el cambio y su fila de auditoría, con la organización dueña de la credencial en el sobre y
@@ -318,7 +318,7 @@ operations:
     channel: { $ref: '#/channels/llm.events' }
     x-implementation-status: implemented
     description: >
-      PROPUESTO a Tema 05, sin conformidad todavía: el código existe pero está apagado por
+      PROPUESTO a Desafíos prácticos, sin conformidad todavía: el código existe pero está apagado por
       `llm.evaluation.score-corrected-event.enabled` (false por defecto).
   publishScoreNotEvaluated:
     action: send
@@ -326,7 +326,7 @@ operations:
     x-implementation-status: implemented
     description: >
       Lo emite AttemptEvaluationService cuando el intento no tiene evidencia que evaluar: transcript vacío
-      (NO_CHAT) o solo turnos `unavailable` (NO_USABLE_TUTOR_RESPONSE). Acordado con Tema 05, que lo consume
+      (NO_CHAT) o solo turnos `unavailable` (NO_USABLE_TUTOR_RESPONSE). Acordado con Desafíos prácticos, que lo consume
       (US #4463). Una sola vez por intento. Key `attempt_id`.
   publishScoreUnderReview:
     action: send
@@ -336,7 +336,7 @@ operations:
       Lo emite AttemptEvaluationService cuando el equipo de evaluadores deja la nota en duda y la retiene
       (evaluador sostenible, R2): se publica en lugar de SCORE_CALCULATED, que sale después con la nota final
       cuando el docente resuelve o vence el plazo (`llm.evaluation.review.hold`, PT20H). Si ya no queda margen
-      se publica SCORE_CALCULATED directamente. Key `attempt_id`. Consume Tema 05 (practice-service).
+      se publica SCORE_CALCULATED directamente. Key `attempt_id`. Consume Desafíos prácticos (practice-service).
       El evaluador dudó de la nota y la retiene hasta que el docente la confirme o la corrija, o venza
       `review_due_at`; entonces sale un único `SCORE_CALCULATED` con la nota final (la del docente o, si nadie
       la revisó, la de la IA).
@@ -346,7 +346,7 @@ operations:
     x-implementation-status: implemented
     description: >
       Lo emite PracticeAttemptClosedListener (vía AttemptClosedRejectionNotifier) cada vez que rechaza un
-      ATTEMPT_CLOSED, además de guardarlo en event_dead_letter, en la misma transacción. PROPUESTO a Tema 05,
+      ATTEMPT_CLOSED, además de guardarlo en event_dead_letter, en la misma transacción. PROPUESTO a Desafíos prácticos,
       sin conformidad todavía. Key `attempt_id`, o `original_event_id`, o un UUID nuevo.
   publishScoreDeferred:
     action: send
@@ -737,7 +737,7 @@ components:
         payload: { type: object, description: "Datos específicos del event_type (§2)." }
     AttemptClosedEvent:
       description: >
-        Contrato de entrada acordado por escrito con Tema 05 (productor) el 2026-10-09/10 (US #4463). Cambio
+        Contrato de entrada acordado por escrito con Desafíos prácticos (productor) el 2026-10-09/10 (US #4463). Cambio
         ADITIVO sobre v1: `event_version` sigue en 1 y los campos nuevos son opcionales para consumir eventos
         históricos. Hoy llm-service lee `attempt_id`, `course_cohort_id`, `learner_id`, `challenge_id` (opcional) y,
         de cada turno, `role`, `content` y `outcome`; los demás campos se aceptan y se ignoran:
@@ -764,18 +764,18 @@ components:
                   type: string
                   format: uuid
                   description: >
-                    Desafío del intento. Obligatorio para Tema 05; opcional para llm-service, que sin él no puede
+                    Desafío del intento. Obligatorio para Desafíos prácticos; opcional para llm-service, que sin él no puede
                     aplicar la compuerta de calibración.
                 conversation_id:
                   type: [string, 'null']
                   format: uuid
                   description: >
-                    Informativo. `null` si Tema 05 consolida varias conversaciones. llm-service no lo usa para
+                    Informativo. `null` si Desafíos prácticos consolida varias conversaciones. llm-service no lo usa para
                     evaluar.
                 close_reason:
                   type: string
                   enum: [SUBMITTED]
-                  description: Motivo del cierre. `EXPIRED` se acordará cuando Tema 05 tenga una transición autoritativa.
+                  description: Motivo del cierre. `EXPIRED` se acordará cuando Desafíos prácticos tenga una transición autoritativa.
                 transcript:
                   type: array
                   description: Único chat evaluado. Puede ser vacío.
@@ -783,10 +783,10 @@ components:
                     type: object
                     properties:
                       interaction_id: { type: string, format: uuid, description: "Igual para la pregunta y su respuesta." }
-                      position: { type: integer, minimum: 0, description: "Consecutivo, igual al índice. Lo garantiza Tema 05; llm-service no lo valida." }
+                      position: { type: integer, minimum: 0, description: "Consecutivo, igual al índice. Lo garantiza Desafíos prácticos; llm-service no lo valida." }
                       role: { type: string, enum: [student, tutor] }
                       content: { type: string, minLength: 1 }
-                      at: { type: string, format: date-time, description: "UTC con Z: registro de la pregunta o recepción de la respuesta en Tema 05." }
+                      at: { type: string, format: date-time, description: "UTC con Z: registro de la pregunta o recepción de la respuesta en Desafíos prácticos." }
                       outcome:
                         type: string
                         enum: [completed, blocked, unavailable]
@@ -815,7 +815,7 @@ components:
                         type: array
                         description: >
                           Opcional (aditivo). Solo en turnos de `agent`: las tools que corrió el agente.
-                          `classification` la calcula Tema 05 en su servidor, cruzando la evidencia firmada del
+                          `classification` la calcula Desafíos prácticos en su servidor, cruzando la evidencia firmada del
                           entorno con los cambios del workspace (no la declara el cliente del alumno);
                           `AGENT_APPLIED` y `AGENT_APPLIED_THEN_EDITED` cuentan como ediciones conservadas.
                         items:
@@ -852,7 +852,7 @@ components:
         LEGADO. IMPLEMENTADO (2026-10-12). Evento de courses-service que retira el material de una cohorte
         archivada/cerrada: descarta los trabajos de ingesta abiertos de la cohorte (QUEUED, RUNNING y
         FAILED), retira cada versión no retirada con auditoría en `llm.rag_version_transitions` y
-        conserva filas y chunks (sin DELETE). Key `course_cohort_id`. Payload acordado con Tema 02
+        conserva filas y chunks (sin DELETE). Key `course_cohort_id`. Payload acordado con Cursos
         (adenda §6.1), en snake_case.
       allOf:
         - $ref: '#/components/schemas/EnvelopeEntrante'
@@ -871,7 +871,7 @@ components:
                 final_state: { type: string, enum: [ARCHIVED, CLOSED], description: "Archivo o cierre de la cohorte; llm-service retira el material en ambos." }
     CourseCohortAiToggledEvent:
       description: >
-        PROPUESTO: Tema 02 todavía no lo publica. Evento entrante de courses-service cuando se enciende o
+        PROPUESTO: Cursos todavía no lo publica. Evento entrante de courses-service cuando se enciende o
         apaga la IA de una cohorte; se publica después del commit del cambio. llm-service borra la entrada de la
         cohorte en su caché y no lee `ai_enabled` del evento, porque Cursos sigue siendo la fuente de verdad
         (la próxima consulta trae el valor). Un evento repetido o fuera de orden no hace daño. El TTL queda
@@ -890,7 +890,7 @@ components:
                 changed_at: { type: string, format: date-time, pattern: 'Z$', description: "Instante en que se persistió el cambio de modo en Cursos (UTC con Z)." }
     ModelChangedEvent:
       description: >
-        PROPUESTO: evento entrante de Administración (Tema 12) que anuncia un cambio de modelo activo.
+        PROPUESTO: evento entrante de Administración (Backoffice) que anuncia un cambio de modelo activo.
         llm-service todavía no tiene consumidor; el payload define lo que aceptaría.
       allOf:
         - $ref: '#/components/schemas/EnvelopeEntrante'
@@ -916,7 +916,7 @@ components:
 
         SEMÁNTICA DEL `score` (decisión del 2026-11-19). El `score` agregado y las `dimensions` son la evaluación
         de USO DE IA que hace llm-service sobre la conversación del alumno con el tutor. No son la nota del
-        alumno: la nota del desafío la calculan Desafíos Prácticos (Tema 05) y Motor, que combinan este aporte
+        alumno: la nota del desafío la calculan Desafíos Prácticos (Desafíos prácticos) y Motor, que combinan este aporte
         con el resto de la evaluación. Quien consuma el evento no debe mostrar este `score` como calificación
         final. El payload no cambia; esta aclaración es solo documental.
       allOf:
@@ -966,10 +966,10 @@ components:
                     una calibración.
     ScoreCorrectedEvent:
       description: >
-        PROPUESTO (US #4424), sin conformidad de Tema 05 todavía: apagado por defecto. Se publica cuando el docente
+        PROPUESTO (US #4424), sin conformidad de Desafíos prácticos todavía: apagado por defecto. Se publica cuando el docente
         corrige la nota de un intento (solo resultado CORRECTED; mantener la nota no publica nada). Informa la nota
         vigente: no reemplaza ni borra el SCORE_CALCULATED anterior, que sigue siendo la evaluación original.
-        La regla de nota vigente para quien lo consuma queda por acordar con Tema 05, que no acepta "el último
+        La regla de nota vigente para quien lo consuma queda por acordar con Desafíos prácticos, que no acepta "el último
         evento recibido": hace falta una revisión autoritativa y una regla para la entrega fuera de orden. No
         lleva el motivo del docente ni la transcripción. Apagado, la corrección se guarda igual
         pero no deja fila en el outbox: al habilitarlo no se republican las correcciones anteriores y hay que
@@ -998,7 +998,7 @@ components:
                 origin: { type: string, enum: [APPEAL, AUDIT_SAMPLE, LOW_CONFIDENCE] }
     ScoreDeferredEvent:
       description: >
-        PROVISORIO — propuesta de llm-service, todavía sin validar con Tema 05. Se publica cuando el
+        PROVISORIO — propuesta de llm-service, todavía sin validar con Desafíos prácticos. Se publica cuando el
         intento no se pudo evaluar ahora; `retry_from` es el instante ISO-8601 desde el cual se reintenta.
         Desde v6.1.0 (US #369) llm-service reintenta solo: guarda el intento y lo vuelve a evaluar con
         backoff exponencial acotado, y cada reintento fallido publica otro SCORE_DEFERRED. Al agotar los
@@ -1024,8 +1024,8 @@ components:
       description: >
         Resultado terminal sin nota (US #4463): el intento no tiene evidencia utilizable para evaluar. No es
         cero ni pendiente y no genera reintentos (a diferencia de SCORE_DEFERRED). Sin `score`, `dimensions`
-        ni `retry_from`. Lo publica llm-service sin llamar al modelo y lo consume Tema 05. Su efecto en la
-        calificación global depende de Tema 03.
+        ni `retry_from`. Lo publica llm-service sin llamar al modelo y lo consume Desafíos prácticos. Su efecto en la
+        calificación global depende de Motor de desafíos.
       allOf:
         - $ref: '#/components/schemas/Envelope'
         - type: object
@@ -1068,7 +1068,7 @@ components:
                 review_due_at: { type: string, format: date-time, description: "UTC (sufijo Z). Vencido este momento, la nota de la IA se libera sin revisar." }
     AttemptClosedRejectedEvent:
       description: >
-        PROPUESTO a Tema 05 (sin conformidad todavía). llm-service rechazó un ATTEMPT_CLOSED y no lo va a
+        PROPUESTO a Desafíos prácticos (sin conformidad todavía). llm-service rechazó un ATTEMPT_CLOSED y no lo va a
         evaluar: el mensaje queda en event_dead_letter y este evento le avisa al productor. Nunca lleva el
         transcript, learner_id, challenge_id, el valor recibido ni el texto de una excepción. Los campos que no
         se pudieron leer como UUID viajan en null. Entrega at-least-once: un rechazo del envelope o de sus
@@ -1076,7 +1076,7 @@ components:
         original_event_id. INVALID_PAYLOAD y CALIBRATION_NOT_ASSIGNED se anuncian una sola vez por event_id. La
         correlación (traceparent, X-Request-Id) es la del mensaje rechazado; si el rechazo es INVALID_TRACEPARENT
         o INVALID_REQUEST_ID, el evento sale con un traceparent raíz o un X-Request-Id nuevo. Para reintentar,
-        Tema 05 reenvía el ATTEMPT_CLOSED corregido: con el mismo event_id si el rechazo fue del envelope o de
+        Desafíos prácticos reenvía el ATTEMPT_CLOSED corregido: con el mismo event_id si el rechazo fue del envelope o de
         los headers (no se reservó), y con un event_id nuevo si fue INVALID_PAYLOAD o CALIBRATION_NOT_ASSIGNED.
         Excepción: con multi-org encendido, un rechazo cuyo course_cohort_id es un curso sin organización dueña
         registrada no se anuncia, porque un evento de curso no se publica sin su organización; queda en
@@ -1212,7 +1212,7 @@ components:
                 failed_at: { type: string, format: date-time }
     ParameterCatalogDeclaredEvent:
       description: >
-        Snapshot completo de los parámetros que Tema 07 declara; `catalog_version` crece cada vez que cambia
+        Snapshot completo de los parámetros que Servicio de LLM / Inteligencia Artificial declara; `catalog_version` crece cada vez que cambia
         la lista. Todas las claves empiezan con `t07.` (nunca PAR-* ni SYS-) y `default_value` es el que usa
         el código. `readiness`: READY si el código ya lee el valor, PLANNED si solo está declarado.
       allOf:
@@ -2290,7 +2290,7 @@ components:
 #   corrida y `challenge_id` trae el desafío. Los consumidores deben tolerar valores desconocidos del enum.
 #   Esta versión integra la ola 1 del evaluador sostenible; `SKILLS_CHANGED` sigue en el enum pero la calibración
 #   estándar ya no se expira por ese motivo (el cambio de skills se avisa con `skills_outdated` en el HTTP).
-# - **v9.26.0 (2026-11-20):** PROPUESTO a Backoffice (Tema 12, issue 511). `llm.events` declara los seis
+# - **v9.26.0 (2026-11-20):** PROPUESTO a Backoffice (Backoffice, issue 511). `llm.events` declara los seis
 #   `PROVIDER_CREDENTIAL_*` (`_CREATED`, `_UPDATED`, `_SECRET_ROTATED`, `_DISABLED`, `_FUNDS_TOPPED_UP`,
 #   `_FUNDS_SET`) con las operaciones administrativas sobre credenciales de proveedor de IA. Mensaje
 #   `ProviderCredentialAudited`, esquema `ProviderCredentialAuditEvent` y operación
@@ -2320,7 +2320,7 @@ components:
 #   (`consumeEvaluationNotifications`). Declara también `VERIFICATION_RESULT` con payload snake_case.
 #   Aditivo para quien publica o consume.
 # - **v9.21.0 (2026-10-31):** se documenta el consumo de `COURSE_COHORT_AI_TOGGLED` en `courses.events`
-#   (Key `course_cohort_id`), propuesto a Tema 02. llm-service borra la entrada de la cohorte en su caché
+#   (Key `course_cohort_id`), propuesto a Cursos. llm-service borra la entrada de la cohorte en su caché
 #   en memoria y no lee `ai_enabled` del evento (Cursos sigue siendo la fuente de verdad). Consumo implementado
 #   detrás de la flag `llm.courses.ai-enabled-events.enabled`, apagado por defecto. Cambio aditivo: mensaje
 #   `CourseCohortAiToggled`, esquema `CourseCohortAiToggledEvent` y operación `consumeCourseCohortAiToggled`.
@@ -2388,14 +2388,14 @@ components:
 #   canal nuevo, producer `tema-14-community-service`) con el grupo propio `llm-service-agent-mentions`, y publica
 #   AGENT_MENTION_RESOLVED en llm.events (key request_id). Aditivo: no cambia ningún evento existente.
 # - **v9.10.1 (2026-10-20):** se documenta que en una cohorte sin IA el material no se indexa: se
-#   publica `chunk_count: 0` (en `MATERIAL_INDEXED`, contrato bilateral con Tema 02) y no habrá otro
+#   publica `chunk_count: 0` (en `MATERIAL_INDEXED`, contrato bilateral con Cursos) y no habrá otro
 #   resultado para esa versión aunque después se encienda la IA. llm-service la indexa por su cuenta solo
 #   si la IA se enciende dentro de las 24 h de la copia en staging; después hace falta una versión nueva.
 # - **v9.10.0 (2026-10-18):** se alinea `CourseMaterialPublishedEvent` con el contrato bilateral v1.5.0:
 #   LINK y VIDEO pasan de propuestos a **implementados** (`x-source-types`), se quitan `x-status: proposed`
 #   de `url` y `x-proposed-values`, y los flags `llm.rag.sources.link-enabled`/`video-enabled` quedan en
 #   `true` por defecto. Sin cambios de esquema, canales, keys ni del enum de `failure_reason`.
-#   **Tema 02 confirmó** LINK/VIDEO implementados el 2026-10-18.
+#   **Cursos confirmó** LINK/VIDEO implementados el 2026-10-18.
 # - **v9.9.0 (2026-10-17):** se declara implementado el resultado PAR-14 de una corrida de calibración:
 #   `CALIBRATION_APPROVED` y `CALIBRATION_OUT_OF_TOLERANCE` en `llm.events` (Key `course_id`, producer
 #   `tema-07-llm-service`), con payload snake_case `calibration_run_id`, `course_id`, `deviation_metric`
@@ -2404,7 +2404,7 @@ components:
 #   por corrida y tipo. También queda implementado `CALIBRATION_RUN_FAILED` en `llm.events` (Key
 #   `course_id`; `calibration_run_id`, `course_id`, `reason` con el código estable de la falla, `failed_at`), que
 #   publica una corrida que no pudo ejecutarse. Se agregan los shapes todavía `proposed`, sin publicador,
-#   acordados con el Backoffice (Tema 12): `LLM_BUDGET_ALERT` (Key `llm-budget`; `percentage`,
+#   acordados con el Backoffice: `LLM_BUDGET_ALERT` (Key `llm-budget`; `percentage`,
 #   `threshold`, `remaining_usd`, `monthly_cap_usd`, `date`) y el payload entrante de `MODEL_CHANGED`
 #   desde `administration.events` (`deployment_id`, `provider_key`, `model_id`, `activated_at`).
 #   Cambio aditivo: no toca los payloads existentes ni el envelope.
@@ -2412,7 +2412,7 @@ components:
 #   `original_event_id`, o un UUID nuevo). Cada `ATTEMPT_CLOSED` rechazado (JSON malformado, envelope o headers
 #   inválidos, payload sin los campos obligatorios o desafío sin calibración) sigue yendo a `event_dead_letter`
 #   y además se anuncia con `reason_code` estable y `reason` fijo, sin transcript. Aditivo: `ATTEMPT_CLOSED` no
-#   cambia y los consumidores que filtran por `event_type` no se ven afectados. Propuesto a Tema 05.
+#   cambia y los consumidores que filtran por `event_type` no se ven afectados. Propuesto a Desafíos prácticos.
 # - **v9.7.0 (2026-10-17):** se alinea `CourseMaterialPublishedEvent` con el contrato bilateral v1.4.0.
 #   Se explicita que FILE está implementado y que LINK/VIDEO están propuestos y no consumidos con
 #   `llm.rag.sources.link-enabled` / `video-enabled` en `false` (`x-source-types`, `x-proposed-values`,
@@ -2430,7 +2430,7 @@ components:
 #   `UNSUPPORTED_MEDIA_TYPE`/`INVALID_FILE`/`EMBEDDING_UNAVAILABLE`/`QUALITY_CHECK_FAILED`). El
 #   código ya emitía el nombre nuevo; este cambio corrige la documentación y el mensaje/schema
 #   (`MaterialIndexingFailed`/`MaterialIndexingFailedEvent`). Breaking para quien lea el nombre viejo:
-#   **coordinar con Cursos (Tema 02)**, dueño del contrato bilateral.
+#   **coordinar con Cursos**, dueño del contrato bilateral.
 # - **v9.5.0 (2026-10-15):** `COURSE_MATERIAL_PUBLISHED` acepta los formatos del contrato bilateral de
 #   ingesta v1.3.0: `media_type` pasa de `const: application/pdf` a un enum de 12 tipos (PDF, Word, Excel,
 #   PowerPoint, CSV, TXT, PNG, JPG, WEBP). Se agrega `source_type` opcional (FILE por defecto) y los campos
@@ -2447,7 +2447,7 @@ components:
 # - **v9.2.0 (2026-10-13):** agrega los esquemas de activación y suspensión y fija la identidad durable
 #   `activation_id` para correlacionar ambos hechos.
 # - **v9.1.0 (2026-10-12):** se declara implementado el consumo de `COURSE_ARCHIVED` (Key
-#   `course_cohort_id`) y se documenta su payload snake_case acordado con Tema 02 (adenda §6.1):
+#   `course_cohort_id`) y se documenta su payload snake_case acordado con Cursos (adenda §6.1):
 #   `course_cohort_id`, `course_id` (opcional), `archived_at`, `archived_by` (opcional) y `final_state`
 #   (`ARCHIVED`/`CLOSED`). Cambio aditivo: no toca canales, keys ni payloads existentes, ni el envelope.
 #   El consumidor retira el material de una cohorte archivada/cerrada sin DELETE.
@@ -2457,7 +2457,7 @@ components:
 #   productores de ATTEMPT_CLOSED / COURSE_MATERIAL_*: quien lea o publique `eventId`, `eventType` o
 #   `eventVersion` deja de interoperar. El valor de `event_type` sigue en MAYÚSCULAS y `event_version`
 #   sigue en 1. Los headers del mensaje (`eventId`, `eventType`, `traceparent`, `X-Request-Id`) no cambian.
-#   **Coordinar el despliegue con practice-service (Tema 05), courses-service (Tema 02) y chat (Tema 11)
+#   **Coordinar el despliegue con practice-service (Desafíos prácticos), courses-service (Cursos) y chat (Notificaciones y chat)
 #   antes de mergear.**
 #   En la misma versión se sincroniza la ingesta RAG con Courses: los eventos entrantes implementados
 #   pasan a `COURSE_MATERIAL_PUBLISHED`/`COURSE_MATERIAL_RETIRED`, con payload y envelope entrante en
@@ -2474,17 +2474,17 @@ components:
 #   se penaliza, y un chat vacío o con solo turnos `unavailable` cierra sin nota y sin llamar al modelo. Sin
 #   cambios de esquema respecto de 8.2.0: solo estado de implementación y descripciones.
 #
-# - **v8.2.0 (2026-10-10):** US #4463 — `ATTEMPT_CLOSED` documenta el contrato acordado con Tema 05: `challengeId`,
+# - **v8.2.0 (2026-10-10):** US #4463 — `ATTEMPT_CLOSED` documenta el contrato acordado con Desafíos prácticos: `challengeId`,
 #   `conversationId`, `closeReason` y los campos de turno (`interactionId`, `position`, `role`, `content`, `at`,
 #   `outcome`). Aditivo y compatible con v1: ningún campo nuevo es obligatorio. Se corrige la descripción de
 #   `SCORE_CORRECTED` (la regla de nota vigente queda por acordar; no cambia el payload) y la de `attemptCount`
 #   (reintentos hechos). Se agrega `SCORE_NOT_EVALUATED` como PROPUESTO (Key `attemptId`, sin nota, sin
-#   reintentos): Tema 05 ya lo consume, llm-service todavía no lo publica ni lee `outcome`.
+#   reintentos): Desafíos prácticos ya lo consume, llm-service todavía no lo publica ni lee `outcome`.
 #
 # - **v8.1.0 (2026-10-09):** US #4424 — se agrega `SCORE_CORRECTED` en `llm.events` (Key `attemptId`), la nota
 #   vigente tras una corrección del docente. Aditivo y PROPUESTO: no cambia `SCORE_CALCULATED` ni ningún payload
 #   existente, y el código lo publica solo con `llm.evaluation.score-corrected-event.enabled` (apagado) hasta la
-#   conformidad de Tema 05. Los consumidores que filtran por `eventType` no se ven afectados.
+#   conformidad de Desafíos prácticos. Los consumidores que filtran por `eventType` no se ven afectados.
 #
 # - **v8.0.0 (2026-10-06):** contrato de moderación 3.0.0 (EP-08, H01-07 y H01-10). Breaking change en
 #   `MODERATION_DECISION_RESOLVED`, que todavía no tiene consumidor real: el payload pasa a snake_case
@@ -2502,10 +2502,10 @@ components:
 #   asumiera partición por material debe migrar. Se precisa además la semántica de reintentos: hasta
 #   cuatro ejecuciones (una inicial y tres reintentos, con esperas de 30 s, 2 min y 5 min
 #   configurables en `llm.rag.ingestion-backoff-ms`), y solo el fallo permanente o el agotamiento del
-#   reintento publica el evento. **Coordinar con Tema 02 el cambio de key antes de desplegar.**
+#   reintento publica el evento. **Coordinar con Cursos el cambio de key antes de desplegar.**
 #   Sin cambios en `eventType`, `payload` ni topics. `details` suma el valor aditivo
 #   `RETRIES_EXHAUSTED`: distingue "el origen se agotó de reintentos" de "fallo no reconocido",
-#   para que Tema 02 no reporte como error de plataforma lo que fue un agotamiento de intentos.
+#   para que Cursos no reporte como error de plataforma lo que fue un agotamiento de intentos.
 #
 # - **v6.3.0 (2026-10-04):** US #4423 — `SCORE_CALCULATED` agrega `justifications` (opcional en el schema,
 #   aditivo): una justificación breve por dimensión. No incluye la confianza del evaluador, que queda solo en
@@ -2519,7 +2519,7 @@ components:
 #   excepción y pasa a ser un enum cerrado (`INVALID_SOURCE`, `TRANSCRIPT_UNAVAILABLE`,
 #   `SOURCE_UNREACHABLE`, `SOURCE_REJECTED`, `GATEWAY_UNREACHABLE`, `GATEWAY_REJECTED`,
 #   LINK/VIDEO sigue siendo absoluta pero debe resolver a una dirección pública. **Coordinar con
-#   Tema 02: no publicar aún mensajes con `details` libre; este es el contrato vigente.**
+#   Cursos: no publicar aún mensajes con `details` libre; este es el contrato vigente.**
 #
 # - **v5.2.0 (2026-10-03):** HU 4477. Se registra el consumo implementado de `courses.events`
 #   (`COURSE_MATERIAL_UPLOADED`/`_UPDATED`/`_REMOVED`, Key `courseCohortId`) y la publicación

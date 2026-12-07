@@ -1,31 +1,31 @@
 # T05 → Motor: deferred AI usage evaluation (PROPUESTA, issue #245)
 #
-# T05 forwards the Tema 07 tutor result; Motor persists it durably and applies its own
+# T05 forwards the Servicio de LLM / Inteligencia Artificial tutor result; Motor persists it durably and applies its own
 # PAR-05/XP calculation. T05 never sends XP or factors. Wire is snake_case.
 # Scope: practical-challenge.ai-evaluation.write, audience engine-challenge-service,
 # caller practical-challenge-service through the Gateway.
 #
-# Ordering: an evaluation that Tema 05 announced (SCORE_DEFERRED) always holds the attempt
+# Ordering: an evaluation that Desafíos prácticos announced (SCORE_DEFERRED) always holds the attempt
 # until a terminal fact arrives or the correction deadline sweep closes it neutrally. With
 # app.correction.ai-wait.tutor-enabled on (default false; enable it together with
-# LLM_MOTOR_ENABLED in Tema 05), an eligible attempt whose tutor was available also waits
+# LLM_MOTOR_ENABLED in Desafíos prácticos), an eligible attempt whose tutor was available also waits
 # for a terminal tutor fact without a prior announcement. Otherwise an unannounced
 # evaluation closes with a neutral adjustment.
 # Bound of an unannounced wait: if no AI fact of any kind is stored for the attempt, the
 # sweep closes it neutrally after app.correction.ai-wait.silent-timeout-minutes (default 60)
 # from the submission. A terminal fact that arrives after the attempt closed is stored and
 # does not change its rewards.
-# Precedence: a stored terminal Tema 07 fact prevails over the score_uso_ia that the
+# Precedence: a stored terminal Servicio de LLM / Inteligencia Artificial fact prevails over the score_uso_ia that the
 # correction callback carries; a correction without stored terminal state uses its own
 # score_uso_ia, or waits when required by the ordering rule above.
-# Identity: one source_event_id per Tema 07 event. Redeliveries reuse the same identity
+# Identity: one source_event_id per Servicio de LLM / Inteligencia Artificial event. Redeliveries reuse the same identity
 # with identical content (answered as duplicates); a new evaluation carries a new identity.
 # The remaining fields (reason, retry_from, attempt_count, occurred_at) travel as
 # informational context and are stored, not validated beyond the rules below.
 
 POST /api/engine-challenge/attempts/{attemptId}/ai-evaluation:
   request:
-    source_event_id: uuid # original Tema 07 event identity (dedupe key)
+    source_event_id: uuid # original Servicio de LLM / Inteligencia Artificial event identity (dedupe key)
     source_event_type: SCORE_CALCULATED | SCORE_NOT_EVALUATED | SCORE_DEFERRED | SCORE_DEFERRED_RETRY_EXHAUSTED
     course_cohort_id: uuid
     learner_id: uuid

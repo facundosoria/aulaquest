@@ -29,10 +29,10 @@ const FORMAT_OPTIONS =
   '2026-PIV-TPI-FE:src/app/features/admin/slices/18-system-settings/pages/system-settings-page/system-settings-page.component.ts (dateTimeFormatOptions, numberLocaleOptions)';
 
 /** The definitions were written and approved by the owner of the screen. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-17';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-17';
 
-/** The definition for SYS-06 was written and approved for Group 06. */
-const SYS06_OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-19';
+/** The definition for SYS-06 was written and approved for el equipo del módulo. */
+const SYS06_OWNER = 'defined by the module team (Backoffice), 2026-10-19';
 
 /** Migration of the repository linking switch: on by default (tpi-users develop). */
 const GIT_LINK_MIGRATION =
@@ -93,7 +93,7 @@ export const SYSTEM_SETTINGS_HELP_SOURCES: Readonly<
     TRUSTED_DEVICE_LOGIN,
     TRUSTED_DEVICES_SETTING,
     TRUSTED_DEVICES_TRIM,
-    'proposed for Group 06 (Backoffice) by the fix task of 2026-11-06; to be approved by the screen owner',
+    'proposed for el equipo del módulo (Backoffice) by the fix task of 2026-11-06; to be approved by the screen owner',
   ],
   gitLink: [
     `${GIT_LINK_MIGRATION} (L1-6)`,

@@ -151,7 +151,7 @@ export const filterQuestions = (questions: DraftQuestion[], filter: DraftFilter)
 /**
  * Review of a generated draft (HU86) and import of its approved questions into
  * the bank (HU87). The draft belongs to llm-service: every action goes there,
- * and the bank of Tema 04 only receives the approved questions when the
+ * and the bank of Desafíos teóricos only receives the approved questions when the
  * professor imports them.
  */
 @Component({

@@ -46,21 +46,21 @@ El proyecto está diseñado como un **esqueleto arquitectónico (scaffolding)** 
 │   │   │   └── models/                  # ApiResponse<T>, PaginatedResponse<T>
 │   │   │
 │   │   ├── features/                    # 12 Dominios del PRD (Vertical Slices)
-│   │   │   ├── admin/                   # G12: Backoffice, parámetros PAR, proveedores LLM
-│   │   │   ├── ai-tutor/                # G07: Tutor IA conversacional
-│   │   │   ├── auth/                    # G01: Login, registro, 2FA, verificación
-│   │   │   ├── bank/                    # G08: Banco, ledger de monedas, XP, vidas
-│   │   │   ├── challenges/              # G03, G04, G05: Desafíos teóricos y prácticos
-│   │   │   ├── chat/                    # G11: Canales grupales y 1:1 moderados
-│   │   │   ├── courses/                 # G02: Cursos, comisiones y padrón
+│   │   │   ├── admin/                   # el equipo del módulo: Backoffice, parámetros PAR, proveedores LLM
+│   │   │   ├── ai-tutor/                # el equipo del módulo: Tutor IA conversacional
+│   │   │   ├── auth/                    # el equipo del módulo: Login, registro, 2FA, verificación
+│   │   │   ├── bank/                    # el equipo del módulo: Banco, ledger de monedas, XP, vidas
+│   │   │   ├── challenges/              # Servicio de LLM / Inteligencia Artificial, el equipo del módulo, el equipo del módulo: Desafíos teóricos y prácticos
+│   │   │   ├── chat/                    # el equipo del módulo: Canales grupales y 1:1 moderados
+│   │   │   ├── courses/                 # el equipo del módulo: Cursos, comisiones y padrón
 │   │   │   ├── dashboard/               # Vista resumen post-login
-│   │   │   ├── marketplace/             # G09: Catálogo, inventario y subastas
-│   │   │   ├── notifications/           # G11: Centro de notificaciones
-│   │   │   ├── onboarding/              # G01: GitHub link, avatar, guided tour
-│   │   │   ├── profile/                 # G01: Perfil de usuario
-│   │   │   ├── ranking/                 # G10: Tabla de posiciones (P90 / P10)
-│   │   │   ├── roadmap/                 # G10: Grafo de aprendizaje y niveles
-│   │   │   └── surveys/                 # G04: Encuestas CSAT de 5 estrellas
+│   │   │   ├── marketplace/             # el equipo del módulo: Catálogo, inventario y subastas
+│   │   │   ├── notifications/           # el equipo del módulo: Centro de notificaciones
+│   │   │   ├── onboarding/              # el equipo del módulo: GitHub link, avatar, guided tour
+│   │   │   ├── profile/                 # el equipo del módulo: Perfil de usuario
+│   │   │   ├── ranking/                 # el equipo del módulo: Tabla de posiciones (P90 / P10)
+│   │   │   ├── roadmap/                 # el equipo del módulo: Grafo de aprendizaje y niveles
+│   │   │   └── surveys/                 # el equipo del módulo: Encuestas CSAT de 5 estrellas
 │   │   │
 │   │   ├── app.component.ts             # Shell raíz (<router-outlet />)
 │   │   ├── app.config.ts                # Bootstrap zoneless, interceptores, router
@@ -72,7 +72,6 @@ El proyecto está diseñado como un **esqueleto arquitectónico (scaffolding)** 
 │   └── styles.css                       # Tokens importados de @2026-p4-fe/ui
 │
 ├── .editorconfig                        # 2 espacios, LF, comillas simples
-├── .npmrc                               # Scope @2026-p4-fe hacia npm.registro.example.invalid
 ├── .prettierrc.json                     # Formateo estricto
 ├── .stylelintrc.json                    # Linter de CSS/SCSS
 ├── AGENTS.md                            # Reglas mandatorias para asistentes de IA
@@ -95,32 +94,28 @@ El proyecto está diseñado como un **esqueleto arquitectónico (scaffolding)** 
 
 - **Node.js**: `v22.x` o `v24.15.0+` (LTS recomendado).
 - **NPM**: `v10+` o `v11+`.
-- Acceso a GitHub Packages para instalar `@2026-p4-fe/ui` (como miembro de la organización).
+- La librería visual `@2026-p4-fe/ui` se usa en su versión local: la carpeta `../ui-kit` de este repo (hay que construirla antes de instalar el front).
 
-### 2. Configuración de Acceso a `@2026-p4-fe/ui` e Instalación
+### 2. Librería visual local (`@2026-p4-fe/ui`) e instalación
 
-La librería de componentes es privada y accesible exclusivamente para miembros de la organización **2026-P4-FE**.
-
-Para configurar el acceso en tu máquina e instalar todo en **un solo paso**, ejecutá:
+En este repo la librería visual no se descarga de ningún registro: el código está en `../ui-kit` y el front la toma de ahí (`"@2026-p4-fe/ui": "file:../ui-kit/dist/tpi-ui"` en `package.json`). Primero se construye la librería y después se instala el front:
 
 ```bash
-npm run auth
+cd ../ui-kit
+npm install
+npm run build        # genera dist/tpi-ui
+cd ../app
+npm install
 ```
 
-> 💡 **¿Qué hace este script?**
->
-> 1. Detecta si tenés **GitHub CLI (`gh`)** autenticado y extrae tu token con permiso de paquetes. Si no tenés `gh`, te guía para ingresar un Personal Access Token (Classic) con permiso `read:packages`.
-> 2. Configura tu `npm` global (`~/.npmrc`) de forma permanente.
-> 3. Ejecuta `npm install` descargando `@2026-p4-fe/ui` y todas las dependencias del proyecto.
->
-> _A partir de ese momento, cualquier `npm install` o `npm update` funcionará directo en tu terminal o IDE sin volver a pedir autenticación._
+> Si cambiás algo del UI-KIT, volvé a correr `npm run build` en `../ui-kit` y `npm install` en el front. En esta copia del repo no se probó la instalación completa; si algo falla, revisá primero que exista `../ui-kit/dist/tpi-ui`.
 
 ### 3. Conexión a tu Microservicio Local (Sin API Gateway)
 
 En este proyecto **no hay BFF**. Para desarrollar tu feature:
 
 1. Abrí `proxy.conf.json`.
-2. Buscá la ruta de tu grupo (ej: `/api/v1/bank` para Tema 08) y poné el puerto donde levantaste tu microservicio (ej: `http://localhost:8080`).
+2. Buscá la ruta de tu grupo (ej: `/api/v1/bank` para Contabilidad) y poné el puerto donde levantaste tu microservicio (ej: `http://localhost:8080`).
 3. Consultá la guía completa en [`PROXY.md`](./PROXY.md).
 
 ### 4. Ejecución del Servidor de Desarrollo
@@ -135,14 +130,14 @@ npm run start
 
 ### 5. Probar el Login (Mock Server Dummy)
 
-El microservicio real de Auth (Tema 01) todavía no existe. Para poder probar el flujo completo de login → navbar → logout sin depender de él, el repo incluye un mock server mínimo en `mock-server/` (seedeado desde `mock-server/db.json`) que responde en `http://localhost:8001`, exactamente el puerto que ya apunta `/api/users` en `proxy.conf.json`.
+El microservicio real de Auth (Identidad) todavía no existe. Para poder probar el flujo completo de login → navbar → logout sin depender de él, el repo incluye un mock server mínimo en `mock-server/` (seedeado desde `mock-server/db.json`) que responde en `http://localhost:8001`, exactamente el puerto que ya apunta `/api/users` en `proxy.conf.json`.
 
 ```bash
 # En otra terminal, con npm run dev corriendo:
 npm run mock:auth
 ```
 
-Credenciales dummy: **usuario2@example.com / admin123**. Reemplazá `AuthService` (`src/app/core/auth/auth.service.ts`) por las llamadas reales cuando el Tema 01 esté disponible (hay comentarios `TODO` marcando qué cambiar).
+Credenciales dummy: **usuario2@example.com / admin123**. Reemplazá `AuthService` (`src/app/core/auth/auth.service.ts`) por las llamadas reales cuando el Identidad esté disponible (hay comentarios `TODO` marcando qué cambiar).
 
 ---
 

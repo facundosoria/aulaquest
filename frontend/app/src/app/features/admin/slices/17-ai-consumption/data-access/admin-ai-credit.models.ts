@@ -6,7 +6,7 @@ import type {
 } from '../../../../../shared/ai-credits/data-access/ai-credit.models';
 
 /**
- * Models of the credit reads the "Créditos" screen of the admin uses (llm-service, Tema 07,
+ * Models of the credit reads the "Créditos" screen of the admin uses (llm-service, Servicio de LLM / Inteligencia Artificial,
  * OpenAPI 4.27.0): the course summary `/courses/{course_cohort_id}/ai-consumption/credits`
  * (`ProfessorCreditSummary`, which ADMIN may read for any course) and the conversion policy
  * `/admin/consumption/credit-policy` (`AdminCreditPolicy`). No student is listed.

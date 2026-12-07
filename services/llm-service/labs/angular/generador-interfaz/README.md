@@ -1,6 +1,6 @@
 # generador-interfaz · Demo del Generador en Angular con componentes reutilizables (HU #7085)
 
-Laboratorio local de la interfaz del generador de evaluaciones de `llm-service` (Tema 07). 
+Laboratorio local de la interfaz del generador de evaluaciones de `llm-service` (Servicio de LLM / Inteligencia Artificial). 
 Reemplaza la demo monolítica de `labs/html/generador-demo/index.html` con componentes standalone reutilizables diseñados para integración en microfrontends y consumo por parte del equipo de UX.
 
 ## Stack

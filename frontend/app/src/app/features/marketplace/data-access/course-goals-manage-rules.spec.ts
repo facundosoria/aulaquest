@@ -733,7 +733,7 @@ describe('course-goals-manage-rules', () => {
     });
   });
 
-  describe('coin amount cap (G11)', () => {
+  describe('coin amount cap (el equipo del módulo)', () => {
     const CAP = MAX_GOAL_COIN_AMOUNT;
     const fixedNow = new Date('2026-10-18T12:00:00Z');
     // Only what the amount rules read; the rest of the view does not take part.
@@ -783,7 +783,7 @@ describe('course-goals-manage-rules', () => {
     });
   });
 
-  describe('parseGoalAmountText (G11)', () => {
+  describe('parseGoalAmountText (el equipo del módulo)', () => {
     it.each([
       ['1', 1, true],
       ['9999999999', 9_999_999_999, true],

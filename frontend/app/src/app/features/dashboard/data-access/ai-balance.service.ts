@@ -9,7 +9,7 @@ import {
   toAiEconomicBalance,
 } from './ai-balance.models';
 
-/** Path of the student's own AI balance in the llm-service (Tema 07), under `/api`. */
+/** Path of the student's own AI balance in the llm-service (Servicio de LLM / Inteligencia Artificial), under `/api`. */
 export const AI_BALANCE_ENDPOINT = '/llm/me/ai-economic-balance';
 
 /**

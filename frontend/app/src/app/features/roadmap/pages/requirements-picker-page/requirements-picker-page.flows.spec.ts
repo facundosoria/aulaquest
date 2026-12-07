@@ -1138,7 +1138,7 @@ describe('RequirementsPickerPage flows: combine conditions', () => {
     page.comboMoveLeaf('u3', '1');
 
     expect(page.comboGroups()).toEqual([
-      { id: 1, title: 'Grupo 1', op: 'OR', members: ['Estructuras', 'Álgebra'] },
+      { id: 1, title: 'el equipo del módulo', op: 'OR', members: ['Estructuras', 'Álgebra'] },
     ]);
     expect(page.draft()).toBe(before);
     expect(page.hasGroups()).toBe(false);
@@ -1148,7 +1148,7 @@ describe('RequirementsPickerPage flows: combine conditions', () => {
   // to any group (screen doc, «Dónde va cada elemento»).
   // Given the modal open on three picks
   // When a group is created
-  // Then the place options are «Regla principal» and «Grupo 1», and every pick sits in the root
+  // Then the place options are «Regla principal» and «el equipo del módulo», and every pick sits in the root
   it('creates an empty any-of group and offers it as a place', () => {
     const { page } = unitOwner();
     pick(page, 'u1', 'u2', 'u3');
@@ -1159,9 +1159,9 @@ describe('RequirementsPickerPage flows: combine conditions', () => {
 
     expect(page.comboPlaceOptions()).toEqual([
       { value: '0', label: 'Regla principal' },
-      { value: '1', label: 'Grupo 1' },
+      { value: '1', label: 'el equipo del módulo' },
     ]);
-    expect(page.comboGroups()).toEqual([{ id: 1, title: 'Grupo 1', op: 'OR', members: [] }]);
+    expect(page.comboGroups()).toEqual([{ id: 1, title: 'el equipo del módulo', op: 'OR', members: [] }]);
     expect(page.comboLeaves().map(leaf => leaf.place)).toEqual(['0', '0', '0']);
   });
 

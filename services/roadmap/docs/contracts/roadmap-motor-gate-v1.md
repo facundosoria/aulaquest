@@ -6,7 +6,7 @@
 | Versión | **1.24 — Sprint 3** (1.23; 1.22; 1.21; 1.20; 1.19; 1.18; 1.17; 1.16; 1.15; 1.14; 1.13; 1.12; 1.11; 1.10; 1.9; 1.8; 1.7; 1.6; 1.5; 1.4; 1.3; 1.2; 1.1; 1.0) |
 | Fecha | 2026-11-20 (v1.24; v1.19: 2026-11-08; v1.18: 2026-11-08; v1.17: 2026-11-07; v1.16: 2026-11-02; v1.15: 2026-10-31; v1.13: 2026-10-30; v1.12: 2026-10-27; v1.8: 2026-10-24; v1.7: 2026-10-23; v1.3: 2026-10-12; v1.2: 2026-10-11; v1.1: 2026-10-09; v1.0: 2026-09-26) |
 | Estado | **Acordado por el equipo responsable de Roadmap; v1.10 exige `roadmap.gate.read` en el Gate, coordinado con Motor.** v1.19: campos de `next-attempt-stakes` tomados del contrato del Motor (tpi-engine-challenge#538, en su `develop`); el orden de su apertura se confirma con el equipo del Motor antes del despliegue (§5.1) |
-| Equipos | Roadmap (Tema 10) y Motor de Desafíos |
+| Equipos | Roadmap (Hoja de ruta) y Motor de Desafíos |
 
 Este documento es la fuente vigente del contrato funcional del Gate de Roadmap. La política de elegibilidad
 la define Roadmap; Motor consume la decisión y reenvía `reason` como texto.
@@ -29,7 +29,7 @@ La especificación ejecutable se publica también en `/v3/api-docs` y
 | 1.9 | 2026-10-25 | #269: documenta el endpoint de ventana de fechas (§2.1), el `node_id` opcional y la semántica de `until`: se conserva el cierre global de sección/nodo aunque la unidad tenga condiciones por comisión. Aditivo: no modifica el endpoint ni el contrato del Gate. |
 | 1.10 | 2026-10-25 | T-22.4: el Gate exige el scope `roadmap.gate.read` en la identidad de servicio. Motor ya lo solicita en su token técnico (`app.roadmap.scope`); ADMIN/GESTOR y el alumno-propio conservan sus rutas. |
 | 1.11 | 2026-10-27 | Se elimina el flag `ROADMAP_BY_GROUP_ENABLED`: el control por comisión (`group_restricted`) y por fecha (`date_restricted`) queda siempre activo. No cambia ruta, envelope ni vocabulario. |
-| 1.12 | 2026-10-27 | Dificultad dinámica: `custom_parameters.difficulty` opcional con la clave de `PAR-01` del nodo (incluidas claves custom). Aditivo: Motor actual lo ignora hasta aplicar la issue de G09. |
+| 1.12 | 2026-10-27 | Dificultad dinámica: `custom_parameters.difficulty` opcional con la clave de `PAR-01` del nodo (incluidas claves custom). Aditivo: Motor actual lo ignora hasta aplicar la issue de el equipo del módulo. |
 | 1.13 | 2026-10-30 | Examen sin vidas: `attempt_type` suma `EXAM` para los nodos de tipo examen, que se rinden siempre y para los que el Motor no reserva vida. Un examen deja de bloquearse con `no_lives`. Aditivo: no cambia la ruta, el envelope ni los demás motivos, y requiere que Motor cree el intento `EXAM` sin reservar vida. |
 | 1.14 | 2026-10-30 | `ai_roles`: asistentes que pide el nodo (`TUTOR`, `CORRECTOR`); `null` = hereda los del desafío, lista vacía = ninguno. Aditivo: viaja también en `GET /courses/{courseId}/nodes/{nodeId}/ai-policy`, y el Motor lo ignora hasta que lo consuma. |
 | 1.15 | 2026-10-31 | El nodo viaja con sus overrides de IA e ítems en `custom_parameters` (`uses_ai`, `ai_roles`, `items_allowed`), los de reintentos y tiempo dejan de reemplazarse por defaults locales, y se aclara que `attempt_type=LLM` designa el perfil de vidas que no consume una vida. `allowed_item_types` se **intersecta** con los efectos de la versión: sólo restringe, nunca amplía. Aditivo: no renombra ningún valor del vocabulario. |
@@ -631,7 +631,7 @@ OpenAPI, sin cambiar la ruta funcional acordada.
 
 ### Compatibilidad de la v1.1 con el consumidor
 
-Verificado en el código de G09 (`tpi-engine-challenge`, rama `develop`, commit `3ee47b4`,
+Verificado en el código de el equipo del módulo (`tpi-engine-challenge`, rama `develop`, commit `3ee47b4`,
 2026-10-09; cambio de su PR #127, pedido en `tpi-engine-challenge#124`):
 
 - `RoadmapIneligibilityReason` incluye `GROUP_RESTRICTED("group_restricted")`.
@@ -644,7 +644,7 @@ Verificado en el código de G09 (`tpi-engine-challenge`, rama `develop`, commit 
 
 Para la v1.3, el mismo enum del Motor ya incorpora `date_restricted` (`RoadmapIneligibilityReason`,
 commits `3ee47b4`/`d07cdbb` de `tpi-engine-challenge`, `develop`, verificados en
-`motor-desafios-evento-cierre.md` §"Motivos del gate" (documento del Motor/cerebro, **no está en este repo**; ver `tpi-engine-challenge`, `docs/G09-EVENTO-CIERRE-INTENTO.md` y `docs/contracts/`)), y su
+`motor-desafios-evento-cierre.md` §"Motivos del gate" (documento del Motor/cerebro, **no está en este repo**; ver `tpi-engine-challenge`, `docs/el equipo del módulo-EVENTO-CIERRE-INTENTO.md` y `docs/contracts/`)), y su
 passthrough de texto lo trata como cualquier otro motivo: `403` con el `reason` recibido.
 
 La v1.6 es una regla interna de evaluación de Roadmap: no agrega ni quita campos o valores del contrato,
@@ -654,7 +654,7 @@ por lo que el consumidor no necesita interpretar la obligatoriedad ni cambiar c�
 precedencia son responsabilidad de Roadmap; la decisión quedó acordada por el equipo responsable del
 dominio el 2026-10-23 y se documenta en PR #324.
 
-Pendiente de coordinar con G09: su contrato `docs/contracts/roadmap-eligibility.yaml` (repo `tpi-engine-challenge`) todavía lista
+Pendiente de coordinar con el equipo del módulo: su contrato `docs/contracts/roadmap-eligibility.yaml` (repo `tpi-engine-challenge`) todavía lista
 los cinco valores de la v1.0 (seguimiento: `2026-P4-BE/tpi-engine-challenge#234`), y falta su
 conformidad explícita con el `403` de la unidad no resuelta.
 
@@ -664,5 +664,5 @@ el Gate y su política de acceso son propiedad del equipo Roadmap.
 
 | Alcance | Dueño / consumidor | Fecha | Estado |
 |---|---|---|---|
-| Política v1.6 de desbloqueo de nodos | Roadmap (Tema 10) | 2026-10-23 | Acordada por el equipo responsable del dominio; PR #324 |
+| Política v1.6 de desbloqueo de nodos | Roadmap (Hoja de ruta) | 2026-10-23 | Acordada por el equipo responsable del dominio; PR #324 |
 | Consumo de `eligible` y `reason` | Motor de Desafíos | Sin cambio de implementación | `reason` continúa como texto opaco que el Motor reenvía; no necesita evaluar obligatoriedad ni cambiar código |

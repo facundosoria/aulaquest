@@ -500,7 +500,7 @@ describe('requirementGroupViews', () => {
       [2, 1],
       [1, 2],
     ]);
-    expect(views[0].groups).toEqual([{ id: 2, label: 'Grupo 2' }]);
+    expect(views[0].groups).toEqual([{ id: 2, label: 'el equipo del módulo' }]);
     expect(views[2].leaves.map(leaf => leaf.name)).toEqual(['A', 'B']);
   });
 });
@@ -1262,7 +1262,7 @@ describe('draft model', () => {
     // leaves with the names nameOf gives, and its groups by reference (RequirementGroupView JSDoc).
     // Given an OR root asking « -5 » with a, an OR group 1 of b asking « abc », and c
     // When its groups are listed
-    // Then the root lists a and c plus «Grupo 1», and group 1 lists b with its text, at depth 1
+    // Then the root lists a and c plus «el equipo del módulo», and group 1 lists b with its text, at depth 1
     it('shows each group as stored, with its direct leaves and its groups by reference', () => {
       const draft = root('OR', [leaf('a'), group(1, 'OR', [leaf('b')], 'abc'), leaf('c')], '-5');
 
@@ -1276,7 +1276,7 @@ describe('draft model', () => {
             { id: 'a', name: 'A' },
             { id: 'c', name: 'C' },
           ],
-          groups: [{ id: 1, label: 'Grupo 1' }],
+          groups: [{ id: 1, label: 'el equipo del módulo' }],
         },
         {
           id: 1,

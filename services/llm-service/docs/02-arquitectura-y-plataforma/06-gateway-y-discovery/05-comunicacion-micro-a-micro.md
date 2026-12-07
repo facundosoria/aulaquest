@@ -1,6 +1,6 @@
 # 05 — Comunicación Micro a Micro (M2M) y Tokens Técnicos
 
-> **Componente de Borde · Tema 01 · UTN FRC**  
+> **Componente de Borde · Identidad · UTN FRC**  
 > Reglas de interacción entre microservicios, ciclo de vida de tokens técnicos de servicio (Machine-to-Machine) y propagación de identidad delegada.
 
 ---

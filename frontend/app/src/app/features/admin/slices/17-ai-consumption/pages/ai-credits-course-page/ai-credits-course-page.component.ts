@@ -73,7 +73,7 @@ interface FeatureRow extends GenericTableRow {
  * Credits shows the course credits and their sale in Market. The usage detail shows the
  * physical usage of the selected period, in total and by feature. Both URLs keep the course.
  *
- * - Credits (G03 LF2) is `CourseBudgetManagerComponent` alone, the same one Curso → IA →
+ * - Credits (Servicio de LLM / Inteligencia Artificial LF2) is `CourseBudgetManagerComponent` alone, the same one Curso → IA →
  *   Créditos shows to an ADMIN: the course credits in credits, the four figures and the Market
  *   sale. Student balances, the credit policy and the economy V2 panel are not shown.
  * - The usage detail reads the course summary; the period only filters the physical usage.

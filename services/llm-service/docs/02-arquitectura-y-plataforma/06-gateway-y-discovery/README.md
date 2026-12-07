@@ -1,6 +1,6 @@
 # Guía Maestra: API Gateway y Service Discovery
 
-> **Tema 01: Componente de Borde · UTN FRC**  
+> **Identidad: Componente de Borde · UTN FRC**  
 > Documentación técnica exhaustiva sobre el funcionamiento de la puerta única de entrada, registro dinámico y contratos de integración para el Trabajo Práctico Integrador.
 
 ---
@@ -25,7 +25,7 @@ Esta suite de documentación desglosa con exactitud matemática y técnica todos
 
 Si estás desarrollando o integrando un nuevo microservicio al proyecto, sigue esta lista de convenciones obligatorias:
 
-### Aplicación para Tema 07
+### Aplicación para Servicio de LLM / Inteligencia Artificial
 
 `llm-service` aplica el contrato como `tpi-llm` → `llm-service` → `/api/llm/**`, con
 `/api/llm/public/**` reservado y `aud=llm-service` para M2M. Sus contratos concretos están en

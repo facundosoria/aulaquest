@@ -145,7 +145,7 @@ export const challengeEndpoint = (desafioId: string): string =>
  *
  * Reads are declarative `httpResource` queries: the attempt context, the
  * challenge resource and the editor files of the attempt Git workspace. The
- * attempt is created upstream (Tema 03) and this service only retrieves it.
+ * attempt is created upstream (Motor de desafíos) and this service only retrieves it.
  */
 @Injectable({ providedIn: 'root' })
 export class PracticalChallengesService {

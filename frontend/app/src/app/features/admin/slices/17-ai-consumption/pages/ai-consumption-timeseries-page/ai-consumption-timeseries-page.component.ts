@@ -172,7 +172,7 @@ function incompleteReason(
 
 /**
  * Evolution of the AI consumption (subscreen of "Consumo de IA", ADMIN): cost per day, week or
- * month, for every domain or one, read from llm-service (Tema 07). Periods are cut and shown in
+ * month, for every domain or one, read from llm-service (Servicio de LLM / Inteligencia Artificial). Periods are cut and shown in
  * UTC; the server sends every period of the range, also the empty ones, so nothing is filled in or
  * dropped here. The totals of the range lead, compared with the range of the same length right
  * before. Below, one row per period ({@link PERIODS_PER_PAGE} per page) with its cost; the exact

@@ -280,7 +280,7 @@ llm:
       timeout-first-wait-ms: ${LLM_CALIBRATIONS_RATE_LIMIT_TIMEOUT_FIRST_WAIT_MS:5000}
     # Una calibración institucional aprobada reasigna EVALUATOR de toda la plataforma a ese modelo.
     # Apagado: la corrida aprobada solo verifica y activa el deployment, como antes. Encenderlo donde
-    # se acordó con quienes prueban contra el evaluador (Tema 05 en el servidor compartido).
+    # se acordó con quienes prueban contra el evaluador (Desafíos prácticos en el servidor compartido).
     promote-evaluator:
       enabled: ${LLM_CALIBRATIONS_PROMOTE_EVALUATOR_ENABLED:false}
   providers:
@@ -584,7 +584,7 @@ llm:
           max-calls: ${LLM_GATEWAY_BUDGET_CODE_AGENT_MAX_CALLS:5000}
           max-cost-usd: ${LLM_GATEWAY_BUDGET_CODE_AGENT_MAX_COST_USD:10}
     # Servicio confiable de la API administrativa (rúbricas, golden sets, calibración, credenciales,
-    # modelos): Back Office (Tema 12). El generador y el resto de los dominios tienen el suyo.
+    # modelos): Back Office (Backoffice). El generador y el resto de los dominios tienen el suyo.
     trusted-service: backoffice-service
     # Servicios (ids separados por coma) que se aceptan como ADMIN delegado, solo en calibración
     # institucional y asignación de modelos: exigen scope del grupo y X-Delegated-User UUID válido.
@@ -667,7 +667,7 @@ llm:
       # Hilos máximos de ONNX Runtime por inferencia; 0 = todos los núcleos. Con un tope, los
       # textos de un lote van de a uno: limita solo los embeddings, no la CPU del servicio.
       threads: ${LLM_ONNX_LOCAL_THREADS:0}
-  # Issue #158: Cursos (Tema 02) consulta como servicio la calibración activa, las corridas y las
+  # Issue #158: Cursos consulta como servicio la calibración activa, las corridas y las
   # asignaciones por desafío antes de habilitar IA en una cohorte. Sin docente delegado ni membresía.
   # Mismo X-Service-Id de Cursos que llm.required-resources; vacío deshabilita la lectura.
   calibration-status:
@@ -730,7 +730,7 @@ llm:
       required-scope: ${LLM_EVALUATION_APPEAL_REQUIRED_SCOPE:llm.evaluation.appeal}
     # Plazo global para apelar, contado desde la publicación. A futuro lo configura el docente por curso.
     appeal-window-days: ${LLM_EVALUATION_APPEAL_WINDOW_DAYS:14}
-    # US #4424: SCORE_CORRECTED apagado hasta que Tema 05 confirme cómo lo consume. Apagado, la
+    # US #4424: SCORE_CORRECTED apagado hasta que Desafíos prácticos confirme cómo lo consume. Apagado, la
     # corrección se guarda igual pero no deja fila en el outbox (ver la republicación en el registro).
     score-corrected-event:
       enabled: ${LLM_EVALUATION_SCORE_CORRECTED_EVENT_ENABLED:false}
@@ -980,7 +980,7 @@ llm:
         max-request-chars: ${LLM_ASSISTANT_AGENT_MAX_REQUEST_CHARS:${LLM_ASSISTANT_MAX_REQUEST_CHARS:600000}}
         max-messages: ${LLM_ASSISTANT_AGENT_MAX_MESSAGES:${LLM_ASSISTANT_MAX_MESSAGES:200}}
         max-tool-calls: ${LLM_ASSISTANT_AGENT_MAX_TOOL_CALLS:${LLM_ASSISTANT_MAX_TOOL_CALLS:12}}
-  # LLM-EP12-H01: corrector de preguntas abiertas para Tema 04 (camino sin IA). Apagado por defecto:
+  # LLM-EP12-H01: corrector de preguntas abiertas para Desafíos teóricos (camino sin IA). Apagado por defecto:
   # sin la propiedad la ruta no existe (404). Los umbrales son provisorios hasta calibrarlos con
   # respuestas reales corregidas a mano (docs/contracts/equipos/tema-04-corrector-preguntas-abiertas-propuesta.md).
   # El material sale del generador: encendido, también necesita LLM_GENERATOR_JOBS_ENABLED=true y
@@ -1087,7 +1087,7 @@ llm:
     trusted-service: practice-service
     required-scope: llm.tutor.interact
     # Plazo del turno, desde que llega a llm-service: clasificador y material (en paralelo,
-    # hasta 1,5 s), modelo y respaldo. El API Gateway corta a los 25 s y el cliente de Tema 05
+    # hasta 1,5 s), modelo y respaldo. El API Gateway corta a los 25 s y el cliente de Desafíos prácticos
     # a los 30 s (verificado en prod el 2026-10-27; el default del Gateway es 3 s).
     invocation-timeout-ms: ${LLM_TUTOR_INVOCATION_TIMEOUT_MS:6000}
     daily-quota: ${LLM_TUTOR_DAILY_QUOTA:60}
@@ -1101,7 +1101,7 @@ llm:
       timeout-ms: ${LLM_TUTOR_RETRIEVAL_TIMEOUT_MS:1500}
     # Tutor sin IA (US #9097): si el modelo no responde, una pregunta guía elegida por reglas de un
     # catálogo, con origin "rules", en lugar del aviso de no disponible. Apagado, todo sigue igual.
-    # No encender en el servidor hasta que Tema 05 acepte "rules": hoy su cliente lo rechaza.
+    # No encender en el servidor hasta que Desafíos prácticos acepte "rules": hoy su cliente lo rechaza.
     rules-fallback:
       enabled: ${LLM_TUTOR_RULES_FALLBACK_ENABLED:false}
     # Capa 4: clasifica la intención del mensaje antes de llamar al modelo del tutor. Usa la

@@ -1,6 +1,6 @@
 # llm-workbench
 
-Workbench Angular 21 del Tema 07 (sesión de laboratorio, cohortes, rúbricas, presets, golden sets y calibración).
+Workbench Angular 21 del Servicio de LLM / Inteligencia Artificial (sesión de laboratorio, cohortes, rúbricas, presets, golden sets y calibración).
 
 ## Requisitos
 

@@ -1,6 +1,6 @@
 # Isolated credit laboratory
 
-This laboratory runs G03 controllers through MockMvc, the real M1 admission/quotation/
+This laboratory runs Servicio de LLM / Inteligencia Artificial controllers through MockMvc, the real M1 admission/quotation/
 settlement path, a loopback OpenAI-compatible WireMock server and disposable PostgreSQL.
 Identity/Courses are test fixtures. It does not demonstrate the shared server or frontend.
 No paid inference, real keys, shared database changes or production flags are involved.

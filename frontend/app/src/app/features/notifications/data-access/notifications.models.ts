@@ -14,7 +14,7 @@ export type UserNotificationItem = UserNotification;
 export type UserNotificationsPageResponse = UserNotificationsPage;
 
 /**
- * Identifies whether a notification is an urgent data retention alert (US G02).
+ * Identifies whether a notification is an urgent data retention alert (US el equipo del módulo).
  * Checks for legal retention keywords or admin retention actions.
  *
  * @param notification notification item to inspect.

@@ -1,6 +1,6 @@
 # 03 — Convenciones de Nombres, Contratos de API y Ruteo Dinámico
 
-> **Componente de Borde · Tema 01 · UTN FRC**  
+> **Componente de Borde · Identidad · UTN FRC**  
 > Definición del estándar de nomenclatura en tres niveles, modelo de ruteo dinámico gobernado y convención de base paths en controladores Spring Boot.
 
 ---

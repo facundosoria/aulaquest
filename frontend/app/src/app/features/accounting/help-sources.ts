@@ -5,7 +5,7 @@ import type { ACCOUNTING_HELP_TOPICS, STAFF_ECONOMY_HELP_TOPICS } from './help-t
 const MODEL = 'tpi-accounting@a95634c9:docs/accounting-modelo.md';
 
 /** The definitions were written and approved by the owner of the topic. */
-const OWNER = 'defined by the module team (Group 12, Accounting), 2026-10-16';
+const OWNER = 'defined by the module team (Accounting), 2026-10-16';
 
 /** How the Mochila screen equips and removes items (drag, chosen slot, double click). */
 const EQUIP_FLOW =
@@ -69,7 +69,7 @@ export const ACCOUNTING_HELP_SOURCES: Readonly<
 const STAFF_MODEL = 'tpi-accounting@c3d69b35:docs/accounting-modelo.md';
 
 /** The Spanish texts were approved by the owner of the screen. */
-const STAFF_OWNER = 'defined by the module team (Group 12, Accounting), 2026-11-01';
+const STAFF_OWNER = 'defined by the module team (Accounting), 2026-11-01';
 
 /** Evidence behind the help of the staff economy screen; see `ACCOUNTING_HELP_SOURCES`. */
 export const STAFF_ECONOMY_HELP_SOURCES: Readonly<

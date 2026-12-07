@@ -702,7 +702,7 @@ describe('RulesWizardComponent (rules of a node or a unit)', () => {
       expect(component.groupDrafts().length).toBe(1);
       // Named by its title, with its own labelled set of checkboxes.
       expect(group?.getAttribute('aria-labelledby')).toBe(title?.id);
-      expect(title?.textContent).toContain('Grupo 1');
+      expect(title?.textContent).toContain('el equipo del módulo');
       expect(group?.querySelector('legend')?.textContent).toContain('Nodos del grupo 1');
       expect(boxes?.length).toBe(3);
       // Nothing is a div with a click handler: the two group actions are native buttons.
@@ -722,7 +722,7 @@ describe('RulesWizardComponent (rules of a node or a unit)', () => {
       await fixture.whenStable();
 
       expect(document.activeElement?.id).toBe('rule-group-title-1');
-      expect(text()).toContain('Grupo 1 agregado. Marcá sus nodos.');
+      expect(text()).toContain('el equipo del módulo agregado. Marcá sus nodos.');
       expect(component.groupDrafts().length).toBe(1);
     });
 
@@ -735,7 +735,7 @@ describe('RulesWizardComponent (rules of a node or a unit)', () => {
 
       expect(component.groupDrafts()).toEqual([]);
       expect(root().querySelector('section.group')).toBeNull();
-      expect(text()).toContain('Grupo 1 quitado.');
+      expect(text()).toContain('el equipo del módulo quitado.');
       expect(text()).toContain('Requiere: Nodo a');
       expect(document.activeElement).toBe(button('Agregar grupo'));
     });
@@ -750,7 +750,7 @@ describe('RulesWizardComponent (rules of a node or a unit)', () => {
       fixture.detectChanges();
 
       expect(component.groupDrafts().map(group => group.id)).toEqual([2]);
-      expect(root().querySelector('section.group h4')?.textContent).toContain('Grupo 1');
+      expect(root().querySelector('section.group h4')?.textContent).toContain('el equipo del módulo');
     });
 
     it('asks «todos / cualquiera» for the rule and for each group with two or more nodes', () => {
@@ -846,7 +846,7 @@ describe('RulesWizardComponent (rules of a node or a unit)', () => {
 
       expect(component.selectedIds()).toEqual(['a']);
       expect(component.groupDrafts()).toEqual([{ id: 1, op: 'OR', ids: ['b', 'c'] }]);
-      expect(text()).toContain('Grupo 1');
+      expect(text()).toContain('el equipo del módulo');
       expect(text()).toContain('Requiere: Nodo a y (Nodo b o Nodo c)');
       const results = emitted(component);
       component.save();

@@ -97,7 +97,7 @@ services:
       # existan llm.events y llm.events.DLT en el broker compartido.
       KAFKA_BOOTSTRAP: "${KAFKA_BOOTSTRAP:?Set KAFKA_BOOTSTRAP in .env}"
       LLM_KAFKA_ENABLED: "${LLM_KAFKA_ENABLED:?Set LLM_KAFKA_ENABLED in .env}"
-      # X-Service-Id que el tutor acepta (llm.tutor.trusted-service). Tema 05 se registra en la plataforma
+      # X-Service-Id que el tutor acepta (llm.tutor.trusted-service). Desafíos prácticos se registra en la plataforma
       # como practical-challenge-service (su tpi-integration.yml), y es el X-Service-Id que manda el Gateway:
       # con otro valor el tutor responde 401 a todas sus llamadas.
       LLM_TUTOR_TRUSTEDSERVICE: "${LLM_TUTOR_TRUSTEDSERVICE:-practical-challenge-service}"
@@ -118,7 +118,7 @@ services:
       # tienen que estar en el needs de su tpi-integration.yml y en el offers del nuestro.
       LLM_EVALUATION_READ_TRUSTED_SERVICE: "${LLM_EVALUATION_READ_TRUSTED_SERVICE:-practical-challenge-service}"
       LLM_EVALUATION_APPEAL_TRUSTED_SERVICE: "${LLM_EVALUATION_APPEAL_TRUSTED_SERVICE:-practical-challenge-service}"
-      # Evaluador de intentos (G03). Consume ATTEMPT_CLOSED y publica SCORE_* en llm.events: necesita
+      # Evaluador de intentos (Servicio de LLM / Inteligencia Artificial). Consume ATTEMPT_CLOSED y publica SCORE_* en llm.events: necesita
       # LLM_KAFKA_ENABLED=true y un modelo asignado a EVALUATOR (sin él, SCORE_DEFERRED/EVALUATOR_UNAVAILABLE).
       # Solo llegan al contenedor las variables listadas acá: todas arrancan apagadas, igual que el default
       # del servicio. La compuerta de calibración NO se enciende hasta que el PendingEvaluationWorker evalúe
@@ -171,7 +171,7 @@ services:
       #     así que dejarlo vacío NO equivale a producción.
       # Con `prod` se activa EmbeddingPortProductionGuard, que exige un EmbeddingPort real
       # (DeploymentEmbeddingAdapter resuelve onnx-local) y falla el arranque si no lo hay.
-      # El bot de prueba de Tema 05 requiere `dev` explícito en un .env local, nunca acá.
+      # El bot de prueba de Desafíos prácticos requiere `dev` explícito en un .env local, nunca acá.
       # Fijo en `prod`: NO se toma de .env. El 2026-10-23 un .env con `dev` en este compose
       # desactivó EmbeddingPortProductionGuard y activó seeds/mocks en el entorno compartido.
       # Un entorno que necesite `dev` usa compose.yaml o un compose efímero, nunca este archivo.
@@ -186,7 +186,7 @@ services:
       # Una demo que necesite forzarlo va en un entorno efímero y acotado, nunca en este compose.
       # Encendido, una calibración institucional aprobada reasigna EVALUATOR de toda la plataforma
       # al modelo calibrado. Apagado, la corrida solo verifica y activa el deployment. Encenderlo
-      # solo donde se acordó (p. ej. servidor compartido donde Tema 05 prueba contra el bot).
+      # solo donde se acordó (p. ej. servidor compartido donde Desafíos prácticos prueba contra el bot).
       LLM_CALIBRATIONS_PROMOTE_EVALUATOR_ENABLED: "${LLM_CALIBRATIONS_PROMOTE_EVALUATOR_ENABLED:-false}"
       # Identidad real de Cursos (spring.application.name / app.client-id). El Gateway inyecta
       # X-Service-Id desde el token; con otro valor, la lectura de servicio responde 401.
@@ -221,7 +221,7 @@ services:
       LLM_GENERATOR_JOBS_DAILY_QUOTA: "${LLM_GENERATOR_JOBS_DAILY_QUOTA:-3}"
       # true: el docente debe serlo de la cohorte según courses. false solo mientras el token de servicio falle.
       LLM_GENERATOR_REQUIRE_MEMBERSHIP: "${LLM_GENERATOR_REQUIRE_MEMBERSHIP:-true}"
-      # Corrector de preguntas abiertas para Tema 04 (LLM-EP12). Apagado por defecto: sin el flag no
+      # Corrector de preguntas abiertas para Desafíos teóricos (LLM-EP12). Apagado por defecto: sin el flag no
       # existe su endpoint. Toma el material de los borradores del generador, así que también necesita
       # LLM_GENERATOR_JOBS_ENABLED=true y LLM_GENERATOR_MATERIAL_SOURCE=rag; si no, toda corrección
       # sale NO_SUPPORT (el arranque lo avisa en el log). El camino con IA queda apagado hasta que el

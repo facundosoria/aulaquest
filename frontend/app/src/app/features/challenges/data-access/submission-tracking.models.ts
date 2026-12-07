@@ -34,11 +34,11 @@ export interface TrackingAttempt {
   submittedAt: string | null;
   completedAt: string | null;
   score: number | null;
-  /** Score that counts after the retry penalty (G09-HU41); null when it does not apply. */
+  /** Score that counts after the retry penalty (el equipo del módulo-HU41); null when it does not apply. */
   effectiveScore: number | null;
   verdict: string | null;
   closureReason: string | null;
-  /** Submission after the effective deadline (G09-HU33). */
+  /** Submission after the effective deadline (el equipo del módulo-HU33). */
   late: boolean;
   /** Variant of the pool the student drew (F4); equals `challengeId` when the challenge has no pool. */
   variantId?: string;

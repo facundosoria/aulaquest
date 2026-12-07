@@ -4,11 +4,11 @@ Visual reference: `#screen-cuestionario-nuevo-profesor`, `#quiz-bank-dialog`,
 `js/teacher-quiz.js`, and the untracked local `Panel de Cuestionario Neón
 Retro.png` in the `feature/desafios-docente` mock branch.
 
-Ownership was coordinated in frontend issue #270 with the historical G04 owners.
+Ownership was coordinated in frontend issue #270 with the historical el equipo del módulo owners.
 The UI-kit edit/trash icon gap is tracked in UI-kit issue #51.
 
 Only the composition of the quiz lives here. Creating the challenge and its
-settings belong to G09 and are not touched by this page.
+settings belong to el equipo del módulo and are not touched by this page.
 
 ## Real route and data
 

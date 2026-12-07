@@ -12,12 +12,12 @@ const CARDS_DOC =
 const API = 'tpi-sandbox@8b54b7ca:api/src/main/java/ar/edu/utn/frc/tup/p4';
 
 /** The definitions were reviewed and approved by the owner of the topic. */
-const OWNER = 'defined by the module team (G08), 2026-10-19';
+const OWNER = 'defined by the module team (el equipo del módulo), 2026-10-19';
 
 /** Owner of the test card helps (HU-8.4). */
-const CARDS_OWNER = 'defined by the module team (G08), 2026-10-22';
+const CARDS_OWNER = 'defined by the module team (el equipo del módulo), 2026-10-22';
 /** The same owner asked for these two on 2026-10-21. */
-const OWNER_LATER = 'requested by the module team (G08), 2026-10-21';
+const OWNER_LATER = 'requested by the module team (el equipo del módulo), 2026-10-21';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

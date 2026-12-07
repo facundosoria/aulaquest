@@ -5,7 +5,7 @@ Arte de las respuestas del modo arcade: la máquina de escribir de las preguntas
 ## `typewriter/`: máquina de escribir
 
 - Dibujada por script en Python (Pillow), en el repo del grupo: `C:\Users\msi\arcade-assets\mechanics\typewriter\typewriter.py`.
-- No sale nada de packs de terceros: son dibujos propios del G04, sin licencia externa.
+- No sale nada de packs de terceros: son dibujos propios del el equipo del módulo, sin licencia externa.
 - Lienzo de 112×88 px; el front la escala ×3 con `image-rendering: pixelated`.
 - Una carpeta por skin (`classic/`, `wood/`, `chrome/`, `jade/`), con la misma lista de archivos:
   `body.png` (cuerpo), `paper.png` (hoja), `carriage.png` y `carriage-lever-down.png` (carro, con la palanca bajada),
@@ -21,7 +21,7 @@ Arte de las respuestas del modo arcade: la máquina de escribir de las preguntas
 ## `desk/`: muebles de la escena (máquina de escribir y calculadora)
 
 - Dibujados por script en Python (Pillow), en el repo del grupo: `C:\Users\msi\arcade-assets\mechanics\desk\desk.py`.
-- Arte propio del G04, sin packs de terceros ni licencia externa.
+- Arte propio del el equipo del módulo, sin packs de terceros ni licencia externa.
 - Una carpeta por carcasa: `classic/`, `jade/`, `wood/` y `chrome/` para la máquina de escribir (`desk-typewriter.png`, 34×30 px),
   y `plastic/`, `wood/` y `chrome/` para la calculadora (`desk-calculator.png`, 24×30 px).
 - `*-done.png` es la versión con la respuesta dada. Son píxeles de arte: la escena los escala con su tamaño de píxel.

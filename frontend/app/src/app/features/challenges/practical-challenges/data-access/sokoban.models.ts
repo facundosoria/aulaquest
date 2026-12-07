@@ -1,5 +1,5 @@
 /**
- * Wire contracts of the Sokoban "code gates" minigame (G05). The backend speaks
+ * Wire contracts of the Sokoban "code gates" minigame (el equipo del módulo). The backend speaks
  * snake_case and the case-converter interceptor hands these shapes to the app
  * in camelCase, so the interfaces below mirror the Java DTOs one to one.
  */

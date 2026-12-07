@@ -49,7 +49,7 @@ describe('GoalContributorsTableComponent', () => {
     expect(component.contributorRows()[0]['amount']).toBe('100 monedas');
   });
 
-  it('groups the thousands of an amount in the active language (G11)', async () => {
+  it('groups the thousands of an amount in the active language (el equipo del módulo)', async () => {
     fixture.componentRef.setInput('contributors', [
       { ...mockContributors[0], confirmedAmount: 123456789 },
     ]);

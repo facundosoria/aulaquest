@@ -1,4 +1,4 @@
-# Tema 07 — Evaluación LLM (`llm-service`)
+# Servicio de LLM / Inteligencia Artificial — Evaluación LLM (`llm-service`)
 
 Microservicio de inteligencia artificial de la **Plataforma de Aprendizaje Gamificado**: pone la
 nota a cómo un alumno usó la IA en un desafío, evalúa con Golden Set y rúbrica calibrada, modera el
@@ -26,10 +26,10 @@ qué está verificado en vivo) vive en la documentación enlazada.
 | Capacidad | Qué hace | Más info |
 |---|---|---|
 | **Evaluación de intentos** | Al cerrarse un intento práctico (evento Kafka) lo evalúa con la rúbrica calibrada y publica el puntaje; si el evaluador no está disponible lo difiere y reintenta sin bloquear al alumno. Incluye apelación y revisión docente | [EP-06](docs/07-planificacion-y-trabajo-equipo/09-epicas-historias-tareas-sprints/epicas/ep-06.md) |
-| **Corrector de preguntas abiertas** | Corrige respuestas abiertas de los desafíos teóricos de Tema 04 | [Contrato con Tema 04](docs/contracts/equipos/tema-04-corrector-preguntas-abiertas-propuesta.md) |
+| **Corrector de preguntas abiertas** | Corrige respuestas abiertas de los desafíos teóricos de Desafíos teóricos | [Contrato con Desafíos teóricos](docs/contracts/equipos/tema-04-corrector-preguntas-abiertas-propuesta.md) |
 | **Golden set, rúbricas y calibración** | Golden set y rúbricas versionadas por curso y por desafío, packs y plantillas de rúbrica, calibración jerárquica e institucional contra la referencia humana (PAR-14), verificación manual y corridas *shadow* antes de activar un evaluador | [Golden set y calibración](docs/03-capacidades-de-ia/golden-set-y-calibracion/README.md) |
 | **Tutor socrático con RAG** | Tutor multi-turno con guardarraíles que guía sin dar la solución, apoyado en el material del curso: ingesta desde Cursos, búsqueda con citas, versiones de material, reindexado y benchmark de recall | [EP-05](docs/07-planificacion-y-trabajo-equipo/09-epicas-historias-tareas-sprints/epicas/ep-05.md) · [RAG e ingesta](docs/03-capacidades-de-ia/rag-e-ingesta/README.md) |
-| **Moderación del chat** | Decide en línea sobre los mensajes del chat de Tema 11, con políticas versionadas, corpus editable, golden de moderación, degradación controlada y re-moderación | [Moderación — vista general](docs/02-arquitectura-y-plataforma/15-moderacion-vista-general.md) |
+| **Moderación del chat** | Decide en línea sobre los mensajes del chat de Notificaciones y chat, con políticas versionadas, corpus editable, golden de moderación, degradación controlada y re-moderación | [Moderación — vista general](docs/02-arquitectura-y-plataforma/15-moderacion-vista-general.md) |
 | **Agente en el chat** | Responde cuando lo mencionan en el chat, con protección anti-bucle, cuota y moderación de salida | [EP-10](docs/07-planificacion-y-trabajo-equipo/09-epicas-historias-tareas-sprints/epicas/ep-10.md) |
 | **Generador de evaluaciones** | Genera borradores de evaluaciones teóricas a partir del material, que el docente edita, regenera, descarta o aprueba | [Pedido de generación](docs/03-capacidades-de-ia/05-pedido-de-generacion.md) · [Revisión y aprobación](docs/03-capacidades-de-ia/06-revision-y-aprobacion.md) |
 | **AI Gateway interno** | Única puerta a los modelos: proveedores intercambiables (OpenAI-compatible/Groq, Anthropic, Gemini, ONNX local para embeddings, `fake` para pruebas), cadena de failover con *circuit breaker*, modelos y API keys por curso (Vault), fondos, presupuesto y registro de consumo y costo | [AI Gateway y economía](docs/02-arquitectura-y-plataforma/15-ai-gateway-y-economia-durable.md) · [API keys y modelos por curso](docs/02-arquitectura-y-plataforma/14-api-keys-vault-y-modelos-por-curso.md) · [Consumo de IA](docs/03-capacidades-de-ia/08-registro-de-consumo-de-ia.md) |
@@ -43,14 +43,14 @@ publicamos puntajes y resultados y de donde leen nuestros consumidores de notifi
 
 | Equipo | Para qué | Contrato |
 |---|---|---|
-| Tema 01 · Identidad y Gateway | Identidad delegada, JWKS, ruteo de `/api/llm/**` | [tema-01](docs/contracts/equipos/tema-01-identidad-gateway.md) |
-| Tema 02 · Cursos y matrícula | Membresía docente, modo IA del curso, material para el RAG | [tema-02](docs/contracts/equipos/tema-02-cursos-y-matricula.md) |
-| Tema 03 · Motor de desafíos | Desafíos y recursos requeridos | [tema-03](docs/contracts/equipos/tema-03-motor-de-desafios.md) |
-| Tema 04 · Desafíos teóricos | Corrector de abiertas y generador de evaluaciones | [tema-04](docs/contracts/equipos/tema-04-desafios-teoricos.md) |
-| Tema 05 · Desafíos prácticos | Tutor durante el intento e intento cerrado → puntaje | [tema-05](docs/contracts/equipos/tema-05-desafios-practicos.md) |
-| Tema 10 · XP y economía | Consumo del puntaje y modificadores de score | [tema-10](docs/contracts/equipos/tema-10-xp-economia.md) |
-| Tema 11 · Chat | Moderación de mensajes y agente mencionable | [tema-11](docs/contracts/equipos/tema-11-chat.md) |
-| Tema 12 · Backoffice | Pantallas de calibración, consumo de IA, keys y modelos | [tema-12](docs/contracts/equipos/tema-12-backoffice-admin.md) |
+| Identidad · Identidad y Gateway | Identidad delegada, JWKS, ruteo de `/api/llm/**` | [tema-01](docs/contracts/equipos/tema-01-identidad-gateway.md) |
+| Cursos · Cursos y matrícula | Membresía docente, modo IA del curso, material para el RAG | [tema-02](docs/contracts/equipos/tema-02-cursos-y-matricula.md) |
+| Motor de desafíos · Motor de desafíos | Desafíos y recursos requeridos | [tema-03](docs/contracts/equipos/tema-03-motor-de-desafios.md) |
+| Desafíos teóricos · Desafíos teóricos | Corrector de abiertas y generador de evaluaciones | [tema-04](docs/contracts/equipos/tema-04-desafios-teoricos.md) |
+| Desafíos prácticos · Desafíos prácticos | Tutor durante el intento e intento cerrado → puntaje | [tema-05](docs/contracts/equipos/tema-05-desafios-practicos.md) |
+| Hoja de ruta · XP y economía | Consumo del puntaje y modificadores de score | [tema-10](docs/contracts/equipos/tema-10-xp-economia.md) |
+| Notificaciones y chat · Chat | Moderación de mensajes y agente mencionable | [tema-11](docs/contracts/equipos/tema-11-chat.md) |
+| Backoffice · Backoffice | Pantallas de calibración, consumo de IA, keys y modelos | [tema-12](docs/contracts/equipos/tema-12-backoffice-admin.md) |
 
 El índice completo de contratos (OpenAPI/AsyncAPI ejecutables y vistas por equipo) está en
 [`docs/contracts/`](docs/contracts/README.md).

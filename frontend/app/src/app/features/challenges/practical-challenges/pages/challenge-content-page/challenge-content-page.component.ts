@@ -301,7 +301,7 @@ const writeEditorHeight = (key: string, height: number): void => {
 };
 
 /**
- * Container page for the professor authoring flow (G05): edit the template
+ * Container page for the professor authoring flow (el equipo del módulo): edit the template
  * content of a challenge. The project and test files are edited
  * as a working copy: the professor adds or retires files, and saves an edited
  * file with Guardar cambios, which only updates the local draft. The backend

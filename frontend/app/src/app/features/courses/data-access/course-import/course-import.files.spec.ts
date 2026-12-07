@@ -244,7 +244,7 @@ describe('planImportFiles', () => {
           sections: [
             {
               ref: 's1',
-              name: 'Tema 1',
+              name: 'Identidad',
               isVisible: true,
               materials: [],
               quizzes: [],
@@ -273,7 +273,7 @@ describe('planImportFiles', () => {
           sections: [
             {
               ref: 's1',
-              name: 'Tema 1',
+              name: 'Identidad',
               isVisible: true,
               materials: [],
               quizzes: [],
@@ -319,7 +319,7 @@ describe('importPlacesOf and importPlaceText', () => {
           sections: [
             {
               ref: 's1',
-              name: 'Tema 1',
+              name: 'Identidad',
               isVisible: true,
               materials: [],
               quizzes: [],
@@ -336,7 +336,7 @@ describe('importPlacesOf and importPlaceText', () => {
       'courses.import.run.files.place.unit|unit=Unidad 1',
     );
     expect(importPlaceText(places.get('s1'), translate)).toBe(
-      'courses.import.run.files.place.section|unit=Unidad 1,section=Tema 1',
+      'courses.import.run.files.place.section|unit=Unidad 1,section=Identidad',
     );
   });
 

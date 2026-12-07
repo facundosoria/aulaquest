@@ -2,8 +2,8 @@
 
 > **Documento Oficial de Arquitectura, Especificación de Dominio y Guía de Operación.**  
 > **Módulo:** Chat & Retención Conservada  
-> **Servicio:** `notifications-service` / Tema 11 — Social y Notificaciones  
-> **Historia de Usuario:** G02 HU 5/2 — *Conservación del canal docente por 5 años*  
+> **Servicio:** `notifications-service` / Notificaciones y chat — Social y Notificaciones  
+> **Historia de Usuario:** el equipo del módulo HU 5/2 — *Conservación del canal docente por 5 años*  
 > **Requisito Funcional:** RF-CHT-08  
 
 ---

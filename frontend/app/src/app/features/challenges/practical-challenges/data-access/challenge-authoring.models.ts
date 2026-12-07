@@ -1,5 +1,5 @@
 /**
- * Domain models for the professor authoring flow (G05): editing the statement
+ * Domain models for the professor authoring flow (el equipo del módulo): editing the statement
  * and the template content of a practical challenge imported from Motor.
  *
  * Like the attempt-workspace models, these mirror the raw camelCase DTOs of the

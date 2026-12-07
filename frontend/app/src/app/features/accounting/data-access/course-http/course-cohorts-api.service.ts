@@ -35,7 +35,7 @@ export interface BackendMyCohortsPage {
 export const MY_COHORTS_ENDPOINT = '/course/course-cohorts/me?page=0&size=100';
 
 /**
- * Reads the courses of the authenticated student from Course (Tema 02): the same source the
+ * Reads the courses of the authenticated student from Course (Cursos): the same source the
  * course list and the dashboard use, so every screen offers the same courses with the same
  * names. Calls carry `SKIP_ERROR_TOAST`: each screen explains a failure on its own.
  */

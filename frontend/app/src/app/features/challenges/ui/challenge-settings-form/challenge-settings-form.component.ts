@@ -69,7 +69,7 @@ const optionLabel = (list: GenericSelectOption[], value: string | null): string 
   list.find(option => String(option.value) === String(value))?.label ?? '';
 
 /**
- * Configurable behavior of a challenge version (G09-HU37), presentational only.
+ * Configurable behavior of a challenge version (el equipo del módulo-HU37), presentational only.
  * Cross-field combinations the engine rejects are normalized as they are edited.
  */
 @Component({

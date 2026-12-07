@@ -13,7 +13,7 @@ const HISTORY_TABLE =
 const NO_HARD_DELETE = 'tpi-backoffice@d3b04d89:AGENTS.md';
 
 /** The definitions were written and approved by the owner of the screen. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-22';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-22';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

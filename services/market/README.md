@@ -229,7 +229,7 @@ catálogo (`GET`), pero en las escrituras recibe 403 `professor-read-only`.
 ## Créditos de IA (LLM Credit Market - B8)
 
 Mercado permite a los docentes vender paquetes fijos de créditos de Inteligencia Artificial (`ItemType.AI_CREDITS`) a cambio de monedas del curso, bajo el contrato técnico `b8-candidate-1`. En esta integración:
-- **`llm-service` (G03)** es la autoridad económica: administra los cupos (`capacity_pool_id`), registra las reservas de créditos y acredita la entrega en las cuentas de los alumnos.
+- **`llm-service` (Servicio de LLM / Inteligencia Artificial)** es la autoridad económica: administra los cupos (`capacity_pool_id`), registra las reservas de créditos y acredita la entrega en las cuentas de los alumnos.
 - **Accounting (Contabilidad)** es la autoridad monetaria: administra las cuentas de monedas, retiene fondos (`HOLD_CREATED`) y confirma el cobro (`HOLD_CONFIRMED`).
 - **Mercado** actúa como orquestador de la venta: coordina la secuencia **reserva (LLM) → hold de monedas (Accounting) → débito (Accounting) → entrega de créditos (LLM) → finalización de la orden**.
 
@@ -264,13 +264,13 @@ Para encender la funcionalidad de forma segura en un entorno conectado (ej. prod
 4. **Configurar el cliente Gateway y parámetros de red:**
    Asegurar `MARKET_AI_CREDITS_CLIENT=gateway`, verificar que `MARKET_AI_CREDITS_BASE_PATH` apunte a la ruta correcta en el Gateway, y que los timeouts y reintentos estén acordes a la latencia esperada.
 5. **Activar el feature flag principal (`MARKET_AI_CREDITS_ENABLED=true`):**
-   Una vez que G03 haya aprovisionado los cupos en `llm-service`, encender `MARKET_AI_CREDITS_ENABLED=true`. Esto habilitará a los docentes a crear ofertas de créditos asociadas a sus cupos (`capacity_pool_id`), y permitirá a los alumnos adquirir los paquetes desde la vitrina.
+   Una vez que Servicio de LLM / Inteligencia Artificial haya aprovisionado los cupos en `llm-service`, encender `MARKET_AI_CREDITS_ENABLED=true`. Esto habilitará a los docentes a crear ofertas de créditos asociadas a sus cupos (`capacity_pool_id`), y permitirá a los alumnos adquirir los paquetes desde la vitrina.
 6. **Activar subastas de créditos (`MARKET_AI_CREDITS_AUCTIONS_ENABLED=true`) [opcional/fase posterior]:**
-   Habilitar únicamente cuando el flujo de compra directa esté estabilizado y el contrato con G03 ratifique la operatoria de subastas (las cuales reutilizan el cupo de una oferta existente y liquidan reservando para el ganador).
+   Habilitar únicamente cuando el flujo de compra directa esté estabilizado y el contrato con Servicio de LLM / Inteligencia Artificial ratifique la operatoria de subastas (las cuales reutilizan el cupo de una oferta existente y liquidan reservando para el ganador).
 7. **Activar premios de créditos en cofres (`MARKET_AI_CREDITS_CHESTS_ENABLED=true`) [opcional/fase posterior]:**
-   Habilitar únicamente cuando G03 acepte la verificación de pago de los holds de cofres (tpi-llm#416). El hold de un premio de créditos de IA viaja como `DIRECT_PURCHASE` con la misma referencia de compra que una compra en tienda.
+   Habilitar únicamente cuando Servicio de LLM / Inteligencia Artificial acepte la verificación de pago de los holds de cofres (tpi-llm#416). El hold de un premio de créditos de IA viaja como `DIRECT_PURCHASE` con la misma referencia de compra que una compra en tienda.
 
-**Referencia de compra en el hold (B8, contrato `b8-candidate-2`):** todo hold de créditos de IA de compra directa o de cofre (`HOLD_CREATE_REQUESTED`) lleva `offer_id` (id de la oferta en decimal canónico positivo, ej. `"42"`, el mismo valor enviado a LLM) y `credits_quantity`, ambos tomados de la orden de créditos de IA persistida. Accounting los guarda de forma opaca (tpi-accounting#436) para que G03 verifique el pago. Los holds de otros ítems y las pujas de subastas no los envían.
+**Referencia de compra en el hold (B8, contrato `b8-candidate-2`):** todo hold de créditos de IA de compra directa o de cofre (`HOLD_CREATE_REQUESTED`) lleva `offer_id` (id de la oferta en decimal canónico positivo, ej. `"42"`, el mismo valor enviado a LLM) y `credits_quantity`, ambos tomados de la orden de créditos de IA persistida. Accounting los guarda de forma opaca (tpi-accounting#436) para que Servicio de LLM / Inteligencia Artificial verifique el pago. Los holds de otros ítems y las pujas de subastas no los envían.
 
 ## Mensajería y Contratos Asíncronos (AsyncAPI)
 

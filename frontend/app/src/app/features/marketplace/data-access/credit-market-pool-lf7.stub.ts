@@ -33,11 +33,11 @@ export interface MarketPoolListPage {
 const POOLS_PAGE_LIMIT = 200;
 
 /**
- * TEMPORARY stub until G03 LF7 lands in shared/ai-credits; swap import and delete.
+ * TEMPORARY stub until Servicio de LLM / Inteligencia Artificial LF7 lands in shared/ai-credits; swap import and delete.
  *
  * It stands in for `provisionMarketPool(cohortId, offerId, packageCredits, packages)` and
  * `marketPools(cohortId)` of `shared/ai-credits/data-access/credit-economy-v2.service.ts`, which
- * Mercado must not edit (it is G03's). Both call the real llm-service endpoints through the gateway
+ * Mercado must not edit (it is Servicio de LLM / Inteligencia Artificial's). Both call the real llm-service endpoints through the gateway
  * with the professor's session, so the publish flow works against a real LLM.
  */
 @Injectable({ providedIn: 'root' })

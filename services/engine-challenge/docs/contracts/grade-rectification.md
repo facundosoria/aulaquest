@@ -1,6 +1,6 @@
 # Grade Rectification Event Contract (`CHALLENGE_GRADE_RECTIFIED` v1)
 
-This contract defines the inbound Kafka event `CHALLENGE_GRADE_RECTIFIED` (`event_version: 1`) consumed by `engine-challenge` (Motor) from `tpi-practical-challenge` (Prácticos, G05) and `tpi-theoretical-challenge` (Teóricos, G04).
+This contract defines the inbound Kafka event `CHALLENGE_GRADE_RECTIFIED` (`event_version: 1`) consumed by `engine-challenge` (Motor) from `tpi-practical-challenge` (Prácticos, el equipo del módulo) and `tpi-theoretical-challenge` (Teóricos, el equipo del módulo).
 
 It extends the base v1 payload additively with optional `criteria` and `required_minimums_met` fields for `PRACTICAL` attempts so professors can rectify individual rubric criteria or correction-engine dimensions.
 
@@ -26,7 +26,7 @@ It extends the base v1 payload additively with optional `criteria` and `required
 | `event_type` | string | Yes | Must be `CHALLENGE_GRADE_RECTIFIED` |
 | `event_version` | integer | Yes | Must be `1` |
 | `timestamp` | ISO-8601 UTC string | Yes | Event emission timestamp |
-| `producer` | string | Yes | Registered Tema 04 (`THEORETICAL`, e.g., `tema-04-theoretical-challenge-service`) or Tema 05 (`PRACTICAL`, e.g., `tema-05-practical-challenge-service`) producer name |
+| `producer` | string | Yes | Registered Desafíos teóricos (`THEORETICAL`, e.g., `tema-04-theoretical-challenge-service`) or Desafíos prácticos (`PRACTICAL`, e.g., `tema-05-practical-challenge-service`) producer name |
 | `organization_id` | UUID string | Yes | Organization UUID required in the inbound envelope (`EventOrganizationGuard.organizationOf`; the listener does not fall back to a header) |
 | `payload` | object | Yes | Event payload described below |
 

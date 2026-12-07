@@ -5,7 +5,7 @@ de la asignatura Programación IV y Metodología de Sistemas II de la carrera
 "Tecnicatura Universitaria en Programación" de la 
 "Universidad Tecnológica Nacional - Facultad Regional Córdoba".
 
-## Accounting (Tema 08)
+## Accounting (Contabilidad)
 
 Microservicio de la plataforma educativa gamificada. Responde una pregunta: **¿cuánto tiene el
 alumno y por qué tiene exactamente eso?** En algunos documentos aparece con nombres anteriores

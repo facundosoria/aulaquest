@@ -973,7 +973,7 @@ const policyCodeOf = (problem: GeneratorProblem): string =>
 
 /**
  * Explains a failed call to the generator, deciding by `status` and `error`
- * (contract with Tema 07, section 6), never by `detail`.
+ * (contract with Servicio de LLM / Inteligencia Artificial, section 6), never by `detail`.
  * The same contract answers the rubric assistant of the open questions (400, 409 `ai_disabled`,
  * 429 and 503), so `errorsKey` picks the dictionary branch that words the failure for the
  * caller: the generator's by default.

@@ -32,7 +32,7 @@ export const GENERATOR_ROUTES: Routes = [
         ),
     },
     children: [
-      // HU85: el profesor pide preguntas al generador de LLM (Tema 07) y sigue el pedido.
+      // HU85: el profesor pide preguntas al generador de LLM (Servicio de LLM / Inteligencia Artificial) y sigue el pedido.
       {
         path: 'generator',
         canMatch: [permissionGuard('generateQuestions')],
@@ -59,7 +59,7 @@ export const GENERATOR_ROUTES: Routes = [
 ];
 
 /**
- * Routes for the theoretical challenges (Tema 04) slice, mounted by the
+ * Routes for the theoretical challenges (Desafíos teóricos) slice, mounted by the
  * challenges hub under `/challenges/theoretical`.
  */
 export const THEORETICAL_CHALLENGES_ROUTES: Routes = [

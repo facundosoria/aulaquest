@@ -393,7 +393,7 @@ describe('rule wire contract (draft to PATCH body)', () => {
           operands: [
             { element_id: 'a' },
             { element_id: 'b' },
-            // Group 1, kept because it holds one operand: the empty group 2.
+            // el equipo del módulo, kept because it holds one operand: the empty group 2.
             { op: 'AND', operands: [{ op: 'AND', operands: [] }] },
           ],
         },

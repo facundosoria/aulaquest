@@ -32,14 +32,14 @@ export interface BackendAiEconomicBalance {
 
 /**
  * AI budget of a student in one course. The amounts stay `DecimalUsd` strings, the same
- * convention as the AI consumption screens of Tema 12 (`decimal-usd.ts`), and keep every decimal
+ * convention as the AI consumption screens of Backoffice (`decimal-usd.ts`), and keep every decimal
  * the llm-service sends (`EconomicMoney` writes eight, for example `"5.00000000"`).
  *
  * A `null` amount means "could not be read", not zero: a dashboard that draws a bar checks for
  * `null` first and only then converts (for example with `percentOf`), because `Number(null)` is
  * `0` and an unreadable budget would look empty. Do not add or
  * compare these amounts with `sumUsd` or `compareUsd`: those helpers belong to the amounts of
- * Tema 12, truncate to four decimals (`USD_SCALE`) and would treat two amounts that differ by
+ * Backoffice, truncate to four decimals (`USD_SCALE`) and would treat two amounts that differ by
  * less than 0.0001 USD as equal. There is no exact eight-decimal helper yet; it should arrive
  * together with the move of `decimal-usd.ts` out of the admin slice.
  */

@@ -5,7 +5,7 @@
 | Issue | tpi-roadmap#362 — Listar los desafíos publicados de una cohorte con su título |
 | Consumidor | Community (`tpi-community#204`) |
 | Versión | 1.0 |
-| Equipos | Roadmap (Tema 10), Community, Motor de Desafíos (Tema 03 / G09) |
+| Equipos | Roadmap (Hoja de ruta), Community, Motor de Desafíos (Motor de desafíos / el equipo del módulo) |
 | Estado | Implementado en `roadmap-service` |
 | Clases de respaldo | `src/main/java/com/utn/tpi/roadmap/controllers/CohortChallengesController.java`, `src/main/java/com/utn/tpi/roadmap/services/CohortChallengesService.java`, `src/main/java/com/utn/tpi/roadmap/dtos/CohortChallengesDtos.java`, `src/main/java/com/utn/tpi/roadmap/clients/motor/MotorCatalogClient.java` |
 

@@ -17,7 +17,7 @@ si la decisión es `ALLOW`.
 | `PENDING` | No publicar (timeout, proveedores caídos o con el breaker abierto). Nunca se asume `ALLOW`: el veredicto llega por `RESOLVED` o `EXPIRED`. |
 
 > **Excepción a H-1 (contrato `CONTRATO-MODERACION-LLM-CHAT.md` §3.3, 2026-10-23, pendiente de conformidad de
-> G02).** Sin cuota del día, o cuando un `PENDING` agota los 5 reintentos de la cola, decide el respaldo
+> el equipo del módulo).** Sin cuota del día, o cuando un `PENDING` agota los 5 reintentos de la cola, decide el respaldo
 > determinista: puede llegar `ALLOW`/`LOW` con `classifier_used = "deterministic"` (en la respuesta o en
 > `RESOLVED`). Chat lo trata como cualquier `ALLOW`. La posible autolesión nunca se publica: sale `EXPIRED`.
 | `PENDING_REVIEW` | No publicar. Modo degradado: queda en bandeja del docente. |

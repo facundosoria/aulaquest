@@ -36,7 +36,7 @@ interface GroupView extends Omit<BackofficeGroup, 'sections'> {
 }
 
 /**
- * Layout for the Backoffice (Tema 12) admin routes: the sections of the active group as navigation
+ * Layout for the Backoffice admin routes: the sections of the active group as navigation
  * tabs above the routed screen (the groups themselves live in the shell rail), with the ErrorApi
  * notifications captured by `adminErrorInterceptor` above whichever is active. Each tab is a real
  * link (`GenericNavTabs`), since choosing one changes the URL.

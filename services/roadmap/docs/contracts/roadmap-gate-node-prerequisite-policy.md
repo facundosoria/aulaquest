@@ -3,7 +3,7 @@
 | Dato | Valor |
 |---|---|
 | Estado | Formalizada como **DEC-019**, registrada en el contrato del Gate v1.7 y PR #324 |
-| Responsable | Microservicio `roadmap-service` (Tema 10) |
+| Responsable | Microservicio `roadmap-service` (Hoja de ruta) |
 | Consumidor | Motor de Desafíos (`tema-03-challenges-service`) y Frontend |
 | Clases de respaldo | `src/main/java/com/utn/tpi/roadmap/services/GateEvaluator.java`, `src/main/java/com/utn/tpi/roadmap/services/GateService.java`, `src/main/java/com/utn/tpi/roadmap/models/GateReason.java` |
 

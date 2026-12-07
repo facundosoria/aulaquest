@@ -2,7 +2,7 @@
 
 > **Estado:** IMPLEMENTADO en la rama `fix/reglas-comunes-validacion-manuales-ayuda`; contrato aprobado (§6,
 > OpenAPI 4.115.0), pendiente de revisión del PR.
-> **Fecha:** 2026-11-21 · **Servicio:** `llm-service` (Tema 07)
+> **Fecha:** 2026-11-21 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Extiende:** [`12-sdd-rag-manuales-ayuda.md`](12-sdd-rag-manuales-ayuda.md),
 > [`14-sdd-robustez-parser-manuales-ayuda.md`](14-sdd-robustez-parser-manuales-ayuda.md) y
 > [`17-sdd-manual-markdown-imagenes.md`](17-sdd-manual-markdown-imagenes.md).

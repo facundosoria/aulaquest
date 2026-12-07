@@ -9,7 +9,7 @@ import { CourseCalibration } from './ia-governance.models';
 const CALIBRATION_PATH = '/notifications/admin/courses';
 
 /**
- * Data access for the AI-governance console (G02 HU2/6, T06).
+ * Data access for the AI-governance console (el equipo del módulo HU2/6, T06).
  *
  * Resources are created from the caller's injection context so they are
  * destroyed with the page that owns them; the service itself holds no query

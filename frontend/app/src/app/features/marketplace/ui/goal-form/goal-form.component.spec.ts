@@ -1019,7 +1019,7 @@ describe('GoalFormComponent', () => {
       ['-5', 'El monto objetivo debe ser un número entero de monedas.'],
       ['1.5', 'El monto objetivo debe ser un número entero de monedas.'],
       ['10000000000', 'El monto objetivo no puede superar las 9.999.999.999 monedas.'],
-    ])('flags the target %j instead of coercing it (G11)', (typed, message) => {
+    ])('flags the target %j instead of coercing it (el equipo del módulo)', (typed, message) => {
       const target = inputLabelled('Meta total de monedas');
       typeInto(target, typed);
       clickButton('Publicar meta');
@@ -1028,7 +1028,7 @@ describe('GoalFormComponent', () => {
       expect(descriptionOf(target)).toContain(message);
     });
 
-    it('accepts the cap and refuses non-digit insertions in every amount (G11)', () => {
+    it('accepts the cap and refuses non-digit insertions in every amount (el equipo del módulo)', () => {
       const fields = [
         'Meta total de monedas',
         'Aporte mínimo por alumno (opcional)',
@@ -1060,7 +1060,7 @@ describe('GoalFormComponent', () => {
       }
     });
 
-    it('leaves invalid text for validation in a goal with contributions (G11)', () => {
+    it('leaves invalid text for validation in a goal with contributions (el equipo del módulo)', () => {
       editContributed();
       const target = inputLabelled('Meta total de monedas');
       typeInto(target, '1e3');
@@ -1073,7 +1073,7 @@ describe('GoalFormComponent', () => {
       );
     });
 
-    it('shows the fixed quota cap error in Spanish (G11)', () => {
+    it('shows the fixed quota cap error in Spanish (el equipo del módulo)', () => {
       component.onContributionModeChange('FIXED');
       fixture.detectChanges();
       const fixed = inputLabelled('Monto fijo por alumno');
@@ -1085,7 +1085,7 @@ describe('GoalFormComponent', () => {
       );
     });
 
-    it('groups the thousands of an offer price in its option label (G11)', () => {
+    it('groups the thousands of an offer price in its option label (el equipo del módulo)', () => {
       fixture.componentRef.setInput(
         'rewardPicker',
         pickerWith([{ ...mockOffers[0], coinPrice: 1500 }]),

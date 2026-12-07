@@ -3054,7 +3054,7 @@ describe('EntityEditorDialogComponent — portal input binding', () => {
   });
 });
 
-describe('EntityEditorDialogComponent — quiz questions of the chosen theoretical challenge (G04)', () => {
+describe('EntityEditorDialogComponent — quiz questions of the chosen theoretical challenge (el equipo del módulo)', () => {
   let fixture: ComponentFixture<EntityEditorDialogComponent>;
   let component: EntityEditorDialogComponent;
 

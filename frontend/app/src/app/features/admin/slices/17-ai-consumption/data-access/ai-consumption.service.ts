@@ -56,7 +56,7 @@ export interface CoursesConsumption {
   page: UsersPage;
 }
 
-/** Base of the admin consumption endpoints of the llm-service (Tema 07), under `/api`. */
+/** Base of the admin consumption endpoints of the llm-service (Servicio de LLM / Inteligencia Artificial), under `/api`. */
 export const AI_CONSUMPTION_API_BASE = '/llm/admin/consumption';
 
 /** Base of the teacher's own consumption endpoints, under `/api`. */
@@ -93,7 +93,7 @@ export function toFilterParams(filters: ConsumptionFilters): QueryParams {
 }
 
 /**
- * Data access of the AI consumption screens of the Backoffice (Tema 12). The llm-service (Tema 07)
+ * Data access of the AI consumption screens of the Backoffice. The llm-service (Servicio de LLM / Inteligencia Artificial)
  * owns the data and is only reachable through the API Gateway, under `/api/llm/**`. The shapes
  * follow contract 4.27.0 (see `ai-consumption.models.ts`).
  *

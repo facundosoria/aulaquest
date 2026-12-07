@@ -306,7 +306,7 @@ amistoso: alguna frase de friendly-markers está en text; las entradas sin letra
 - Modify: `app/src/main/java/ar/edu/utn/frc/tup/piv/llm/moderation/api/mapper/ModerationApiMapper.java` (`categoryOf`)
 - Modify: `docs/contracts/llm-service-v1-moderacion.openapi.yaml`
 - Modify: `docs/contracts/CONTRATO-MODERACION-LLM-CHAT.md` (§3.3, §10, Anexo C, Anexo F)
-- Create: `../informes/mensaje-chat-respaldo-sin-ia-2026-10-XX.md` (fuera del repo, junto a los otros informes para G02)
+- Create: `../informes/mensaje-chat-respaldo-sin-ia-2026-10-XX.md` (fuera del repo, junto a los otros informes para el equipo del módulo)
 - Test: el test existente del mapper (crear `ModerationApiMapperTest` si no hay uno) y `ModerationContractHashTest`
 
 **Interfaces:**

@@ -204,7 +204,7 @@ de Luis Zuno (@ansimuz). **Dominio público (CC0)**. `demon-idle.png` (6 cuadros
 
 ## `pets/`: las mascotas de roadmap
 
-Las mascotas son de roadmap (Tema 10), que las muestra en 3D. Acá usamos un equivalente en pixel art
+Las mascotas son de roadmap (Hoja de ruta), que las muestra en 3D. Acá usamos un equivalente en pixel art
 2D de cada una, del mismo tamaño de cuadro que el resto (48×48).
 
 - `chicken-idle.png` y `chicken-walk.png` (4 cuadros cada una):

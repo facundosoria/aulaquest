@@ -2,7 +2,7 @@ import { ChallengeType } from './practical-challenges.models';
 import { SqlItemFeedback, SqlItemFeedbackWire, toSqlItemFeedback } from './sql-attempt.models';
 
 /**
- * Models of the inline attempts (G05): bug hunting and code completion, solved
+ * Models of the inline attempts (el equipo del módulo): bug hunting and code completion, solved
  * in the browser. The service sends and reads these endpoints without the
  * case-converter interceptor, because the answer of a code completion is keyed
  * by blank ids the professor wrote (they are data, not field names). The wire

@@ -1,6 +1,6 @@
 # Contrato de eventos de Roadmap — `roadmap.events` v1
 
-Respuesta a la solicitud del Tema 12 (Backoffice) —issue #134— para el panel
+Respuesta a la solicitud del Backoffice —issue #134— para el panel
 docente y el seguimiento de alumnos. Roadmap **publica** estos hechos; Backoffice
 los consume y construye su read model.
 
@@ -323,5 +323,5 @@ Puntos del pedido de Backoffice (#360) que este contrato no puede cerrar solo co
 
 | Equipo | Responsable | Fecha | Aprobación |
 |---|---|---|---|
-| Roadmap (Tema 10) | — | 2026‑10‑11 | ✅ schema y endpoint implementados |
-| Backoffice (Tema 12) | — | — | Pendiente |
+| Roadmap (Hoja de ruta) | — | 2026‑10‑11 | ✅ schema y endpoint implementados |
+| Backoffice | — | — | Pendiente |

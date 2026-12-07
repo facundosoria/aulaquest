@@ -4,7 +4,7 @@
 |---|---|
 | Consumidor | Frontend (`2026-PIV-TPI-FE`): widgets configurables del Home |
 | Versión | 1.0 |
-| Equipos | Roadmap (Tema 10), Frontend |
+| Equipos | Roadmap (Hoja de ruta), Frontend |
 | Estado | Implementado en `roadmap-service` |
 | Clases de respaldo | `src/main/java/com/utn/tpi/roadmap/controllers/UpcomingChallengesController.java`, `src/main/java/com/utn/tpi/roadmap/services/UpcomingChallengesService.java`, `src/main/java/com/utn/tpi/roadmap/dtos/UpcomingChallengesDtos.java` |
 

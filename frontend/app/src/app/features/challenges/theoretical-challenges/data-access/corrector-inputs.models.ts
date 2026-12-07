@@ -1,5 +1,5 @@
 /**
- * What the professor leaves for the no-AI corrector of Tema 07 (llm 4.109.0): the key terms of an
+ * What the professor leaves for the no-AI corrector of Servicio de LLM / Inteligencia Artificial (llm 4.109.0): the key terms of an
  * open question, adjusted while grading.
  */
 
@@ -13,7 +13,7 @@ export interface KeyTerm {
 export interface KeyTermsResponse {
   /** Wire: `content_item_id`. */
   readonly contentItemId: number;
-  /** Wire: `key_terms`. Empty when Tema 07 picks them on its own. */
+  /** Wire: `key_terms`. Empty when Servicio de LLM / Inteligencia Artificial picks them on its own. */
   readonly keyTerms: readonly KeyTerm[];
   /** How many times the terms or the contents of the questionnaire changed. */
   readonly revision: number;
@@ -23,7 +23,7 @@ export interface KeyTermsResponse {
 
 /** Body sent to `PUT …/corrections/{id}/key-terms`. */
 export interface UpdateKeyTermsRequest {
-  /** Wire: `key_terms`. Empty goes back to the terms Tema 07 picks. */
+  /** Wire: `key_terms`. Empty goes back to the terms Servicio de LLM / Inteligencia Artificial picks. */
   readonly keyTerms: readonly KeyTerm[];
 }
 

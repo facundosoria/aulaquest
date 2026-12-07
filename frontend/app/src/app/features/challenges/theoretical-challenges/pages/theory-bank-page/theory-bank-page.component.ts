@@ -207,7 +207,7 @@ export const parseSortOption = (value: string): BankSort | undefined => {
 };
 
 /**
- * Professor-facing listing of the theory question bank (Tema 04), paginated,
+ * Professor-facing listing of the theory question bank (Desafíos teóricos), paginated,
  * filtered by question type, searched and ordered on the server (HU58).
  *
  * The search, the filters, the order and the page live in the URL, so Back and a reload keep

@@ -94,7 +94,7 @@ flowchart TB
     S --> D
     S --> P
     S -.->|"cuando entre el proveedor LLM"| AI
-    S -.->|"cuando entre el bus del Tema 11"| M
+    S -.->|"cuando entre el bus del Notificaciones y chat"| M
     C --> SEC
 
     C -.->|"⚠️ hueco: 7 de 12 controllers,<br/>ver §6"| P
@@ -292,7 +292,7 @@ Lo que sí viaja es todo el resto de `llm-service/` de §3 (`pom.xml`, `Dockerfi
 para registrarse contra el discovery real del proyecto integrado.
 
 `infrastructure/messaging/` e `infrastructure/ai/` siguen sin crearse (🔲, §3-§4): esta decisión de
-"qué es la raíz" no adelanta esas capas — se crean recién cuando entre Kafka (Tema 11) o el proveedor
+"qué es la raíz" no adelanta esas capas — se crean recién cuando entre Kafka (Notificaciones y chat) o el proveedor
 LLM real (M1/ADR-016), como ya estaba definido.
 
 ## 7. Ver también

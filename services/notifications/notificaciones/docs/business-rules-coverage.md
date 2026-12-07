@@ -1,6 +1,6 @@
-# G02 — Business rules coverage (T12)
+# el equipo del módulo — Business rules coverage (T12)
 
-Traceability of every business rule (BR-XX) defined in G02-T01..T11 to at least one automated
+Traceability of every business rule (BR-XX) defined in el equipo del módulo-T01..T11 to at least one automated
 test. Test names use the form `ClassName#method`.
 
 Run the whole suite (tests + Checkstyle + PMD + JaCoCo gate):
@@ -62,6 +62,6 @@ CI runs the same command on every pull request to `main`/`release/**`
 | T05 sanitize | `TemplateVariableSanitizerTest#shouldMeetHighThroughputRequirement` | 20000 sanitizations < 500 ms (> 500 ops/s) |
 | T10 cache path | `CachedApprovedTemplateResolverPerformanceTest#cacheHitsAreServedWithoutDatabaseRoundTripsWithinBudget` | 5000 cache hits < 500 ms and zero repository calls |
 
-No coverage gap is currently open: every BR-XX of G02-T01..T11 has at least one automated test
+No coverage gap is currently open: every BR-XX of el equipo del módulo-T01..T11 has at least one automated test
 that runs in CI (the H2-based end-to-end tests run without Docker; the PostgreSQL integration
 tests are skipped when Docker is unavailable).

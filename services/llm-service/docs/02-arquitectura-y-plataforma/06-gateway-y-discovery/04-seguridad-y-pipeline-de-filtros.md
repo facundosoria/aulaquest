@@ -1,6 +1,6 @@
 # 04 — Seguridad, Pipeline de Filtros y Propagación de Identidad
 
-> **Componente de Borde · Tema 01 · UTN FRC**  
+> **Componente de Borde · Identidad · UTN FRC**  
 > Especificación del pipeline de seguridad de Spring Cloud Gateway WebFlux, validación de JWT mediante JWKS, sanitización de headers e inyección de contexto verificado.
 
 ---

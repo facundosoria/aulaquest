@@ -5,7 +5,7 @@ import { ApiError } from '../../../../../core/models/problem-details.model';
 import { DecimalUsd } from './decimal-usd';
 
 /**
- * Failures of the llm-service (Tema 07) consumption endpoints, as the screens read them.
+ * Failures of the llm-service (Servicio de LLM / Inteligencia Artificial) consumption endpoints, as the screens read them.
  *
  * The service answers `application/problem+json` with a `type` like `urn:tpi:llm:problem:<slug>`
  * and the `error` extension. The screens branch on `error` and `status`, never on `detail`. The auth

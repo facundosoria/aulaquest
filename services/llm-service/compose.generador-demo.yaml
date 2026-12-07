@@ -16,6 +16,8 @@ services:
     image: nginx:1.25-alpine
     # Solo loopback: este borde inyecta identidades de servicio y de admin sin autenticar.
     ports: ["127.0.0.1:8092:8080"]
+    environment:
+      DEMO_ORGANIZATION_ID: ${DEV_ORGANIZATION_ID:?Set DEV_ORGANIZATION_ID in .env}
     volumes:
       - ./labs/html/generador-demo/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./labs/html/generador-demo/index.html:/usr/share/nginx/html/index.html:ro
@@ -42,6 +44,8 @@ services:
       # Material en memoria de la demo (T0c); el archivo lo provee el montaje de solo lectura de abajo.
       LLM_GENERATOR_DEMO_MATERIAL_PATH: /app/labs/html/generador-demo/material.json
       LLM_COURSES_BASE_URL: http://courses-mock:1080
+      # El simulador de Cursos tambien entrega el token de servicio (/api/users/public/auth/token).
+      GATEWAY_URL: http://courses-mock:1080
     volumes:
       - ./labs/html/generador-demo/material.json:/app/labs/html/generador-demo/material.json:ro
     depends_on:

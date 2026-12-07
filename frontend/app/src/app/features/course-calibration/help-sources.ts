@@ -3,7 +3,7 @@ import type { CalibrationHelpId } from './help-topics';
 
 /** The prototype the flow was designed with, where each help text was drafted. */
 const PROTOTYPE =
-  'defined by the module team (G03), prototype https://claude.ai/artifact/5g8nhYGYzmgsgymxGQU7yE, 2026-10-31';
+  'defined by the module team (Servicio de LLM / Inteligencia Artificial), prototype https://claude.ai/artifact/5g8nhYGYzmgsgymxGQU7yE, 2026-10-31';
 
 /** The backend rules each text describes. */
 const CONTRACT = 'tpi-llm@b29079ed7:docs/contracts/llm-service.openapi.yaml (rubric-authoring)';

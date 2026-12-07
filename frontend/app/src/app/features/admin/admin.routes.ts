@@ -26,7 +26,7 @@ export const ADMIN_ROUTES: Routes = [
         m => m.TriggerCatalogPageComponent,
       ),
   },
-  // Backoffice (Tema 12) screens share this layout, which shows the ErrorApi notifications.
+  // Backoffice screens share this layout, which shows the ErrorApi notifications.
   {
     path: '',
     loadComponent: () =>

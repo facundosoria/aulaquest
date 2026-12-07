@@ -5,7 +5,7 @@ import { COURSE } from './attempt-closed';
 export const PIPELINE: PipelineStep[] = [
   {
     id: 'entrada',
-    title: 'Tema 05 publica ATTEMPT_CLOSED',
+    title: 'Desafíos prácticos publica ATTEMPT_CLOSED',
     tags: [{ tone: 'neutral', text: 'Kafka' }],
     description:
       'Evento con envelope {eventId, eventType, eventVersion 1, timestamp, producer, payload} y los headers traceparent y X-Request-Id. El payload trae attemptId, courseCohortId, learnerId y la transcripción completa.',
@@ -68,7 +68,7 @@ export const SCENARIOS: ScenarioDefinition[] = [
     group: 'Funcional',
     title: 'Cierre válido → SCORE_CALCULATED',
     description:
-      'Tema 05 publica el cierre de un intento con su transcripción. El evaluador puntúa las cinco dimensiones y publica el resultado con la misma correlación.',
+      'Desafíos prácticos publica el cierre de un intento con su transcripción. El evaluador puntúa las cinco dimensiones y publica el resultado con la misma correlación.',
     expected: 'SCORE_CALCULATED con 5 dimensiones 0-100, total, key = attemptId y trazabilidad',
     step: 'salida',
   },
@@ -199,9 +199,9 @@ export const STATUS_ROWS: StatusRow[] = [
   { state: 'anda', feature: 'Reintento de los diferidos', detail: 'SCORE_DEFERRED se publica con retryFrom y un worker propio reintenta con espera creciente. Al agotar los reintentos publica SCORE_DEFERRED_RETRY_EXHAUSTED.', where: 'DeferredEvaluationRetryWorker' },
   { state: 'anda', feature: 'Guardar el puntaje y consultarlo', detail: 'La evaluación se guarda sin poder editarse. El alumno la consulta por intento y el docente tiene listado y detalle por curso.', where: 'PublishedEvaluationRepository · lectura del alumno y del docente' },
   { state: 'anda', feature: 'Justificación y confianza por dimensión', detail: 'El evento trae una justificación breve por dimensión; la confianza se guarda y la ve el docente, no el alumno.', where: 'ExplainedEvaluatorPrompt' },
-  { state: 'anda', feature: 'Apelación del alumno y corrección docente', detail: 'El alumno apela y el docente corrige con un motivo: se agrega un registro y la evaluación original no cambia. SCORE_CORRECTED sale apagado hasta el OK de Tema 05.', where: 'evaluation_appeals · evaluation_corrections (V79, V80)' },
+  { state: 'anda', feature: 'Apelación del alumno y corrección docente', detail: 'El alumno apela y el docente corrige con un motivo: se agrega un registro y la evaluación original no cambia. SCORE_CORRECTED sale apagado hasta el OK de Desafíos prácticos.', where: 'evaluation_appeals · evaluation_corrections (V79, V80)' },
   { state: 'parcial', feature: 'Bloquear el cierre de un curso con puntajes pendientes', detail: 'El conteo de pendientes por curso está en una rama sin mergear, esperando el visto bueno del contrato.', where: 'US #4996' },
   { state: 'anda', feature: 'Métricas del evaluador', detail: 'Contadores por resultado y motivo, histograma del tiempo hasta el puntaje, cola diferida y costo y tokens por función.', where: 'EvaluationMetrics' },
   { state: 'parcial', feature: 'Resultado con evaluador real y límites del piloto', detail: 'Corre con el modelo fake. No se validan todavía 200 turnos, 4000 puntos de código por turno ni 512 KiB por evento.', where: 'docs/contracts/equipos/propuesta-attempt-closed-t05-t07.md' },
-  { state: 'doc', feature: 'Estado de la integración con Tema 05', detail: 'Qué consume y qué rechaza el listener, con evidencia, y el acuerdo escrito con Tema 05.', where: 'docs/06-operacion-calidad-y-pruebas/04-estado-de-implementacion/ep-05' },
+  { state: 'doc', feature: 'Estado de la integración con Desafíos prácticos', detail: 'Qué consume y qué rechaza el listener, con evidencia, y el acuerdo escrito con Desafíos prácticos.', where: 'docs/06-operacion-calidad-y-pruebas/04-estado-de-implementacion/ep-05' },
 ];

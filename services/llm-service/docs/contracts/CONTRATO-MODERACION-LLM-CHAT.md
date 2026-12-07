@@ -1,12 +1,12 @@
-# Contrato de integración de moderación — `llm-service` (Tema 07) ↔ chat y notificaciones (Tema 11)
+# Contrato de integración de moderación — `llm-service` (Servicio de LLM / Inteligencia Artificial) ↔ chat y notificaciones (Notificaciones y chat)
 
 | | |
 |---|---|
 | **Versión del documento** | 1.0.0 |
-| **Estado** | **Decisión interna de G03 (2026-10-07):** el equipo no espera más cambios y lo trata como estable, pero **G02 todavía no lo aceptó por escrito**. INT-01 sigue abierta hasta esa aceptación |
+| **Estado** | **Decisión interna de Servicio de LLM / Inteligencia Artificial (2026-10-07):** el equipo no espera más cambios y lo trata como estable, pero **el equipo del módulo todavía no lo aceptó por escrito**. INT-01 sigue abierta hasta esa aceptación |
 | **Fecha** | 2026-10-06 |
-| **Lo redacta** | G03 `llm-service` (moderador, EP-08, épica #340) |
-| **Lo firman** | G03 `llm-service` · G02/Tema 11 (chat + notificaciones) · PO (solo D-1) |
+| **Lo redacta** | Servicio de LLM / Inteligencia Artificial `llm-service` (moderador, EP-08, épica #340) |
+| **Lo firman** | Servicio de LLM / Inteligencia Artificial `llm-service` · el equipo del módulo/Notificaciones y chat (chat + notificaciones) · PO (solo D-1) |
 | **Forma máquina** | OpenAPI `llm-service-v1-moderacion.openapi.yaml` y AsyncAPI `llm-service.asyncapi.yaml` (se actualizan en H01-07, ver §10 y §11) |
 
 > **En una línea.** El diccionario de chat marca los mensajes sospechosos (*candidatos*). Chat nos pregunta
@@ -25,7 +25,7 @@ mensajes. Reemplaza, en lo que se refiere a moderación, a:
 |---|---|
 | `CONTRATO_INTEGRACION_MODERACION_IA.md` v1.0.0 (notificaciones) | Reemplazado. Sus campos se reubican en el Anexo A |
 | `BE_PROPUESTA_MODERACION_CHAT_v2.md` §2 (Capa 2), §3, §5 y el diagrama | Reemplazado en lo que toca a la IA. Las capas 0 y 1, la purga y el outbox de chat siguen siendo de chat |
-| Adenda `EP-08-moderation-context-severity.md` (1.2.0) y agenda G02 | Absorbidas y cerradas por este documento |
+| Adenda `EP-08-moderation-context-severity.md` (1.2.0) y agenda el equipo del módulo | Absorbidas y cerradas por este documento |
 | `moderacion-pendientes-chat-service.md` y la sección de moderación de `tema-11-chat.md` | Desactualizados (hablan de 1.1.0); se reescriben apuntando acá |
 | `.skill-hub/chat-service-moderation-contract.md` | Espejo desactualizado; se republica |
 
@@ -58,7 +58,7 @@ consume (`EnvelopeEntrante`) también se leen en `snake_case`, sin aliases. Cada
 
 ## 2. Quién hace qué
 
-| `llm-service` (G03) | Chat / notificaciones (Tema 11) |
+| `llm-service` (Servicio de LLM / Inteligencia Artificial) | Chat / notificaciones (Notificaciones y chat) |
 |---|---|
 | Verificar el candidato y asignar **severidad** y **categoría** | **Diccionario**, normalización, caché y **lista de disparadores** |
 | Elegir proveedor de moderación (prioridad con respaldo) | Decidir qué mensajes son candidatos |
@@ -100,13 +100,13 @@ Reglas de este recorrido:
      broma o para quejarse, y solo el contexto dice si son una agresión.
    - **También son `SUSPECT`** las frases de amenaza y acoso (D-2), las de autolesión ("me quiero morir",
      "no quiero vivir") y los verbos violentos con sus conjugaciones, no solo el infinitivo.
-   - **`BLOCKED_LOCAL` queda para una lista corta acordada con G03**: discriminación grave, contenido
+   - **`BLOCKED_LOCAL` queda para una lista corta acordada con Servicio de LLM / Inteligencia Artificial**: discriminación grave, contenido
      sexual explícito, spam y enlaces, filtración de soluciones, Base64 y evasión. Un término nuevo en
-     esa lista se avisa a G03 antes de publicarlo.
-8. **El corpus de G03 es la prueba de aceptación del diccionario (D-9).** G03 publica la parte compartida
+     esa lista se avisa a Servicio de LLM / Inteligencia Artificial antes de publicarlo.
+8. **El corpus de Servicio de LLM / Inteligencia Artificial es la prueba de aceptación del diccionario (D-9).** Servicio de LLM / Inteligencia Artificial publica la parte compartida
    del corpus en `docs/contracts/moderacion-corpus/` y un script que la corre contra un volcado del
    diccionario. Las metas son **0 casos dañinos que el diccionario deja pasar** y **0 casos inocentes
-   bloqueados en forma local**. Chat no arma la lista copiando el corpus: lo usa solo para medir. G03 se
+   bloqueados en forma local**. Chat no arma la lista copiando el corpus: lo usa solo para medir. Servicio de LLM / Inteligencia Artificial se
    reserva una parte del corpus que no comparte, para detectar listas armadas a medida.
 
 ---
@@ -212,7 +212,7 @@ Un candidato que un proveedor marca con puntaje bajo (por debajo de nuestro umbr
 > estándar al recibir `ALLOW`. La marca "no verificado por IA" se preserva internamente en `llm-service`
 > para auditoría.
 >
-> **Ampliación (2026-10-23, pendiente de conformidad de G02): la misma excepción vale sin cuota.** Si la
+> **Ampliación (2026-10-23, pendiente de conformidad de el equipo del módulo): la misma excepción vale sin cuota.** Si la
 > moderación se queda **sin cuota** (presupuesto del día agotado), los detectores deterministas deciden **en el
 > momento**, igual que en un curso sin IA: amenaza ⇒ `BLOCK`/`HIGH`, insulto ⇒ `BLOCK`/`MEDIUM`, lo que no
 > marcan ⇒ `ALLOW`/`LOW`, siempre con `classifier_used = "deterministic"`. La posible **autolesión** no se publica:
@@ -400,7 +400,7 @@ liberó el mensaje).
 
 ### 5.5 Alineación pendiente en los eventos propios de chat (los define chat; los pide este contrato)
 
-Estos nombres de las historias de G02 no cumplen el estándar `contratos-kafka` (`MAYÚSCULAS_CON_GUION_BAJO` y
+Estos nombres de las historias de el equipo del módulo no cumplen el estándar `contratos-kafka` (`MAYÚSCULAS_CON_GUION_BAJO` y
 un tópico por dominio). Chat los corrige antes de implementar, para que el bus quede consistente:
 
 | Hoy en las historias | Debe ser | Tópico |
@@ -419,7 +419,7 @@ El `producer` sigue el formato `tema-XX-service-name`, y el *consumer group* de 
 
 ### 6.1 Severidad
 
-| Valor | Cuándo (criterio provisorio; calibra G03) | Resultado |
+| Valor | Cuándo (criterio provisorio; calibra Servicio de LLM / Inteligencia Artificial) | Resultado |
 |---|---|---|
 | `LOW` | Sin violación, o violación por debajo de nuestro umbral `MEDIUM` | `ALLOW` |
 | `MEDIUM` | Insulto, acoso o contenido sexual dirigido | `BLOCK` |
@@ -512,7 +512,7 @@ y agrega por su lado las que detecta su diccionario (`SPAM_NON_ACADEMIC`, `ACADE
   incumple las normas de convivencia."). Severidad, categoría y proveedor son para docente y ADMIN.
 - **Confianza y razonamiento.** No existen en la respuesta ni en los eventos.
 - **Volumen.** Entran solo los candidatos. Las cuotas gratuitas de los proveedores son el límite real: si chat
-  prevé un pico (por ejemplo, sesiones concurrentes en un examen), debe avisar a G03 antes.
+  prevé un pico (por ejemplo, sesiones concurrentes en un examen), debe avisar a Servicio de LLM / Inteligencia Artificial antes.
 - **Claves.** Las API keys de los proveedores viven solo en el entorno; ninguna aparece en logs ni respuestas.
 - **Llamada a proveedores.** Hoy los adaptadores llaman directo a OpenAI y Groq (excepción conocida a
   `AGENTS.md` §3.3 hasta el módulo M1). No afecta a este contrato.
@@ -546,7 +546,7 @@ y agrega por su lado las que detecta su diccionario (`SPAM_NON_ACADEMIC`, `ACADE
 
 - **OpenAPI** pasa de `2.0.0` a **`3.0.0`** (cambio incompatible: severidad en inglés, `category` nueva,
   `course_cohort_id` obligatorio, `sender_role` eliminado). Nadie integró todavía el borrador 1.2.0.
-- **OpenAPI `4.1.0` (2026-10-23, pendiente de conformidad de G02):** el cable no cambia. Excepción a H-1 ampliada
+- **OpenAPI `4.1.0` (2026-10-23, pendiente de conformidad de el equipo del módulo):** el cable no cambia. Excepción a H-1 ampliada
   a "sin cuota" y a los `PENDING` que agotan los reintentos (§3.3, §4.1); breakers abiertos y sin proveedores
   siguen `PENDING`. Ejemplo nuevo `allowWithoutQuota`. Hay que avisarle a chat por escrito (§10).
 - **OpenAPI `4.0.1` (2026-10-15):** solo texto: el corte interno es 2,1 s (decía 800 ms) y el llamador registrado es `notifications-service`. No cambia el cable.
@@ -592,7 +592,7 @@ y agrega por su lado las que detecta su diccionario (`SPAM_NON_ACADEMIC`, `ACADE
 **Tareas ya existentes que dependen de este contrato:** INT-01 (firma), INT-02 (CI), INT-03 (evento real),
 INT-05 (punta a punta), INT-06 (circuito humano).
 
-**Trabajo del lado de chat** (lo decide y lo carga G02; acá no se crea nada en Taiga). Estado verificado el
+**Trabajo del lado de chat** (lo decide y lo carga el equipo del módulo; acá no se crea nada en Taiga). Estado verificado el
 2026-10-15 contra `tpi-notifications` `develop` (`ef96253`); el server todavía corre `f42a96d` (13/10):
 
 | # | Qué falta o qué se hizo | Prioridad | Estado |
@@ -654,7 +654,7 @@ recalibra con el diccionario nuevo ya desplegado.
 | Idempotencia por `message_id` o `event_id` | Por `idempotency_key` (= `message_id`) |
 | Preguntas de §7: tópicos, metadatos, E2E | Cerradas en §5, §3.2 y §9 |
 
-### Anexo B — Qué aclara este contrato sobre las historias de G02
+### Anexo B — Qué aclara este contrato sobre las historias de el equipo del módulo
 
 | Historia | Corrección |
 |---|---|
@@ -668,19 +668,19 @@ recalibra con el diccionario nuevo ya desplegado.
 | Decisión | Valor | Origen |
 |---|---|---|
 | D-1 | Solo los candidatos llegan a nosotros; los candidatos quedan `PENDING` y se re-moderan (ajusta P-02) | Definición EP-08; firma PO |
-| D-2 | La lista de disparadores incluye amenazas y acoso sin groserías | G03; firma chat |
-| D-3 | El circuito humano es de chat | Equipo G03 (E-7); firma chat |
-| D-4 | El aviso `HIGH` lo dispara chat | G03; firma chat |
-| D-7 | `context +1` es opcional | G03; firma chat |
-| D-8 | El diccionario es un filtro de recall alto: insultos, amenazas, autolesión y verbos violentos son `SUSPECT`; `BLOCKED_LOCAL` es una lista corta acordada con G03 (§2, regla 7). Motivo: con el diccionario desplegado al 2026-10-15, solo 3 de los 160 casos del corpus llegaban a `llm-service` (ver `moderacion-corpus/README.md`) | G03 (2026-10-15); firma chat |
-| D-9 | El corpus de G03 es la prueba de aceptación del diccionario: 0 dañinos que se escapan y 0 inocentes bloqueados en forma local (§2, regla 8) | G03 (2026-10-15); firma chat |
+| D-2 | La lista de disparadores incluye amenazas y acoso sin groserías | Servicio de LLM / Inteligencia Artificial; firma chat |
+| D-3 | El circuito humano es de chat | Equipo Servicio de LLM / Inteligencia Artificial (E-7); firma chat |
+| D-4 | El aviso `HIGH` lo dispara chat | Servicio de LLM / Inteligencia Artificial; firma chat |
+| D-7 | `context +1` es opcional | Servicio de LLM / Inteligencia Artificial; firma chat |
+| D-8 | El diccionario es un filtro de recall alto: insultos, amenazas, autolesión y verbos violentos son `SUSPECT`; `BLOCKED_LOCAL` es una lista corta acordada con Servicio de LLM / Inteligencia Artificial (§2, regla 7). Motivo: con el diccionario desplegado al 2026-10-15, solo 3 de los 160 casos del corpus llegaban a `llm-service` (ver `moderacion-corpus/README.md`) | Servicio de LLM / Inteligencia Artificial (2026-10-15); firma chat |
+| D-9 | El corpus de Servicio de LLM / Inteligencia Artificial es la prueba de aceptación del diccionario: 0 dañinos que se escapan y 0 inocentes bloqueados en forma local (§2, regla 8) | Servicio de LLM / Inteligencia Artificial (2026-10-15); firma chat |
 | 2026-10-06 | Transporte HTTP síncrono; Kafka solo para diferido, vencimiento y reversión | equipo |
 | 2026-10-06 | Severidad en inglés en API y Kafka | equipo |
 | 2026-10-06 | `category` de 7 valores, solo para docente/ADMIN | equipo |
 | 2026-10-06 | Reversión sin texto, solo métrica | equipo |
-| 2026-10-06 | Regla de proyecto (no es decisión de G02 ni de G03): `snake_case` en HTTP **y** en payloads Kafka; el sobre de 6 campos, los headers y los enums no cambian. Aplica a ambos equipos | Nivel proyecto |
+| 2026-10-06 | Regla de proyecto (no es decisión de el equipo del módulo ni de Servicio de LLM / Inteligencia Artificial): `snake_case` en HTTP **y** en payloads Kafka; el sobre de 6 campos, los headers y los enums no cambian. Aplica a ambos equipos | Nivel proyecto |
 | 2026-10-06 | Evento `EXPIRED`; chat reintenta con la misma clave (≤ 3 veces, ≤ 10 s); `course_cohort_id` y `sender_id` obligatorios; sin `language` ni `origin` en la v1 | equipo |
-| 2026-10-23 | Excepción a H-1 ampliada a la moderación sin cuota (revisión de la PR #285: breakers abiertos y sin proveedores siguen `PENDING`): decide el determinista en el momento; la posible autolesión va al docente enseguida (`EXPIRED`), también en cursos sin IA; al agotar los 5 reintentos de la cola decide el determinista y solo lo que no resuelve vence. Un corte pasajero sigue `PENDING`. Sin cambios de cable (§3.3) | equipo; falta avisar a G02 |
+| 2026-10-23 | Excepción a H-1 ampliada a la moderación sin cuota (revisión de la PR #285: breakers abiertos y sin proveedores siguen `PENDING`): decide el determinista en el momento; la posible autolesión va al docente enseguida (`EXPIRED`), también en cursos sin IA; al agotar los 5 reintentos de la cola decide el determinista y solo lo que no resuelve vence. Un corte pasajero sigue `PENDING`. Sin cambios de cable (§3.3) | equipo; falta avisar a el equipo del módulo |
 
 ### Anexo D — Glosario mínimo
 
@@ -718,6 +718,6 @@ cambia, hay que subir su versión y actualizar esta fila en el mismo cambio, y a
 | `llm-service-v1-moderacion.openapi.yaml` | 4.2.0 | `179ca6693b9d6322e9e8a4064e2147549af1bd4a3eef78429aa35b1972ac00f7` |
 
 
-### Adenda de robustez G03 — 2026-10-24
+### Adenda de robustez Servicio de LLM / Inteligencia Artificial — 2026-10-24
 
 Diagnóstico opcional en REST y eventos, sin cambios obligatorios para consumidores anteriores. NO_AI y cuota interna mantienen la política explícita. UNKNOWN y agotamiento técnico sin evidencia no generan ALLOW; se conserva PENDING y EXPIRED. Esta adenda sustituye las referencias históricas al ALLOW por agotamiento técnico. Ver [handoff](equipos/moderacion-robustez-handoff.md).

@@ -12,7 +12,7 @@ describe('cohort group model helpers', () => {
     fullName: 'Ana Pérez',
     email: 'ana@example.com',
     status: 'ACTIVE',
-    groups: [{ id: 'group-1', courseCohortId: 'cohort-1', name: 'Grupo 1' }],
+    groups: [{ id: 'group-1', courseCohortId: 'cohort-1', name: 'el equipo del módulo' }],
   };
 
   it('uses the participant full name as its display label', () => {

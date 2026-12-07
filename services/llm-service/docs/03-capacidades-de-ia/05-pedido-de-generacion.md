@@ -62,7 +62,7 @@ consumiría modelo sobre cualquier cohorte. Con la excepción vigente corre el p
 
 ## Modo prueba (productor `demo`)
 
-Sirve para que un equipo consumidor (Tema 04) pruebe la conexión real con `llm-service` por el Gateway sin
+Sirve para que un equipo consumidor (Desafíos teóricos) pruebe la conexión real con `llm-service` por el Gateway sin
 RAG cargado ni modelo real. Se enciende con `LLM_GENERATOR_JOBS_PRODUCER=demo`.
 
 - **Qué hace:** reutiliza `QuestionDraftProducer`, `QuestionGenerationService` y el AI Gateway. El material sale
@@ -74,7 +74,7 @@ RAG cargado ni modelo real. Se enciende con `LLM_GENERATOR_JOBS_PRODUCER=demo`.
 - **Arranque:** exige material en memoria (y no `LLM_GENERATOR_MATERIAL_SOURCE=rag`), perfil `dev` o `test`
   y `LLM_PROVIDER_FAKE_ENABLED=true`; si falta algo, falla con un mensaje que lo explica. A diferencia de `real`,
   arranca con `LLM_GENERATOR_REQUIRE_MEMBERSHIP=false`, porque no consume modelo.
-- **Qué ve Tema 04:** los tres documentos de prueba para cualquier cohorte
+- **Qué ve Desafíos teóricos:** los tres documentos de prueba para cualquier cohorte
   (`LLM_GENERATOR_DEMO_MATERIAL_ALL_COHORTS=true`), pedido `202`, estado `READY`, borrador con preguntas, edición,
   dictamen, regeneración (hasta 3 por pregunta), aprobación y nueva versión.
 - **Límites:** el contenido no es real ni pedagógico; rige el cupo diario del docente

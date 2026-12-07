@@ -3,7 +3,7 @@ info:
   title: Roadmap Service - Contrato Asíncrono de Eventos Kafka
   version: '2.0.0'
   description: |
-    Eventos publicados y consumidos por el microservicio Roadmap (Tema 10), conforme al estándar
+    Eventos publicados y consumidos por el microservicio Roadmap (Hoja de ruta), conforme al estándar
     `contratos-kafka` (v8 en adelante, hoy v12) del Skill Hub. Verificado contra el código de
     `tpi-roadmap` (rama `develop` con #294, 2026-10-28, DT-18): el contrato describe lo que el código emite y
     lee, no lo que se supone.
@@ -56,7 +56,7 @@ channels:
   challenges.events:
     description: |
       Canal del dominio Desafíos. Roadmap filtra por `producer == "tema-03-challenges-service"`
-      (el topic lo comparte Tema 05) y descarta los demás. Key del mensaje: `id_user`.
+      (el topic lo comparte Desafíos prácticos) y descarta los demás. Key del mensaje: `id_user`.
       Todo evento de este canal necesita `organization_id`, en el JSON o en el header Kafka del mismo nombre;
       si no viene, el consumidor lo reintenta (3 veces, 2 s) y termina en la DLT del canal. Si el JSON y el
       header traen valores distintos, o el header no es un UUID, va directo a la DLT.
@@ -77,7 +77,7 @@ channels:
 
   accounting.events:
     description: |
-      Canal del dominio Contabilidad (Tema 08). Key del mensaje según `accounting-service-kafka-contract`.
+      Canal del dominio Contabilidad. Key del mensaje según `accounting-service-kafka-contract`.
       Todo evento de este canal necesita `organization_id`, en el JSON o en el header Kafka del mismo nombre;
       si no viene, el consumidor lo reintenta (3 veces, 2 s) y termina en la DLT del canal. Si el JSON y el
       header traen valores distintos, o el header no es un UUID, va directo a la DLT.
@@ -96,7 +96,7 @@ channels:
 
   market.events:
     description: |
-      Canal del dominio Mercado (Tema 09), clave `course_id`. Roadmap solo actúa sobre `CHEST_XP_CREDIT`
+      Canal del dominio Mercado, clave `course_id`. Roadmap solo actúa sobre `CHEST_XP_CREDIT`
       (#476, DEC-033); el resto de los tipos que publica Mercado se confirma sin efecto. Solo se
       acepta `producer = market-service`: un sobre de otro emisor se confirma sin acreditar XP. Un
       `CHEST_XP_CREDIT` necesita `organization_id`, en el JSON o en el header. No hay evento de respuesta:
@@ -115,7 +115,7 @@ channels:
 
   courses.events:
     description: |
-      Canal del dominio Cursos (Tema 02).
+      Canal del dominio Cursos.
       Todo evento de este canal necesita `organization_id`, en el JSON o en el header Kafka del mismo nombre;
       si no viene, el consumidor lo reintenta (3 veces, 2 s) y termina en la DLT del canal. Si el JSON y el
       header traen valores distintos, o el header no es un UUID, va directo a la DLT.
@@ -135,7 +135,7 @@ channels:
 
   administration.events:
     description: |
-      Canal del dominio Administración (Tema 12). Roadmap lo lee con dos listeners:
+      Canal del dominio Administración (Backoffice). Roadmap lo lee con dos listeners:
       `ParRefreshListener` (refresca la escala de niveles PAR-09) y `DynamicParameterListener`
       (grupo propio `tema-10-roadmap-service-parameter-catalog`; solo productor `tema-12-backoffice-service`).
       Los eventos de este canal que Roadmap lee (`GLOBAL_CONFIGURATION_CHANGED`,
@@ -171,7 +171,7 @@ channels:
 
   roadmap.events:
     description: |
-      Canal del dominio Roadmap (Tema 10). DLT: `roadmap.events.DLT`. Key del mensaje: `student_id`
+      Canal del dominio Roadmap (Hoja de ruta). DLT: `roadmap.events.DLT`. Key del mensaje: `student_id`
       (excepto `PARAMETER_CATALOG_DECLARED`, key `T10_ROADMAP`). Publicación mediante Transactional Outbox.
       Los eventos del outbox llevan el header Kafka `organization_id` (y `traceparent` / `X-Request-Id`
       cuando el hecho los tenía). `PARAMETER_CATALOG_DECLARED` es global: no lleva `student_id` ni

@@ -26,7 +26,7 @@ const KPI_SERVICE =
 const STATUS_SERVICE = `${SLICE}/data-access/backoffice-status.service.ts`;
 
 /** Approved reviewer following backoffice guide. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-24';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-24';
 
 export const ADMIN_DASHBOARD_HELP_SOURCES: Readonly<
   Record<keyof typeof ADMIN_DASHBOARD_HELP_TOPICS, HelpSources>

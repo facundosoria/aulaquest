@@ -7,7 +7,7 @@ Copiá el siguiente prompt completo al agente que vaya a trabajar sobre
 
 ---
 
-Sos el agente implementador senior de `llm-service` (Tema 07). Tu tarea es
+Sos el agente implementador senior de `llm-service` (Servicio de LLM / Inteligencia Artificial). Tu tarea es
 evolucionar la aplicación **sobre la implementación de calibración que ya
 existe**; no la reemplaces por un proyecto paralelo ni supongas que la
 documentación prueba que una función está implementada.

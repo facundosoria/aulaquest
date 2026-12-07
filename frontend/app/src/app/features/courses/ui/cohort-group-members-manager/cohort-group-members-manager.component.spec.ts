@@ -22,18 +22,18 @@ describe('CohortGroupMembersManagerComponent', () => {
     fixture.componentRef.setInput('group', {
       id: 'group-1',
       courseCohortId: 'cohort-1',
-      name: 'Grupo 1',
+      name: 'el equipo del módulo',
     });
     fixture.componentRef.setInput('availableGroups', [
       {
         id: 'group-1',
         courseCohortId: 'cohort-1',
-        name: 'Grupo 1',
+        name: 'el equipo del módulo',
       },
       {
         id: 'group-2',
         courseCohortId: 'cohort-1',
-        name: 'Grupo 2',
+        name: 'el equipo del módulo',
       },
     ]);
     fixture.componentRef.setInput('participants', [
@@ -42,7 +42,7 @@ describe('CohortGroupMembersManagerComponent', () => {
         fullName: 'Ada Miembro',
         email: 'ada@example.com',
         status: 'VALIDATED',
-        groups: [{ id: 'group-1', courseCohortId: 'cohort-1', name: 'Grupo 1' }],
+        groups: [{ id: 'group-1', courseCohortId: 'cohort-1', name: 'el equipo del módulo' }],
       },
       {
         id: 'candidate-1',
@@ -130,7 +130,7 @@ describe('CohortGroupMembersManagerComponent', () => {
       compiled().querySelector<HTMLButtonElement>(`${selector} button`)!;
 
     it('shows the group name and its member count in the header', () => {
-      expect(compiled().querySelector('.manager-title')?.textContent?.trim()).toBe('Grupo 1');
+      expect(compiled().querySelector('.manager-title')?.textContent?.trim()).toBe('el equipo del módulo');
       expect(compiled().querySelector('.manager-count')?.textContent?.trim()).toBe('1 integrante');
 
       fixture.componentRef.setInput('memberCount', 8);
@@ -184,7 +184,7 @@ describe('CohortGroupMembersManagerComponent', () => {
         id: 'candidate-3',
         user: { firstNames: 'Lucas', lastNames: 'Casamayor', email: 'lucas@example.com' },
         status: 'ACTIVE',
-        groups: [{ id: 'group-2', courseCohortId: 'cohort-1', name: 'Grupo 2' }],
+        groups: [{ id: 'group-2', courseCohortId: 'cohort-1', name: 'el equipo del módulo' }],
       },
     ]);
     fixture.detectChanges();
@@ -199,7 +199,7 @@ describe('CohortGroupMembersManagerComponent', () => {
       {
         value: 'candidate-3',
         label: 'Lucas Casamayor',
-        description: 'lucas@example.com • Ya en: Grupo 2',
+        description: 'lucas@example.com • Ya en: el equipo del módulo',
         disabled: false,
       },
     ]);

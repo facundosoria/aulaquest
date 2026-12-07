@@ -1,6 +1,6 @@
 # notificaciones
 
-Tema 11 notifications service. Chat runs in this same application, under `/api/notifications/chat`: the gateway derives the route from the
+Notificaciones y chat notifications service. Chat runs in this same application, under `/api/notifications/chat`: the gateway derives the route from the
 service id and does not rewrite paths, so everything this service exposes has to live under its own
 segment. The prefix is `app.chat.api-path` and is never written as a literal in a controller.
 
@@ -166,7 +166,7 @@ without the role (including service tokens) get `403`. The acting admin recorded
 `updatedByAdminId` is the `X-User-Id` of the caller.
 
 Template registration also rejects variable names that contain `password`, `token`, `secret`
-or `api_key`, returning `400` with the `PROHIBITED_VARIABLE_NAME` error code (G02-T09, BR-02).
+or `api_key`, returning `400` with the `PROHIBITED_VARIABLE_NAME` error code (el equipo del módulo-T09, BR-02).
 
 ### Cache of approved templates (T10)
 

@@ -70,7 +70,7 @@ export function defaultDeadlineDateOf(moment: Date = new Date()): string {
 export type DueDateProblem = '' | 'deadlinePast';
 
 /**
- * Mirrors the engine rule (G09-HU39): the due date is optional and belongs to the attempt, not to
+ * Mirrors the engine rule (el equipo del módulo-HU39): the due date is optional and belongs to the attempt, not to
  * the catalog. Empty is always valid and clears it; a new or moved one must lie after `now`.
  * Keeping the loaded deadline is fine even after it passed. The browser reads a `datetime-local`
  * value as local time.

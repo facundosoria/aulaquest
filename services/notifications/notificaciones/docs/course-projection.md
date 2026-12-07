@@ -4,7 +4,7 @@ The chat module resolves every per-message permission against a **local, read-on
 courses, their memberships and their roles, instead of asking the courses microservice on the hot
 path. This document is the contract that copy is built on.
 
-Owner: Tema 11 (Fran). Story: HU3/12 — Proyección local de cursos, membresías y roles.
+Owner: Notificaciones y chat (Fran). Story: HU3/12 — Proyección local de cursos, membresías y roles.
 
 ## Decision D4 — `course_id` is the cohort
 

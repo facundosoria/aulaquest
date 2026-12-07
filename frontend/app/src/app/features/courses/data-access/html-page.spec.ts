@@ -117,8 +117,8 @@ describe('sanitizeHtmlPage', () => {
   });
 
   it('keeps a jump to a part of the page inside the frame', () => {
-    expect(sanitizeHtmlPage('<a href="#tema-2">Tema 2</a>').html).toBe(
-      '<a href="#tema-2" target="_self">Tema 2</a>',
+    expect(sanitizeHtmlPage('<a href="#tema-2">Cursos</a>').html).toBe(
+      '<a href="#tema-2" target="_self">Cursos</a>',
     );
   });
 

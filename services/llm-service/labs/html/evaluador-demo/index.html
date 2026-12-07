@@ -154,10 +154,10 @@
 <section id="como-funciona">
   <h2>Cómo funciona</h2>
   <p class="lead">
-    El servicio de desafíos prácticos (Tema 05) publica <code>ATTEMPT_CLOSED</code> con la transcripción del
+    El servicio de desafíos prácticos (Desafíos prácticos) publica <code>ATTEMPT_CLOSED</code> con la transcripción del
     intento en el tópico <code>llm.events</code>. llm-service lo consume, evalúa cómo usó el alumno la IA
     (no si la solución está bien) en cinco dimensiones y publica <code>SCORE_CALCULATED</code> o, si el modelo
-    falla, <code>SCORE_DEFERRED</code>; si no hay chat que evaluar, <code>SCORE_NOT_EVALUATED</code>, sin nota. En esta demo, un puente HTTP hace de Tema 05 y lee el tópico; al ejecutar
+    falla, <code>SCORE_DEFERRED</code>; si no hay chat que evaluar, <code>SCORE_NOT_EVALUATED</code>, sin nota. En esta demo, un puente HTTP hace de Desafíos prácticos y lee el tópico; al ejecutar
     un escenario se resalta el paso que decidió.
   </p>
   <ol class="pipeline" id="pipeline"></ol>
@@ -239,9 +239,9 @@
 </section>
 
 <footer>
-  Demo local de llm-service (Tema 07). Se levanta con <code>bash scripts/up.sh local evaluador-demo</code>.
+  Demo local de llm-service (Servicio de LLM / Inteligencia Artificial). Se levanta con <code>bash scripts/up.sh local evaluador-demo</code>.
   Gateway de la demo: <code>labs/html/evaluador-demo/default.conf.template</code>. Puente Kafka:
-  <code>labs/html/evaluador-demo/bridge</code>. Contrato con Tema 05:
+  <code>labs/html/evaluador-demo/bridge</code>. Contrato con Desafíos prácticos:
   <code>docs/contracts/equipos/llm-service-contrato-para-desafios-practicos.md</code>.
 </footer>
 </main>
@@ -254,20 +254,21 @@ const LEARNER = "b1e2c3d4-0004-4a00-8000-000000000004";
 const COHORT = "b1e2c3d4-0003-4a00-8000-000000000003";
 const COURSE = "22222222-2222-2222-2222-222222222222";   // curso con docente en labs/infra/courses/expectations.json
 const PRODUCER = "tema-05-practice-service";
+const ORGANIZATION = "c05ebd3f-004f-468a-b749-3f45ae6ca936";   // = DEV_ORGANIZATION_ID de .env.demo (el servicio exige la organizacion en el sobre)
 const SERVICE_PRODUCER = "tema-07-llm-service";
 const DIMENSIONS = ["autonomy", "clarity", "progression", "compliance", "efficiency"];
 const DIM_LABELS = { autonomy: "Autonomía", clarity: "Claridad", progression: "Progresión", compliance: "Cumplimiento", efficiency: "Eficiencia" };
 
 /* Identidades que inyecta el gateway de la demo según el prefijo (labs/html/evaluador-demo/default.conf.template). */
 const PROFILES = {
-  "": { label: "Servicio de desafíos prácticos (Tema 05)", headers: "X-Service-Id: servicio confiable · X-Service-Scopes: llm.tutor.interact · sin X-Delegated-User", prefix: "/demo" },
+  "": { label: "Servicio de desafíos prácticos (Desafíos prácticos)", headers: "X-Service-Id: servicio confiable · X-Service-Scopes: llm.tutor.interact · sin X-Delegated-User", prefix: "/demo" },
   admin: { label: "admin-service", headers: "X-Service-Id: admin-service · X-Service-Scopes: llm.golden-set.manage llm.model-assignment.manage · X-User-Roles: ADMIN (solo en rutas de administración) · X-Delegated-User: docente 1111…", prefix: "/demo/admin" },
-  kafka: { label: "Tema 05 simulado (puente Kafka)", headers: "producer: tema-05-practice-service · headers del mensaje: traceparent, X-Request-Id", prefix: "/demo/kafka" }
+  kafka: { label: "Desafíos prácticos simulado (puente Kafka)", headers: "producer: tema-05-practice-service · headers del mensaje: traceparent, X-Request-Id", prefix: "/demo/kafka" }
 };
 
 /* ---------- Pipeline ---------- */
 const PIPELINE = [
-  { id: "entrada", title: "Tema 05 publica ATTEMPT_CLOSED", tags: [["", "Kafka"]],
+  { id: "entrada", title: "Desafíos prácticos publica ATTEMPT_CLOSED", tags: [["", "Kafka"]],
     desc: "Evento con envelope {event_id, event_type, event_version 1, timestamp, producer, payload} y los headers traceparent y X-Request-Id. El payload trae attempt_id, course_cohort_id, learner_id y la transcripción completa.",
     ref: "docs/contracts/llm-service.asyncapi.yaml · topic llm.events" },
   { id: "validacion", title: "Validación y deduplicación", tags: [["sec", "seguridad"], ["stop", "puede cortar"]],
@@ -304,11 +305,11 @@ const STATUS = [
   ["anda", "Reintento de los diferidos", "SCORE_DEFERRED se publica con retry_from y un worker propio reintenta con espera creciente. Al agotar los reintentos publica SCORE_DEFERRED_RETRY_EXHAUSTED.", "DeferredEvaluationRetryWorker"],
   ["anda", "Guardar el puntaje y consultarlo", "La evaluación se guarda sin poder editarse. El alumno la consulta por intento y el docente tiene listado y detalle por curso.", "PublishedEvaluationRepository · lectura del alumno y del docente"],
   ["anda", "Justificación y confianza por dimensión", "El evento trae una justificación breve por dimensión; la confianza se guarda y la ve el docente, no el alumno.", "ExplainedEvaluatorPrompt"],
-  ["anda", "Apelación del alumno y corrección docente", "El alumno apela y el docente corrige con un motivo: se agrega un registro y la evaluación original no cambia. SCORE_CORRECTED sale apagado hasta el OK de Tema 05.", "evaluation_appeals · evaluation_corrections (V79, V80)"],
+  ["anda", "Apelación del alumno y corrección docente", "El alumno apela y el docente corrige con un motivo: se agrega un registro y la evaluación original no cambia. SCORE_CORRECTED sale apagado hasta el OK de Desafíos prácticos.", "evaluation_appeals · evaluation_corrections (V79, V80)"],
   ["parcial", "Bloquear el cierre de un curso con puntajes pendientes", "El conteo de pendientes por curso está en una rama sin mergear, esperando el visto bueno del contrato.", "US #4996"],
   ["anda", "Métricas del evaluador", "Contadores por resultado y motivo, histograma del tiempo hasta el puntaje, cola diferida y costo y tokens por función.", "EvaluationMetrics"],
   ["parcial", "Resultado con evaluador real y límites del piloto", "Corre con el modelo fake. No se validan todavía 200 turnos, 4000 puntos de código por turno ni 512 KiB por evento.", "docs/contracts/equipos/propuesta-attempt-closed-t05-t07.md"],
-  ["doc", "Estado de la integración con Tema 05", "Qué consume y qué rechaza el listener, con evidencia, y el acuerdo escrito con Tema 05.", "docs/06-operacion-calidad-y-pruebas/04-estado-de-implementacion/ep-05"]
+  ["doc", "Estado de la integración con Desafíos prácticos", "Qué consume y qué rechaza el listener, con evidencia, y el acuerdo escrito con Desafíos prácticos.", "docs/06-operacion-calidad-y-pruebas/04-estado-de-implementacion/ep-05"]
 ];
 
 /* ---------- Utilidades ---------- */
@@ -364,7 +365,7 @@ function attemptClosed(o = {}) {
   const traceId = hex(16), parentId = hex(8);
   const payload = o.payload ?? { attempt_id: attemptId, course_cohort_id: cohort, learner_id: learner, transcript: o.transcript ?? DEFAULT_TRANSCRIPT };
   const envelope = { event_id: o.eventId ?? uuid(), event_type: o.eventType ?? "ATTEMPT_CLOSED", event_version: 1,
-    timestamp: isoSeconds(), producer: PRODUCER, payload };
+    organization_id: ORGANIZATION, timestamp: isoSeconds(), producer: PRODUCER, payload };
   if (o.noVersion) delete envelope.event_version;
   const headers = {};
   if (!o.noTraceparent) headers.traceparent = o.traceparent ?? "00-" + traceId + "-" + parentId + "-01";
@@ -525,7 +526,7 @@ async function ensureBase(force = false) {
 
 const SCENARIOS = [
   { id: "valido", group: "Funcional", title: "Cierre válido → SCORE_CALCULATED",
-    desc: "Tema 05 publica el cierre de un intento con su transcripción. El evaluador puntúa las cinco dimensiones y publica el resultado con la misma correlación.",
+    desc: "Desafíos prácticos publica el cierre de un intento con su transcripción. El evaluador puntúa las cinco dimensiones y publica el resultado con la misma correlación.",
     expect: "SCORE_CALCULATED con 5 dimensiones 0-100, total, key = attempt_id y trazabilidad", step: "salida",
     async run() {
       const b = await ensureBase(true);

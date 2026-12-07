@@ -22,7 +22,7 @@ const MARKET_SALES_SUMMARY =
   'tpi-market@develop:src/main/java/ar/edu/utn/frc/tup/p4/dtos/sales/PlatformSalesSummaryDto.java';
 
 /** Approved by user in design alignment. */
-const OWNER = 'defined by the module team (Group 06, Architect), 2026-10-26';
+const OWNER = 'defined by the module team (Architect), 2026-10-26';
 
 /**
  * Evidence behind the text of each help topic in Admin Dashboards.

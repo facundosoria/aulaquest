@@ -77,7 +77,7 @@ export const roadmapXpHistoryEndpoint = (courseId: string): string =>
   `/roadmap/courses/${encodeURIComponent(courseId)}/students/me/xp-history`;
 
 /**
- * XP movements of the signed-in student, from the Roadmap microservice (Tema 10), which owns XP.
+ * XP movements of the signed-in student, from the Roadmap microservice (Hoja de ruta), which owns XP.
  * Accounting does not handle XP: this feature only reads it to list it beside the coins and the
  * lives. A failure is quiet (`SKIP_ERROR_TOAST`): the wallet keeps working with the two ledgers,
  * and the movements list shows the coins and the lives without XP rows.

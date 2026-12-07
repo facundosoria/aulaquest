@@ -283,7 +283,7 @@ describe('GoalDetailManagePageComponent', () => {
   it.each([
     [{ minContribution: 1000, maxPerStudent: 2000000 }, ['Mín: 1.000', 'Máx: 2.000.000']],
     [{ contributionMode: 'FIXED', fixedAmount: 5000 } as const, ['Cuota: 5.000']],
-  ])('groups the thousands of every amount (G11)', async (amounts, lines) => {
+  ])('groups the thousands of every amount (el equipo del módulo)', async (amounts, lines) => {
     await renderAs('PROFESSOR');
     http.expectOne(GOAL_DETAIL_URL).flush({
       ...sampleGoal,

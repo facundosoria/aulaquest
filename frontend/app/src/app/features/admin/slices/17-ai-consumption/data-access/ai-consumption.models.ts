@@ -1,7 +1,7 @@
 import { DecimalUsd } from './decimal-usd';
 
 /**
- * Models of the AI consumption screens (Backoffice, Tema 12), as the llm-service (Tema 07) answers
+ * Models of the AI consumption screens (Backoffice, Backoffice), as the llm-service (Servicio de LLM / Inteligencia Artificial) answers
  * them under `/api/llm/admin/**`. The contract is aligned with `llm-service.openapi.yaml` 4.27.0:
  * summary, providers, domains, timeseries and the per-credential keys [4.17.0]. `GET
  * /consumption/providers` is a `ProviderBalanceList`: one row per provider with the sum of its keys

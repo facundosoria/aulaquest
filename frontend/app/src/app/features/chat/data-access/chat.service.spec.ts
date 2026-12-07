@@ -127,7 +127,7 @@ describe('ChatService', () => {
 
   describe('chatRoomsOf', () => {
     const rooms = [
-      { id: 'room-1', name: 'Grupo 1' },
+      { id: 'room-1', name: 'el equipo del módulo' },
       { id: 'room-2', name: 'Amigos' },
     ];
 

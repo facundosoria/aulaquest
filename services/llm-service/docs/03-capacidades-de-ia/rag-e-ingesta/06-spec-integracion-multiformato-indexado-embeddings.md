@@ -7,7 +7,7 @@
 ## 1. Metadatos
 
 - **Tipo:** especificación de implementación.
-- **Servicio:** `llm-service` (Tema 07).
+- **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial).
 - **Épica / historias:** EP-09 · `LLM-EP09-H05` (#3964, ingesta/indexado) ·
   `LLM-EP09-H04` (#3955, política de respaldo) · `LLM-EP09-H08` (#3999, abstención/calibración).
 - **Rama:** `fix/rag-integracion-multiformato-y-calibracion` (base `origin/develop`).

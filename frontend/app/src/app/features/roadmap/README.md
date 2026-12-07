@@ -1,4 +1,4 @@
-# Feature `roadmap` (G10)
+# Feature `roadmap` (el equipo del módulo)
 
 Todo el código del roadmap vive en esta carpeta (`src/app/features/roadmap/`). La única pieza que la app
 conoce es `roadmap.routes.ts` (`ROADMAP_ROUTES`), que se monta bajo `/roadmap`.

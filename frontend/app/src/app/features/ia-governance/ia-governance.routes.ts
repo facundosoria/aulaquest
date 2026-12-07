@@ -20,7 +20,7 @@ const redirectToAlerts: RedirectFunction = route => {
 };
 
 /**
- * AI-governance console (G02 HU2/6, T06).
+ * AI-governance console (el equipo del módulo HU2/6, T06).
  *
  * The paths are an external contract: notifications-service stamps
  * `/admin/ia-governance/calibration/{courseId}` into every alert it emits, so

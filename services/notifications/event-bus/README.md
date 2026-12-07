@@ -58,7 +58,7 @@ Todo mensaje es este JSON (campos en inglés):
 | --- | --- |
 | `eventId` | UUID nuevo por evento. Es la clave de idempotencia: si lo ves dos veces, ignorá el duplicado |
 | `eventType` | English `SCREAMING_SNAKE` (`CHALLENGE_COMPLETED`, `COURSE_ARCHIVED`) |
-| `eventVersion` | Versión del payload (int). Campo obligatorio (debe ser `1`). Tema 11 rechaza mensajes sin eventVersion o con versión distinta de `1` |
+| `eventVersion` | Versión del payload (int). Campo obligatorio (debe ser `1`). Notificaciones y chat rechaza mensajes sin eventVersion o con versión distinta de `1` |
 | `timestamp` | ISO-8601 UTC |
 | `producer` | `tema-XX-nombre-del-servicio`. Ver la convención de abajo |
 | `payload` | Objeto con los datos de tu evento |
@@ -92,23 +92,23 @@ Auto-create está apagado. Si publicás a un nombre que no existe, falla. Cada t
 
 | Dominio DDD | Tópico General | Dead Letter Topic | Para qué (ruteo por `eventType`) |
 | --- | --- | --- | --- |
-| Cursos *(Tema 02)* | `courses.events` | `courses.events.DLT` | Alta, archivo y cambios de curso; `COURSE_PARAMETERS_CHANGED` avisa cambios de parámetros por cohorte |
-| Desafíos *(Tema 03)* | `challenges.events` | `challenges.events.DLT` | Resultados de desafíos (`CHALLENGE_COMPLETED`) |
-| LLM / IA *(Tema 07)* | `llm.events` | `llm.events.DLT` | Evaluaciones, puntajes, notas, moderación y estado del modelo |
-| Chat *(Tema 11)* | `chat.events` | `chat.events.DLT` | Mensajes, canales y actividad de chat |
-| Notificaciones *(Tema 11)* | `notifications.events` | `notifications.events.DLT` | Avisos in-app y solicitudes de email transaccional (`EMAIL_2FA`, etc.) |
-| Mercado *(Tema 09)* | `market.events` | `market.events.DLT` | Eventos del mercado y transacciones |
-| Sandbox *(Tema 06)* | `sandbox.events` | `sandbox.events.DLT` | Eventos de ejecución en sandbox |
-| Usuarios *(Tema 01)* | `users.events` | `users.events.DLT` | Eventos del servicio de usuarios |
-| Identidad *(Tema 01)* | `identity.audit.events` | `identity.audit.events.DLT` | Auditoría de identidad. Notificaciones lo consume (cambio de contraseña y el resto de hechos de cuenta que ya atiende). |
-| Accounting *(Tema 08)* | `accounting.events` | `accounting.events.DLT` | Monedas, vidas, reservas e inventario de ítems por alumno y curso. Key: `studentId:courseId`. Notificaciones consume `LIFE_CREDITED`/`LIFE_DEBITED` (`current_lives`, `never_lost_a_life`) para el Estado de Salud del Alumno. El máximo se lee del `PAR-12` efectivo de Cursos, no del evento. |
+| Cursos *(Cursos)* | `courses.events` | `courses.events.DLT` | Alta, archivo y cambios de curso; `COURSE_PARAMETERS_CHANGED` avisa cambios de parámetros por cohorte |
+| Desafíos *(Motor de desafíos)* | `challenges.events` | `challenges.events.DLT` | Resultados de desafíos (`CHALLENGE_COMPLETED`) |
+| LLM / IA *(Servicio de LLM / Inteligencia Artificial)* | `llm.events` | `llm.events.DLT` | Evaluaciones, puntajes, notas, moderación y estado del modelo |
+| Chat *(Notificaciones y chat)* | `chat.events` | `chat.events.DLT` | Mensajes, canales y actividad de chat |
+| Notificaciones *(Notificaciones y chat)* | `notifications.events` | `notifications.events.DLT` | Avisos in-app y solicitudes de email transaccional (`EMAIL_2FA`, etc.) |
+| Mercado *(Mercado)* | `market.events` | `market.events.DLT` | Eventos del mercado y transacciones |
+| Sandbox *(Sandbox de ejecución)* | `sandbox.events` | `sandbox.events.DLT` | Eventos de ejecución en sandbox |
+| Usuarios *(Identidad)* | `users.events` | `users.events.DLT` | Eventos del servicio de usuarios |
+| Identidad *(Identidad)* | `identity.audit.events` | `identity.audit.events.DLT` | Auditoría de identidad. Notificaciones lo consume (cambio de contraseña y el resto de hechos de cuenta que ya atiende). |
+| Accounting *(Contabilidad)* | `accounting.events` | `accounting.events.DLT` | Monedas, vidas, reservas e inventario de ítems por alumno y curso. Key: `studentId:courseId`. Notificaciones consume `LIFE_CREDITED`/`LIFE_DEBITED` (`current_lives`, `never_lost_a_life`) para el Estado de Salud del Alumno. El máximo se lee del `PAR-12` efectivo de Cursos, no del evento. |
 | Roadmap | `roadmap.events` | `roadmap.events.DLT` | Hechos del dominio de roadmap. Notificaciones consume `ROADMAP_MANDATORY_AVAILABILITY_CHANGED` para el avance del Estado de Salud del Alumno. |
-| Comunidad *(G08)* | `community.events` | `community.events.DLT` | Avisos de preguntas y respuestas para alumnos y docentes. Key: `recipient_user_id`. Notificaciones los consume. |
-| Privacidad (ARCO) *(Tema 01)* | `privacy.events` | `privacy.events.DLT` | Flujos de derechos ARCO (Ley 25.326: acceso, rectificación, supresión y oposición) y tareas de privacidad orquestados por `users-service`. Key: `user_id`. Sin datos personales directos (nunca viajan nombre, correo ni legajo). |
+| Comunidad *(el equipo del módulo)* | `community.events` | `community.events.DLT` | Avisos de preguntas y respuestas para alumnos y docentes. Key: `recipient_user_id`. Notificaciones los consume. |
+| Privacidad (ARCO) *(Identidad)* | `privacy.events` | `privacy.events.DLT` | Flujos de derechos ARCO (Ley 25.326: acceso, rectificación, supresión y oposición) y tareas de privacidad orquestados por `users-service`. Key: `user_id`. Sin datos personales directos (nunca viajan nombre, correo ni legajo). |
 
 > **Nota para Mercado / Accounting:** El broker no crea `accounting.holds.commands`, `accounting.holds.events`, `inventory.items.commands`, `inventory.items.events` ni `market.orders.events`. Usen `accounting.events` y `market.events`, discriminando casos con `eventType`.
 
-> **Nota sobre correo:** Los demás grupos publican alertas y solicitudes de email en **`notifications.events`**. Tema 11 usa por dentro `mail.events.retry.short`, `mail.events.retry.standard`, `mail.events.retry.quota` y el buzón fatal `mail.events.dlt`. El broker no crea otros nombres. Todos los tópicos cuentan con 3 particiones.
+> **Nota sobre correo:** Los demás grupos publican alertas y solicitudes de email en **`notifications.events`**. Notificaciones y chat usa por dentro `mail.events.retry.short`, `mail.events.retry.standard`, `mail.events.retry.quota` y el buzón fatal `mail.events.dlt`. El broker no crea otros nombres. Todos los tópicos cuentan con 3 particiones.
 
 ## Cómo publicar
 
@@ -125,7 +125,7 @@ Auto-create está apagado. Si publicás a un nombre que no existe, falla. Cada t
 3. Si el `eventId` ya lo procesaste, hacé commit y listo
 4. Si tu listener explota 3 veces, el mensaje va a `{topico}.DLT`
 
-Tema 11 consume así:
+Notificaciones y chat consume así:
 
 | Servicio | `group.id` | Tópicos |
 | --- | --- | --- |

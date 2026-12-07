@@ -140,7 +140,7 @@ interface ChallengeCatalogResource {
 }
 
 /**
- * Data-access service for the Challenges feature (Tema 03 - Motor de Desafíos).
+ * Data-access service for the Challenges feature (Motor de desafíos - Motor de Desafíos).
  * Connects to the backend via HttpGenericService using `/engine-challenge/challenges`.
  */
 @Injectable({ providedIn: 'root' })

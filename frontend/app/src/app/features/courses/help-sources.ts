@@ -24,13 +24,13 @@ const FINAL_STATUS_CONTRACT = 'tpi-course@159b903:src/main/resources/swagger.yam
 const SCREEN = 'src/app/features/courses';
 
 /** The definitions were written and approved by the owner of the topic. */
-const OWNER = 'defined by the module team (Group 01, Courses), 2026-10-17';
+const OWNER = 'defined by the module team (Courses), 2026-10-17';
 
 /** Owner of the definitions of the tabs, added in a second round. */
-const TABS_OWNER = 'defined by the module team (Group 01, Courses), 2026-10-20';
+const TABS_OWNER = 'defined by the module team (Courses), 2026-10-20';
 
 /** Owner of the student-facing definitions and revisions. */
-const STUDENT_OWNER = 'defined by the module team (Group 01, Courses), 2026-10-24';
+const STUDENT_OWNER = 'defined by the module team (Courses), 2026-10-24';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so
@@ -44,7 +44,7 @@ const AI_CREDITS_CONTRACT = 'tpi-llm@0ca4bded5:docs/contracts/equipos/creditos-e
 const PROGRESS_OWNER = 'approved by the module team (Team 12, Backoffice), 2026-10-26';
 
 /** Owner of the AI consumption and credits definitions (UX review of PR #1442). */
-const AI_OWNER = 'defined by the module team (Group 07, llm-service), 2026-10-25';
+const AI_OWNER = 'defined by the module team (llm-service), 2026-10-25';
 
 /** Courses dashboards flow the cohort summary definition rests on, at the commit it was read. */
 const SUMMARY_COURSES_DOC = 'tpi-course@34076d7d:docs/app_doc/flows/dashboards/14-dashboards.md';
@@ -57,7 +57,7 @@ const SUMMARY_COMMUNITY =
   'tpi-community@b5ec44aa:src/main/java/ar/edu/utn/frc/tup/p4/community/stats';
 
 /** Owner of the definition of the cohort summary tab (module C of the dashboards). */
-const SUMMARY_OWNER = 'defined by the module team (Group 01, Courses), 2026-10-26';
+const SUMMARY_OWNER = 'defined by the module team (Courses), 2026-10-26';
 
 export const COURSES_HELP_SOURCES: Readonly<Record<CoursesHelpTopicId, HelpSources>> = {
   restrictions: [
@@ -149,7 +149,7 @@ export const COURSES_HELP_SOURCES: Readonly<Record<CoursesHelpTopicId, HelpSourc
     `${FINAL_STATUS_CONTRACT} (setFinalAcademicStatuses, FinalAcademicStatusItem)`,
     `tpi-course@159b903:src/main/resources/db/migration/V6__add_system_parameters.sql (FINAL_ACADEMIC_STATUS)`,
     `${SCREEN}/ui/cohort-final-status-card`,
-    'defined by the module team (Group 12), 2026-11-15',
+    'defined by the module team (el equipo del módulo), 2026-11-15',
   ],
   archiveCohort: [
     `${TABS_CONTRACT} (L324-333 archive checks, L1621-1622 an archived course holds no valid code)`,
@@ -220,7 +220,7 @@ export const COURSES_HELP_SOURCES: Readonly<Record<CoursesHelpTopicId, HelpSourc
     `${AI_CREDITS_CONTRACT} (allocated includes top-ups; consumed; available deducts consumed and reserved; availability statuses)`,
     `${SCREEN}/data-access/course-ai-credit-context.ts (courseCreditStudentAlert: overspending and the statuses of a course that limits by credits)`,
     'tpi-llm@6df79eed0:app/src/main/java/ar/edu/utn/frc/tup/piv/llm/application/service/gateway/economy/IndividualBudgetInvocation.java (an account opens on the first AI use; only a short pool or no credits block)',
-    'defined and approved by the module team (Tema 07, llm-service), 2026-10-27',
+    'defined and approved by the module team (Servicio de LLM / Inteligencia Artificial, llm-service), 2026-10-27',
   ],
   dashboardSummary: [
     `${SCREEN}/pages/cohort-dashboard-page/cohort-dashboard-page.component.html (L22-66 the five blocks: enrollment, attendance, progress, weekly XP and community; L9-21 the filters of student and period)`,
@@ -231,11 +231,11 @@ export const COURSES_HELP_SOURCES: Readonly<Record<CoursesHelpTopicId, HelpSourc
     `${SUMMARY_ROADMAP}/controllers/CohortDashboardController.java (L62-64 progress and active students, L88-90 weekly XP and active students are null with a small sample)`,
     `${SUMMARY_ROADMAP}/services/dashboard/DashboardProperties.java (L8-13 minimum sample)`,
     SUMMARY_OWNER,
-    'updated by Bruno Gianoli (Group 06, Backoffice), 2026-10-27',
+    'updated by Bruno Gianoli (Backoffice), 2026-10-27',
   ],
   myAiCredits: [
     `${AI_CREDITS_CONTRACT} (STUDENT reads GET /me/ai-consumption without USD; available deducts consumed and reserved; credits are a budget, not money)`,
-    'defined and approved by the module team (Tema 07, llm-service), 2026-10-27',
+    'defined and approved by the module team (Servicio de LLM / Inteligencia Artificial, llm-service), 2026-10-27',
   ],
   streakChanges: [
     'tpi-course@941152ab:src/main/java/ar/edu/utn/frc/tup/p4/controllers/CourseCohortStreakSettingsApi.java (L87 the last save wins; new values apply to attempts graded from then on; paid bonuses and boosts do not change)',

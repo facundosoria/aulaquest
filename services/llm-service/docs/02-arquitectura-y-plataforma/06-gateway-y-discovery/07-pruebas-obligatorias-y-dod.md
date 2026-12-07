@@ -1,6 +1,6 @@
 # 07 — Pruebas Obligatorias de Integración y Definition of Done (DoD)
 
-> **Componente de Borde · Tema 01 · UTN FRC**  
+> **Componente de Borde · Identidad · UTN FRC**  
 > Matriz de verificación arquitectónica y criterios de aceptación requeridos antes de dar por integrada cualquier pieza de software.
 
 ---

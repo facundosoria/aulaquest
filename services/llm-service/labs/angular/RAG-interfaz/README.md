@@ -1,6 +1,6 @@
 # RAG-interfaz · Monitoreo de ingesta docente (HU #4008)
 
-Laboratorio local de la interfaz docente del `llm-service` (Tema 07). Muestra en tiempo real
+Laboratorio local de la interfaz docente del `llm-service` (Servicio de LLM / Inteligencia Artificial). Muestra en tiempo real
 los materiales indexados, el estado de la cola de ingesta, el reporte de calidad y permite
 activar versiones (Shadow Indexing) y reintentar trabajos fallidos.
 

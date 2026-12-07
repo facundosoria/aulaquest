@@ -216,7 +216,7 @@ export class CreditFundingV2Service {
   }
 
   /**
-   * "Habilitar venta en Mercado" (G03 LF2): turns the cohort to MANAGED once, so Market can sell
+   * "Habilitar venta en Mercado" (Servicio de LLM / Inteligencia Artificial LF2): turns the cohort to MANAGED once, so Market can sell
    * its credits. It cannot be undone: llm-service has no command back to TRACKING.
    *
    * 1. `GET /economy/activation`: a cohort already MANAGED is done (a 404 means no checkpoint yet).

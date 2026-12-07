@@ -1,7 +1,7 @@
 import { ConsumptionFilters } from './ai-consumption.models';
 
 /**
- * Month helpers of the summary screen. The llm-service (Tema 07) measures everything in UTC and
+ * Month helpers of the summary screen. The llm-service (Servicio de LLM / Inteligencia Artificial) measures everything in UTC and
  * the summary covers the month that contains `to`, so every calendar decision here reads the UTC
  * fields of a date, never the local ones: from UTC-3 the local day is already tomorrow after 21:00.
  */

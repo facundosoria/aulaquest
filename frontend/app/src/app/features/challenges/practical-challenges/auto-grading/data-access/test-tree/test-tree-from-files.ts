@@ -42,7 +42,7 @@ const COMMENTS_AND_LITERALS =
 const IDENTIFIER_BEFORE_PAREN = /([\p{L}_$][\p{L}\p{N}_$]*)\s*$/u;
 
 /**
- * Test tree of a challenge read from its template files (HU-8.3-T6, G05 agreement #194): one class
+ * Test tree of a challenge read from its template files (HU-8.3-T6, el equipo del módulo agreement #194): one class
  * per Java file under {@link TEST_SOURCE_ROOTS}, named after its path, with the test methods
  * declared directly in it (methods of nested classes are not listed).
  *

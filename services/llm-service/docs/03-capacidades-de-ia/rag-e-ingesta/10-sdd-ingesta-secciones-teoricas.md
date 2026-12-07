@@ -73,7 +73,7 @@
 
 | Gate | Descripción | Responsable | Estado |
 |---|---|---|---|
-| **G0.1** | Confirmación del contrato de eventos (`source_type: "SECTION"`, `section_content`) | Equipo Cursos (Tema 02) | Contrato v1.9.0 publicado como IMPLEMENTADO en llm-service; falta el visto bueno de Cursos |
+| **G0.1** | Confirmación del contrato de eventos (`source_type: "SECTION"`, `section_content`) | Equipo Cursos | Contrato v1.9.0 publicado como IMPLEMENTADO en llm-service; falta el visto bueno de Cursos |
 | **G0.2** | Autorización explícita para la migración Flyway `V214` en `llm-service` | Usuario / Tech Lead | Aprobado |
 
 ---

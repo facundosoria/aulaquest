@@ -456,7 +456,7 @@ Ningún mensaje de error incluye la key: `ProviderInvocationGateway.redacted` se
 |---|---|---|
 | 1 | ¿Las llamadas con la key del curso cuentan contra `course_ai_budget`? | ✅ **Sí** (2026-10-14). Todo el consumo del curso cuenta, sea cual sea la key (§10). |
 | 2 | ¿Qué modelos puede elegir el docente para su curso? | ✅ **Cualquier modelo global habilitado** (deployment `ENABLED` de una credencial `GLOBAL` activa) **y los que cargue con las keys de su curso** (2026-10-14). No hay una marca extra de "disponible para cursos". |
-| 3 | ¿Quién entrega el `role_id` y el `secret_id` del servidor? | ⬜ G03 se dio de alta en el Vault el 2026-09-24. Primero, averiguar quién de G03 recibió esa entrega. Si nadie la tiene, pedirle a Identity (Tema 01, que opera el Vault) que corra `vault-onboard-team.sh g03`. |
+| 3 | ¿Quién entrega el `role_id` y el `secret_id` del servidor? | ⬜ Servicio de LLM / Inteligencia Artificial se dio de alta en el Vault el 2026-09-24. Primero, averiguar quién de Servicio de LLM / Inteligencia Artificial recibió esa entrega. Si nadie la tiene, pedirle a Identity (Identidad, que opera el Vault) que corra `vault-onboard-team.sh g03`. |
 | 4 | ¿De quién es una key de curso? | ✅ **Del docente que la cargó** ("Mis keys", 2026-10-16). La usa en cualquier curso donde sea docente activo y la rota una vez. Cada docente maneja solo las suyas. Ver §15. |
 | 5 | ¿Una key por URL? | ✅ **No** (2026-10-16): solo el nombre es único por alcance (HU 10111). |
 | 6 | ¿Paso único o tres pedidos? | ✅ **Paso único** (`POST /courses/{courseId}/ai-setup`, 2026-10-16). |

@@ -80,7 +80,7 @@ export const MARKETPLACE_HELP_SOURCES: Readonly<
 };
 
 /** Who proposed the texts; Mercado, which owns the concept, still has to approve them. */
-const PROPOSED = 'proposed by the module team (Group 12, Accounting), 2026-11-01';
+const PROPOSED = 'proposed by the module team (Accounting), 2026-11-01';
 
 /** Evidence behind each help; only the spec reads this file, so it stays out of the bundle. */
 export const MARKET_CATALOG_HELP_SOURCES: Readonly<

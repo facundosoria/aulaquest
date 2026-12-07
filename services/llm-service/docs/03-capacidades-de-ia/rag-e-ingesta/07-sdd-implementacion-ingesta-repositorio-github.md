@@ -15,7 +15,7 @@
 > **Regla de oro:** este documento **no crea** migraciones, contratos ni dependencias. Los propone y
 > los marca como bloqueantes. El push lo hace una persona.
 
-> **Actualización 2026-10-24 — resuelto.** La issue #220 cerró el gate G0 con Tema 02: G1 = SÍ
+> **Actualización 2026-10-24 — resuelto.** La issue #220 cerró el gate G0 con Cursos: G1 = SÍ
 > (`REPOSITORY` acordado en el contrato **v1.6.0**), G2 = NO (sin editor de Markdown). Se descartan
 > la nomenclatura obligatoria, el preflight, `LEGACY`, `unit`/`topic` como filtro y
 > `supersedes_version`. Las secciones 1.3, AC-3, AC-5, AC-7 y 3.6 quedan **superadas** por el
@@ -83,7 +83,7 @@
   `adapter` implementa).
 - **Nada de DDL sin instrucción explícita.** La migración de §3.3 es una **propuesta**; no se crea
   hasta cerrar G0.
-- **Nada de cambios de contrato sin acuerdo con Tema 02.** La propuesta 1.6.0 de §3.4 no se aplica
+- **Nada de cambios de contrato sin acuerdo con Cursos.** La propuesta 1.6.0 de §3.4 no se aplica
   hasta G0.
 - **Nada de dependencias nuevas sin aprobación.** El MVP no las necesita; la única posible es
   `commonmark-ext-gfm-tables` (decisión D11 del spike).
@@ -96,9 +96,9 @@
 
 | # | Aprobación | Dueño | Qué desbloquea | Estado |
 |---|---|---|---|---|
-| **G0.1** | Contrato bilateral v1.6.0: `REPOSITORY`, `text/markdown`, `repository.*` | Tema 02 + equipo de contratos | U00, U05 | ✅ Acordado (issue #220) |
+| **G0.1** | Contrato bilateral v1.6.0: `REPOSITORY`, `text/markdown`, `repository.*` | Cursos + equipo de contratos | U00, U05 | ✅ Acordado (issue #220) |
 | **G0.2** | Migración `V186`: `CHECK` + `source_revision` + `source_path` + índices | Dueño de datos / revisión del repo | U02 | ✅ Implementada |
-| **G0.3** | Nombre del origen (`REPOSITORY`) y semántica de `version` | Equipo RAG + Tema 02 | U01 | ✅ `REPOSITORY`; `version` monotónica solo para repos |
+| **G0.3** | Nombre del origen (`REPOSITORY`) y semántica de `version` | Equipo RAG + Cursos | U01 | ✅ `REPOSITORY`; `version` monotónica solo para repos |
 | **G0.4** | Modo `LEGACY` y política de nomenclatura obligatoria | Producto + docentes | U01 | ❌ Descartado (A4/A6) |
 | **G0.5** | `commonmark-ext-gfm-tables` (opcional) | Quien apruebe dependencias | U04 | ⛔ Pendiente |
 | **G0.6** | Repos privados en alcance (token) o solo públicos | Seguridad + producto | U03 | ✅ Solo públicos |
@@ -275,7 +275,7 @@ motivo de exclusión), se agrega `rag_material_files`; no ahora.
 
 ### 3.4. Contrato con Cursos (propuesta 1.6.0)
 
-> **Propuesta para G0.1.** No editar `docs/contracts/**` hasta el acuerdo con Tema 02.
+> **Propuesta para G0.1.** No editar `docs/contracts/**` hasta el acuerdo con Cursos.
 
 **Cambios en `COURSE_MATERIAL_PUBLISHED`**
 
@@ -477,15 +477,15 @@ Sin `Co-Authored-By`, sin push.
 | # | Pregunta | Dueño | Default propuesto |
 |---|---|---|---|
 | Q1 | ¿`REPOSITORY` o `GITHUB` como valor? | Equipo RAG | `REPOSITORY` |
-| Q2 | ¿`repository` como objeto anidado o campos planos? | Tema 02 | Objeto anidado |
-| Q3 | ¿`version` monotónica desde 1? | Tema 02 | Sí |
+| Q2 | ¿`repository` como objeto anidado o campos planos? | Cursos | Objeto anidado |
+| Q3 | ¿`version` monotónica desde 1? | Cursos | Sí |
 | Q4 | ¿Se agregan `source_path`/`source_revision` a chunks? | Datos | Sí (sin ellas no hay cita) |
 | Q5 | ¿`license` obligatoria? | Producto | Recomendada; sin licencia no indexar |
 | Q6 | ¿Tablas GFM? | Equipo RAG | Extensión aprobada o degradar a texto |
 | Q7 | ¿Repos privados? | Seguridad | Solo públicos en MVP |
 | Q8 | ¿`LEGACY` por material? | Producto | Sí, explícito |
 | Q9 | ¿Código fuente? | Producto | No en MVP |
-| Q10 | ¿Nuevo código de fallo `STRUCTURE_INVALID`? | Tema 02 | No; mapear a `INVALID_FILE` |
+| Q10 | ¿Nuevo código de fallo `STRUCTURE_INVALID`? | Cursos | No; mapear a `INVALID_FILE` |
 | Q11 | ¿Límite de archivos/bytes? | Operación | 200 / 10 MB / 5 MB |
 | Q12 | ¿Reingesta incremental? | Operación | Fase 2 |
 

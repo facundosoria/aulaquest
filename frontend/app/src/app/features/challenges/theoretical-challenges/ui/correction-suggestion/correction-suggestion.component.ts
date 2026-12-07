@@ -35,7 +35,7 @@ const NOTICE_KEYS: Partial<Record<SuggestionView['kind'], string>> = {
 };
 
 /**
- * The Tema 07 suggestion of an open answer, as the professor reads it in the
+ * The Servicio de LLM / Inteligencia Artificial suggestion of an open answer, as the professor reads it in the
  * correction queue (HU123): the verdict, the points and the reasons, all in
  * sight, so grading needs no extra click. Presentational: the queue decides
  * what to do with it. The verdict is always text, never color alone, and

@@ -89,7 +89,7 @@ Sin ellas el guard falla cerrado. Detalle en
 [credit-economy-authorization.md](../contracts/credit-economy-authorization.md).
 
 `CreditEconomyAuthorization` consulta los permisos a Users en cada operación v2, sin caché, para
-que una revocación rija de inmediato. Esa carga sobre Users tiene que acordarse con Tema 01 antes de
+que una revocación rija de inmediato. Esa carga sobre Users tiene que acordarse con Identidad antes de
 habilitar.
 
 ## Mercado interno (B7) y B8
@@ -171,7 +171,7 @@ Ya no se deriva ninguna traza fija del id de la fila.
 | 6 | Mercado sin llamador | Se mantiene a conciencia (decisión del usuario), documentado como sin integración productiva |
 | 7 | Reglas dentro del adaptador | `CreditDrawdown` y `CreditFactDelta` en dominio con tests puros; test propio de `ProtectedAllocation` |
 | 8 | Errores v2 que enmascaran fallos | Log con `request_id` en todos los mapeos; 500 para fallas no transitorias; duplicados concurrentes como 409 |
-| 9 | Autorización v2 | Lectura de límites con `llm.funding-origin.read`; la carga sobre Users queda para acordar con Tema 01 |
+| 9 | Autorización v2 | Lectura de límites con `llm.funding-origin.read`; la carga sobre Users queda para acordar con Identidad |
 | 10 | `NewAllocation` | Javadoc restaurado y actor obligatorio |
 | — | Sugerencias | Journals y compromisos como campos; nombres de ids alineados; versiones `Long` obligatorias; este documento condensado |
 
@@ -185,7 +185,7 @@ Ya no se deriva ninguna traza fija del id de la fila.
    versiones ≥ 201 y que nadie más tomó V201–V207.
 5. Incorporar cualquier cohorte, solo tras medir su tamaño real, historia acumulada y pool
    productivo, incluido el análisis del plan de conciliación indicado arriba.
-6. La carga de consultas de permisos frescos a Users (con Tema 01) antes de habilitar rutas v2.
+6. La carga de consultas de permisos frescos a Users (con Identidad) antes de habilitar rutas v2.
 
 ## Evidencia (histórico)
 

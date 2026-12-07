@@ -52,7 +52,7 @@ function normalizeSectionPage(raw: unknown): SectionPageResponse {
 }
 
 /**
- * Data-access service for cohort sections (US #2197 — [G01]).
+ * Data-access service for cohort sections (US #2197 — [el equipo del módulo]).
  *
  * Wraps the tpi-course endpoints:
  * - GET /course/course-cohorts/{courseCohortId}/sections  (paginated list)

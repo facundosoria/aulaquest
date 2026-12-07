@@ -40,7 +40,7 @@ export {
 
 /**
  * UI name of the theme that supplies a metric, keyed by the `sourceTeam` code of the
- * catalog. Internal codes (T03, Tema 03) never reach the screen; an unknown code has no entry
+ * catalog. Internal codes (T03, Motor de desafíos) never reach the screen; an unknown code has no entry
  * and the reason says "su fuente de datos". T12 is this Backoffice: its own metrics (risk
  * distribution) are always available, so it only shows if that ever changes.
  */

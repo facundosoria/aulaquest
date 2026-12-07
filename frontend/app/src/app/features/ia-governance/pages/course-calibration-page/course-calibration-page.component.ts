@@ -55,7 +55,7 @@ const COURSE_STATUS_LABELS: Record<ProjectedCourseStatus, string> = {
 };
 
 /**
- * Calibration console of one course (G02 HU2/6, T06).
+ * Calibration console of one course (el equipo del módulo HU2/6, T06).
  *
  * This is the screen the alerts deep-link to: the backend builds the target as
  * `/admin/ia-governance/calibration/{courseId}`, so the path is an external

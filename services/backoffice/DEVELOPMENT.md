@@ -1,13 +1,13 @@
-#  TPI Backoffice (Tema 12) — Guía de Desarrollo
+#  TPI Backoffice — Guía de Desarrollo
 
-Este documento explica cómo levantar y trabajar con el microservicio **Backoffice** (Grupo 2W2-G06).  
+Este documento explica cómo levantar y trabajar con el microservicio **Backoffice** (equipo de Backoffice).  
 El microservicio administra la configuración global de la plataforma, la gobernanza de modelos y la consolidación de analítica/reportes.
 
 ---
 
-## 🏛️ Contrato de Nombres (según `idea.md` / Tema 01)
+## 🏛️ Contrato de Nombres (según `idea.md` / Identidad)
 
-Siguiendo la convención oficial de arquitectura de cátedra y del API Gateway (Tema 01):
+Siguiendo la convención oficial de arquitectura de cátedra y del API Gateway (Identidad):
 
 | Componente | Convención oficial (`idea.md`) | Valor en nuestro microservicio |
 |---|---|---|
@@ -23,11 +23,11 @@ El catálogo global de la plataforma comprende hasta 24 parámetros, pero **el B
 
 ### ❌ Parámetros EXTERNOS (NO pertenecen a Backoffice)
 Los siguientes parámetros fueron descartados de nuestro dominio y **NO deben existir en nuestro seed de base de datos**:
-- **`PAR-03`** (Monedas por desafío obligatorio/opcional): **EXTERNO** gestionado por **Tema 09 (Mercado)**.
-- **`PAR-06`** (Precio de una vida): **EXTERNO** gestionado por **Tema 09 (Mercado)**.
-- **`PAR-07`** (Precio de equipamiento): **EXTERNO** gestionado por **Tema 09 (Mercado)**.
-- **`PAR-12`** (Vidas iniciales y máximo): **EXTERNO** gestionado por **Tema 08 (Banco)**.
-- **`PAR-24`** (`session_inactivity_timeout_minutes`): **EXTERNO** gestionado por **Tema 01 (Usuarios)**.
+- **`PAR-03`** (Monedas por desafío obligatorio/opcional): **EXTERNO** gestionado por **Mercado**.
+- **`PAR-06`** (Precio de una vida): **EXTERNO** gestionado por **Mercado**.
+- **`PAR-07`** (Precio de equipamiento): **EXTERNO** gestionado por **Mercado**.
+- **`PAR-12`** (Vidas iniciales y máximo): **EXTERNO** gestionado por **Contabilidad (Banco)**.
+- **`PAR-24`** (`session_inactivity_timeout_minutes`): **EXTERNO** gestionado por **Identidad (Usuarios)**.
 
 ### ✅ Parámetros gestionados por Backoffice
 - **Confirmados (PRD):** `PAR-01`, `PAR-02`, `PAR-04`, `PAR-05`, `PAR-08`, `PAR-09`, `PAR-10`, `PAR-11`, `PAR-13`, `PAR-14`, `PAR-15`, `PAR-16`, `PAR-17`, `PAR-18`.
@@ -135,9 +135,9 @@ docker compose -f .compose/docker-compose.yml up -d --build
 
 > [!WARNING]
 > **Kafka es un servicio externo (a modo de prueba local):**
-> La infraestructura central de Apache Kafka, el catálogo de topics y la convención de eventos son administrados por el microservicio externo de **Tema 11 (Social y Notificaciones)**.  
+> La infraestructura central de Apache Kafka, el catálogo de topics y la convención de eventos son administrados por el microservicio externo de **Notificaciones y chat (Social y Notificaciones)**.  
 > El broker de Kafka incluido en este compose es **estrictamente a modo de prueba local** (simulador auxiliar) para permitir el testeo desconectado del Transactional Outbox (US-02) y de los consumidores.  
-> **Para probar Kafka como corresponde en un entorno integrado real**, se debe hablar y coordinar la actualización de datos, esquemas de eventos y topics directamente con el equipo responsable de Kafka (Tema 11).
+> **Para probar Kafka como corresponde en un entorno integrado real**, se debe hablar y coordinar la actualización de datos, esquemas de eventos y topics directamente con el equipo responsable de Kafka (Notificaciones y chat).
 
 **Accesos:**
 - **App:** [http://localhost:8080](http://localhost:8080)

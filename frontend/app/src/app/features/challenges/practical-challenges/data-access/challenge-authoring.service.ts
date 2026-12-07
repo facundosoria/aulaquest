@@ -155,7 +155,7 @@ export function templateRefsFromHeaders(
 }
 
 /**
- * Professor authoring of a practical challenge (G05).
+ * Professor authoring of a practical challenge (el equipo del módulo).
  *
  * Reads are declarative `httpResource` queries: the selected challenge detail,
  * its authoring template files and its content readiness. Mutations (import the

@@ -156,7 +156,7 @@ export interface BackendSectionResponse {
 
 /**
  * Full roadmap as returned by `GET /courses/{courseId}` (`RoadmapResponse`).
- * Carries no display name: the course name comes from Courses (Tema 02).
+ * Carries no display name: the course name comes from Courses (Cursos).
  * `archived` courses are out of the MVP (tech-debt D11).
  */
 export interface BackendRoadmapResponse {

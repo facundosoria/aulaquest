@@ -46,7 +46,7 @@ export interface StudentAttemptsRow {
 }
 
 /**
- * The student's challenges laid out like the professor gradebook (G09, row 85 of the pending
+ * The student's challenges laid out like the professor gradebook (row 85 of the pending
  * tasks): one row (or card) per challenge with its counted score, state and attempts, and a
  * detail action that asks the page to open that challenge's attempts in a drawer.
  */

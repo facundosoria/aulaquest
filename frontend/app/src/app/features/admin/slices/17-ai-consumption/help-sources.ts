@@ -10,14 +10,14 @@ const ESTIMATED_NOTE =
   '2026-PIV-TPI-FE@76a79545a:src/app/features/admin/slices/17-ai-consumption/ui/estimated-amounts-note/estimated-amounts-note.component.ts (L7-10)';
 
 /** The note that the amounts are estimated and may differ from the invoice keeps the words of Luciano Paz. */
-const ESTIMATED_OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-20';
+const ESTIMATED_OWNER = 'defined by the module team (Backoffice), 2026-10-20';
 
 /** The definitions of the providers and domains screens were written and approved here. */
-const SCREENS_OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-22';
+const SCREENS_OWNER = 'defined by the module team (Backoffice), 2026-10-22';
 
 /** The definitions of the courses and professors screen were written and approved here. */
 const COURSES_OWNER =
-  'defined by the module team, reviewed and approved by the module team (Group 06, Backoffice), 2026-10-24';
+  'defined by the module team, reviewed and approved by the module team (Backoffice), 2026-10-24';
 
 /** Contract of the llm-service at the commit the providers and domains definitions were read. */
 const CURRENT_CONTRACT = 'tpi-llm@81dedd07:docs/contracts/llm-service.openapi.yaml';
@@ -45,9 +45,9 @@ const KEY_FUNDS_CONTRACT =
 const CURRENT_SLICE = '2026-PIV-TPI-FE@76a79545a:src/app/features/admin';
 
 /** The definitions of the month summary were written and approved by the owner of that screen. */
-const SUMMARY_OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-22';
+const SUMMARY_OWNER = 'defined by the module team (Backoffice), 2026-10-22';
 
-/** Contract of the llm-service (Tema 07) for the consumption endpoints, at the commit it was read. */
+/** Contract of the llm-service (Servicio de LLM / Inteligencia Artificial) for the consumption endpoints, at the commit it was read. */
 const CONTRACT = 'tpi-llm@edb705d9b:docs/contracts/llm-service.openapi.yaml';
 
 /** Slice of the screens, at the commit the definitions were checked against. */
@@ -68,7 +68,7 @@ const CEILING_LEVEL = `${SLICE}/data-access/ceiling-level.ts`;
 /** Block with the funded, consumed and remaining amounts of the providers. */
 const FUNDS_BALANCE = `${SLICE}/ui/funds-balance/funds-balance.component.ts`;
 
-/** Code of the llm-service (Tema 07), at the commit it was read. */
+/** Code of the llm-service (Servicio de LLM / Inteligencia Artificial), at the commit it was read. */
 const LLM = 'tpi-llm@edb705d9b:app/src/main';
 
 /** Month summary: the ceiling is only read here, to measure the cost of the month against it. */
@@ -84,7 +84,7 @@ const CONSUMPTION_QUERIES = `${LLM}/java/ar/edu/utn/frc/tup/piv/llm/adapter/out/
 const LLM_CONFIG = `${LLM}/resources/application.yml`;
 
 /** The definitions of the "Systems" tab were written and approved here. */
-const SYSTEMS_OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-23';
+const SYSTEMS_OWNER = 'defined by the module team (Backoffice), 2026-10-23';
 
 /** Code of the llm-service at the commit the "Systems" definitions were read. */
 const SYSTEMS_LLM = 'tpi-llm@cd1a9a6a:app/src/main/java/ar/edu/utn/frc/tup/piv/llm';
@@ -104,8 +104,8 @@ const CREDITS_CONTRACT = 'tpi-llm@876c06d53:docs/contracts/equipos/creditos-estu
 /** OpenAPI of the course credit summary (ProfessorCreditSummary, read by ADMIN for any course). */
 const CREDITS_OPENAPI = 'tpi-llm@876c06d53:docs/contracts/llm-service.openapi.yaml';
 
-/** The definitions of the course credits screen, approved by the Tema 07 developer. */
-const CREDITS_OWNER = 'defined and approved by the module team (Tema 07, llm-service), 2026-10-26';
+/** The definitions of the course credits screen, approved by the Servicio de LLM / Inteligencia Artificial developer. */
+const CREDITS_OWNER = 'defined and approved by the module team (Servicio de LLM / Inteligencia Artificial, llm-service), 2026-10-26';
 
 export const AI_CONSUMPTION_HELP_SOURCES: Readonly<
   Record<keyof typeof AI_CONSUMPTION_HELP_TOPICS, HelpSources>

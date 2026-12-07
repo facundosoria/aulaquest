@@ -32,7 +32,7 @@ export const ENTRY_ITEMS_TIMEOUT_MS = 4500;
  * question ever sends: the policy endpoint resolves the node's eligibility, so a warm answer takes
  * ~500 ms and a cold one 800-1600 ms. The previous 1000 ms cut roughly one cold answer in two,
  * and a cut policy silently falls back to the node's rules alone: the modal then lists equipped
- * items the Motor goes on to leave out (G09 #534). 2500 ms keeps the coldest observed answer with
+ * items the Motor goes on to leave out (el equipo del módulo #534). 2500 ms keeps the coldest observed answer with
  * room to spare while the warm path is still answered in ~500 ms, and {@code ITEM_POLICY} +
  * {@code INTRO} still fit inside {@link ENTRY_ITEMS_TIMEOUT_MS} (4500).
  */

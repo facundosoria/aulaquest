@@ -2,7 +2,7 @@
 
 > **Estado:** IMPLEMENTADO en la rama `feature/rag-centro-ayuda` (mensaje de error, índice del PDF y títulos
 > partidos), pendiente de revisión. Ver §6 para el estado del gate.
-> **Fecha:** 2026-11-10 · **Servicio:** `llm-service` (Tema 07)
+> **Fecha:** 2026-11-10 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Extiende:** [`12-sdd-rag-manuales-ayuda.md`](12-sdd-rag-manuales-ayuda.md) (§8.1 carga y §8.4 estructura
 > esperada del manual). **Origen:** la carga de los manuales de Docentes, Gestores y Estudiantes terminó en
 > `FAILED` el 2026-11-10.

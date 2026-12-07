@@ -1,5 +1,5 @@
 /**
- * While an answer's suggestion is on its way (Tema 07 has not answered, e.g. after the professor
+ * While an answer's suggestion is on its way (Servicio de LLM / Inteligencia Artificial has not answered, e.g. after the professor
  * adjusted the key terms and the pending answers are corrected again), how often the screen reads
  * the queue again to show the result.
  */

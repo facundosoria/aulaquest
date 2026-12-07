@@ -338,7 +338,7 @@ una superficie; se lista una vez por superficie para que cada consumidor encuent
 | HTTP body · tutor y conversaciones | `riskLevel` | `risk_level` | `app/src/main/java/ar/edu/utn/frc/tup/piv/llm/adapter/in/web/TutorInteractionController.java:110` |
 | HTTP body · tutor y conversaciones | `traceId` | `trace_id` | `app/src/main/java/ar/edu/utn/frc/tup/piv/llm/adapter/in/web/dto/tutor/MessageResponse.java:17` |
 
-## 5. Ejemplo de contrato — preguntas teóricas (Tema 04)
+## 5. Ejemplo de contrato — preguntas teóricas (Desafíos teóricos)
 
 El ejemplo `app/src/test/resources/contract-example/theory-question-set.example.json` (U31) y su
 documento [`ejemplo-contrato-preguntas-teoricas-tema-04.md`](../../01-vision-alcance-y-entrega/03-entregas/ejemplo-contrato-preguntas-teoricas-tema-04.md)
@@ -346,9 +346,9 @@ viajan en `snake_case`. Claves propias del sobre (las demás ya figuran en §4, 
 
 | Superficie | Nombre anterior | Nombre nuevo | Origen |
 |---|---|---|---|
-| ejemplo Tema 04 | `contractVersion` | `contract_version` | `app/src/test/resources/contract-example/theory-question-set.example.json:2` |
-| ejemplo Tema 04 | `evaluationId` | `evaluation_id` | `app/src/test/resources/contract-example/theory-question-set.example.json:3` |
-| ejemplo Tema 04 | `questionId` | `question_id` | `app/src/test/resources/contract-example/theory-question-set.example.json:11` |
+| ejemplo Desafíos teóricos | `contractVersion` | `contract_version` | `app/src/test/resources/contract-example/theory-question-set.example.json:2` |
+| ejemplo Desafíos teóricos | `evaluationId` | `evaluation_id` | `app/src/test/resources/contract-example/theory-question-set.example.json:3` |
+| ejemplo Desafíos teóricos | `questionId` | `question_id` | `app/src/test/resources/contract-example/theory-question-set.example.json:11` |
 
 Los valores de enum (`MULTIPLE_CHOICE`, `TRUE_FALSE`, `EASY`…) no cambian. Excepción documentada: en el generador, `SINGLE_WORD` pasa a `SHORT_ANSWER` y `ESSAY` a `OPEN_ANSWER` (ver [`unificacion-tipos-generador.md`](unificacion-tipos-generador.md)).
 

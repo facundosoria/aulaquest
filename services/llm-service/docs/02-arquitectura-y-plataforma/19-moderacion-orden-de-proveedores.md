@@ -173,13 +173,13 @@ Las API keys se siguen cargando en **LLM → Proveedores**; esta pestaña enlaza
 
 | Dónde | Qué | Dueño |
 |---|---|---|
-| llm-service | Roles de proveedor (triage, principal, respaldo) en lugar de solo PRIORITY/ROUND_ROBIN | G03 |
-| llm-service | Adaptador de JEV detrás de un puerto propio, apagado por defecto (necesita aprobación) | G03 |
-| llm-service | Cupo por minuto y por día, tope de gasto y medición del costo por consulta | G03 |
-| llm-service | Configuración de proveedores en la base, versionada (grupo 2 del documento 15) | G03 |
-| Backoffice | Pestaña Proveedores con roles, orden, cupos, gasto, estado, prueba y perfil de examen | G03 (front) |
-| Contrato | Aclarar que `classifier_used` puede ser cualquier proveedor activo y que un ALLOW puede venir del triage | G03 + G02 |
-| Spec | Sumar roles, cupos, tope de gasto, perfil de examen y la regla del triage | G03 |
+| llm-service | Roles de proveedor (triage, principal, respaldo) en lugar de solo PRIORITY/ROUND_ROBIN | Servicio de LLM / Inteligencia Artificial |
+| llm-service | Adaptador de JEV detrás de un puerto propio, apagado por defecto (necesita aprobación) | Servicio de LLM / Inteligencia Artificial |
+| llm-service | Cupo por minuto y por día, tope de gasto y medición del costo por consulta | Servicio de LLM / Inteligencia Artificial |
+| llm-service | Configuración de proveedores en la base, versionada (grupo 2 del documento 15) | Servicio de LLM / Inteligencia Artificial |
+| Backoffice | Pestaña Proveedores con roles, orden, cupos, gasto, estado, prueba y perfil de examen | Servicio de LLM / Inteligencia Artificial (front) |
+| Contrato | Aclarar que `classifier_used` puede ser cualquier proveedor activo y que un ALLOW puede venir del triage | Servicio de LLM / Inteligencia Artificial + el equipo del módulo |
+| Spec | Sumar roles, cupos, tope de gasto, perfil de examen y la regla del triage | Servicio de LLM / Inteligencia Artificial |
 | Despliegue | Clave paga de Groq y presupuesto aprobado | Equipo / cátedra |
 
 ## 9. Decisiones a tomar

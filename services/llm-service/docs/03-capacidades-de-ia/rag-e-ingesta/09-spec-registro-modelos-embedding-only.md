@@ -3,7 +3,7 @@
 > **Tipo:** especificación de implementación / remediación de review.
 > **Objeto:** implementar el fix del PR #355 y cerrar los hallazgos del review sin cambiar
 > contratos incompatibles ni agregar migraciones.
-> **Servicio:** `llm-service` (Tema 07).
+> **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial).
 > **Rama de referencia:** `fix/onnx-embedding-kind` (base `origin/develop` `fee2f1010`).
 > **PR de referencia:** [#355](https://github.com/2026-P4-BE/tpi-llm/pull/355).
 > **Estado:** implementado en esta rama, con tests unitarios y un IT HTTP contra PostgreSQL.

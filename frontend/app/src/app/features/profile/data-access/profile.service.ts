@@ -36,7 +36,7 @@ export const BANNER_CONTENT_TYPES = AVATAR_CONTENT_TYPES;
 export const BANNER_MAX_BYTES = AVATAR_MAX_BYTES;
 
 /**
- * Course (Tema 02) path with the enrollments of the signed-in student. Also read by
+ * Course (Cursos) path with the enrollments of the signed-in student. Also read by
  * Accounting; duplicated on purpose so each feature keeps its own data-access.
  */
 const MY_ENROLLMENTS_ENDPOINT = '/course/enrollments/me';

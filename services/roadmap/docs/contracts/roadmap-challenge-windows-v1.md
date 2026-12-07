@@ -4,7 +4,7 @@
 |---|---|
 | Consumidor | Frontend (`2026-PIV-TPI-FE`): vista y widget de calendario del alumno |
 | Versión | 1.0 |
-| Equipos | Roadmap (Tema 10), Frontend |
+| Equipos | Roadmap (Hoja de ruta), Frontend |
 | Estado | Implementado en `roadmap-service` |
 | Issue | [#447](https://github.com/2026-P4-BE/tpi-roadmap/issues/447) |
 | Clases de respaldo | `src/main/java/com/utn/tpi/roadmap/controllers/ChallengeCalendarController.java`, `src/main/java/com/utn/tpi/roadmap/services/ChallengeCalendarService.java`, `src/main/java/com/utn/tpi/roadmap/dtos/ChallengeCalendarDtos.java` |

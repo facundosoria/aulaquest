@@ -36,7 +36,7 @@ const DIFF_TABLE =
 
 /** The definitions were written and approved by the owner of the screen. */
 const OWNER =
-  'defined by the module team (Group 06, Backoffice), 2026-10-22, revised 2026-10-22 after review';
+  'defined by the module team (Backoffice), 2026-10-22, revised 2026-10-22 after review';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

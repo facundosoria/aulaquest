@@ -10,7 +10,7 @@ si la forma cambia).
 - **Ningún servicio expone** `GET /api/challenge/course-cohorts/{courseCohortId}/challenges`. El
   Gateway no tiene el segmento `challenge` ni el servicio `challenge-service`. Fuera del
   laboratorio (fake-gateway), cada llamada termina en `503`.
-- El Motor de Desafíos (`/api/engine-challenge`, Tema 03) tiene:
+- El Motor de Desafíos (`/api/engine-challenge`, Motor de desafíos) tiene:
   - `GET /api/engine-challenge/challenges/{challengeId}` y `/{challengeId}/summary`: un desafío
     por id. Con un token de servicio piden el scope `challenges.catalog.read`.
   - `GET /api/engine-challenge/challenges?course_cohort_id={id}` (`listChallenges`): lista todos

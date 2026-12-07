@@ -233,7 +233,7 @@ describe('CourseGoalsManagePageComponent', () => {
     expect(element().querySelector('a.back')).toBeNull();
   });
 
-  it('groups the thousands of the progress amounts in the list view (G11)', async () => {
+  it('groups the thousands of the progress amounts in the list view (el equipo del módulo)', async () => {
     localStorage.setItem('tpi.view.marketplace', 'list');
     await renderAs('PROFESSOR');
     const big = { ...sampleGoals[0], confirmedAmount: 123456789, targetAmount: 987654321 };

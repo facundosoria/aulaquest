@@ -1,6 +1,6 @@
 # SDD — Ruta de la pantalla de cada guía del Centro de ayuda (campo `route`)
 
-> **Estado:** IMPLEMENTADO en `feature/rag-centro-ayuda` (PR #488). **Fecha:** 2026-11-11 · **Servicio:** `llm-service` (Tema 07)
+> **Estado:** IMPLEMENTADO en `feature/rag-centro-ayuda` (PR #488). **Fecha:** 2026-11-11 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Extiende:** [`12-sdd-rag-manuales-ayuda.md`](12-sdd-rag-manuales-ayuda.md) y el SDD de lectura
 > estructurada (endpoints `/help/features`).
 > **Rama:** `feature/rag-centro-ayuda` → PR contra `develop` (`AGENTS.md` §6.A).

@@ -2538,7 +2538,7 @@ export class ManualCorrectionPageComponent {
   /**
    * Whether the answer seems to carry instructions for a model (HU123).
    * @param item the answer
-   * @returns true when Tema 07 marked it
+   * @returns true when Servicio de LLM / Inteligencia Artificial marked it
    */
   protected isSuspect(item: PendingCorrection): boolean {
     return isSuspectAnswer(item.suggestion);
@@ -2753,7 +2753,7 @@ export class ManualCorrectionPageComponent {
   }
 
   /**
-   * Settles the grade Tema 07 suggests, with the feedback if any (HU123), once confirmed (HU96).
+   * Settles the grade Servicio de LLM / Inteligencia Artificial suggests, with the feedback if any (HU123), once confirmed (HU96).
    * @param item the answer to grade
    */
   protected confirmAccept(item: PendingCorrection): void {

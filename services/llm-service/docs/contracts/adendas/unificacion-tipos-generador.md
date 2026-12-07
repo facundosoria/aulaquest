@@ -2,7 +2,7 @@
 
 > **Estado:** implementado. LLM en `1616015dd` (rama `feature/unificar-tipos-generador`), front en `238a013a0`. Pendiente: `./mvnw verify` completo y prueba E2E. Ver [`estado-y-pendientes.md`](../../estado-y-pendientes.md).
 > **Método:** SDD (proposal → spec → design → tasks).
-> **Afecta:** `llm-service` (contrato del generador) y el front de teóricos (G04).
+> **Afecta:** `llm-service` (contrato del generador) y el front de teóricos (el equipo del módulo).
 > **No afecta:** el back de teóricos, que ya tiene `SHORT_ANSWER` y `OPEN_ANSWER` en `ItemType`.
 
 ---
@@ -36,7 +36,7 @@ El generador de preguntas usa los nombres de tipo del banco de teóricos (`ItemT
 
 ### Quién lo usa (verificado en el repo)
 
-- **Front de teóricos (G04):** consume los nombres del generador.
+- **Front de teóricos (el equipo del módulo):** consume los nombres del generador.
 - **LLM:** los produce.
 - **Back de teóricos:** no consume los nombres del generador. Su cliente del LLM (`LlmCorrectionClient`) solo envía correcciones de respuestas abiertas.
 - **Eventos Kafka:** no se encontró ningún campo con esos valores.
@@ -104,7 +104,7 @@ Sin cambios de código. `ItemType` ya define `SHORT_ANSWER` y `OPEN_ANSWER`.
 1. **Documentación y aviso (primero, para que el equipo lo vea antes del código).**
    - Esta nota y la corrección de `snake-case-wire.md` (§5 y §7).
    - Actualizar `tema-04-desafios-teoricos.md` y los docs de capacidades de IA.
-   - Avisar a los equipos de LLM y de teóricos (G04).
+   - Avisar a los equipos de LLM y de teóricos (el equipo del módulo).
 2. **LLM:** versión del OpenAPI, enum, prompt, reader, deserializer, fake, lectura tolerante del store y tests. Gate del PR: `./mvnw verify` (ver `AGENTS.md` §6.D).
 3. **Front:** modelos, importación directa, UI, i18n, specs y `hu92-ai-question-generation.md`.
 4. **Verificación cruzada:** generar con el proveedor fake, importar al banco y confirmar `SHORT_ANSWER` y `OPEN_ANSWER` en el banco.

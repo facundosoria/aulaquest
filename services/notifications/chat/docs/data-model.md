@@ -4,7 +4,7 @@ The schema the module runs on, why each invariant lives where it does, and what 
 stories of the epic are expected to build on top of it.
 
 Created by `V1__create_chat_core_schema.sql` (HU3/11). The names and values come from the epic's
-technical canon, so moderation (G02/4) and retention (G02/5) read the same vocabulary.
+technical canon, so moderation (el equipo del módulo/4) and retention (el equipo del módulo/5) read the same vocabulary.
 
 ## The tables
 
@@ -93,7 +93,7 @@ between the person and a member is checked when they are invited and again when 
 | `retained` | True when the message is protected from a physical purge |
 | `client_message_id` | Client-side idempotency. Unique per channel and author when present |
 
-**Why the id comes first.** It is the `idempotency_key` of the moderation contract with G03, so it
+**Why the id comes first.** It is the `idempotency_key` of the moderation contract with Servicio de LLM / Inteligencia Artificial, so it
 has to exist before the message is evaluated. A message that is evaluated twice must be recognised
 as the same message.
 

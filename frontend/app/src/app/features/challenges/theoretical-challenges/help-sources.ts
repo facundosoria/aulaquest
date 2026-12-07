@@ -2,13 +2,13 @@ import type { HelpSources } from '../../../core/ui/help-hint/help-hint.models';
 import type { THEORY_HELP_TOPICS, TypeWithHelp } from './help-topics';
 
 /** The definitions were written and approved by the owner of the topic. */
-const OWNER = 'defined by the module team (G04), 2026-10-22';
+const OWNER = 'defined by the module team (el equipo del módulo), 2026-10-22';
 
 /** The helps of the draft review (HU120), approved by their owner. */
 /** The helps of the quiz composer (help hint PR): the owner of the PR approved them. */
 const COMPOSER_OWNER = 'defined by the module team, 2026-11-01';
 
-const DRAFT_OWNER = 'defined by the module team (G04), 2026-10-24';
+const DRAFT_OWNER = 'defined by the module team (el equipo del módulo), 2026-10-24';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so
@@ -20,10 +20,10 @@ export const THEORY_HELP_SOURCES: Readonly<Record<keyof typeof THEORY_HELP_TOPIC
   correctionQueue: [
     'tpi-theoristcal-challenge@develop:src/main/java/ar/edu/utn/frc/tup/p4/dtos/corrections/PendingCorrectionResponse.java',
     'tpi-theoristcal-challenge@develop:docs/app_doc/hu121-devolucion-del-docente.md',
-    'defined by the module team (G04), 2026-10-25',
+    'defined by the module team (el equipo del módulo), 2026-10-25',
   ],
   // The text was the subtitle of the integrity list; HU115 shows the student name only there.
-  integrityQueue: ['defined by the module team (G04), 2026-10-28'],
+  integrityQueue: ['defined by the module team (el equipo del módulo), 2026-10-28'],
   // Twenty is the most categories one question can be in (HU110); past it the backend answers 422.
   categories: [
     '2026-PIV-TPI-FE@c76330797:src/app/features/challenges/theoretical-challenges/data-access/item-category.models.ts (L4-L5)',

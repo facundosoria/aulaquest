@@ -1,4 +1,4 @@
-# Ranking — Grupo 10 / Roadmap
+# Ranking — el equipo del módulo / Roadmap
 
 Este módulo pertenece al dominio de ranking/XP de Roadmap, aunque tiene su ruta y carpeta
 propias. `ranking.providers.ts` conecta `RankingDataPort` con `HttpRankingAdapter`, que consulta

@@ -39,7 +39,7 @@ export interface CodeReviewList {
   readonly published: readonly CodeReview[];
   readonly draft: CodeReview | null;
   /**
-   * Stable automatic feedback of the attempt (Tema 05). A teacher reads the effective publication
+   * Stable automatic feedback of the attempt (Desafíos prácticos). A teacher reads the effective publication
    * and their own private draft; a student only ever receives the publication.
    */
   readonly gradingFeedback?: GradingFeedbackView | null;

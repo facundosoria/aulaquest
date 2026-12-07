@@ -5,7 +5,7 @@ de la asignatura Programación IV y Metodología de Sistemas II de la carrera
 "Tecnicatura Universitaria en Programación" de la 
 "Universidad Tecnológica Nacional - Facultad Regional Córdoba".
 
-## roadmap-service (Grupo 10 · Tema 10)
+## roadmap-service (el equipo del módulo · Hoja de ruta)
 
 Contexto canónico completo en [AGENTS.md](AGENTS.md) y en el repositorio cerebro [tpi-g10-cerebro](https://github.com/BenjaminPolzoni/tpi-g10-cerebro). Preguntas frecuentes rápidas de integración por microservicio en [docs/](docs/README.md). Roadmap **no calcula XP** ni maneja el ciclo de vida del desafío:
 evalúa su Gate y registra el resultado con el XP ya calculado. Accounting es la fuente de vidas e
@@ -42,7 +42,7 @@ repo: `.\mvnw.cmd spring-boot:run` (Windows) o `./mvnw spring-boot:run` (Linux/M
 Configuración por entorno: ver `.env.example`.
 Los parámetros globales PAR se piden a Backoffice por REST y se cachean (`clients/backoffice`, contrato en `tpi-g10-cerebro/contratos/backoffice-par.md`); sin Backoffice, falla cerrado.
 
-### Preparación de Identidad, Permisos y Multi-Organización (Tema 01)
+### Preparación de Identidad, Permisos y Multi-Organización (Identidad)
 
 La integración de permisos se configura mediante la variable `AUTHZ_MODE` y permanece en `off` por defecto (valores: `off`, `shadow`, `on`). Las solicitudes de personas (`X-Principal-Type: user`) en rutas privadas requieren obligatoriamente el header confiable `X-Organization-Id` inyectado por el API Gateway; un UUID ausente o inválido recibe una respuesta genérica `404 Not Found` en todos los modos. El microservicio no tiene organización por defecto y los volúmenes inician vacíos (no hay backfill).
 
@@ -155,10 +155,10 @@ séptimo campo en los eventos de dominio:
   sobre y en el header de Kafka, ambos valores deben coincidir. Los eventos globales
   (`GLOBAL_CONFIGURATION_CHANGED`, `PARAMETER_CATALOG_DECLARED`, `PARAMETER_DEFINITION_CREATED`) no lo llevan.
 - **Consumo por dominios**:
-  - `challenges.events`: `CHALLENGE_COMPLETED`, `CHALLENGE_ABORTED`, `CHALLENGE_ARCHIVED` y `CHALLENGE_RESULT_RECTIFIED` (dominio Desafíos / Tema 03; key `id_user`; se filtra por `producer = tema-03-challenges-service`).
-  - `accounting.events`: `LIFE_CREDITED` y `LIFE_DEBITED` (dominio Contabilidad / Tema 08); el payload de Accounting sigue en camelCase y se acepta con alias de lectura hasta `tpi-accounting#227`.
-  - `courses.events`: `STUDENT_ENROLLED`, `STUDENT_UNENROLLED` y `COURSE_COHORT_ARCHIVED` (dominio Cursos / Tema 02).
-  - `administration.events`: `GLOBAL_CONFIGURATION_CHANGED` y `PARAMETER_DEFINITION_CREATED` (dominio Administración / Tema 12; key `param_key`).
+  - `challenges.events`: `CHALLENGE_COMPLETED`, `CHALLENGE_ABORTED`, `CHALLENGE_ARCHIVED` y `CHALLENGE_RESULT_RECTIFIED` (dominio Desafíos / Motor de desafíos; key `id_user`; se filtra por `producer = tema-03-challenges-service`).
+  - `accounting.events`: `LIFE_CREDITED` y `LIFE_DEBITED` (dominio Contabilidad / Contabilidad); el payload de Accounting sigue en camelCase y se acepta con alias de lectura hasta `tpi-accounting#227`.
+  - `courses.events`: `STUDENT_ENROLLED`, `STUDENT_UNENROLLED` y `COURSE_COHORT_ARCHIVED` (dominio Cursos / Cursos).
+  - `administration.events`: `GLOBAL_CONFIGURATION_CHANGED` y `PARAMETER_DEFINITION_CREATED` (dominio Administración / Backoffice; key `param_key`).
   - `challenges.results` (**retirado**): no hay consumidor ni flag de compatibilidad v1/v2;
     los cierres vigentes se procesan por `challenges.events` (ver `docs/B10-RETIRO-RESULTADOS-LEGADOS.md`).
 - **Consumer Group**: `tema-10-roadmap-service-group` configurado en properties y listeners con `ack-mode: manual`.
@@ -184,20 +184,20 @@ Cada cliente HTTP cuenta con interfaces desacopladas en el paquete `clients/` y 
 
 | Cliente | Servicio Destino (Tema) | Modos Soportados | Audiencia Token / Scope M2M | Funcionalidad Principal |
 |---|---|:---:|---|---|
-| **Backoffice** | Backoffice (Tema 12) | `http` | `backoffice-service`<br>`backoffice.parameters.read` | Consulta de parámetros globales de la plataforma (PAR-xx) y escala oficial de niveles (PAR-09). |
-| **Courses** | Courses (Tema 02) | `http` / `stub` | `course-service`<br>`course.enrollment.read` | Verificación de matrícula, políticas de IA de cohortes y metadatos de cursos. |
-| **Course Sections** | Courses (Tema 02) | `http` | `course-service`<br>`course.sections.read` | Lectura de unidades y sincronización del árbol temático con el roadmap. |
-| **Course Materials**| Courses (Tema 02) | `http` / `stub` | `course-service`<br>`course.activities.read` | Consulta de actividades y materiales pedagógicos asociados a nodos de contenido. |
-| **Course Groups** | Courses (Tema 02) | `http` | `course-service`<br>`course.enrollment.read` | Comisiones de la cohorte y pertenencia del alumno para el avance por comisión. |
-| **Course Restrictions**| Courses (Tema 02)| `http` | `course-service`<br>`course.restrictions.read` | Restricciones de fecha y grupo para el Gate de elegibilidad. |
-| **Course Participants**| Courses (Tema 02)| `http` | `course-service`<br>`course.enrollment.read` | Padrón de inscriptos para el cálculo del ranking de la cohorte. |
-| **Motor de Desafíos**| Challenges (Tema 03)| `http` / `stub` | `engine-challenge-service`<br>`challenges.catalog.read` | Catálogo de desafíos disponibles, validación de existencia y consulta de notas (`grades.roster.read`). |
-| **Motor Stakes** | Challenges (Tema 03)| `http` | `engine-challenge-service`<br>`engine-challenge.attempt.stakes.read` | Consulta contractual de si el próximo intento arriesga vida (`next-attempt-stakes`, v1.19). |
-| **Inventario / Vidas**| Accounting (Tema 08)| `http` | `accounting-service`<br>`accounting.account.read` | Consulta de vidas disponibles (`lives-availability`) y equipamiento del alumno para el Gate. |
-| **Cuentas Ranking** | Accounting (Tema 08)| `http` | `accounting-service`<br>`accounting.account.read` | Lote de vidas perdidas para el segundo criterio de desempate del ranking (RF-RNK-11). |
-| **Cofre Rewards** | Accounting (Tema 08)| `http` | `accounting-service`<br>`accounting.reward.write` | Acreditación transaccional de gemas/vidas ganadas en el minijuego del cofre. |
-| **User Profiles** | Users (Tema 01) | `http` | `users-service`<br>`users.profile.read` | Nombres y legajos de alumnos para visualización del ranking y paneles. |
-| **Auth Técnico** | Users (Tema 01) | `http` | *(emisión client_credentials)* | Generación de tokens técnicos de servicio multi-organización (`OrganizationServiceTokenProvider`). |
+| **Backoffice** | Backoffice | `http` | `backoffice-service`<br>`backoffice.parameters.read` | Consulta de parámetros globales de la plataforma (PAR-xx) y escala oficial de niveles (PAR-09). |
+| **Courses** | Courses (Cursos) | `http` / `stub` | `course-service`<br>`course.enrollment.read` | Verificación de matrícula, políticas de IA de cohortes y metadatos de cursos. |
+| **Course Sections** | Courses (Cursos) | `http` | `course-service`<br>`course.sections.read` | Lectura de unidades y sincronización del árbol temático con el roadmap. |
+| **Course Materials**| Courses (Cursos) | `http` / `stub` | `course-service`<br>`course.activities.read` | Consulta de actividades y materiales pedagógicos asociados a nodos de contenido. |
+| **Course Groups** | Courses (Cursos) | `http` | `course-service`<br>`course.enrollment.read` | Comisiones de la cohorte y pertenencia del alumno para el avance por comisión. |
+| **Course Restrictions**| Courses (Cursos)| `http` | `course-service`<br>`course.restrictions.read` | Restricciones de fecha y grupo para el Gate de elegibilidad. |
+| **Course Participants**| Courses (Cursos)| `http` | `course-service`<br>`course.enrollment.read` | Padrón de inscriptos para el cálculo del ranking de la cohorte. |
+| **Motor de Desafíos**| Challenges (Motor de desafíos)| `http` / `stub` | `engine-challenge-service`<br>`challenges.catalog.read` | Catálogo de desafíos disponibles, validación de existencia y consulta de notas (`grades.roster.read`). |
+| **Motor Stakes** | Challenges (Motor de desafíos)| `http` | `engine-challenge-service`<br>`engine-challenge.attempt.stakes.read` | Consulta contractual de si el próximo intento arriesga vida (`next-attempt-stakes`, v1.19). |
+| **Inventario / Vidas**| Accounting (Contabilidad)| `http` | `accounting-service`<br>`accounting.account.read` | Consulta de vidas disponibles (`lives-availability`) y equipamiento del alumno para el Gate. |
+| **Cuentas Ranking** | Accounting (Contabilidad)| `http` | `accounting-service`<br>`accounting.account.read` | Lote de vidas perdidas para el segundo criterio de desempate del ranking (RF-RNK-11). |
+| **Cofre Rewards** | Accounting (Contabilidad)| `http` | `accounting-service`<br>`accounting.reward.write` | Acreditación transaccional de gemas/vidas ganadas en el minijuego del cofre. |
+| **User Profiles** | Users (Identidad) | `http` | `users-service`<br>`users.profile.read` | Nombres y legajos de alumnos para visualización del ranking y paneles. |
+| **Auth Técnico** | Users (Identidad) | `http` | *(emisión client_credentials)* | Generación de tokens técnicos de servicio multi-organización (`OrganizationServiceTokenProvider`). |
 
 Para los detalles de configuración de cada cliente, ver [CONFIGURACION.md](docs/CONFIGURACION.md).
 

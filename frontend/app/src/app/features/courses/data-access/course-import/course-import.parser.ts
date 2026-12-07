@@ -34,7 +34,7 @@ const MAX_CONTAINER_DEPTH = COURSE_IMPORT_LIMITS.maxDepth * 2;
 /**
  * A Markdown code block, the way an AI assistant wraps JSON. Both fences must open a line: a fence
  * inside a JSON string never does (JSON strings hold no raw line breaks), so a statement with a
- * Markdown code sample does not end the block early. Group 1 is the opening fence, group 2 the body.
+ * Markdown code sample does not end the block early. el equipo del módulo is the opening fence, group 2 the body.
  */
 const FENCE_BLOCK = /((?:^|\n)[ \t]*```(?:json)?[ \t]*\r?\n)([\s\S]*?)\r?\n[ \t]*```/i;
 const FENCE_OPEN = /^```(?:json)?\s*/i;

@@ -338,7 +338,7 @@ el tamaño está acotado.
 
 | # | Opción | Cambios | Veredicto |
 |---|---|---|---|
-| **I1** | **`source_type = REPOSITORY`** publicado por Tema 02 en `COURSE_MATERIAL_PUBLISHED` | Enum + CHECK en dos tablas + AsyncAPI + OpenAPI + listener + worker + config | **Recomendada**: respeta la propiedad del material y el flujo vigente |
+| **I1** | **`source_type = REPOSITORY`** publicado por Cursos en `COURSE_MATERIAL_PUBLISHED` | Enum + CHECK en dos tablas + AsyncAPI + OpenAPI + listener + worker + config | **Recomendada**: respeta la propiedad del material y el flujo vigente |
 | **I2** | **Endpoint propio** `POST /api/llm/rag/documents/repository` | Nuevo DTO, endpoint, autorización, OpenAPI | Útil para pruebas; duplica la puerta de entrada y la UI |
 | **I3** | **Reutilizar `LINK`** detectando GitHub por host | Ninguno | **Descartada**: semánticamente falsa, rompe reintentos y citas |
 
@@ -369,7 +369,7 @@ parsearla con validación estricta.
 
 Si se prefiere un contrato explícito (recomendado a mediano plazo), se agregan campos opcionales
 `source_ref` y `source_path` al material. Eso **es cambio de contrato** y requiere acuerdo con
-Tema 02.
+Cursos.
 
 ### 7.4. Flag y despliegue
 
@@ -567,7 +567,7 @@ Toda celda no medida queda `(a medir)` con su dueño y fecha.
 **Bloqueantes explícitos (actualizado 2026-10-24):**
 
 - La migración de `V186` fue aprobada e implementada.
-- El cambio de contrato v1.6.0 fue acordado con Tema 02 (issue #220).
+- El cambio de contrato v1.6.0 fue acordado con Cursos (issue #220).
 - No se agregaron dependencias nuevas: CommonMark y JTokkit ya estaban en `app/pom.xml`.
 
 ---
@@ -613,7 +613,7 @@ Toda celda no medida queda `(a medir)` con su dueño y fecha.
 ## 15. Material desde Cursos: Markdown editable y repositorios
 
 Esta sección consolidó la ampliación de alcance a **material teórico en Markdown editable** y
-**repositorios de GitHub**. Tema 02 respondió el 2026-10-24 y el alcance quedó recortado:
+**repositorios de GitHub**. Cursos respondió el 2026-10-24 y el alcance quedó recortado:
 
 > **Resolución (2026-10-24).**
 > - **G1 = SÍ:** el origen `REPOSITORY` está implementado y acordado en el contrato **v1.6.0**.
@@ -629,7 +629,7 @@ Esta sección consolidó la ampliación de alcance a **material teórico en Mark
 > y el [registro del cambio](../../registro/2026-10-24-contrato-ingesta-repositorio-1.6.0.md). Lo que
 > sigue se conserva como historial de la discusión, salvo donde se marca lo contrario.
 
-Tema 02 es dueño del material; `llm-service` solo lo ingiere y lo indexa.
+Cursos es dueño del material; `llm-service` solo lo ingiere y lo indexa.
 
 ### 15.1. Payload propuesto del evento
 
@@ -747,7 +747,7 @@ Reglas:
 | Baja | `COURSE_MATERIAL_RETIRED` | `material_id`, `version` vigente, `retired_by`, `retired_at` |
 
 **Cambio de semántica:** hoy el contrato dice "`version`: en esta etapa siempre 1". Para el editor hay
-que levantarlo a **monotónica** y acordarlo con Tema 02. Sin eso, dos ediciones se pisan y el
+que levantarlo a **monotónica** y acordarlo con Cursos. Sin eso, dos ediciones se pisan y el
 reversionado no existe.
 
 ### 15.2. Indexado y vectorizado: alternativas y optimización
@@ -885,7 +885,7 @@ apuntes-arquitectura/
 
 ### 15.4. Reglas de nomenclatura del repositorio
 
-> **Descartado como contrato (2026-10-24).** Tema 02 rechazó la nomenclatura bloqueante porque los
+> **Descartado como contrato (2026-10-24).** Cursos rechazó la nomenclatura bloqueante porque los
 > docentes vinculan repositorios de código legítimos (`src/`, `docs/`, `app/`). No hay preflight, ni
 > vocabulario de unidades, ni modo `LEGACY`. La selección de archivos es una política interna de
 > `llm-service`: README de la raíz → `docs/**` → resto por ruta; hasta 200 archivos, 10 MB de texto y

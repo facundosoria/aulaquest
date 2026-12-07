@@ -198,7 +198,7 @@ function mount(
         provide: CohortGroupsService,
         useValue: {
           listGroups: (): unknown => ({
-            value: signal([{ id: 'group-1', name: 'Group 1' }]),
+            value: signal([{ id: 'group-1', name: 'el equipo del módulo' }]),
             error: signal(null),
           }),
         },

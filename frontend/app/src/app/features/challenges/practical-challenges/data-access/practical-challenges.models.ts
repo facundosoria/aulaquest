@@ -1,6 +1,6 @@
 import { LANGUAGE_REGISTRY } from './language-registry';
 /**
- * Domain models for the practical-challenge attempt workspace (G05).
+ * Domain models for the practical-challenge attempt workspace (el equipo del módulo).
  *
  * These types mirror the raw camelCase DTOs returned by the
  * `tpi-practical-challenge` microservice. They are intentionally NOT wrapped

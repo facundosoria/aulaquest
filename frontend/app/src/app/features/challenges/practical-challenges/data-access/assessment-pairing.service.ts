@@ -43,7 +43,7 @@ export class AssessmentPairingError extends WriteHttpError {
 }
 
 /**
- * Pairing between the web and the desktop assessment app (G05-HU-57, SWF-003 to SWF-005):
+ * Pairing between the web and the desktop assessment app (el equipo del módulo-HU-57, SWF-003 to SWF-005):
  * requests the one-time code of an attempt and reads the status of its desktop session. The
  * student identity comes from the session cookie through the gateway; nothing here sends it.
  */

@@ -40,7 +40,7 @@
 
 ## 1. Objetivo
 
-Alinear el contrato de ingesta de material con Tema 02 (Cursos) y el código de Tema 07 para que el
+Alinear el contrato de ingesta de material con Cursos y el código de Servicio de LLM / Inteligencia Artificial para que el
 RAG indexe **todos los formatos que Cursos publica** por el mismo flujo (URL prefirmada + hash SHA-256):
 
 - **Documentos:** PDF, Word (`.doc`/`.docx`), Excel (`.xls`/`.xlsx`), PowerPoint (`.ppt`/`.pptx`).
@@ -51,7 +51,7 @@ RAG indexe **todos los formatos que Cursos publica** por el mismo flujo (URL pre
 Además, dejar **definidas en el contrato** (marcadas como *propuestas*) las variantes `LINK` y `VIDEO`
 que Cursos implementará luego, sin bloquear la entrega actual.
 
-**Fuera de alcance:** `visibility` (es interno de Tema 07, ver §4), el retiro por `COURSE_ARCHIVED`
+**Fuera de alcance:** `visibility` (es interno de Servicio de LLM / Inteligencia Artificial, ver §4), el retiro por `COURSE_ARCHIVED`
 (ya implementado y gobernado aparte), y el pipeline de visión por computadora.
 
 ## 2. Definition of Done
@@ -95,7 +95,7 @@ Referencias de código (ubicaciones actuales):
 | D3 | Tope **20 MB** para todos los formatos (se respeta el contrato). |
 | D4 | **CSV/TXT sin firma**: la integridad la da `content_hash` (SHA-256); no se valida por magic bytes. |
 | D5 | **Imagen sin texto no se procesa**: OCR vacío → `FAILED` (gate de calidad), sin versión activa. |
-| D6 | `visibility` **no va al contrato**: es interno de Tema 07, sin filtro de tutor por ahora y con origen sin definir. Se difiere a una tarea interna. |
+| D6 | `visibility` **no va al contrato**: es interno de Servicio de LLM / Inteligencia Artificial, sin filtro de tutor por ahora y con origen sin definir. Se difiere a una tarea interna. |
 | D7 | ~~El cambio de `media_type` no requiere migración~~ **Corregido:** `media_type` existe desde `V89` pero como `VARCHAR(64)`, y los MIME de Office no entran; `V141` lo agranda a `VARCHAR(255)`. `source_type`/`url`/`transcript_url` existen desde `V59` sin cambios. |
 | D8 | Dependencia WEBP autorizada: `com.twelvemonkeys.imageio:imageio-webp`. |
 | D9 | El OCR requiere Tesseract en la imagen y `LLM_RAG_OCR_ENABLED=true` (default `false`). |
@@ -320,7 +320,7 @@ OCR de imágenes demoran la parte de documentos/texto (separar reduce riesgo de 
 
 ### 12.3 E2E / smoke (servicios reales)
 
-- Flujo Tema 02 → Kafka → worker → índice por cada familia (documento, texto, imagen), con
+- Flujo Cursos → Kafka → worker → índice por cada familia (documento, texto, imagen), con
   `traceparent`/`X-Request-Id` propagados.
 - Errores: `UNSUPPORTED_MEDIA_TYPE`, `HASH_MISMATCH`, `SIZE_LIMIT_EXCEEDED`, dead-letter.
 
@@ -366,7 +366,7 @@ rg -n "maven-checkstyle-plugin|maven-pmd-plugin" pom.xml
 2. **OCR operativo**: sin `LLM_RAG_OCR_ENABLED=true` y Tesseract, las imágenes no se indexan (aceptado y documentado).
 3. **WEBP**: verificar el reader en el contenedor antes de cerrar (probar con un WEBP real).
 4. **Texto sin firma**: mitigado por `content_hash` + detección de Tika; conviene un test que verifique que un binario arbitrario no se trate como CSV/TXT.
-5. **Nombres de campos LINK/VIDEO**: a confirmar con Tema 02.
+5. **Nombres de campos LINK/VIDEO**: a confirmar con Cursos.
 6. **`visibility`**: al ser interno, no debe filtrarse al contrato; riesgo de reabrir la discusión en la issue.
 7. **Numeración Flyway**: `V141` (develop llega a `V140`); `visibility`, si se hace, toma el siguiente libre.
 

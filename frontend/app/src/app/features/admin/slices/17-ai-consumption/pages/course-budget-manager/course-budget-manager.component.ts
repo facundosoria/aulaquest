@@ -112,7 +112,7 @@ interface BudgetRead {
 }
 
 /**
- * "Créditos del curso" for the ADMIN (G03 LF2), in Backoffice → Consumo de IA → Créditos and in
+ * "Créditos del curso" for the ADMIN (Servicio de LLM / Inteligencia Artificial LF2), in Backoffice → Consumo de IA → Créditos and in
  * Curso → IA → Créditos, so both routes write the same way:
  *
  * - "Este curso tiene N créditos…" and four figures: credits of the course, given out, in Market

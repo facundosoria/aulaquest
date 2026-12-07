@@ -1,7 +1,7 @@
 # Modo de desarrollo (dev mode)
 
 Este documento explica los perfiles de desarrollo del frontend, por qué existen, qué
-alcance tienen y cómo se usan. Es documentación de uso interno del equipo de Tema 05; no
+alcance tienen y cómo se usan. Es documentación de uso interno del equipo de Desafíos prácticos; no
 forma parte del código productivo ni del bundle que se despliega.
 
 ## Qué es
@@ -13,7 +13,7 @@ todos los servicios de la cátedra existen tres perfiles:
 
 - `npm run dev`: proxy por defecto (`proxy.conf.json`), identidad fija de alumno.
 - `npm run dev:mock`: proxy alternativo (`proxy.conf.mock.cjs`) que apunta la ruta de
-  Tema 05 al mock local para el tutor.
+  Desafíos prácticos al mock local para el tutor.
 - `npm run dev:professor`: mismo proxy que `dev`, pero con identidad fija de profesor.
 
 Los tres comparten el mismo código y el mismo build; lo único que cambia es el destino de
@@ -21,17 +21,17 @@ Los tres comparten el mismo código y el mismo build; lo único que cambia es el
 
 ## Por qué existe
 
-1. **Tema 01 (Identidad) todavía no existe.** El login se resuelve con el mock server de
+1. **Identidad todavía no existe.** El login se resuelve con el mock server de
    `mock-server/` en `http://localhost:8001`. `proxy.conf.json` ya apunta `/api/users`
    a ese puerto, así que el mock de auth es necesario en los tres modos.
-2. **El tutor externo todavía es un fake.** El backend de Tema 05 expone las rutas del
+2. **El tutor externo todavía es un fake.** El backend de Desafíos prácticos expone las rutas del
    tutor, pero el proveedor LLM real aún no está integrado. El mock permite simular la
    conversación como alternativa al tutor fake del backend.
 3. **El dev-server tiene un único target por ruta.** Como el mock vive en otro puerto
    (`:8001`), para que las respuestas del tutor las sirva el mock hace falta un perfil de
    proxy distinto. De ahí `dev:mock`.
 4. **No hay todavía autenticación/autorización real por rol.** Para poder probar los
-   endpoints protegidos por rol (alumno vs. profesor) sin depender de Tema 01, el proxy
+   endpoints protegidos por rol (alumno vs. profesor) sin depender de Identidad, el proxy
    inyecta un header de rol fijo según el perfil elegido. Esto es lo que separa
    `dev:professor` de los otros dos.
 
@@ -54,9 +54,9 @@ Los tres comparten el mismo código y el mismo build; lo único que cambia es el
 - La entrega commitea el snapshot final y congela el intento. El backend inicia la
   evaluación y el frontend consulta `GET /attempts/{id}/correction` hasta recibir el
   resultado. `POST /engine/evaluate` se usa únicamente para un reintento manual.
-- Requiere el backend de Tema 05 corriendo en `:8086` con proveedor Git configurado, con
+- Requiere el backend de Desafíos prácticos corriendo en `:8086` con proveedor Git configurado, con
   `app.engine.sandbox.mode=local` para poder evaluar sin el microservicio de Sandbox
-  (Tema 06): el backend compila y ejecuta el código con su `LocalRunnerClient`, que **no
+  (Sandbox de ejecución): el backend compila y ejecuta el código con su `LocalRunnerClient`, que **no
   aísla el código** como lo haría un sandbox real. Usalo solo con soluciones controladas;
   si el runner no está disponible o algo falla, la corrección puede quedar
   `PARTIAL_PENDING` o `ERROR`, y el panel lo refleja.
@@ -70,7 +70,7 @@ Los tres comparten el mismo código y el mismo build; lo único que cambia es el
   al backend real en `:8086`.
 - Abre el IDE con la misma semilla del launcher (contenido simulado, no de GitHub).
 - Permite recorrer el flujo completo incluida la evaluación real, con el tutor simulado.
-- Requiere el backend de Tema 05 corriendo en `:8086` (el mock le reenvía las requests).
+- Requiere el backend de Desafíos prácticos corriendo en `:8086` (el mock le reenvía las requests).
 
 ### `npm run dev:professor` (backend real, profesor)
 
@@ -80,12 +80,12 @@ Los tres comparten el mismo código y el mismo build; lo único que cambia es el
 - El launcher del mock (`POST /api/v1/dev/practical-attempt`) también puede fabricar
   headers de desarrollo `PROFESSOR` o `MS` al crear el desafío/intento de prueba; eso es
   independiente de qué usuario inició sesión en el mock de auth, y no valida roles reales
-  ni consulta a Tema 03.
-- Requiere el backend de Tema 05 corriendo en `:8086`, igual que `npm run dev`.
+  ni consulta a Motor de desafíos.
+- Requiere el backend de Desafíos prácticos corriendo en `:8086`, igual que `npm run dev`.
 
 ## Desafíos SQL (`SQL_QUERY`) sin el backend real: `dev:sql`
 
-Para ver y editar la pantalla del alumno de los desafíos SQL sin depender del backend de Tema 05 (ni de
+Para ver y editar la pantalla del alumno de los desafíos SQL sin depender del backend de Desafíos prácticos (ni de
 su flag `app.sql.enabled`) hay un mock completo en `mock-server/sql-attempt-api.mjs`.
 
 ### Comando exacto
@@ -144,7 +144,7 @@ nada de esto, y `npm run dev` sigue apuntando al backend real. Nada de esto entr
 
 ### Para probar contra el back real
 
-Hace falta el backend de Tema 05 con `app.sql.enabled=true` y un desafío SQL de demostración
+Hace falta el backend de Desafíos prácticos con `app.sql.enabled=true` y un desafío SQL de demostración
 (los ejemplos `query-join`, `dml-update` y `ddl-create-table` del repo del back). Con `npm run dev`
 (proxy a `:8086`) se abre el intento desde "Mis intentos" o desde el hub. Mientras el back no envíe
 `visible_tables` ni `code`/`reason`, la pantalla usa el SQL en texto y los textos genéricos.
@@ -243,7 +243,7 @@ Rutas que responde (mismas del backend, en snake_case y con `problem+json` con `
 
 ## Alcance
 
-- Solo afecta al dominio de Tema 05 (desafíos prácticos). No cambia producción ni otros
+- Solo afecta al dominio de Desafíos prácticos (desafíos prácticos). No cambia producción ni otros
   temas.
 - `proxy.conf.mock.cjs`, `mock-server/` y el launcher son herramientas de desarrollo:
   no se importan desde `src/` y no entran al bundle.
@@ -255,7 +255,7 @@ Rutas que responde (mismas del backend, en snake_case y con `problem+json` con `
 - Los headers de rol que inyecta el proxy (`STUDENT` / `PROFESSOR`) permiten probar
   endpoints protegidos por rol, pero **no son autenticación ni autorización real** y no
   deben tomarse como medida de seguridad.
-- El login siempre pasa por el mock de auth (Tema 01 pendiente).
+- El login siempre pasa por el mock de auth (Identidad pendiente).
 - Los desafíos e intentos que crea el launcher son descartables.
 - El contenido que se ve en el IDE es una semilla del launcher, no contenido real del
   desafío en GitHub.
@@ -263,18 +263,13 @@ Rutas que responde (mismas del backend, en snake_case y con `problem+json` con `
 ## Requisitos previos
 
 - Node.js y npm instalados (ver `package.json` para las versiones recomendadas).
-- Dependencias del FE instaladas, incluido el paquete privado `@2026-p4-fe/ui`. Para
-  instalarlo hace falta iniciar sesión en GitHub Packages:
-
-  ```bash
-  npm run auth
-  ```
+- Dependencias del FE instaladas, incluida la librería visual local `@2026-p4-fe/ui` (primero `npm run build` en `../ui-kit`, después `npm install`; ver el README).
 
 - Puertos libres: `4200` (FE), `8001` (mock) y `8086` (BE).
 
 ## Cómo se usa
 
-1. Levantá el backend de Tema 05 en `:8086` con su proveedor Git configurado (ver la
+1. Levantá el backend de Desafíos prácticos en `:8086` con su proveedor Git configurado (ver la
    documentación del backend).
 2. En otra terminal, levantá el mock de auth (necesario en los tres modos):
 

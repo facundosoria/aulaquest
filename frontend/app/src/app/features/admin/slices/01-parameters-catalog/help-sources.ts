@@ -24,9 +24,9 @@ const SERVICE_IMPL =
 const DYNAMIC_CONTRACT = 'tpi-backoffice@d3b04d89:CONTRATOS_PARAMETROS_DINAMICOS.md';
 
 /** The definitions were written and approved by the owner of the screen. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-22';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-22';
 const SYSTEM_OWNER =
-  'defined by the module team (Group 06, Backoffice), 2026-11-04';
+  'defined by the module team (Backoffice), 2026-11-04';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

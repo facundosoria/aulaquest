@@ -11,10 +11,10 @@ import { RoadmapApiError } from '../../data-access/roadmap-http/http-roadmap.ada
 import { GroupRoadmapAssignmentComponent } from './group-roadmap-assignment.component';
 
 const oldGroups = [
-  { id: 'g1', courseCohortId: 'c1', name: 'Group 1' },
-  { id: 'g2', courseCohortId: 'c1', name: 'Group 2' },
+  { id: 'g1', courseCohortId: 'c1', name: 'el equipo del módulo' },
+  { id: 'g2', courseCohortId: 'c1', name: 'el equipo del módulo' },
 ];
-const newGroup = { id: 'g3', courseCohortId: 'c1', name: 'Group 3' };
+const newGroup = { id: 'g3', courseCohortId: 'c1', name: 'Servicio de LLM / Inteligencia Artificial' };
 const allRoadmap: CourseRoadmap = {
   roadmapId: 'r1',
   courseId: 'c1',
@@ -167,7 +167,7 @@ describe('GroupRoadmapAssignmentComponent', () => {
     const { component, service, calls } = await setup([allRoadmap]);
     component.mode.set('new');
     await component.save();
-    expect(service.create).toHaveBeenCalledWith('c1', 'Roadmap Group 3', 'OWN');
+    expect(service.create).toHaveBeenCalledWith('c1', 'Roadmap Servicio de LLM / Inteligencia Artificial', 'OWN');
     expect(calls).toEqual(['settings', 'create', 'update', 'assign:new-r:g3', 'assign:r1:g1,g2']);
     expect(service.update).toHaveBeenCalledWith('new-r', { progressScope: 'ROADMAP' });
   });
@@ -181,15 +181,15 @@ describe('GroupRoadmapAssignmentComponent', () => {
     });
     component.mode.set('new');
     await component.save();
-    expect(component.failure()).toContain('Group 2');
-    expect(component.failure()).toContain('Group 3');
+    expect(component.failure()).toContain('el equipo del módulo');
+    expect(component.failure()).toContain('Servicio de LLM / Inteligencia Artificial');
   });
 
   it('clones into the same course and scopes the clone before assigning it', async () => {
     const { component, service, calls } = await setup([allRoadmap]);
     component.mode.set('clone');
     await component.save();
-    expect(service.clone).toHaveBeenCalledWith('r1', 'c1', 'Roadmap Group 3', 'OWN');
+    expect(service.clone).toHaveBeenCalledWith('r1', 'c1', 'Roadmap Servicio de LLM / Inteligencia Artificial', 'OWN');
     expect(calls).toEqual(['settings', 'clone', 'update', 'assign:new-r:g3', 'assign:r1:g1,g2']);
   });
 

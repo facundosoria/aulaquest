@@ -1,7 +1,7 @@
 import { effect, untracked, type Signal, type WritableSignal } from '@angular/core';
 
 /**
- * Configurable behavior of a challenge version (G09-HU37), as the engine
+ * Configurable behavior of a challenge version (el equipo del módulo-HU37), as the engine
  * accepts and returns it. The case converter interceptor keeps the wire
  * snake_case in sync with these camelCase names.
  */

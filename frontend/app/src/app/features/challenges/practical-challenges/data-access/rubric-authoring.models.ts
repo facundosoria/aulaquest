@@ -1,6 +1,6 @@
 /**
  * Domain models for the evaluation rubric authoring of a practical challenge
- * (G05). They mirror the camelCase view of the `EvaluationRubricController`
+ * (el equipo del módulo). They mirror the camelCase view of the `EvaluationRubricController`
  * DTOs: the shared case-converter interceptor maps them to the snake_case wire,
  * and the payloads are NOT wrapped in the standard envelopes.
  */

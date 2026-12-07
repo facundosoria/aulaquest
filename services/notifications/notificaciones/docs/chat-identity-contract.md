@@ -1,7 +1,7 @@
 # Chat identity contract (decision D2)
 
 How the chat module learns who is calling. It never validates a JWT: the API Gateway does, and
-rewrites a small set of headers. This is the agreement with G07 (Identidad y Usuario), decision **D2**
+rewrites a small set of headers. This is the agreement with el equipo del módulo (Identidad y Usuario), decision **D2**
 of HU3/5.
 
 ## The headers

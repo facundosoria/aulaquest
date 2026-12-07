@@ -51,7 +51,7 @@ import { CourseAiConsumptionService } from '../../data-access/course-ai-consumpt
 import { getParticipantDisplayName } from '../../data-access/cohort-participant.models';
 
 /**
- * Curso › IA › Créditos › one student, for the teaching team (G03 LF4): what the student received,
+ * Curso › IA › Créditos › one student, for the teaching team (Servicio de LLM / Inteligencia Artificial LF4): what the student received,
  * used and has, and their movements, simple, named by source or AI feature. No reservations,
  * debt, quality nor technical states. The AI usage itself (features, tokens, cost) is on the
  * Consumption tab of the course.

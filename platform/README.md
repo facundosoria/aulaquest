@@ -10,38 +10,32 @@ de la asignatura Programación IV y Metodología de Sistemas II de la carrera
 The docker compose of the whole platform, and the register of the micros that join it.
 
 - **Flow A** — the whole platform on one PC: `docker compose up`.
-- **Flow B** — a team runs its micro at home and joins the shared server through Tailscale (`team/`).
+- **Flow B** — a team runs its micro at home and joins the shared server through Tailscale (the team templates are not included in this copy).
 
-Design: [docs/superpowers/specs/2026-09-21-two-flows-design.md](docs/superpowers/specs/2026-09-21-two-flows-design.md).
-Rules for contributors and agents: [AGENTS.md](AGENTS.md). Commands: [COMMANDS.md](COMMANDS.md).
-
-Docs: [flows](docs/flows.md) · [onboarding](docs/onboarding.md) · [mesh](docs/mesh.md) ·
-[observability](docs/observability.md) · [databases](docs/databases.md) ·
-[Kafka contract](docs/kafka-contract.md) · [Vault](docs/vault.md) ·
-[async attempt provisioning](docs/async-attempt-provisioning.md).
+Commands: [COMMANDS.md](COMMANDS.md).
 
 ## Kafka topics
 
 Auto-create is off. `event-bus/init-topics.sh` creates the topics below with 3 partitions and
 replication factor 1. Each domain topic has a dead-letter topic `{name}.DLT`. Broker listeners,
-heap and the mesh hostname stay as documented in the [Kafka contract](docs/kafka-contract.md).
+heap and the mesh hostname are configured in the compose files.
 
 | Domain | Topic | Dead letter | What it carries |
 | --- | --- | --- | --- |
-| Courses (Tema 02) | `courses.events` | `courses.events.DLT` | Course create, archive and changes |
-| Challenges (Tema 03) | `challenges.events` | `challenges.events.DLT` | Challenge results (`CHALLENGE_COMPLETED`) |
-| LLM / AI (Tema 07) | `llm.events` | `llm.events.DLT` | Scores, moderation and model status |
-| Chat (Tema 11) | `chat.events` | `chat.events.DLT` | Messages, channels and chat activity |
-| Notifications (Tema 11) | `notifications.events` | `notifications.events.DLT` | In-app alerts and transactional mail requests (`EMAIL_2FA`, and the rest) |
-| Market (Tema 09) | `market.events` | `market.events.DLT` | Market events and transactions |
-| Sandbox (Tema 06) | `sandbox.events` | `sandbox.events.DLT` | Sandbox execution events |
-| Users (Tema 01) | `users.events` | `users.events.DLT` | Users-service events |
-| Identity audit (Tema 01) | `identity.audit.events` | `identity.audit.events.DLT` | Identity audit. Notifications consumes it, including password changes |
+| Courses (Cursos) | `courses.events` | `courses.events.DLT` | Course create, archive and changes |
+| Challenges (Motor de desafíos) | `challenges.events` | `challenges.events.DLT` | Challenge results (`CHALLENGE_COMPLETED`) |
+| LLM / AI (Servicio de LLM / Inteligencia Artificial) | `llm.events` | `llm.events.DLT` | Scores, moderation and model status |
+| Chat (Notificaciones y chat) | `chat.events` | `chat.events.DLT` | Messages, channels and chat activity |
+| Notifications (Notificaciones y chat) | `notifications.events` | `notifications.events.DLT` | In-app alerts and transactional mail requests (`EMAIL_2FA`, and the rest) |
+| Market (Mercado) | `market.events` | `market.events.DLT` | Market events and transactions |
+| Sandbox (Sandbox de ejecución) | `sandbox.events` | `sandbox.events.DLT` | Sandbox execution events |
+| Users (Identidad) | `users.events` | `users.events.DLT` | Users-service events |
+| Identity audit (Identidad) | `identity.audit.events` | `identity.audit.events.DLT` | Identity audit. Notifications consumes it, including password changes |
 | Administration | `administration.events` | `administration.events.DLT` | Administration domain events |
-| Accounting (Tema 08) | `accounting.events` | `accounting.events.DLT` | Coins, lives, holds and item inventory. Key: `studentId:courseId` |
+| Accounting (Contabilidad) | `accounting.events` | `accounting.events.DLT` | Coins, lives, holds and item inventory. Key: `studentId:courseId` |
 | Roadmap | `roadmap.events` | `roadmap.events.DLT` | Roadmap domain events |
 
-Other groups publish alerts and mail requests on `notifications.events`. Tema 11 uses these
+Other groups publish alerts and mail requests on `notifications.events`. Notificaciones y chat uses these
 internal lanes; the fatal mailbox is lowercase, not `.DLT`:
 
 - `mail.events.retry.short`

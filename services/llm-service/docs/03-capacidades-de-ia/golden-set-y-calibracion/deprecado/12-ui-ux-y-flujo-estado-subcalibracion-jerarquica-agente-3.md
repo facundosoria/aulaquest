@@ -493,7 +493,7 @@ sequenceDiagram
     W->>H: POST /calibrations/{run}/activate
     H-->>W: ActiveCalibration
     H-->>H: crea cascade tasks (PENDING_GLOBAL_ACTIVATION → REVIEW_REQUIRED)
-    W->>H: GET assignments / reviews (G4,H4)
+    W->>H: GET assignments / reviews (H4)
     H-->>W: tareas + overlay derivado
     W-->>D: Panel de revisión diferida (D-50)
     alt Base global cambió para un desafío

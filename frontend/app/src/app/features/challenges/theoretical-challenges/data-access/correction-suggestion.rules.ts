@@ -64,10 +64,10 @@ export interface PenaltiesView {
 }
 
 /**
- * What the professor sees of the Tema 07 suggestion of an answer (HU123):
+ * What the professor sees of the Servicio de LLM / Inteligencia Artificial suggestion of an answer (HU123):
  * - `none`: the answer was queued before HU91;
- * - `requested`: Tema 07 has not answered yet;
- * - `unavailable`: Tema 07 failed, or the AI could not grade it and there is no usable
+ * - `requested`: Servicio de LLM / Inteligencia Artificial has not answered yet;
+ * - `unavailable`: Servicio de LLM / Inteligencia Artificial failed, or the AI could not grade it and there is no usable
  *   suggestion by key terms either;
  * - `noMaterial`: the question has no material to suggest from;
  * - `review`: the AI could not decide, or a value this front does not know;
@@ -203,7 +203,7 @@ const REVIEW: SuggestionView = { kind: 'review' };
 /**
  * Whether the reason leaves the verdict in doubt: one this front does not know, or one
  * that says the AI could not decide.
- * @param reviewReason the reason Tema 07 sent, if any
+ * @param reviewReason the reason Servicio de LLM / Inteligencia Artificial sent, if any
  * @returns false for no reason or a known, decided one
  */
 const isUnclearReason = (reviewReason: string | null): boolean =>
@@ -288,7 +288,7 @@ const suggestedView = (
 };
 
 /**
- * When the AI failed, Tema 07 still sends the result by key terms. It is shown only
+ * When the AI failed, Servicio de LLM / Inteligencia Artificial still sends the result by key terms. It is shown only
  * when it gives a clear verdict with points; otherwise the AI simply could not help.
  * @param suggestion the suggestion whose AI outcome is `UNAVAILABLE`
  * @param scale the scale the professor reads grades in
@@ -447,7 +447,7 @@ export const canAcceptSuggestion = (view: SuggestionView): boolean => view.kind 
  * Whether the answer seems to carry instructions for a model. It is shown
  * whatever the suggestion says, because it does not change it.
  * @param suggestion the suggestion of the answer, if any
- * @returns true when Tema 07 marked it
+ * @returns true when Servicio de LLM / Inteligencia Artificial marked it
  */
 export const isSuspectAnswer = (suggestion: CorrectionSuggestion | null | undefined): boolean =>
   suggestion?.suspectAnswer === true;

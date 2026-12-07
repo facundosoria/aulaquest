@@ -9,8 +9,8 @@ didáctica ([08 · sincronización con la guía didáctica](../08-preguntas-inve
 [ADR-009](../00-gobierno-y-evolucion/02-decisiones-y-pendientes.md).
 
 **Debe fusionarse en [`llm-service.openapi.yaml`](llm-service.openapi.yaml) cuando se decida
-"streaming: propagar o revertir" (ítem I-10 — decisión interna de Tema 07, no requiere sesión
-conjunta) y `practice-service` (Tema 05) acuerde consumir SSE.** Hasta entonces el contrato
+"streaming: propagar o revertir" (ítem I-10 — decisión interna de Servicio de LLM / Inteligencia Artificial, no requiere sesión
+conjunta) y `practice-service` (Desafíos prácticos) acuerde consumir SSE.** Hasta entonces el contrato
 ejecutable sigue siendo solo `POST /api/llm/tutor/interactions` con respuesta completa. Al
 fusionar, `info.version` pasa a la siguiente versión menor (cambio aditivo, retrocompatible).
 

@@ -1,7 +1,7 @@
-# Contratos de integración — G09-HU03
+# Contratos de integración — el equipo del módulo-HU03
 
 Estado de cada punto del acuerdo. Lo marcado como **RESUELTO** sale del
-propio documento de planificación del sprint (G09-sprint1-hu-y-tareas.md)
+propio documento de planificación del sprint (el equipo del módulo-sprint1-hu-y-tareas.md)
 y no necesita negociación. Lo marcado como **PROPUESTA** es un borrador
 nuestro: todavía no lo confirmó el equipo dueño de la dependencia.
 
@@ -68,4 +68,4 @@ JWT firmado, etc.), se adapta.
 Si para el día 5 del sprint estos dos puntos pendientes no están
 confirmados por los equipos de Roadmap y Práctico/Teórico, se congelan
 como supuesto propio (los valores de esta propuesta), documentado como
-tal, y se escala en la daily — tal como lo define el CA de G09-HU03.
+tal, y se escala en la daily — tal como lo define el CA de el equipo del módulo-HU03.

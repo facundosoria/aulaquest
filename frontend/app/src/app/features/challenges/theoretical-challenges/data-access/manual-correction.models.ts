@@ -1,7 +1,7 @@
 import { GradeScale } from './grade-scale';
 
 /**
- * Where the Tema 07 suggestion of an answer stands (HU91): asked and not
+ * Where the Servicio de LLM / Inteligencia Artificial suggestion of an answer stands (HU91): asked and not
  * answered yet, answered, failed, or not possible because the question does
  * not come from the generator.
  */
@@ -10,7 +10,7 @@ export type SuggestionStatus = 'REQUESTED' | 'SUGGESTED' | 'UNAVAILABLE' | 'NO_O
 /** D19: what happened with the AI grading by the rubric. */
 export type AiOutcome = 'APPLIED' | 'NOT_APPLIED' | 'UNAVAILABLE';
 
-/** Why Tema 07 suggests what it suggests (HU91, D19). `REVIEW` means "review it". */
+/** Why Servicio de LLM / Inteligencia Artificial suggests what it suggests (HU91, D19). `REVIEW` means "review it". */
 export type ReviewReason =
   | 'FULL_COVERAGE'
   | 'PARTIAL_COVERAGE'
@@ -40,7 +40,7 @@ export interface CriterionScore {
 }
 
 /**
- * The Tema 07 suggestion for an open answer (HU91), only for the professor:
+ * The Servicio de LLM / Inteligencia Artificial suggestion for an open answer (HU91), only for the professor:
  * the student never sees the terms, the score nor the justification. Every
  * code may bring a value this front does not know yet, which reads as
  * "review it" (HU123).
@@ -59,7 +59,7 @@ export interface CorrectionSuggestion {
   readonly coverage: number | null;
   readonly matchedTerms: readonly string[] | null;
   readonly missingTerms: readonly string[] | null;
-  /** Always true since Tema 07 4.14.0: the professor confirms every grade. */
+  /** Always true since Servicio de LLM / Inteligencia Artificial 4.14.0: the professor confirms every grade. */
   readonly needsReview: boolean | null;
   /** `NO_AI` (term coverage) or `AI` (the professor's rubric). */
   readonly correctionPath: string | null;
@@ -126,7 +126,7 @@ export interface PenaltyScore {
 }
 
 /**
- * Where the last new AI analysis the professor asked for stands. `NOT_APPLIED`: Tema 07 did not
+ * Where the last new AI analysis the professor asked for stands. `NOT_APPLIED`: Servicio de LLM / Inteligencia Artificial did not
  * apply the AI to it (a course without AI, the AI path off, a suspect answer); not a failure, and
  * it gives its place in the limit back.
  */
@@ -198,7 +198,7 @@ export interface PendingCorrection extends CorrectionAnswer {
   readonly dueSoon: boolean;
   /** HU115: count of OPEN or CONTACTED integrity alerts for this answer. */
   readonly integrityFlags?: number;
-  /** HU91: the Tema 07 suggestion; null for an answer queued before HU91. */
+  /** HU91: the Servicio de LLM / Inteligencia Artificial suggestion; null for an answer queued before HU91. */
   readonly suggestion?: CorrectionSuggestion | null;
   /**
    * HU96: if nobody grades it before the content closes, the system settles

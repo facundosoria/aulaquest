@@ -1,4 +1,4 @@
-# Tema 12 — Backoffice ↔ LLM
+# Backoffice — Backoffice ↔ LLM
 
 Todo HTTP pasa por API Gateway. Errores: RFC 7807.
 

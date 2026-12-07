@@ -97,7 +97,7 @@ const RESULT_POLL_MAX_ATTEMPTS = 90;
  * Container page for HU04: opening a valid practical attempt.
  *
  * It validates the opening identifiers (`desafioId`, `alumnoId`, `intentoId`),
- * retrieves the attempt context (created upstream by Tema 03), the challenge
+ * retrieves the attempt context (created upstream by Motor de desafíos), the challenge
  * resource and the saved version of the attempt Git workspace, and drives the
  * workspace states. It also owns the local working copy: it detects unsaved
  * changes, persists a per-device draft and resolves the conflict between a
@@ -810,10 +810,10 @@ export class AttemptWorkspacePageComponent {
   private initializedTutorAttemptId: string | undefined;
 
   constructor() {
-    // STUB PARCIAL: el corte definitivo va en el front del Tema 03, donde no se
+    // STUB PARCIAL: el corte definitivo va en el front del Motor de desafíos, donde no se
     // ofrece el botón de resolver desde móvil. Acá gateamos con isDesktop() como red
     // de seguridad: desde un dispositivo móvil no se consulta nada y solo se
-    // renderiza el aviso. Cuando el Tema 03 bloquee el inicio, se puede revisar
+    // renderiza el aviso. Cuando el Motor de desafíos bloquee el inicio, se puede revisar
     // si este gate sigue siendo necesario.
     effect(() => {
       const intentoId = this.intentoId();

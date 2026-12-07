@@ -1,4 +1,4 @@
-> Actualización G03 (2026-10-24): NO_AI y cuota interna conservan ALLOW determinista explícito; UNKNOWN y agotamiento técnico sin evidencia usan PENDING/EXPIRED. Ver [matriz vigente](../06-operacion-calidad-y-pruebas/moderacion-cierre-tecnico.md).
+> Actualización Servicio de LLM / Inteligencia Artificial (2026-10-24): NO_AI y cuota interna conservan ALLOW determinista explícito; UNKNOWN y agotamiento técnico sin evidencia usan PENDING/EXPIRED. Ver [matriz vigente](../06-operacion-calidad-y-pruebas/moderacion-cierre-tecnico.md).
 
 # Moderador de respaldo sin IA
 
@@ -231,12 +231,12 @@ respaldo mientras las IAs están caídas.
 
 | Dónde | Qué | Dueño |
 |---|---|---|
-| llm-service | Respaldo en `ModerationCandidateDecisionService` y reglas de §6 | G03 |
-| llm-service | Archivos de reglas (§10) y test de medición (§11) | G03 |
-| llm-service | Prioridad en la cola (§9) | G03 |
-| llm-service | Interruptores y métrica (§5, §12) | G03 |
-| Contrato | Combinación `PENDING` + `SELF_HARM` y valor `deterministic` | G03 propone, **con OK previo**; chat firma |
-| Chat | Avisar al docente y al admin ante `PENDING` + `SELF_HARM`, y qué hacer si después llega `ALLOW` | G02 |
+| llm-service | Respaldo en `ModerationCandidateDecisionService` y reglas de §6 | Servicio de LLM / Inteligencia Artificial |
+| llm-service | Archivos de reglas (§10) y test de medición (§11) | Servicio de LLM / Inteligencia Artificial |
+| llm-service | Prioridad en la cola (§9) | Servicio de LLM / Inteligencia Artificial |
+| llm-service | Interruptores y métrica (§5, §12) | Servicio de LLM / Inteligencia Artificial |
+| Contrato | Combinación `PENDING` + `SELF_HARM` y valor `deterministic` | Servicio de LLM / Inteligencia Artificial propone, **con OK previo**; chat firma |
+| Chat | Avisar al docente y al admin ante `PENDING` + `SELF_HARM`, y qué hacer si después llega `ALLOW` | el equipo del módulo |
 
 **Se puede entregar en dos partes:** los bloqueos (§4, §6.1, §6.2, §8 a §12) no dependen de chat. El aviso de
 autolesión (§7) espera la firma del contrato, con su interruptor apagado.

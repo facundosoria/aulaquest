@@ -1,4 +1,4 @@
-# Tema 02 — Cursos y Matrícula ↔ LLM
+# Cursos — Cursos y Matrícula ↔ LLM
 
 Todo HTTP pasa por API Gateway. Errores: RFC 7807.
 

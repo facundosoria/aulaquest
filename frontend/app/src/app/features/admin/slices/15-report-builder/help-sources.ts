@@ -36,7 +36,7 @@ const PAGE = `${FE}/slices/15-report-builder/pages/report-builder-page/report-bu
 const MODELS = `${FE}/slices/15-report-builder/data-access/report-builder.models.ts`;
 
 /** The definitions were written and approved by the person who implements the screen's help. */
-const OWNER = 'defined by the module team (Group 06, Backoffice), 2026-10-22';
+const OWNER = 'defined by the module team (Backoffice), 2026-10-22';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so
@@ -61,6 +61,6 @@ export const REPORT_BUILDER_HELP_SOURCES: Readonly<
   surveyMetrics: [
     `${ENGINE}/SurveyQueryStrategy.java (L36-60)`,
     `${ENGINE}/MetricRules.java (L106-107, L122-125)`,
-    'drafted from the code above and shown to the person on screen; approved by the module team (Group 06, Backoffice), 2026-11-04',
+    'drafted from the code above and shown to the person on screen; approved by the module team (Backoffice), 2026-11-04',
   ],
 };

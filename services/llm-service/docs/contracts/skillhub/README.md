@@ -52,9 +52,9 @@ administrador las acepte.
 
 - **Baja de `practice-deferred-evaluation-resilience-contract`.** Su contenido propio pasó a
   `llm-service-kafka-contract` v10 (no bloquear la entrega, RF-IA-27; el modificador de XP PAR-05 lo aplica el
-  motor de desafíos, Tema 03; ideas propuestas de reintento y reanudación). La v4 quedó como aviso de
+  motor de desafíos, Motor de desafíos; ideas propuestas de reintento y reanudación). La v4 quedó como aviso de
   "reemplazado"; falta que un admin borre la entrada del hub.
-- **Acortar.** El skill de Tema 05 y el contrato de chat podrían remitir a los contratos en vez de repetir
+- **Acortar.** El skill de Desafíos prácticos y el contrato de chat podrían remitir a los contratos en vez de repetir
   tópico, keys y envelope.
 
 ## Notas

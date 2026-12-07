@@ -1,6 +1,6 @@
 # Moderación con mucho volumen: problema y solución
 
-> **Fecha:** 2026-10-15 · **Estado:** propuesta para discutir; nada implementado · **Para:** G03 (llm-service), G02 (chat/notificaciones) y el equipo del API Gateway
+> **Fecha:** 2026-10-15 · **Estado:** propuesta para discutir; nada implementado · **Para:** Servicio de LLM / Inteligencia Artificial (llm-service), el equipo del módulo (chat/notificaciones) y el equipo del API Gateway
 > **Relacionado:** el contrato (§2, reglas 7 y 8; D-8 y D-9) y `docs/contracts/moderacion-corpus/README.md` (la corrección del diccionario es lo que hace
 > crecer el volumen) y la PR [2026-P4-BE/tpi-notifications#176](https://github.com/2026-P4-BE/tpi-notifications/pull/176),
 > que ya amplía el diccionario.
@@ -118,14 +118,14 @@ pico de un lado no bloquea al otro.
 
 | Paso | Qué | Dueño | Listo cuando |
 |---:|---|---|---|
-| 1 | Acordar la meta de capacidad (5.1) y agregarla al contrato | G02 + G03 | Firmada |
-| 2 | Prueba de carga inicial con proveedores simulados | G03 | Hay números de base |
-| 3 | Limitador por proveedor y reparto en vivo/cola (5.2) | G03 | La cola nunca supera la cuota |
-| 4 | Reintentos y breaker en chat (5.4) | G02 | Con llm-service saturado, la carga no se multiplica |
+| 1 | Acordar la meta de capacidad (5.1) y agregarla al contrato | el equipo del módulo + Servicio de LLM / Inteligencia Artificial | Firmada |
+| 2 | Prueba de carga inicial con proveedores simulados | Servicio de LLM / Inteligencia Artificial | Hay números de base |
+| 3 | Limitador por proveedor y reparto en vivo/cola (5.2) | Servicio de LLM / Inteligencia Artificial | La cola nunca supera la cuota |
+| 4 | Reintentos y breaker en chat (5.4) | el equipo del módulo | Con llm-service saturado, la carga no se multiplica |
 | 5 | Límite propio para la moderación en el Gateway (5.3) | Gateway | Un pico del tutor no afecta a la moderación |
-| 6 | Métricas y alerta en el backoffice (5.6) | G03 | El admin ve la saturación antes que los alumnos |
-| 7 | Medir el límite real de omni y decidir el plan de exámenes (5.5) | G03 | Plan escrito |
-| 8 | Repetir la prueba de carga | G03 + G02 | Se cumple la meta de 5.1 |
+| 6 | Métricas y alerta en el backoffice (5.6) | Servicio de LLM / Inteligencia Artificial | El admin ve la saturación antes que los alumnos |
+| 7 | Medir el límite real de omni y decidir el plan de exámenes (5.5) | Servicio de LLM / Inteligencia Artificial | Plan escrito |
+| 8 | Repetir la prueba de carga | Servicio de LLM / Inteligencia Artificial + el equipo del módulo | Se cumple la meta de 5.1 |
 
 ## 7. Criterios de aceptación
 

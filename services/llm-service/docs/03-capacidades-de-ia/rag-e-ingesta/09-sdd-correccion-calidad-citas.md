@@ -1,7 +1,7 @@
 # SDD — Corrección de calidad de citas RAG (rerank, MMR, idempotencia y contrato)
 
 - **Rama:** `fix/rag-calidad-citas`
-- **Servicio:** `llm-service` (Tema 07)
+- **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 - **Estado:** implementado; gate completo pendiente por un flake ajeno a este cambio
   (`JevSocialModerationIT`, ver §5.1).
 - **Documentos relacionados:** `docs/03-capacidades-de-ia/rag-e-ingesta/07-sdd-implementacion-ingesta-repositorio-github.md`,

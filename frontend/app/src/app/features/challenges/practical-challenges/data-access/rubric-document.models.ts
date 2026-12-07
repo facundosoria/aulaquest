@@ -1,5 +1,5 @@
 /**
- * Models of the full evaluation rubric document (G05): the four base dimensions plus the block of
+ * Models of the full evaluation rubric document (el equipo del módulo): the four base dimensions plus the block of
  * configurable criteria. They are the camelCase view of the wire the case-converter interceptor
  * maps to and from snake_case, so the keys of a criterion `params` map arrive camelized
  * (`maxStatements`) while the ids the catalog announces stay as the backend sends them

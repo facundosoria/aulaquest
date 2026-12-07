@@ -727,7 +727,7 @@ export const withQuestion = (draft: DraftView, question: DraftQuestion): DraftVi
   return { ...draft, questions, counts: countsOf(questions) };
 };
 
-/** The 409 codes of the draft (contract with Tema 07, section 6). */
+/** The 409 codes of the draft (contract with Servicio de LLM / Inteligencia Artificial, section 6). */
 export type DraftConflict =
   | 'request_not_ready'
   | 'draft_not_editable'

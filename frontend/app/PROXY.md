@@ -21,11 +21,11 @@ Cada grupo tiene asignada una ruta en `proxy.conf.json`. Si tu equipo está desa
 3. Cambiá el puerto de `"target"` por el puerto donde levantaste tu microservicio local (ejemplo: si tu microservicio de cursos corre en el puerto `8080` o `9001`, poné `"target": "http://localhost:9001"`).
 4. Guardá el archivo y reiniciá `npm run dev` (los cambios en `proxy.conf.json` requieren reiniciar el servidor de Angular).
 
-> 💡 **Tip para probar solo**: Si estás en el equipo de **Banco (Tema 08)**, solo levantás tu backend de Banco en tu máquina. Las rutas `/api/v1/bank` y `/api/v1/ledger` irán a tu microservicio. El resto de las rutas del sistema no te molestarán.
+> 💡 **Tip para probar solo**: Si estás en el equipo de **Banco (Contabilidad)**, solo levantás tu backend de Banco en tu máquina. Las rutas `/api/v1/bank` y `/api/v1/ledger` irán a tu microservicio. El resto de las rutas del sistema no te molestarán.
 
 > 💡 **Identidad de la sesión**: `npm run dev` arranca con `proxy.conf.cjs`, que carga `proxy.conf.json` y solo le suma las rutas que tienen que llevar la identidad de quien inició sesión (leída de las cookies `fu_dev_uid` y `fu_dev_roles`): `/api/notifications` y `/api/llm/v1/help`. Así, el Centro de Ayuda muestra el manual del rol con el que entraste y no el docente fijo de `/api/llm`. Los cambios de puerto se siguen haciendo en `proxy.conf.json`.
 
-> 💡 **Tip para Mercado (Tema 09)**: `tpi-market` corre en el puerto `8084` bajo la ruta `/api/market` (sin versión `/v1`). En `proxy.conf.json` viene configurado con el rol `STUDENT` para validar el flujo completo de alumno (vitrina de ofertas, stock, compra y manejo de errores de reserva). Si necesitás gestionar el catálogo o plantillas como docente, cambiá `X-User-Roles` a `PROFESSOR` o `PROFESSOR,STUDENT`.
+> 💡 **Tip para Mercado**: `tpi-market` corre en el puerto `8084` bajo la ruta `/api/market` (sin versión `/v1`). En `proxy.conf.json` viene configurado con el rol `STUDENT` para validar el flujo completo de alumno (vitrina de ofertas, stock, compra y manejo de errores de reserva). Si necesitás gestionar el catálogo o plantillas como docente, cambiá `X-User-Roles` a `PROFESSOR` o `PROFESSOR,STUDENT`.
 
 ---
 
@@ -33,18 +33,18 @@ Cada grupo tiene asignada una ruta en `proxy.conf.json`. Si tu equipo está desa
 
 | Tema        | Dominio / Módulo              | Rutas API configuradas en proxy                                                                                                                   | Puerto sugerido                                                                                                |
 | :---------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
-| **Tema 01** | **Identidad y Usuarios**      | `/api/users` (sin versión — ver `core/config/api.config.ts`)                                                                                      | `http://localhost:8001`                                                                                        |
-| **Tema 02** | **Cursos y Matrícula**        | `/api/v1/courses`<br>`/api/v1/cohorts`                                                                                                            | `http://localhost:8002`                                                                                        |
-| **Tema 03** | **Motor de Desafíos**         | `/api/engine-challenge` (por el gateway; el micro no publica puerto propio)                                                                       | `http://localhost:8080`                                                                                        |
-| **Tema 04** | **Teóricos y Encuestas**      | `/api/theoretical-challenge`<br>`/api/v1/surveys`                                                                                                 | `http://localhost:8088`<br>`http://localhost:8004`                                                             |
-| **Tema 05** | **Desafíos Prácticos**        | `/api/v1/practical-challenges`<br>`/api/v1/submissions`                                                                                           | `http://localhost:8005`                                                                                        |
-| **Tema 06** | **Sandbox / Runtime**         | `/api/v1/sandbox`                                                                                                                                 | `http://localhost:8006`                                                                                        |
-| **Tema 07** | **Evaluación LLM (Tutor IA)** | `/api/v1/ai-tutor`<br>`/api/v1/ai-eval`                                                                                                           | `http://localhost:8007`                                                                                        |
-| **Tema 08** | **Banco (Gamificación)**      | `/api/v1/bank`<br>`/api/v1/ledger`                                                                                                                | `http://localhost:8008`                                                                                        |
-| **Tema 09** | **Mercado**                   | `/api/market` (vitrina, detalle, órdenes)                                                                                                         | `http://localhost:8084`                                                                                        |
-| **Tema 10** | **Roadmap y Ranking**         | `/api/roadmap` (roadmap y ranking)                                                                                                                | `http://localhost:8010`                                                                                        |
-| **Tema 11** | **Social y Notificaciones**   | `/api/chat` (módulo chat, puerto 8081)<br>`/api/notifications` (campana, puerto 8080 o 8011)<br>`/api/community` (comunidad y foros, puerto 8102) | Chat: `http://localhost:8081`<br>Notificaciones: `http://localhost:8080`<br>Comunidad: `http://localhost:8102` |
-| **Tema 12** | **Backoffice y Parámetros**   | `/api/administration`<br>`/api/reports`<br>`/api/backoffice`                                                                                      | `http://localhost:8098`                                                                                        |
+| **Identidad** | **Identidad y Usuarios**      | `/api/users` (sin versión — ver `core/config/api.config.ts`)                                                                                      | `http://localhost:8001`                                                                                        |
+| **Cursos** | **Cursos y Matrícula**        | `/api/v1/courses`<br>`/api/v1/cohorts`                                                                                                            | `http://localhost:8002`                                                                                        |
+| **Motor de desafíos** | **Motor de Desafíos**         | `/api/engine-challenge` (por el gateway; el micro no publica puerto propio)                                                                       | `http://localhost:8080`                                                                                        |
+| **Desafíos teóricos** | **Teóricos y Encuestas**      | `/api/theoretical-challenge`<br>`/api/v1/surveys`                                                                                                 | `http://localhost:8088`<br>`http://localhost:8004`                                                             |
+| **Desafíos prácticos** | **Desafíos Prácticos**        | `/api/v1/practical-challenges`<br>`/api/v1/submissions`                                                                                           | `http://localhost:8005`                                                                                        |
+| **Sandbox de ejecución** | **Sandbox / Runtime**         | `/api/v1/sandbox`                                                                                                                                 | `http://localhost:8006`                                                                                        |
+| **Servicio de LLM / Inteligencia Artificial** | **Evaluación LLM (Tutor IA)** | `/api/v1/ai-tutor`<br>`/api/v1/ai-eval`                                                                                                           | `http://localhost:8007`                                                                                        |
+| **Contabilidad** | **Banco (Gamificación)**      | `/api/v1/bank`<br>`/api/v1/ledger`                                                                                                                | `http://localhost:8008`                                                                                        |
+| **Mercado** | **Mercado**                   | `/api/market` (vitrina, detalle, órdenes)                                                                                                         | `http://localhost:8084`                                                                                        |
+| **Hoja de ruta** | **Roadmap y Ranking**         | `/api/roadmap` (roadmap y ranking)                                                                                                                | `http://localhost:8010`                                                                                        |
+| **Notificaciones y chat** | **Social y Notificaciones**   | `/api/chat` (módulo chat, puerto 8081)<br>`/api/notifications` (campana, puerto 8080 o 8011)<br>`/api/community` (comunidad y foros, puerto 8102) | Chat: `http://localhost:8081`<br>Notificaciones: `http://localhost:8080`<br>Comunidad: `http://localhost:8102` |
+| **Backoffice** | **Backoffice y Parámetros**   | `/api/administration`<br>`/api/reports`<br>`/api/backoffice`                                                                                      | `http://localhost:8098`                                                                                        |
 | **Global**  | **API Gateway (Fallback)**    | `/api` (cualquier otra ruta)                                                                                                                      | `http://localhost:8080`                                                                                        |
 
 ---
@@ -58,11 +58,11 @@ Si tenés levantado el ecosistema completo con Docker Compose y el **API Gateway
 
 ---
 
-## 🔒 Backoffice (Tema 12): jar local vs. instancia compartida
+## 🔒 Backoffice: jar local vs. instancia compartida
 
-**Jar local (`npm run dev`)**: las reglas del Tema 12 en `proxy.conf.json` apuntan a `localhost:8098`, el puerto de `backoffice-service` en el registry de la plataforma. El micro arranca en `8080` por defecto, así que levantalo con `SERVER_PORT=8098`. Esas reglas mandan headers de identidad fijos (`X-User-Roles: ADMIN`) porque el micro confía en que los puso el Gateway: sirven **solo** para tu jar personal.
+**Jar local (`npm run dev`)**: las reglas del Backoffice en `proxy.conf.json` apuntan a `localhost:8098`, el puerto de `backoffice-service` en el registry de la plataforma. El micro arranca en `8080` por defecto, así que levantalo con `SERVER_PORT=8098`. Esas reglas mandan headers de identidad fijos (`X-User-Roles: ADMIN`) porque el micro confía en que los puso el Gateway: sirven **solo** para tu jar personal.
 
-**Instancia compartida** (la de la malla del equipo o cualquier despliegue real): usá `proxy.conf.backoffice-gateway.cjs`, que rutea al API Gateway en vez de al micro directo. Iniciás sesión con una cuenta real del Tema 01 y el Gateway inyecta tu identidad; nunca se envían headers de identidad fijos.
+**Instancia compartida** (la de la malla del equipo o cualquier despliegue real): usá `proxy.conf.backoffice-gateway.cjs`, que rutea al API Gateway en vez de al micro directo. Iniciás sesión con una cuenta real del Identidad y el Gateway inyecta tu identidad; nunca se envían headers de identidad fijos.
 
 Contra el Gateway del tailnet del equipo (requiere tener la máquina unida a `nodo-1.red-privada.invalid`), desde Git Bash:
 
@@ -78,9 +78,9 @@ $env:GATEWAY_URL="http://nodo-2.red-privada.invalid:8080"; npx ng serve --port 4
 
 ---
 
-## 🪙 Backoffice (Tema 12): mock del consumo de IA
+## 🪙 Backoffice: mock del consumo de IA
 
-Las pantallas de **Consumo de IA** (`/admin/ai-consumption/**`) leen el `llm-service` de Tema 07. Para verlas sin Gateway ni Tema 07, el `mock-server` sirve `/api/llm/admin/**` con **un único juego de datos**, así todo el equipo ve los mismos números y coherentes entre pantallas (el costo del mes es la suma de los dominios y de la evolución).
+Las pantallas de **Consumo de IA** (`/admin/ai-consumption/**`) leen el `llm-service` de Servicio de LLM / Inteligencia Artificial. Para verlas sin Gateway ni Servicio de LLM / Inteligencia Artificial, el `mock-server` sirve `/api/llm/admin/**` con **un único juego de datos**, así todo el equipo ve los mismos números y coherentes entre pantallas (el costo del mes es la suma de los dominios y de la evolución).
 
 ```bash
 npm run mock:auth      # login + mock de consumo de IA en :8001
@@ -102,7 +102,7 @@ El mismo `npm run mock:auth` + `npm run dev:ai-mock` sirve también **Proveedore
 - `LLM_KEYS_MOCK_SCENARIO=vault-down npm run mock:auth` simula el vault caído (alta y rotación bloqueadas).
 - Las rutas de curso aceptan `ADMIN` y `PROFESSOR` (`usuario3@example.com` / `profesor123`).
 - **Escrituras:** cargar fondos y fijar el total de un curso cambian los datos en memoria hasta reiniciar el mock. Respeta el `Idempotency-Key` del contrato (misma clave y cuerpo = mismo resultado; otro cuerpo = `409`).
-- **Usuarios** usa el contrato 3.7.0 de Tema 07, todavía sin mergear: puede cambiar.
+- **Usuarios** usa el contrato 3.7.0 de Servicio de LLM / Inteligencia Artificial, todavía sin mergear: puede cambiar.
 
 ### Calibración del evaluador por curso y por desafío (OpenAPI 3.21.0)
 
@@ -167,7 +167,7 @@ Qué hay que saber:
 - La flecha azul junto a "Agregar prueba" abre "Una por cada clase del repo…" e "Importar desde archivo…" (`.json` o `.csv`, hasta 1 MB); el ⋮ de la tarjeta "Ejecución" solo abre "Ver YAML y cambios".
 - Guardar pide el mensaje del commit; el borrador de cambios sin guardar queda en el navegador (`localStorage`) hasta que se guarda.
 
-## 💬 Comunidad (Tema 11): navegar bajo la pestaña del curso solo con mocks
+## 💬 Comunidad (Notificaciones y chat): navegar bajo la pestaña del curso solo con mocks
 
 Para ver la comunidad sin users-service, community-service, docker ni gateway:
 
@@ -212,7 +212,7 @@ Un link, un formulario o un `GET` no activan la variante, a propósito: el heade
 
 Reiniciá el dev server. Ojo: `/api/users` está declarada dos veces en `proxy.conf.json` y vale la última.
 
-**Perfil Backoffice** (`proxy.conf.backoffice-gateway.cjs`, `GATEWAY_URL=...`): manda `/api/users`, `/api/administration`, `/api/reports`, `/api/backoffice` y `/api/llm` (consumo de IA, Tema 07) al Gateway. Agregá el header en `toGateway()` (cambio local) y reiniciá. De esas, hoy solo `/api/backoffice` es una ruta con variantes: `/api/users` está excluida y `/api/administration` y `/api/reports` no son rutas del Gateway.
+**Perfil Backoffice** (`proxy.conf.backoffice-gateway.cjs`, `GATEWAY_URL=...`): manda `/api/users`, `/api/administration`, `/api/reports`, `/api/backoffice` y `/api/llm` (consumo de IA, Servicio de LLM / Inteligencia Artificial) al Gateway. Agregá el header en `toGateway()` (cambio local) y reiniciá. De esas, hoy solo `/api/backoffice` es una ruta con variantes: `/api/users` está excluida y `/api/administration` y `/api/reports` no son rutas del Gateway.
 
 **Cómo saber que funcionó:** la respuesta trae `X-Tpi-Served-By: <instancia>`, la tuya cuando el nombre coincide.
 

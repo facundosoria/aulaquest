@@ -1,7 +1,7 @@
 # Kafka — estándar de eventos de la plataforma
 
 > **Fuente vigente:** la skill **`contratos-kafka`** del Skill Hub (v3), del grupo de Social y Notificaciones
-> (Tema 11), dueño del broker. Copia local: [`.skill-hub/contratos-kafka.md`](../../.skill-hub/contratos-kafka.md).
+> (Notificaciones y chat), dueño del broker. Copia local: [`.skill-hub/contratos-kafka.md`](../../.skill-hub/contratos-kafka.md).
 > Este documento resume lo que exige y separa **qué manda la plataforma** de **qué conservamos nosotros**. El
 > contrato ejecutable de `llm-service` es [`llm-service.asyncapi.yaml`](llm-service.asyncapi.yaml) v5.0.1.
 >
@@ -17,7 +17,7 @@ plataforma no lo contradice · **[pendiente]** falta que Notificaciones lo defin
 
 | Concepto | Qué significa | En este proyecto |
 |---|---|---|
-| Dominio | Una capacidad de negocio autónoma (bounded context), dueña de un tópico | Evaluación LLM (Tema 07) |
+| Dominio | Una capacidad de negocio autónoma (bounded context), dueña de un tópico | Evaluación LLM (Servicio de LLM / Inteligencia Artificial) |
 | Emisor | El microservicio que genera un hecho y quiere comunicarlo | `llm-service` (publica `SCORE_CALCULATED`, `MESSAGE_UNBLOCKED`…) |
 | Producer | El código que publica el evento en Kafka | `KafkaEventProducer` + `EventOutboxRelay` |
 | Kafka | El intermediario que recibe, guarda y distribuye los eventos | el bus de la plataforma, `event-bus:29092` |
@@ -76,18 +76,18 @@ Tópicos que usa `llm-service`:
 
 | Tópico | `event_type` | Publica | Consume | Estado en el broker compartido |
 |---|---|---|---|---|
-| `llm.events` | `ATTEMPT_CLOSED` | practice-service (Tema 05) | `llm-service` | 🔴 asignado en `contratos-kafka`, **no creado todavía** |
-| `llm.events` | `SCORE_CALCULATED`, `SCORE_DEFERRED` | `llm-service` | practice-service (Tema 05) | 🔴 ídem |
+| `llm.events` | `ATTEMPT_CLOSED` | practice-service (Desafíos prácticos) | `llm-service` | 🔴 asignado en `contratos-kafka`, **no creado todavía** |
+| `llm.events` | `SCORE_CALCULATED`, `SCORE_DEFERRED` | `llm-service` | practice-service (Desafíos prácticos) | 🔴 ídem |
 | `llm.events` | `MESSAGE_UNBLOCKED` | `llm-service` | chat / notifications | 🔴 ídem |
 | `llm.events` | `CALIBRATION_*`, `JAILBREAK_INCIDENT_DETECTED` (propuestos) | `llm-service` | cursos, admin | 🔴 ídem |
-| `courses.events` | `COURSE_MATERIAL_PUBLISHED`, `COURSE_MATERIAL_RETIRED` | courses-service (Tema 02) | `llm-service` | ✅ existe |
-| `courses.events` | `COURSE_COHORT_ARCHIVED` (`COURSE_ARCHIVED` se sigue aceptando como legado) | courses-service (Tema 02) | `llm-service` | ✅ existe |
+| `courses.events` | `COURSE_MATERIAL_PUBLISHED`, `COURSE_MATERIAL_RETIRED` | courses-service (Cursos) | `llm-service` | ✅ existe |
+| `courses.events` | `COURSE_COHORT_ARCHIVED` (`COURSE_ARCHIVED` se sigue aceptando como legado) | courses-service (Cursos) | `llm-service` | ✅ existe |
 | `llm.events` | `VERIFICATION_RESULT` | `llm-service` | sin consumidor en este repositorio | ✅ existe |
-| `llm.events` | `MATERIAL_INDEXED`, `MATERIAL_INDEXING_FAILED` | `llm-service` | courses-service (Tema 02) | ✅ existe |
+| `llm.events` | `MATERIAL_INDEXED`, `MATERIAL_INDEXING_FAILED` | `llm-service` | courses-service (Cursos) | ✅ existe |
 | `llm.events` | `EVALUATOR_UNAVAILABLE`, `EVALUATOR_RECOVERED`, `SCORE_DEFERRED_RETRY_EXHAUSTED`, `SCORE_CALCULATED`, `SCORE_MODIFIER_APPLIED`, `SKILL_INCIDENT_OPENED` | `llm-service` (los dos últimos sin productor todavía) | `llm-service` (avisos, un grupo por consumidor, `auto.offset.reset=latest`) | ✅ existe |
-| `llm.events` | `PROVIDER_CREDENTIAL_CREATED`, `_UPDATED`, `_SECRET_ROTATED`, `_DISABLED`, `_FUNDS_TOPPED_UP`, `_FUNDS_SET` (propuestos, issue 511; apagados por `llm.credentials.audit-events.enabled`) | `llm-service` | backoffice (Tema 12) | ✅ existe |
-| `courses.events` | `COURSE_COHORT_AI_TOGGLED` (propuesto) | courses-service (Tema 02) | `llm-service` | ✅ existe |
-| `administration.events` | `MODEL_CHANGED` (propuesto) | backoffice (Tema 12) | `llm-service` | ✅ existe |
+| `llm.events` | `PROVIDER_CREDENTIAL_CREATED`, `_UPDATED`, `_SECRET_ROTATED`, `_DISABLED`, `_FUNDS_TOPPED_UP`, `_FUNDS_SET` (propuestos, issue 511; apagados por `llm.credentials.audit-events.enabled`) | `llm-service` | backoffice (Backoffice) | ✅ existe |
+| `courses.events` | `COURSE_COHORT_AI_TOGGLED` (propuesto) | courses-service (Cursos) | `llm-service` | ✅ existe |
+| `administration.events` | `MODEL_CHANGED` (propuesto) | backoffice (Backoffice) | `llm-service` | ✅ existe |
 
 - Los nombres anteriores (`practice-events`, `evaluation-events`, `moderation-events`, `practice.events`,
   `llm.evaluation.results`, `llm.moderation.events`) quedan **retirados**; `contratos-kafka` los lista como alias

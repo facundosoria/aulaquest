@@ -92,7 +92,7 @@ interface CourseIdentity {
 type RosterRole = 'STUDENT' | 'PROFESSOR';
 
 /**
- * Data access of the floating chat panel (Tema 11, PR 2A).
+ * Data access of the floating chat panel (Notificaciones y chat, PR 2A).
  * Loads the caller's active cohorts, their rosters, the group channels, the
  * conversations and the unread breakdown, and exposes every read as a signal.
  *

@@ -315,7 +315,7 @@ tolerancia numérica, deriva, auditoría y apelación. Esos mecanismos no se ext
 la corrección del contenido. La decisión P-01 de [08](../00-gobierno-y-evolucion/02-decisiones-y-pendientes.md) cerró ese punto.
 
 > 🔄 **Actualización del 2026-10-15:** P-01 quedó superada. El corrector de preguntas abiertas para
-> Tema 04 es una función propia, con su propio contrato, umbrales y conjunto de oro: no hereda por
+> Desafíos teóricos es una función propia, con su propio contrato, umbrales y conjunto de oro: no hereda por
 > analogía la rúbrica, el Golden Set ni la calibración del evaluador. Ver el
 > [registro](../registro/2026-10-16-corrector-preguntas-abiertas-en-alcance.md).
 
@@ -453,7 +453,7 @@ los tipos de desafío teórico:
 **Consecuencia de alcance:** los formatos objetivos (incluida la respuesta corta con clave única) se
 validan con código y las respuestas abiertas se derivan a revisión docente. Ninguno de esos flujos
 utiliza el Golden Set del evaluador ni pasa por `llm-service` — la respuesta corta tampoco: es
-lógica de comparación de texto en el motor que la dueño (Tema 04), no una función de IA. Las
+lógica de comparación de texto en el motor que la dueño (Desafíos teóricos), no una función de IA. Las
 respuestas abiertas, en cambio, pueden pedir una sugerencia a `llm-service` desde el 2026-10-15: el
 corrector de preguntas abiertas (P-01 superada) sugiere bien o mal y la respuesta sigue yendo a
 revisión docente. Ver el [registro](../registro/2026-10-16-corrector-preguntas-abiertas-en-alcance.md)
@@ -900,10 +900,10 @@ mecanismo da bien siempre y no verifica nada.
 
 ### ¿Quién construye esa pantalla?
 
-Bajo el reparto de la cátedra podría argumentarse que es del **Tema 12 (Backoffice)**, que tiene
+Bajo el reparto de la cátedra podría argumentarse que es del **Backoffice**, que tiene
 *"administración de plataforma"*. Pero:
 
-- Es **criterio de release del Tema 07** (DoD 7b).
+- Es **criterio de release del Servicio de LLM / Inteligencia Artificial** (DoD 7b).
 - El modelo de datos es tuyo.
 - **Nadie más entiende la rúbrica** ni por qué existen los dos bloqueos de arriba.
 
@@ -1676,7 +1676,7 @@ está retenido y por qué. Ver [07](../04-seguridad-datos-y-cumplimiento/02-dato
 | El evento de severidad alta | El envío de la notificación (RF-NOT-05) |
 | La marca de retención de RF-CHT-14 | La ejecución de la purga al archivar |
 
-> El chat es del Tema 11. **Nosotros aportamos una función, no una funcionalidad.** El contrato con
+> El chat es del Notificaciones y chat. **Nosotros aportamos una función, no una funcionalidad.** El contrato con
 > ellos es un único llamado sincrónico: `moderar(mensaje)` devuelve `categorias`, `severidad` y
 > `confianza`.
 
@@ -1841,7 +1841,7 @@ Sección 18 del PRD, Tabla 11 — fuera de alcance del MVP:
 - **El agente `@mención` no se construye en este cuatrimestre.** Es Fase 3 y compite por tiempo con
   el evaluador, que sí es el núcleo del tema.
 - **Lo que sí hay que hacer ahora es el contrato**: dejar escrito el llamado `moderar(mensaje)` para
-  que el Tema 11 pueda diseñar su chat sabiendo qué va a poder pedirnos.
+  que el Notificaciones y chat pueda diseñar su chat sabiendo qué va a poder pedirnos.
 
 Si el PO decide adelantar el chat al MVP, el moderador pasa de "diseñado" a "camino crítico" — y con
 él la decisión de P-02, que ahí deja de ser teórica.

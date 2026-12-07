@@ -30,7 +30,7 @@ const payload: GenerationRequestPayload = {
 };
 
 /**
- * The wire of the generator (contract with Tema 07): requests and responses
+ * The wire of the generator (contract with Servicio de LLM / Inteligencia Artificial): requests and responses
  * travel in snake_case through the real case converter, and the code reads
  * camelCase. Expected keys come from the contract, not from the models.
  */

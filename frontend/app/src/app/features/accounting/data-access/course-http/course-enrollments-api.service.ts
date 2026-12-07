@@ -48,7 +48,7 @@ const PAGE_SIZE_ALL = 100;
 const MAX_PAGES = 50;
 
 /**
- * Reads the courses of the authenticated student from Course (Tema 02). STUDENT only;
+ * Reads the courses of the authenticated student from Course (Cursos). STUDENT only;
  * the student comes from the session, so it takes no identifier.
  */
 @Injectable({ providedIn: 'root' })

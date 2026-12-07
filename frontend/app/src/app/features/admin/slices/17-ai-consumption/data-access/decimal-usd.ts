@@ -1,7 +1,7 @@
 /**
  * Money helpers of the AI consumption screens.
  *
- * The llm-service (Tema 07) sends every amount as an exact decimal string in USD with up to four
+ * The llm-service (Servicio de LLM / Inteligencia Artificial) sends every amount as an exact decimal string in USD with up to four
  * decimals (`"16.7500"`) and never as a JSON number. These helpers keep that string exact when they
  * show it; only percentages turn amounts into numbers, and only to draw them, never to validate.
  */

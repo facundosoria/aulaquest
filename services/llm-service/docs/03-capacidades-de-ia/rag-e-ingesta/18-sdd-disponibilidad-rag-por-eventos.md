@@ -1,11 +1,11 @@
 # SDD — Disponibilidad del material del RAG por eventos de Cursos
 
 > **Estado:** IMPLEMENTADO en `fix/disponibilidad-rag-eventos` (2026-11-15), apagado por defecto; ver §12.
-> **Fecha:** 2026-11-15 · **Servicio:** `llm-service` (Tema 07)
+> **Fecha:** 2026-11-15 · **Servicio:** `llm-service` (Servicio de LLM / Inteligencia Artificial)
 > **Extiende:** [`08-alcance-por-unidad-del-tutor.md`](08-alcance-por-unidad-del-tutor.md) (exclusión por
 > consulta HTTP, PR #450) y [`10-sdd-ingesta-secciones-teoricas.md`](10-sdd-ingesta-secciones-teoricas.md).
 > **Aprobado el 2026-11-15:** migración `V259`, renumerada `V292` (§5), consumo del evento (§4) y las decisiones D1 a D5 de §3.
-> **Productor:** Cursos (Tema 02), tópico `courses.events`. No requiere cambios en otros servicios.
+> **Productor:** Cursos, tópico `courses.events`. No requiere cambios en otros servicios.
 > **Revisado contra:** `tpi-course` `origin/develop` c4cdc79a, `tpi-roadmap` `origin/develop` 93e0f7e9 y
 > `tpi-llm` c09eabc60, los tres al 2026-11-14.
 

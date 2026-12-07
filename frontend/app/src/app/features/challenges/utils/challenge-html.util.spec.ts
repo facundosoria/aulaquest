@@ -130,7 +130,7 @@ describe('challenge HTML', () => {
   });
   it('never reads Markdown when extracting plain text from HTML', () => {
     expect(htmlToPlain('1. Introducción')).toBe('1. Introducción');
-    expect(htmlToPlain('# Tema 3')).toBe('# Tema 3');
+    expect(htmlToPlain('# Motor de desafíos')).toBe('# Motor de desafíos');
   });
   it('extracts plain text from a Markdown description, keeping the list markers', () => {
     expect(descriptionToPlain('Hola **mundo**\n\n- uno\n- dos')).toBe('Hola mundo\n- uno\n- dos');

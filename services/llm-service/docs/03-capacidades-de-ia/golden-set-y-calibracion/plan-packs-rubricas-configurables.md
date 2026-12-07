@@ -78,7 +78,7 @@ El `POST` y `PATCH` reciben el nombre del pack y sus dimensiones:
 6. Resolver claves y pesos dinámicos en `CalibrationRunRepository` para toda versión `MODULAR_CUSTOM` de curso.
 7. Reemplazar el rechazo actual de `MODULAR_CUSTOM` en `CalibrationEvaluationRunner` por la ejecución dinámica.
 8. Validar la cobertura completa de referencias humanas del Golden Set antes de encolar una calibración modular.
-9. Mantener desactivada la evaluación productiva modular hasta que Tema 05 acepte `dimensions` como mapa libre en el contrato de score y evento publicado.
+9. Mantener desactivada la evaluación productiva modular hasta que Desafíos prácticos acepte `dimensions` como mapa libre en el contrato de score y evento publicado.
 
 ## Frontend Workbench
 
@@ -98,7 +98,7 @@ La sección **Packs de rúbrica** debe incluir:
 2. Implementar persistencia, servicio y controlador de packs.
 3. Integrar selección del pack, Golden Set y calibración dinámica.
 4. Actualizar el editor y selector del Workbench.
-5. Activar la evaluación modular sólo después de integrar el contrato de Tema 05.
+5. Activar la evaluación modular sólo después de integrar el contrato de Desafíos prácticos.
 
 ## Criterios de aceptación y pruebas
 

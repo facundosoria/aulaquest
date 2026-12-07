@@ -1,6 +1,6 @@
 # 01 — Principios de Arquitectura, Reglas de Red y Responsabilidades
 
-> **Componente de Borde · Tema 01 · UTN FRC**  
+> **Componente de Borde · Identidad · UTN FRC**  
 > Definición formal de la puerta de entrada única del sistema, aislamiento de red y separación de responsabilidades entre el Gateway y los Microservicios.
 
 ---

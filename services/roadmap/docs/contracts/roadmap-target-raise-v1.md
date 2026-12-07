@@ -2,7 +2,7 @@
 
 | Dato | Valor |
 |---|---|
-| Consumidor | Motor de Desafíos (Tema 03 / `tema-03-challenges-service`, eventos `CHALLENGE_RESULT_RECTIFIED`) |
+| Consumidor | Motor de Desafíos (Motor de desafíos / `tema-03-challenges-service`, eventos `CHALLENGE_RESULT_RECTIFIED`) |
 | Productor | `RoadmapEventListener` (`challenges.events`) |
 | Estado | Implementado en `roadmap-service` |
 | Depende | Política de reapertura ([`practical-required-minimums-roadmap.md`](practical-required-minimums-roadmap.md)) y migración V107 |

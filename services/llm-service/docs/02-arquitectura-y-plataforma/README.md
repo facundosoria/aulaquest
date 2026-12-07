@@ -16,7 +16,7 @@ servicios o dependencias.
 5. [Servicios Docker](05-servicios-docker.md): dependencias locales y operación del entorno.
 6. [Gateway y discovery](06-gateway-y-discovery/README.md): red, Eureka, ruteo, identidad,
    comunicación micro a micro, resiliencia y pruebas obligatorias.
-7. [Arquitectura y fronteras](../02-arquitectura-y-fronteras.md): referencia breve del límite entre Tema 07 y
+7. [Arquitectura y fronteras](../02-arquitectura-y-fronteras.md): referencia breve del límite entre Servicio de LLM / Inteligencia Artificial y
    las demás partes de la plataforma.
 8. [Límites, seguridad de skills y evaluador](08-limites-seguridad-de-skills-y-evaluador.md):
    protección preventiva de cuota/contexto, límites de carga administrados, deshabilitación y

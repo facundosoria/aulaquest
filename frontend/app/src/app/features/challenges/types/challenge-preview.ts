@@ -22,7 +22,7 @@ export interface ChallengePreview {
   theoreticalContent: ChallengePreviewTheoreticalContent | null;
 }
 
-/** Tema 04 content of a theoretical challenge, without correction keys. */
+/** Desafíos teóricos content of a theoretical challenge, without correction keys. */
 export interface ChallengePreviewTheoreticalContent {
   contentId: string;
   totalPoints: number;

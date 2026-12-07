@@ -79,7 +79,7 @@ que se quiere detectar). Divergencia de un caso = `candidata − baseline`.
 Duplicar cada evaluación de un intento real (encolar una copia con la candidata, con muestreo) **no se puede enganchar
 todavía**: en `llm-service` la evaluación de intentos reales no está implementada. `PracticeAttemptClosedListener` solo
 deduplica y loguea el evento, y no hay tabla de evaluaciones ni `GET /evaluations/{id}`. Se retoma cuando exista ese
-pipeline (dependencia del contrato de cierre de intento con Tema 05). El diseño de la Fase 1 ya deja la comparación y las
+pipeline (dependencia del contrato de cierre de intento con Desafíos prácticos). El diseño de la Fase 1 ya deja la comparación y las
 tablas listas: la Fase 2 solo agrega una **fuente** más (`ShadowSampleSource`) y el muestreo.
 
 ## Limitaciones conocidas

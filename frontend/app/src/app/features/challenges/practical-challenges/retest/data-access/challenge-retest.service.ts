@@ -62,7 +62,7 @@ export const OPEN_BATCH_POLL_MS = 10000;
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 
 /**
- * Retest of the submitted attempts of a challenge after its professor changed the tests or the rubric (G05).
+ * Retest of the submitted attempts of a challenge after its professor changed the tests or the rubric (el equipo del módulo).
  *
  * Every call is an event-driven Observable: the screen decides when to read, so it can poll a running batch and
  * stop. The backend answers the failures it explains (`409` a batch that is not ready, `404` a challenge that is

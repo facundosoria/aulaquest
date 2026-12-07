@@ -1,6 +1,6 @@
 # Esquema de las preguntas teóricas del generador (EP-11 · H02)
 
-> **Estado:** propuesto para la demo local. Tema 04 lo confirma antes de la entrega (historia ref 4620).
+> **Estado:** propuesto para la demo local. Desafíos teóricos lo confirma antes de la entrega (historia ref 4620).
 > Tarea ref 4622. Código: `domain/generator` y `application/service/generator/QuestionJsonReader`.
 
 ## Qué devuelve el modelo (una pregunta por llamada)
@@ -34,7 +34,7 @@ Todos llevan `type` (debe coincidir con el lugar del plan) y `statement` (enunci
 {"type":"CLOZE","statement":"Completá.","text":"Se ___ al superar ___.","blanks":[{"type":"SHORT_ANSWER","correctAnswer":"redimensiona"},{"type":"NUMERIC","expectedValue":0.75,"tolerance":0}]}
 ```
 
-Los tres últimos tipos se sumaron el 2026-10-22 ([registro](../registro/2026-10-22-generador-tipos-emparejar-ordenar-completar.md)). En el borrador viajan en snake_case (`pairs`, `ordered_items`, `text`, `gaps` con `correct_index`), con la misma forma que el banco de Tema 04. El prompt para el modelo pide entre 3 y 6 pares o elementos y entre 1 y 3 huecos; la validación acepta un margen mayor.
+Los tres últimos tipos se sumaron el 2026-10-22 ([registro](../registro/2026-10-22-generador-tipos-emparejar-ordenar-completar.md)). En el borrador viajan en snake_case (`pairs`, `ordered_items`, `text`, `gaps` con `correct_index`), con la misma forma que el banco de Desafíos teóricos. El prompt para el modelo pide entre 3 y 6 pares o elementos y entre 1 y 3 huecos; la validación acepta un margen mayor.
 
 `NUMERIC` y `CLOZE` se sumaron después ([registro](../registro/2026-10-22-generador-tipos-numerica-cloze.md), instrucciones `generator-theory-v3`). En el borrador viajan como `expected_value` y `tolerance` y como `text` y `blanks`; cada hueco lleva `type`, `points` y los campos de su tipo con los mismos nombres que la pregunta (`options` y `correct_option_index`, `expected_answer`, o `expected_value` y `tolerance`). El modelo no propone puntaje: cada hueco vale 1 y el docente lo edita. El prompt pide entre 2 y 3 huecos; la validación acepta hasta 5.
 
@@ -172,12 +172,12 @@ cuatro tipos, decididos el 01/10/2026; el 2026-10-22 se sumaron emparejar, orden
 | Numérica | implementado | `NUMERIC`; el valor tiene que aparecer en el fragmento y el margen lo propone el modelo (editable). Con material sin números la pregunta queda fallida |
 | Respuestas anidadas (Cloze) | implementado | `CLOZE`; huecos de opción múltiple, palabra o numérica, con 1 punto cada uno (editable) |
 | Calculada, calculada opción múltiple, calculada simple | descartado por ahora | usan variables con comodines y fórmulas: no salen de un fragmento y obligan a cambiar la regla de la fuente |
-| Emparejamiento aleatorio | descartado | el banco de Tema 04 no permite crearlo con `POST /items`: se arma con preguntas `SHORT_ANSWER` del banco |
+| Emparejamiento aleatorio | descartado | el banco de Desafíos teóricos no permite crearlo con `POST /items`: se arma con preguntas `SHORT_ANSWER` del banco |
 | Arrastrar y soltar (marcadores o imagen) | descartado | necesita una imagen y coordenadas; el generador trabaja con texto |
 
 Sumar uno de los pendientes sigue el procedimiento de "Pregunta ya armada": un valor en `QuestionType`,
 una variante en `QuestionAnswer`, su lectura y validación, y una versión nueva del prompt. Además
-Tema 04 tiene que confirmar el esquema ampliado (historia ref 4620).
+Desafíos teóricos tiene que confirmar el esquema ampliado (historia ref 4620).
 
 ## Fuera de esta tarea
 

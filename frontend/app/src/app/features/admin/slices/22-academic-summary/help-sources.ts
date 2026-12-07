@@ -10,6 +10,6 @@ export const ACADEMIC_SUMMARY_HELP_SOURCES: Readonly<
   academicSummary: [
     'docs/plans/admin-academic-summary-plan.md',
     'src/app/features/admin/slices/22-academic-summary/pages/academic-summary-page/academic-summary-page.component.html',
-    'defined for Group 06 Admin Backoffice Academic Summary, 2026-11-01',
+    'defined for el equipo del módulo Admin Backoffice Academic Summary, 2026-11-01',
   ],
 };

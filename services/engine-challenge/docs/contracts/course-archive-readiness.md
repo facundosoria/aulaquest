@@ -1,6 +1,6 @@
 # Course archive readiness
 
-Requested by G01 Cursos in [engine issue #222](https://github.com/2026-P4-BE/tpi-engine-challenge/issues/222).
+Requested by el equipo del módulo Cursos in [engine issue #222](https://github.com/2026-P4-BE/tpi-engine-challenge/issues/222).
 This contract describes the engine's contribution to the cohort archive check.
 It does not determine whether a student has completed the cohort's curriculum.
 
@@ -59,7 +59,7 @@ HTTP 200 with all counters zero and `ready: true`. No remote Cursos lookup occur
 | `completed_result_count` | Non-deleted `COMPLETED` attempts with a definitive academic result. |
 | `ready` | True exactly when `open_count == 0` and `missing_score_count == 0`. The engine defines no additional blockers for this query. |
 
-`PARTIAL_PENDING` is a Tema 05 correction response, not an engine attempt state.
+`PARTIAL_PENDING` is a Desafíos prácticos correction response, not an engine attempt state.
 An attempt waiting for that correction remains `SUBMITTED` and counts as open.
 Manual grading is represented by `PENDING_MANUAL` and also blocks archival.
 `COMPLETED` and `FAILED` are not open states.

@@ -14,7 +14,7 @@
 1. [Punto de partida y problemática](#1-punto-de-partida-y-problemática)
    - 1.1. Hechos verificados en el código y producción
    - 1.2. Restricciones duras de diseño
-   - 1.3. Gate G0: acuerdos previos con Tema 02 (Cursos)
+   - 1.3. Gate G0: acuerdos previos con Cursos
 2. [Alcance funcional y criterios de aceptación](#2-alcance-funcional-y-criterios-de-aceptación)
 3. [Arquitectura de la solución](#3-arquitectura-de-la-solución)
    - 3.1. Diagnósticos granulares en `MATERIAL_INDEXING_FAILED`
@@ -64,7 +64,7 @@
 - **Quality Gates inviolables:** Cobertura mínima de 90%, Checkstyle y PMD sin supresiones ad-hoc.
 - **Sin DDL destructivo:** No alterar tablas ni estructuras vigentes sin migración aditiva.
 
-### 1.3. Gate G0: acuerdos previos con Tema 02 (Cursos)
+### 1.3. Gate G0: acuerdos previos con Cursos
 
 * Aprobación del enriquecimiento del payload en `llm.events` (AsyncAPI v1.x) con `sub_reason` y `human_hint`.
 * Confirmación de que Cursos persiste y refleja el motivo en la UI docente.
@@ -94,7 +94,7 @@
 
 ```
 +---------------------------------------------------------------------------------+
-|                               llm-service (Tema 07)                             |
+|                               llm-service (Servicio de LLM / Inteligencia Artificial)                             |
 |                                                                                 |
 |  [Kafka: courses.events]                                                        |
 |         │                                                                       |
@@ -121,7 +121,7 @@
 +---------│--------------------------------------│-----------------------------│--+
           │ (pgvector listo)                     │ (Notificación)              │
           ▼                                      ▼                             │
-    Tutor / Agente                  Tema 02 (Cursos UI)                        │
+    Tutor / Agente                  Cursos (Cursos UI)                        │
    (Cero Downtime)              Muestra badge ⚠️ y texto humano                 │
 ```
 

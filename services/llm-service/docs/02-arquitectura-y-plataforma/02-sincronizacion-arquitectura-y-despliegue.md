@@ -17,7 +17,7 @@
 
 ## Qué es este material y qué no
 
-Es **teoría de la carrera de Front End**, no un requisito del Tema 07. No define contratos ni
+Es **teoría de la carrera de Front End**, no un requisito del Servicio de LLM / Inteligencia Artificial. No define contratos ni
 entregables nuestros, y su caso guía —la Pizzería Don Nginx— es un negocio ficticio que crece de un
 sitio estático a microservicios con balanceo.
 
@@ -107,7 +107,7 @@ flowchart TB
     GW["API GATEWAY<br/>valida token · resuelve instancia"]
     SD["Service Discovery"]
 
-    subgraph nuestro["TEMA 07"]
+    subgraph nuestro["Servicio de LLM / Inteligencia Artificial"]
         MS["ms-evaluacion-llm<br/>sin puerto publicado"]
         AIGW["AI Gateway — M1<br/>envuelve la llamada al LLM"]
         MS --> AIGW

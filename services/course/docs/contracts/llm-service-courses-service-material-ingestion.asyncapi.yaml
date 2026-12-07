@@ -3,19 +3,19 @@ info:
   title: LLM Service and Courses Service — Material Ingestion
   version: 1.2.0
   description: >
-    Contrato de ingesta de material del curso entre courses-service (Tema 02, dueño del material)
-    y llm-service (Tema 07, dueño del índice RAG).
+    Contrato de ingesta de material del curso entre courses-service (Cursos, dueño del material)
+    y llm-service (Servicio de LLM / Inteligencia Artificial, dueño del índice RAG).
 
     Canales: `courses.events` (COURSE_MATERIAL_PUBLISHED / COURSE_MATERIAL_RETIRED, publicados por
-    Tema 02 y consumidos por Tema 07) y `llm.events` (MATERIAL_INDEXED / MATERIAL_INDEXING_FAILED,
-    publicados por Tema 07 y consumidos por Tema 02).
+    Cursos y consumidos por Servicio de LLM / Inteligencia Artificial) y `llm.events` (MATERIAL_INDEXED / MATERIAL_INDEXING_FAILED,
+    publicados por Servicio de LLM / Inteligencia Artificial y consumidos por Cursos).
 
     Envelope de plataforma de seis campos con event_version = 1, JSON plano, event_type en
     MAYÚSCULAS_CON_GUION_BAJO; los payloads de RAG usan snake_case. traceparent y X-Request-Id viajan
     como headers Kafka, nunca dentro del payload. Message key: `course_cohort_id` al publicar material
     y `material_id` al devolver el resultado.
 
-    El archivo es de Tema 02 y se lee por URL prefirmada de solo lectura; llm-service no guarda copia:
+    El archivo es de Cursos y se lee por URL prefirmada de solo lectura; llm-service no guarda copia:
     persiste referencia, hash SHA-256 declarado y chunks. La comparación del hash declarado contra los
     bytes descargados todavía no está implementada.
 
@@ -40,7 +40,7 @@ channels:
     address: courses.events
     x-topic-status: available
     description: >
-      Dominio Cursos (Tema 02). courses-service publica; llm-service consume filtrando por event_type.
+      Dominio Cursos. courses-service publica; llm-service consume filtrando por event_type.
       Message key = course_cohort_id.
     messages:
       courseMaterialPublished: { $ref: '#/components/messages/CourseMaterialPublished' }
@@ -50,7 +50,7 @@ channels:
     address: llm.events
     x-topic-status: available
     description: >
-      Dominio Evaluación LLM (Tema 07). llm-service publica el resultado de la ingesta;
+      Dominio Evaluación LLM (Servicio de LLM / Inteligencia Artificial). llm-service publica el resultado de la ingesta;
       courses-service consume filtrando por event_type. Message key = material_id.
     messages:
       materialIndexed: { $ref: '#/components/messages/MaterialIndexed' }
@@ -141,7 +141,7 @@ components:
         lectura, válida 30 minutos, y es un secreto: nunca se registra ni se devuelve al alumno.
       required: [bucket, key, uri]
       properties:
-        bucket: { type: string, default: course-materials, description: "Bucket de Tema 02." }
+        bucket: { type: string, default: course-materials, description: "Bucket de Cursos." }
         key:
           type: string
           pattern: '^cohorts/[^/]+/.+'
@@ -162,7 +162,7 @@ components:
         owner_service: { type: string, const: courses-service }
     CourseMaterialPublishedEvent:
       description: >
-        Un contenido PDF pasó a READY. Key `course_cohort_id`. Tema 07 valida la forma del hash declarado
+        Un contenido PDF pasó a READY. Key `course_cohort_id`. Servicio de LLM / Inteligencia Artificial valida la forma del hash declarado
         y lee el archivo por `object.uri`.
       allOf:
         - $ref: '#/components/schemas/Envelope'
@@ -240,7 +240,7 @@ components:
                   pattern: 'Z$'
                   description: "Instante del cambio en UTC para descartar eventos desordenados."
     CourseMaterialRetiredEvent:
-      description: "Baja lógica de un material publicado. Key `course_cohort_id`. Tema 02 no borra el objeto sin haber emitido antes este evento."
+      description: "Baja lógica de un material publicado. Key `course_cohort_id`. Cursos no borra el objeto sin haber emitido antes este evento."
       allOf:
         - $ref: '#/components/schemas/Envelope'
         - type: object

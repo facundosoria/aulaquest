@@ -6,7 +6,7 @@ import { LoggerService } from '../../../../core/logger/logger.service';
 import { ApiResponse } from '../../../../core/models';
 
 /**
- * The biomes of roadmap (Tema 10), the closed list its `SectionEntity.biome`
+ * The biomes of roadmap (Hoja de ruta), the closed list its `SectionEntity.biome`
  * has and the `world` of `GET /api/roadmap/challenges/{id}/world` carries. The
  * catalog belongs to roadmap: it must match theirs.
  */

@@ -8,11 +8,11 @@
 
 ## 1. Ciclo de vida del material
 
-El material de un curso no aparece indexado "mágicamente": recorre un flujo que nace en Tema 02
+El material de un curso no aparece indexado "mágicamente": recorre un flujo que nace en Cursos
 (Cursos). La primera versión puede entrar activa; los reemplazos conservan la **activación manual** del docente (Shadow Indexing).
 
 ```text
-Tema 02 sube/actualiza material
+Cursos sube/actualiza material
         │
         ▼
 Publica evento de material → llm-service encola un trabajo (rag_ingestion_jobs, QUEUED)
@@ -71,7 +71,7 @@ stateDiagram-v2
 | `RUNNING` | En proceso (descarga/extracción/indexado) | Ninguna (esperar) |
 | `SUCCEEDED` | Indexado correctamente | Revisar calidad y **activar** si corresponde |
 | `FAILED` | Error recuperable; conserva `last_error` | Corregir el material y **Reintentar** |
-| `DEAD_LETTER` | Error permanente; reintentos agotados | Contactar a Tema 02 / re-subir material |
+| `DEAD_LETTER` | Error permanente; reintentos agotados | Contactar a Cursos / re-subir material |
 
 ---
 
@@ -115,8 +115,8 @@ Para corregirlo:
 | `QUALITY_BELOW_THRESHOLD` | Material bajo el umbral de calidad | Corregir legibilidad y **Reintentar** |
 | `OCR_ERROR` | Fallo del motor OCR sobre páginas escaneadas | Reportar a la operación del servicio |
 | `DATABASE_ERROR` | Error de persistencia en pgvector o en la base | Reportar; puede requerir reindexado |
-| `RETRIES_EXHAUSTED` | Fallo transitorio que agotó los reintentos | Reintentar; si persiste, coordinar con Tema 02 |
-| Trabajo `DEAD_LETTER` | Error permanente o reintentos agotados | Coordinar con Tema 02 para re-publicar el material |
+| `RETRIES_EXHAUSTED` | Fallo transitorio que agotó los reintentos | Reintentar; si persiste, coordinar con Cursos |
+| Trabajo `DEAD_LETTER` | Error permanente o reintentos agotados | Coordinar con Cursos para re-publicar el material |
 | `UNSUPPORTED_MEDIA_TYPE` | El `media_type` declarado no está entre los 12 del contrato (v1.4.0) | Pedir a Cursos un formato admitido (ver §6) |
 | `UNSUPPORTED_MEDIA_TYPE` con una imagen | El entorno tiene el OCR apagado (`LLM_RAG_OCR_ENABLED=false`) | Encender el OCR y pedir a Cursos que republique |
 | `QUALITY_CHECK_FAILED` con regla `IMAGE_OCR_TIMEOUT` | El OCR de la imagen venció en 2 intentos | Revisar `LLM_RAG_MAX_PROCESSING_MS` o pedir una imagen más chica |

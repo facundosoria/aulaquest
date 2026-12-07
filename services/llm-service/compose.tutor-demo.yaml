@@ -22,3 +22,22 @@ services:
     depends_on:
       llm-service:
         condition: service_healthy
+
+  # Simulador de Cursos (MockServer): llm-service verifica a que organizacion pertenece la cohorte antes de
+  # atender al tutor. Responde 200 a cualquier cohorte y entrega un token de servicio de mentira; sin esto el tutor contesta 503 en esta demo sola.
+  courses-mock:
+    image: mockserver/mockserver:mockserver-5.15.0
+    environment:
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/expectations.json
+      MOCKSERVER_LOG_LEVEL: WARN
+    volumes:
+      - ./labs/infra/courses/tutor-demo-expectations.json:/config/expectations.json:ro
+
+  llm-service:
+    environment:
+      LLM_COURSES_BASE_URL: http://courses-mock:1080
+      # El mismo simulador entrega el token de servicio (/api/users/public/auth/token) que pide la verificacion.
+      GATEWAY_URL: http://courses-mock:1080
+    depends_on:
+      courses-mock:
+        condition: service_started

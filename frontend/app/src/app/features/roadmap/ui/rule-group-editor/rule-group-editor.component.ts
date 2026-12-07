@@ -65,7 +65,7 @@ export class RuleGroupEditorComponent {
 
   /** The root and its groups, depth first, as `requirementGroupViews` returns them. */
   readonly groups = input.required<readonly RuleGroupEditorGroup[]>();
-  /** Visible name of a group (`Regla completa`, `Grupo 2`...). */
+  /** Visible name of a group (`Regla completa`, `el equipo del módulo`...). */
   readonly titleOf = input.required<(groupId: number) => string>();
   /** Group the next requirements go into. */
   readonly activeGroupId = input(ROOT_GROUP);

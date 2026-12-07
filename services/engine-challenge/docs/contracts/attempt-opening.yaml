@@ -39,7 +39,7 @@ info:
     request no puede declarar examen un nodo que el gate informa normal, y un
     gate que no informa ninguno de los dos campos se trata como normal.
 
-    2.3.0 (2026-10-21): `/intentos` declares the structured Tema 05 rejections
+    2.3.0 (2026-10-21): `/intentos` declares the structured Desafíos prácticos rejections
     the engine already forwards: definitive 422 `student-git-not-configured`
     and `challenge-template-not-ready`, and 429 `provider-rate-limited` with
     the retry hint reported by the provider.
@@ -135,7 +135,7 @@ paths:
                 $ref: "#/components/schemas/AccountingReservationRejected"
         "422":
           description: |
-            Tema 05 rejected the practical opening for a definitive student or
+            Desafíos prácticos rejected the practical opening for a definitive student or
             challenge problem, which the engine forwards validated and without
             recoding: `student-git-not-configured` (code
             `PRACTICAL_STUDENT_GIT_NOT_CONFIGURED`) when the student has no Git
@@ -169,10 +169,10 @@ paths:
                 $ref: "#/components/schemas/PracticalAttemptProblem"
         "502":
           description: |
-            Accounting o Tema 05 rechazaron el pedido o respondieron datos
+            Accounting o Desafíos prácticos rechazaron el pedido o respondieron datos
             inválidos, incluido un estado de aprovisionamiento desconocido.
             En el flujo asíncrono, una respuesta inválida o un rechazo permanente
-            de Tema 05 cancela el intento pendiente sin consumir presupuesto.
+            de Desafíos prácticos cancela el intento pendiente sin consumir presupuesto.
         "503":
           description: |
             Una dependencia no está disponible o Accounting tiene otra reserva
@@ -278,7 +278,7 @@ components:
             Fecha de expiración efectiva: el temporizador relativo o el
             `due_date` absoluto. Es null cuando el intento no tiene límite,
             incluida la apertura asíncrona sin fecha. Nunca expone el deadline
-            técnico del workspace de Tema 05.
+            técnico del workspace de Desafíos prácticos.
         provisioning_phase:
           type: string
           nullable: true
@@ -342,8 +342,8 @@ components:
       required: [type, title, status, detail, instance, code, errors, timestamp]
       description: |
         Validated RFC 9457 (`application/problem+json`) problem returned by
-        Tema 05 when it rejects a practical opening and forwarded by the engine
-        with its original cause. `instance` and `timestamp` are Tema 05's;
+        Desafíos prácticos when it rejects a practical opening and forwarded by the engine
+        with its original cause. `instance` and `timestamp` are Desafíos prácticos's;
         `request_id` is the engine's. It only travels with confirmed codes and
         statuses. `params` and the retry members are forwarded independently:
         do not assume they duplicate or agree with the `Retry-After` header.
@@ -361,13 +361,13 @@ components:
           type: string
         instance:
           type: string
-          description: Request that failed in Tema 05.
+          description: Request that failed in Desafíos prácticos.
         request_id:
           type: string
           description: Engine request identifier, when the identity is validated.
         code:
           type: string
-          description: Stable Tema 05 code.
+          description: Stable Desafíos prácticos code.
           example: PRACTICAL_STUDENT_GIT_NOT_CONFIGURED
         params:
           type: object
@@ -385,4 +385,4 @@ components:
         retry_after_seconds:
           type: integer
           minimum: 0
-          description: Retry hint reported by Tema 05, when present.
+          description: Retry hint reported by Desafíos prácticos, when present.

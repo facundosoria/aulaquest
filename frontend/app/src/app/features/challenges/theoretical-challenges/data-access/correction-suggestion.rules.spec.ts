@@ -52,13 +52,13 @@ describe('correction suggestion rules (HU123)', () => {
       expect(suggestionView(undefined, 100)).toEqual({ kind: 'none' });
     });
 
-    it('says the suggestion is on its way while Tema 07 has not answered', () => {
+    it('says the suggestion is on its way while Servicio de LLM / Inteligencia Artificial has not answered', () => {
       expect(suggestionView(suggestion({ status: 'REQUESTED' }), 100)).toEqual({
         kind: 'requested',
       });
     });
 
-    it('says the AI could not help when Tema 07 failed or could not grade it', () => {
+    it('says the AI could not help when Servicio de LLM / Inteligencia Artificial failed or could not grade it', () => {
       expect(suggestionView(suggestion({ status: 'UNAVAILABLE' }), 100)).toEqual({
         kind: 'unavailable',
         reason: null,

@@ -17,7 +17,7 @@ import { Biome } from '../roadmap/biomes';
 // each, 12 students. It is what decouples the 4 squads — nobody waits for anybody.
 
 // Matches DemoData.COURSE_COHORT_ID in tpi-roadmap (backend `demo` profile seeder) — the only
-// thing that populates student_course locally (Cursos/Tema 02 enrollment gap). Keep both in sync.
+// thing that populates student_course locally (Cursos/Cursos enrollment gap). Keep both in sync.
 export const COURSE_SEED_ID = '10000000-0000-4000-8000-000000000001';
 
 // "Current session" student for RoadmapStore.progress/addProgress/markContentRead, used only
@@ -25,7 +25,7 @@ export const COURSE_SEED_ID = '10000000-0000-4000-8000-000000000001';
 // see seedProgress() — since InMemoryRoadmapAdapter has no notion of a backend UUID). Against
 // the real backend this id must have an enrollment row (student_course) or getProgress 403s with
 // student.not-enrolled. It is the first of the 12 students the backend `demo` seeder creates
-// (DemoData.STUDENT_ID_FORMAT, number 1) — there is no enrollment endpoint yet (Cursos/Tema 02
+// (DemoData.STUDENT_ID_FORMAT, number 1) — there is no enrollment endpoint yet (Cursos/Cursos
 // gap), so a hand-inserted id would 403 as soon as the DB is reset.
 export const DEMO_STUDENT_ID = '30000000-0000-4000-8000-000000000001';
 

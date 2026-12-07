@@ -1,6 +1,6 @@
 # 02 — Service Discovery con Netflix Eureka
 
-> **Componente de Borde · Tema 01 · UTN FRC**  
+> **Componente de Borde · Identidad · UTN FRC**  
 > Guía técnica de registro dinámico, ciclo de vida de instancias, sincronización por caché y configuración estándar para microservicios.
 
 ---

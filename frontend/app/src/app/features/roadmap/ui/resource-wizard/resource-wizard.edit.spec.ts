@@ -200,7 +200,7 @@ describe('resource wizard edit helpers', () => {
         id: 'b',
         title: 'Apunte',
         icon: 'pdf',
-        prerequisiteNames: ['Intro', 'Tema 2'],
+        prerequisiteNames: ['Intro', 'Cursos'],
         i18n,
       }),
     ).toEqual({

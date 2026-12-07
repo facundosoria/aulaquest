@@ -746,7 +746,7 @@
 
 ## Unreleased - optional reason for a grade adjustment
 
-- fix(grading): `POST /assessment/attempts/{attemptId}/grade-adjustments` no longer requires `reason`. An absent, empty or blank reason stores and sends to the Motor the fixed text `Ajuste del docente sin motivo indicado`, the same one Theoretical (G04) uses: the Motor contract still requires a non-blank `reason` and compares it on every redelivery, so the text is a constant. This also applies to a waiver of the required minimums, which replaces the "reason stays required" agreement of tpi-practical-challenge#327. A written reason is still trimmed and limited to 2000 characters. No migration (the stored text satisfies the `reason` check of V59) and no change for the Motor, the retest or the recalculation, which keep sending their own reasons.
+- fix(grading): `POST /assessment/attempts/{attemptId}/grade-adjustments` no longer requires `reason`. An absent, empty or blank reason stores and sends to the Motor the fixed text `Ajuste del docente sin motivo indicado`, the same one Theoretical (el equipo del módulo) uses: the Motor contract still requires a non-blank `reason` and compares it on every redelivery, so the text is a constant. This also applies to a waiver of the required minimums, which replaces the "reason stays required" agreement of tpi-practical-challenge#327. A written reason is still trimmed and limited to 2000 characters. No migration (the stored text satisfies the `reason` check of V59) and no change for the Motor, the retest or the recalculation, which keep sending their own reasons.
 
 ## Unreleased - parameters listener parks in the administration DLT
 
@@ -1627,7 +1627,7 @@
 - feat(assessment): the stack of a challenge with a frontend declares its dev server in `ports`: one `frontend` entry (`container_port` = `host_port`, `tcp`) with the optional `toolchain` of CON-400 set to `node`; Angular 4200, TypeScript, JavaScript and static 5173 (provisional until HU25-B), none without a frontend. Additive, `schema_version` stays 1. The M4 mock and the shared fixture declare the same port (SHA-256 `c19028c0…`) and the Desktop copy changed together (S3-HU24-A)
 - test(assessment): add the canonical HU23-C Java + Node exchange-response fixture for byte-identical Desktop duplication; verify its wire DTO, pinned images, resource limits, allowlist and unchanged HTTP/session snapshot without contract or migration changes
 
-- fix(grading): a correction closed without quality (NO_COMPILE) counts as 0.00 for final_quality, previous_quality and current_quality; quality stays null; agreed with Motor (G09)
+- fix(grading): a correction closed without quality (NO_COMPILE) counts as 0.00 for final_quality, previous_quality and current_quality; quality stays null; agreed with Motor (el equipo del módulo)
 - fix(engine): `POST /engine/evaluate` with the asynchronous sandbox grades the delivered commit of the attempt read server side, not the files or code sent by the caller, so the static analysis and the stored `PARTIAL` correction cannot be forged; requires a delivered attempt (`409`), answers `503`/`502` when the Git provider fails or rejects the read and `413` when the delivered commit exceeds the review limits; see docs/app_doc/engine.md
 - feat(grading): teachers adjust the grade of a corrected attempt with a reason; immutable revisions (V59), HELD until the Motor delivery exists; the Motor and the professors read `grade_revision` and `final_quality`, students do not; see docs/app_doc/attempt-grade-adjustments.md
 - feat(regrade): teacher re-correction: applies the suggestions of a published review to a copy of the frozen submission and runs it again, without touching the correction, the grade or the Motor. In memory with `mode=local`; with `mode=kafka` the copy is committed to the platform repository `regrades` (private, no collaborators) and dispatched to the sandbox. Migration V60 `attempt_regrades`; flag `app.regrade.enabled` (off by default in prod). See docs/app_doc/attempt-regrades.md
@@ -1635,7 +1635,7 @@
 - feat(rubric): criterios configurables de rubrica (dimension CUSTOM_CRITERIA): catalogo cerrado, presets por nivel, dry-run JSON/YAML con errores por ruta (422), versiones inmutables, criterios de Java con PMD 7 y JavaParser, de JavaScript con tree-sitter, duplicacion con CPD y conteo de texto con proteccion ReDoS; ver docs/app_doc/rubricas-configurables.md
 - fix(rubric): una entrega perfecta ya no saca 99.99 cuando un peso renormalizado no divide parejo
 - fix(engine): the sandbox retry queue survives an outage of one or two hours. Retries now back off (`min-age` x `retry-backoff-multiplier`, capped by `max-retry-interval`), the defaults changed to `max-retries=11` (was 5) and `max-age=PT3H` (was PT1H), and the queue clock (`queued_at`, V61) restarts on a requeue. Set `retry-backoff-multiplier=1` and `max-retry-interval=PT2M` for the old even spacing
-- fix(engine): follow what the Sandbox confirmed about idempotency (G08): the content of the first dispatch of an attempt is pinned before the first `POST` (`sandbox_dispatch_pins`, V62) and repeated in every retry, so a moved tests commit cannot cause a conflict; `409 SANDBOX_IDEMPOTENCY_CONFLICT` closes the correction at once with the new reason `SANDBOX_IDEMPOTENCY_CONFLICT` (counter `engine.correction.idempotency_conflict`) and is not retried; a failed Sandbox run is terminal and never sent again. Attempts dispatched before V62 have no pin
+- fix(engine): follow what the Sandbox confirmed about idempotency (el equipo del módulo): the content of the first dispatch of an attempt is pinned before the first `POST` (`sandbox_dispatch_pins`, V62) and repeated in every retry, so a moved tests commit cannot cause a conflict; `409 SANDBOX_IDEMPOTENCY_CONFLICT` closes the correction at once with the new reason `SANDBOX_IDEMPOTENCY_CONFLICT` (counter `engine.correction.idempotency_conflict`) and is not retried; a failed Sandbox run is terminal and never sent again. Attempts dispatched before V62 have no pin
 - feat(engine): `POST /attempts/{attemptId}/corrections/{correctionId}/requeue` lets a teacher return an `ERROR` correction with reason `RETRY_EXHAUSTED` and **no Sandbox run** to `PARTIAL`; idempotent, `409 correction-not-requeueable` for any other state and `409 correction-not-requeueable-run-failed` when the correction already has a Sandbox run (the Sandbox returns the same final run for the same content and never runs it again); counters `engine.correction.given_up` and `engine.correction.requeued`; see docs/app_doc/engine.md
 
 - Resolve base templates by language while preserving the Java fallback.
@@ -2136,10 +2136,10 @@
   server clock, so an `OFFLINE` session returns `ONLINE`; a rejected batch never signals
   (SES-008, ING-010/ING-012, Taiga #6322).
 - chore: the startup warning no longer lists M7, since accepted batches already refresh the
-  connection; `dev/heartbeat` stays only as an H2 dev helper (G05-HU-05 T-014).
+  connection; `dev/heartbeat` stays only as an H2 dev helper (el equipo del módulo-HU-05 T-014).
 - feat: the pairing-codes answer carries `desktop_image_ref`, the pinned image of the desktop app
   (`app.assessment.desktop.image-ref`), so the web can build the `docker run` of container mode with
-  the code; a tag or a malformed reference stops the service at startup (G05-HU-01, SWF-003);
+  the code; a tag or a malformed reference stops the service at startup (el equipo del módulo-HU-01, SWF-003);
   `docs/app_doc` updated.
 
 - docs: shared contracts 1.4-draft (raw device key accepted transitionally, `revocation_reason`,
@@ -2147,30 +2147,30 @@
   `docs/app_doc/assessment-external-asks.md` with every pending ask to Motor, Identity, Platform
   and Course and the mock that stands in, and `swagger.json` now publishes the assessment routes
   with their required `X-Assessment-Contract` header and `X-Assessment-Token` scheme
-  (G05-T-006, G05-T-013, P01, P02).
+  (el equipo del módulo-T-006, el equipo del módulo-T-013, P01, P02).
 
 - feat: `POST /attempts` accepts an optional future `deadline` from Motor (T03), stored in
   `attempts.deadline` (V25) and read first by the new `RecordedAttemptDeadlineAdapter`; the mocked
   deadline (M2) only fills in when Motor sent none, and without mocks such an attempt still answers
-  503 (G05-HU-01/02/05); `docs/app_doc` updated.
+  503 (el equipo del módulo-HU-01/02/05); `docs/app_doc` updated.
 
 - feat: the session events go to the HU-11 event store: `JdbcSessionEventSink` appends them to the
   SERVER stream of their session through `JdbcServerEventAppender`, the writer they now share with
   `BATCH_REJECTED`; the in-memory mock (M3) stays only for the dev profile on
-  H2 (`app.assessment.mock.in-memory-events`) (G05-HU-02/04/05, G05-HU-11); `docs/app_doc` updated.
+  H2 (`app.assessment.mock.in-memory-events`) (el equipo del módulo-HU-02/04/05, el equipo del módulo-HU-11); `docs/app_doc` updated.
 
 - feat: every accepted assessment batch records the connection signal of its session, so the
   agent heartbeats keep it online and rejected batches never do; the connection signal is no
-  longer mocked (M7) and `dev/heartbeat` stays only as an H2 dev helper (G05-HU-05 T-014,
-  G05-HU-09); `docs/app_doc` updated.
+  longer mocked (M7) and `dev/heartbeat` stays only as an H2 dev helper (el equipo del módulo-HU-05 T-014,
+  el equipo del módulo-HU-09); `docs/app_doc` updated.
 
 - feat: `session-revoked` answers carry `revocation_reason` (`SUPERSEDED`, `LOGOUT`, `ADMIN`) and
   `rate-limited` answers of the pairing code and the exchange carry `retry_after_seconds` next to
-  the `Retry-After` header (G05-HU-04 decision E, G05-HU-01); `docs/app_doc` updated.
+  the `Retry-After` header (el equipo del módulo-HU-04 decision E, el equipo del módulo-HU-01); `docs/app_doc` updated.
 
 - feat: the pairing exchange accepts the device key as the SPKI-DER envelope of CON-205 as well
   as the raw 32 bytes that current desktop apps send, normalizing both to the canonical SPKI-DER
-  form that is stored, echoed and verified by the Git proxy (G05-HU-02, CON-205);
+  form that is stored, echoed and verified by the Git proxy (el equipo del módulo-HU-02, CON-205);
   `docs/app_doc` updated.
 
 - feat: add internal GitHub attempt/template tree verification for task #6568;
@@ -2224,7 +2224,7 @@
 
 - feat: Micrometer counters for the assessment sessions (`assessment.pairing.codes.issued`,
   `assessment.session.events` by type, `assessment.session.sweep.failures` by job), without ids,
-  tokens or codes in the tags (G05-E01).
+  tokens or codes in the tags (el equipo del módulo-E01).
 
 - feat: ingest and persist signed assessment telemetry batches on
   `POST /public/assessment/sessions/{sessionId}/batches`. The session filter authenticates the
@@ -2242,55 +2242,55 @@
 
 - feat: a student reads the state of the session of their attempt (`GET
   /assessment/attempts/{attemptId}/session-status`): session, connection, deadline, close and the end
-  of the grace for pending activity (G05-HU-05).
+  of the grace for pending activity (el equipo del módulo-HU-05).
 
 - feat: after the attempt closes (submit or deadline) Git and AI stop at once, pending activity is
   accepted for the 10-minute grace and then every operation is `session-expired`; a sweeper ends the
   sessions (`SESSION_ENDED`) and a closed attempt gets no pairing code. The close is the mocked port
-  `AttemptClosePort` until HU-25 and HU-26 (G05-HU-05).
+  `AttemptClosePort` until HU-25 and HU-26 (el equipo del módulo-HU-05).
 
 - feat: a session goes offline after three silent heartbeat intervals and online again with the next
   signal (`SESSION_STATE_CHANGED`), without any penalty and without touching the attempt or its
   deadline; the signal comes from `SessionLivenessService.recordSignal` (dev heartbeat route as mock
-  M7 until HU-09) (G05-HU-05).
+  M7 until HU-09) (el equipo del módulo-HU-05).
 
 - feat: an administrator can revoke a session (`POST /assessment/sessions/{id}/revoke`, roles
   from `app.assessment.revoke-roles`, reason of 5 to 500 characters) and the student can log out
   (`POST /public/assessment/sessions/{id}/logout`); a closed session fails on the very next
-  request on every scope (G05-HU-04).
+  request on every scope (el equipo del módulo-HU-04).
 
 - feat: a new pairing replaces the active session of the attempt (the old one is revoked as
   `SUPERSEDED` and linked both ways, its token fails at once), the device change is recorded and
   never blocked, and simultaneous pairings leave exactly one active session; replaces the
-  temporary 409 of the exchange (G05-HU-04).
+  temporary 409 of the exchange (el equipo del módulo-HU-04).
 
 - feat: consent version 2 adds the copy/paste and focus disclosures the desktop app records
   (clipboard only inside the IDE, no keystrokes outside it, secrets redacted); it is the current
   version and version 1 is no longer accepted. The app must read
   `GET /public/assessment/consent/current` and send back the server's `version` and `text_hash`
-  (G05-HU-03).
+  (el equipo del módulo-HU-03).
 
 - feat: the consent is a versioned Spanish text with a SHA-256 hash that the app reads
   (`GET /public/assessment/consent/current`) and sends back with the exchange; a missing,
   unknown-version, wrong-hash or future-dated consent answers 422 `consent-required` in plain
   Spanish before the code is consumed, and the accepted version and hash are stored with the
-  session (G05-HU-03).
+  session (el equipo del módulo-HU-03).
 
 - feat: the desktop app exchanges a pairing code for an assessment session
   (`POST /public/assessment/sessions`, per-source rate limit, device key and consent
   checked before the code is consumed), operates with a hash-only opaque token that a
   filter validates on every request (session, scope, attempt in progress) and renews it
   with a device signature (`token/refresh`, pending P02). Activity record, stack, Git
-  remote and consent rules are mocked behind ports (G05-HU-02).
+  remote and consent rules are mocked behind ports (el equipo del módulo-HU-02).
 
 - feat: add the assessment session module: a student gets a one-time pairing code
   (`POST /assessment/attempts/{attemptId}/pairing-codes`) to open an attempt in the
   desktop app, stored only as a peppered HMAC, with a one-live-code-per-attempt rule
   and a conditional consume for the exchange. Eligibility and deadline are mocked
-  behind ports until HU-24 and T03 (G05-HU-01).
+  behind ports until HU-24 and T03 (el equipo del módulo-HU-01).
 
 - feat: make tutor requests explicitly ignore untrusted configuration and protect
-  Tema 07's pedagogical ownership with HTTP contract tests (US #398, task #2006).
+  Servicio de LLM / Inteligencia Artificial's pedagogical ownership with HTTP contract tests (US #398, task #2006).
 
 - feat: send modality-derived tutor risk to LLM Service on each interaction and
   remove the global risk configuration (US #398, task #2004).

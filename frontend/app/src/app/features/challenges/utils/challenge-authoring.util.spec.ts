@@ -72,7 +72,7 @@ describe('formatChallengeDate', () => {
 describe('dueDateProblem', () => {
   const now = new Date('2026-10-12T10:00').getTime();
 
-  it('accepts an empty due date, with or without a loaded one, and clears it (G09-HU39)', () => {
+  it('accepts an empty due date, with or without a loaded one, and clears it (el equipo del módulo-HU39)', () => {
     expect(dueDateProblem('', null, now)).toBe('');
     expect(dueDateProblem('', '2026-10-20T18:00:00', now)).toBe('');
   });

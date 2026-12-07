@@ -142,7 +142,7 @@ describe('GoalCardComponent', () => {
     expect(style.getPropertyValue('line-clamp')).toBe('2');
   });
 
-  it('groups the thousands of the confirmed and target amounts (G11)', () => {
+  it('groups the thousands of the confirmed and target amounts (el equipo del módulo)', () => {
     fixture.componentRef.setInput('goal', {
       ...mockGoal,
       confirmedAmount: 123456789,

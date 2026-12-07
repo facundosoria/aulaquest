@@ -401,7 +401,7 @@ export interface RequirementGroupView {
 
 /**
  * The root and every group below it, depth first, flattened so the template can list them with an
- * indentation. Groups are shown by reference inside their parent (`Grupo 2`), never repeated.
+ * indentation. Groups are shown by reference inside their parent (`el equipo del módulo`), never repeated.
  * The root always comes first, so the list is never empty.
  */
 export function requirementGroupViews(

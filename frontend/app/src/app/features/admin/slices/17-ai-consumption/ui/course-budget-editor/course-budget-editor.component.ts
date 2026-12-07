@@ -35,7 +35,7 @@ import {
 import { formatUsd } from '../../data-access/decimal-usd';
 
 /**
- * Inline, presentational editor of the course credits (G03 LF2). The ADMIN types the total in
+ * Inline, presentational editor of the course credits (Servicio de LLM / Inteligencia Artificial LF2). The ADMIN types the total in
  * credits and sees "≈ US$" beside it; the owner converts it to the exact USD total llm-service
  * stores, reviews the current version and sends the command. The total is checked live against
  * what the course already committed (given out plus in Market); review stays enabled and, with an

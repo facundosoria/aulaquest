@@ -1711,7 +1711,7 @@ export class PracticalReviewPageComponent {
     return profiles;
   });
 
-  // ---- automatic grading feedback (Tema 05): published guidance and the teacher's draft ----
+  // ---- automatic grading feedback (Desafíos prácticos): published guidance and the teacher's draft ----
   readonly gradingFeedback = computed(() => {
     const view = gradingFeedbackOf(
       this.isTeacher

@@ -5,7 +5,7 @@ import type { CHALLENGES_HELP_TOPICS } from './help-topics';
 const REPO = '2026-PIV-TPI-FE@5fd27e86:src/app/features/challenges';
 
 /** The definitions were written and approved by the owner of the topic. */
-const OWNER = 'defined by the module team (Group 9, Challenges), 2026-10-17';
+const OWNER = 'defined by the module team (Challenges), 2026-10-17';
 
 /**
  * Evidence behind the text of each help. Only the spec and the documentation read this file, so

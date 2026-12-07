@@ -1,6 +1,6 @@
 # Contrato de eventos de cierre de intento (bus)
 
-G09-HU03 / G09-HU09. Todo intento cerrado emite **exactamente un** evento:
+el equipo del módulo-HU03 / el equipo del módulo-HU09. Todo intento cerrado emite **exactamente un** evento:
 `CHALLENGE_COMPLETED` (con veredicto) o `CHALLENGE_ABORTED` (sin veredicto),
 nunca los dos ni ninguno.
 
@@ -31,7 +31,7 @@ Publicados vía outbox (`OutboxPublisher`). Código: `shared/events/Event`,
 | Formato | JSON plano (`StringSerializer`), sin headers de clase |
 | Headers | `organization_id`: UUID de la organización de la fila, en UTF-8. Viaja también en eventos guardados antes de que el sobre lo tuviera |
 | Entrega | at-least-once: **deduplicar por `event_id`** |
-| Filtro | por `producer` y `event_type`: Tema 05 (Practical) también publica en este topic |
+| Filtro | por `producer` y `event_type`: Desafíos prácticos (Practical) también publica en este topic |
 
 ## `CHALLENGE_COMPLETED`
 
@@ -242,7 +242,7 @@ como la vida se descuenta recién al reprobar, tampoco hay una vida que
 devolver. `EXPIRED` es el intento entregado cuyo corrector no respondió dentro
 del plazo (`app.correction.deadline-hours`), no una falta del alumno.
 
-### Cuándo se reserva una vida (G09-HU23)
+### Cuándo se reserva una vida (el equipo del módulo-HU23)
 
 Al abrir el intento el Motor llama a
 `POST /api/accounting/courses/{courseId}/challenge-reservations` con
@@ -279,7 +279,7 @@ como discrepancia.
 - Intento `LLM`: sin reserva (`lifeAtStake = false`); si aprueba: `coins = 0`, `xp` según complejidad; si reprueba: `subtract_live: false`
 
 **`late`** es `true` cuando la entrega llega después de la fecha límite de la
-versión del desafío (`due_date`, G09-HU33). Sin fecha límite, siempre `false`.
+versión del desafío (`due_date`, el equipo del módulo-HU33). Sin fecha límite, siempre `false`.
 
 ### Quién provocó el cierre
 
@@ -493,12 +493,12 @@ Usa el mismo sobre que `CHALLENGE_PUBLISHED`. Código: `shared/events/ChallengeR
 
 El Motor lee **solo snake_case**, sin alias. Sobre: `event_id` (UUID, clave de
 deduplicación), `event_type`, `event_version` (entero `1`), `producer`,
-`organization_id` y `payload`. Se aceptan los `producer` `practical-challenge-service` (Tema 05) y
-`theoretical-challenge-service` (Tema 04). Nombres acordados en el issue #215.
+`organization_id` y `payload`. Se aceptan los `producer` `practical-challenge-service` (Desafíos prácticos) y
+`theoretical-challenge-service` (Desafíos teóricos). Nombres acordados en el issue #215.
 
-Mientras Tema 04 y Tema 05 migran a la convención `tema-XX-service-name` de
+Mientras Desafíos teóricos y Desafíos prácticos migran a la convención `tema-XX-service-name` de
 `contratos-kafka`, el Motor acepta además `tema-05-practical-challenge-service`
-(Tema 05) y `tema-04-theoretical-challenge-service` (Tema 04) (issue #295). Los
+(Desafíos prácticos) y `tema-04-theoretical-challenge-service` (Desafíos teóricos) (issue #295). Los
 nombres se comparan exactos y se configuran con `app.kafka.practical-producers` y
 `app.kafka.theoretical-producers`; al terminar la migración se quita el nombre
 viejo. Un `producer` con forma `tema-04-…` o `tema-05-…` que no esté en la lista
