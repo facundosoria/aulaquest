@@ -84,7 +84,7 @@ Es el módulo del equipo de **Servicio de LLM / Inteligencia Artificial**, y lo 
 
 - **Tech lead del servicio de IA** (`llm-service`): definí junto al equipo la arquitectura y los contratos, integré y revisé el trabajo de los compañeros y me ocupé de las versiones del servicio.
 - **Generador de evaluaciones:** lo diseñé e implementé dentro del servicio de IA.
-- **Infraestructura y despliegues de todo el proyecto:** producción en servidores propios conectados con una red mesh de Tailscale, despliegue con Docker Compose y métricas en Prometheus. Eran dos servidores propios para repartir la carga, unidos por la red mesh y sin puertos abiertos a internet; el despliegue usa imágenes con etiqueta fija, verificación posterior y vuelta atrás.
+- **Infraestructura y despliegues de todo el proyecto:** producción en servidores propios conectados con una red mesh de Tailscale, despliegue con Docker Compose y métricas en Prometheus. Eran dos servidores propios para repartir la carga, unidos por la red mesh de Tailscale; los usuarios entraban por un dominio público a Nginx; el despliegue usa imágenes con etiqueta fija, verificación posterior y vuelta atrás.
 - **Apoyo a los otros equipos:** acordé contratos de API y de eventos para integrar sus servicios con el de IA, ayudé con la integración entre servicios, revisé código de otros equipos y los acompañé en los despliegues.
 
 El compose de la plataforma (`platform/`) lo escribió otro equipo; ver los créditos.
