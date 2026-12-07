@@ -70,13 +70,34 @@ El tutor socrático, en la demo local de `llm-service` (proveedor simulado):
 
 Es el módulo del equipo de **Servicio de LLM / Inteligencia Artificial**, y lo que más se muestra acá:
 
-- **AI Gateway** con proveedores intercambiables (compatibles con OpenAI, Anthropic, Gemini, modelos ONNX locales, cuenta de ChatGPT y uno simulado para desarrollo), con failover, presupuesto, cuotas y claves por organización, docente, curso y alumno.
-- **Evaluador automático** con rúbricas, golden set y calibración.
-- **Generador de evaluaciones** con revisión del docente.
-- **Tutor socrático** con guardarraíles y **RAG** sobre pgvector.
-- **Moderación del chat** hecha por IA y manuales de ayuda.
+Todas las funciones de IA de la plataforma pasan por este servicio. Los otros módulos no llaman a los modelos directamente: le piden a `llm-service` que corrija, guíe, genere o modere.
+
+**Para el alumno**
+
+- **Tutor socrático:** guía al alumno durante el desafío sin darle la solución, con guardarraíles contra pedidos de la respuesta y contra inyección de instrucciones. Se apoya en el material del curso con **RAG** (ingesta desde Cursos, búsqueda con citas, versiones del material y reindexado), sobre PostgreSQL con pgvector.
+- **Cuaderno del alumno:** el alumno suma sus propias fuentes (archivos, PDF, links, videos y notas) y conversa con ellas y con el material del curso. El agente del cuaderno arma resúmenes que citan de qué fuente sale cada cosa. El docente fija los límites de su curso (tamaño y cantidad de fuentes, interacciones por período) dentro de los topes de la institución.
+- **Agente en el chat:** responde cuando lo mencionan en el chat del curso, con citas al material, protección contra bucles entre agentes, cuota y moderación de lo que contesta.
+- **Asistente de IA en el editor** del desafío práctico: propone cambios sobre el código del alumno.
+- **Claves propias:** el alumno puede usar su propia clave de un proveedor, o su cuenta de ChatGPT, si el curso lo permite.
+- **Manuales de ayuda** con capturas por paso y un chat que responde sobre ellos.
+
+**Para el docente**
+
+- **Evaluador automático** de los desafíos prácticos: corrige con la rúbrica calibrada al cerrarse el intento (evento de Kafka) y publica el puntaje; si el proveedor no responde, difiere y reintenta sin bloquear al alumno. Tiene apelación y revisión del docente.
+- **Corrector de preguntas abiertas** de los desafíos teóricos.
+- **Golden set, rúbricas y calibración:** rúbricas versionadas por curso y por desafío, calibración contra la corrección humana y corridas en paralelo (*shadow*) antes de activar un evaluador nuevo.
+- **Generador de evaluaciones:** arma borradores de preguntas a partir del material; el docente los edita, regenera, descarta o aprueba.
+- **Copiloto de autoría:** propone los archivos de un desafío práctico para que el docente los revise.
+
+**Para la plataforma**
+
+- **Moderación del chat** en línea, con políticas versionadas, degradación controlada y re-moderación.
+- **AI Gateway:** la única puerta a los modelos. Proveedores intercambiables (compatibles con OpenAI, Anthropic, Gemini, modelos ONNX locales, cuenta de ChatGPT y uno simulado para desarrollo), failover con *circuit breaker*, claves guardadas en Vault por organización, docente, curso y alumno, y modelos por curso.
+- **Economía de la IA:** créditos de IA, presupuesto y cuotas, y registro del consumo y el costo de cada llamada.
+- **Cursos con y sin IA:** un curso sin IA no dispara ninguna llamada a un modelo.
 - Contratos propios: OpenAPI y AsyncAPI en `services/llm-service/docs/contracts/`.
-- Las pantallas de IA del front (modelos, proveedores, consumo, calibración, créditos, cuaderno del alumno, claves, manuales de ayuda) las hizo este mismo equipo.
+
+Las pantallas de IA del front las hizo este mismo equipo: modelos, proveedores, consumo, calibración, créditos, cuaderno del alumno, chat con el agente, claves y manuales de ayuda.
 
 **Stack:** Java 21 y Spring Boot (arquitectura hexagonal), PostgreSQL con pgvector, Kafka, Vault para las claves de los proveedores, almacenamiento compatible con S3, Angular en el front, Docker y Docker Compose, Nginx, Prometheus y Tailscale.
 
@@ -102,11 +123,11 @@ Estado verificado (con el proveedor simulado, sin claves): el servicio arranca (
 
 La primera vez crea `.env` a partir de `.env.demo` (valores de demo generados para este repo, no reales; las demos HTML usan el mismo identificador de organización, así que conviene no cambiarlo) y construye la imagen: compila los módulos Maven y la librería `libs/authz-starter` dentro de Docker, así que tarda. Necesita Docker (con Compose 2.17 o más nuevo) y entre 3 y 5 GB libres. Otras demos: `evaluador-demo`, `generador-demo`, `consumo-ia-demo`, `rag-demo`, `moderacion` (puertos 8091 a 8094 y 8080).
 
-**Lo que no está preparado:** la plataforma completa. Se incluye como código y documentación, pero no está preparada para levantarse desde cero: el compose del sistema espera imágenes de contenedor privadas de la organización original, y el orden de arranque, las redes y los datos iniciales no se verificaron desde estas fuentes. Tampoco hay respuestas reales de un modelo ni embeddings reales sin claves propias. El front (`frontend/app`) usa la librería visual local (`frontend/ui-kit`): hay que construirla primero (`npm run build` en `frontend/ui-kit`) y recién después instalar el front (ver `frontend/app/README.md`); esto no se probó en este repo.
+**Lo que no está preparado:** la plataforma completa. Se incluye como código y documentación, pero no está preparada para levantarse desde cero: el compose del sistema espera imágenes de contenedor privadas de la organización original, y el orden de arranque, las redes y los datos iniciales no se verificaron desde estas fuentes. Tampoco hay respuestas reales de un modelo ni embeddings reales sin claves propias. El front (`frontend/app`) usa la librería visual local (`frontend/ui-kit`): hay que construirla primero (`npm run build` en `frontend/ui-kit`) y recién después instalar el front (ver `frontend/app/README.md`). Para las capturas el front se levantó con sus simuladores, pero hizo falta copiar la librería dentro de `node_modules`, instalar a mano sus dependencias y relajar `strictTemplates`.
 
 ## Qué se sacó
 
-Claves y contraseñas reales, la plantilla de equipos y el Vault del servidor (`platform/team`, `platform/vault`), nombres y direcciones de servidores y de la red privada (reemplazados por marcadores `*.invalid` y `192.0.2.x`), mails institucionales, legajos y nombres de personas, material de la cátedra (PRD, normativa, consignas, presentaciones), reglas y archivos de trabajo con agentes, documentos de gestión (sprints, historias, planificación), binarios y reportes subidos por error, flujos de CI que apuntan a registros privados y el historial de git (este repo tiene un solo commit).
+Claves y contraseñas reales, la plantilla de equipos y el Vault del servidor (`platform/team`, `platform/vault`), nombres y direcciones de servidores y de la red privada (reemplazados por marcadores `*.invalid` y `192.0.2.x`), mails institucionales, legajos y nombres de personas, material de la cátedra (PRD, normativa, consignas, presentaciones), reglas y archivos de trabajo con agentes, documentos de gestión (sprints, historias, planificación), binarios y reportes subidos por error, flujos de CI que apuntan a registros privados y el historial de git original (este repo arranca de cero).
 
 ## Aviso y créditos
 
