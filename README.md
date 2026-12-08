@@ -54,6 +54,28 @@ El chat 1 a 1 con el agente, que responde con el material del curso y lo cita:
 
 ![Agente del curso respondiendo con una cita al apunte](docs/media/agente-chat-citas.png)
 
+### Administración de la IA (AI Gateway)
+
+Las pantallas con las que la organización y el docente manejan la IA. La acción que se ve en cada GIF pasó de verdad contra Groq (alta del proveedor, «Probar» del modelo); el resto de los datos que llenan las pantallas (otros proveedores, asignaciones, consumo histórico, saldos) son **de demo**.
+
+**Proveedores:** alta de un proveedor compatible con OpenAI y prueba de conexión. La clave se carga en un campo de solo escritura.
+
+![Alta de un proveedor y prueba de conexión](docs/media/ia-proveedores.gif)
+
+**Modelos por función:** qué modelo atiende cada función, con prueba en el momento y modelos de respaldo si el principal falla o agota su cuota.
+
+![Asignar el modelo del tutor y sumar un respaldo](docs/media/ia-modelos.gif)
+
+![Modelo principal y respaldo de una función](docs/media/ia-modelos-failover.png)
+
+**Consumo y costo:** límite mensual, costo por funcionalidad, saldo por proveedor, evolución y consumo por curso.
+
+![Consumo de IA de la organización](docs/media/ia-consumo.gif)
+
+| IA del curso, vista por el docente | Claves de los alumnos |
+|---|---|
+| ![Modelos del curso por función](docs/media/ia-curso.png) | ![Catálogo de proveedores para las claves de los alumnos](docs/media/ia-claves-alumnos.png) |
+
 ## Arquitectura
 
 ![Arquitectura de AulaQuest](docs/media/aulaquest.png)
