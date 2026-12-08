@@ -38,6 +38,22 @@ El tutor socrático, en la demo local de `llm-service` (proveedor simulado):
 
 ![Demo del tutor socrático](docs/media/tutor-demo.png)
 
+### Cuaderno del alumno
+
+El alumno suma sus propias fuentes y le pregunta al cuaderno sobre ellas y sobre el material del curso. Cada respuesta cita de qué fuente sale. Capturado con la web de la plataforma contra `llm-service` en local, con un modelo real (Groq) y embeddings locales; el material es de demo.
+
+| Sumar una fuente | Respuesta con citas |
+|---|---|
+| ![Sumar un PDF propio al cuaderno](docs/media/cuaderno-sumar-fuente.png) | ![Respuesta que cita el apunte del curso y el del alumno](docs/media/cuaderno-respuesta-citas.png) |
+
+![Resumen que combina las dos fuentes](docs/media/cuaderno-resumen.png)
+
+### Agente del curso
+
+El chat 1 a 1 con el agente, que responde con el material del curso y lo cita:
+
+![Agente del curso respondiendo con una cita al apunte](docs/media/agente-chat-citas.png)
+
 ## Arquitectura
 
 ![Arquitectura de AulaQuest](docs/media/aulaquest.png)
@@ -76,7 +92,7 @@ Todas las funciones de IA de la plataforma pasan por este servicio. Los otros m�
 
 - **Tutor socrático:** guía al alumno durante el desafío sin darle la solución, con guardarraíles contra pedidos de la respuesta y contra inyección de instrucciones. Se apoya en el material del curso con **RAG** (ingesta desde Cursos, búsqueda con citas, versiones del material y reindexado), sobre PostgreSQL con pgvector.
 - **Cuaderno del alumno:** el alumno suma sus propias fuentes (archivos, PDF, links, videos y notas) y conversa con ellas y con el material del curso. El agente del cuaderno arma resúmenes que citan de qué fuente sale cada cosa. El docente fija los límites de su curso (tamaño y cantidad de fuentes, interacciones por período) dentro de los topes de la institución.
-- **Agente en el chat:** responde cuando lo mencionan en el chat del curso, con citas al material, protección contra bucles entre agentes, cuota y moderación de lo que contesta.
+- **Agente del curso:** cada alumno conversa con él en un chat 1 a 1 y responde con citas al material del curso, con cuota diaria y moderación de lo que contesta. Antes también respondía cuando lo mencionaban en el canal del curso y en los foros (con protección contra bucles entre agentes); esa parte quedó apagada.
 - **Asistente de IA en el editor** del desafío práctico: propone cambios sobre el código del alumno.
 - **Claves propias:** el alumno puede usar su propia clave de un proveedor, o su cuenta de ChatGPT, si el curso lo permite.
 - **Manuales de ayuda** con capturas por paso y un chat que responde sobre ellos.
