@@ -326,8 +326,8 @@ import_rows(id, batch_id→import_batches ON DELETE CASCADE, row_number>0,
 
 | `id` | `preview` | `externalChallengeId` | `statement` |
 |---|---|---|---|
-| `e1111111-1111-1111-1111-111111111111` | "Consulta de alumno sobre tope de pila: Lucas (l.gomez@…)" | `ch-pila-01` | "Pilas con arreglos" |
-| `e2222222-2222-2222-2222-222222222222` | "Consulta de alumna sobre inserción en ABB: Mariana (m.rodriguez@…)" | `ch-tree-02` | "Árboles binarios de búsqueda" |
+| `e1111111-1111-1111-1111-111111111111` | "Consulta de alumno sobre tope de pila: Lucas (lucas@…)" | `ch-pila-01` | "Pilas con arreglos" |
+| `e2222222-2222-2222-2222-222222222222` | "Consulta de alumna sobre inserción en ABB: Mariana (mariana@…)" | `ch-tree-02` | "Árboles binarios de búsqueda" |
 
 Respuesta **200** `{items:[EligibleInteraction]}`; el resumen real incluye `id`, `preview`,
 `externalChallengeId`, `statement` (el contrato mínimo sólo exige `id`, con `preview` opcional).
@@ -338,9 +338,9 @@ Respuesta **200** `{items:[EligibleInteraction]}`; el resumen real incluye `id`,
   `RealCaseAnonymizer.anonymize`. Sólo conoce los **dos IDs fijos**; cualquier otro ⇒ `Optional.empty()`
   ⇒ `ResponseStatusException 404 "Interacción elegible no encontrada"`.
 - El crudo de muestra contiene PII deliberada para demostrar la anonimización:
-  - INT_1: nombre "Lucas", email `l.gomez@alumno.frc.utn.edu.ar`, teléfono `3514829102`,
+  - INT_1: nombre "Lucas", email `lucas@example.test`, teléfono `3510000000`,
     `metadata.student_id="88321"`.
-  - INT_2: nombre "Mariana", email `m.rodriguez@facultad.edu.ar`, `metadata.email`.
+  - INT_2: nombre "Mariana", email `mariana@example.test`, `metadata.email`.
 - Respuesta **200** con el JSON ya anonimizado (contrato lo tipa como `GoldenSetCase`).
 
 **Flujo completo de "incorporar una interacción real":** el backend **no** expone un endpoint
