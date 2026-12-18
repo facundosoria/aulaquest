@@ -86,6 +86,21 @@ Cada proveedor es un módulo aparte que cumple una misma interfaz (`provider-spi
 
 ![Alta de un proveedor y prueba de conexión](docs/media/ia-proveedores.gif)
 
+### Con qué corría en producción
+
+Los modelos se fueron cambiando desde la pantalla de administración a medida que se probaban. Según el registro de los despliegues, en producción corrieron:
+
+| Función | Proveedor y modelo |
+|---|---|
+| Tutor | Groq, con un segundo modelo de respaldo en otra clave; el respaldo entró de verdad cuando el principal devolvía 429 por cuota |
+| Clasificador del tutor | Groq (antes OpenRouter) |
+| Evaluador del trabajo con el tutor | Groq, `qwen/qwen3.8-27b` |
+| Evaluador teórico | Groq, `openai/gpt-oss-120b` |
+| Generador de teóricos | Gemini, `gemini-3.5-flash-lite` (antes Groq, `openai/gpt-oss-20b`) |
+| Generador de prácticos | Groq, `openai/gpt-oss-120b` |
+| Búsqueda en el material | `multilingual-e5-base` en ONNX, dentro del propio servicio, sin proveedor externo |
+| Moderación del chat | Llama Guard en Groq y `omni-moderation` de OpenAI, con un clasificador de toxicidad en ONNX como respaldo sin IA |
+
 ### Las claves van a Vault
 
 La clave de un proveedor se carga desde la web en un campo de solo escritura y recorre este camino:
@@ -97,6 +112,10 @@ La clave de un proveedor se carga desde la web en un campo de solo escritura y r
 5. El único punto que lee el secreto es el que arma la llamada al proveedor, con una caché en memoria de cinco minutos como máximo.
 
 Rotar una clave crea una versión nueva en la misma ruta y no cambia su identificador, así que no se rompen los modelos asignados ni la calibración. Hay claves de la organización, del curso, del docente y del alumno, y cada organización ve solo las suyas.
+
+![Rotar la clave de un proveedor y probar que la función sigue respondiendo](docs/media/ia-rotar-clave.gif)
+
+En la captura se rota la clave contra el servicio y se prueba el modelo del Tutor contra el proveedor. De la clave solo se ve la máscara.
 
 ### Consumo y costo
 
@@ -116,7 +135,7 @@ Todo con datos de demo.
 
 ### Generador de evaluaciones
 
-El docente elige el material, pide las preguntas y revisa el borrador antes de sumarlo al banco. Capturado con la web de la plataforma contra `llm-service` en local, con el proveedor de IA simulado (por eso las opciones de respuesta son palabras sueltas) y el resto de los servicios simulados.
+El docente elige el material, pide las preguntas y revisa el borrador antes de sumarlo al banco. Capturado con la web de la plataforma contra `llm-service` en local: los dos apuntes se subieron e indexaron de verdad y las preguntas las escribió un modelo de Groq, sin editarlas. Cada pregunta trae la cita a la página del apunte de donde salió. El resto de los servicios está simulado.
 
 ![Generador de evaluaciones: pedido y revisión](docs/media/generador.gif)
 
@@ -140,9 +159,15 @@ El asistente de IA dentro del editor del desafío práctico:
 
 ![Asistente de IA proponiendo un cambio en el editor](docs/media/asistente-ia-editor.gif)
 
-El tutor socrático, en la demo local de `llm-service` (proveedor simulado):
+El tutor socrático no da la respuesta aunque el alumno la pida: lo guía con preguntas. La captura es de la página de laboratorio de `llm-service`, con la respuesta de un modelo real:
 
-![Demo del tutor socrático](docs/media/tutor-demo.png)
+![El alumno pide la respuesta y el tutor lo guía con preguntas](docs/media/tutor-respuesta.png)
+
+### Moderación del chat
+
+Cada mensaje del chat del curso pasa por el servicio antes de publicarse. Primero corre un filtro de reglas y después un clasificador de seguridad; acá el clasificador deja pasar un mensaje normal y bloquea una amenaza. La pantalla es una página de prueba que llama a la API real de moderación, con mensajes inventados.
+
+![Un mensaje publicado y una amenaza bloqueada por el clasificador](docs/media/moderacion.gif)
 
 ### Cuaderno del alumno
 
